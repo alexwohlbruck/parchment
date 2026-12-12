@@ -10,14 +10,21 @@ struct MapPin: Hashable, Identifiable {
     var color: String
     /// A friend's picture in `ImageStore`, drawn in place of the symbol once it's here.
     var avatar: String?
+    /// The place's app path, so its page can look it up.
+    var path: String?
 
     static let size = 28.0
     static let selectedSize = 36.0
     static let hitTarget = 44.0
 
-    static func place(_ name: String, at coordinates: Coordinates, symbol: String = "mappin", color: String = "#FF3B30") -> MapPin {
-        MapPin(id: "\(coordinates.lat),\(coordinates.lng)", name: name, coordinates: coordinates, symbol: symbol, color: color)
+    static func place(_ name: String, at coordinates: Coordinates, path: String? = nil, symbol: String = "mappin",
+                      color: String = "#FF3B30") -> MapPin {
+        MapPin(id: "\(coordinates.lat),\(coordinates.lng)", name: name, coordinates: coordinates, symbol: symbol, color: color, path: path)
     }
+
+    var isFriend: Bool { avatar != nil || id.hasPrefix("friend-") }
+
+    var place: WatchPlaceRef { WatchPlaceRef(id: id, name: name, coordinates: coordinates, path: path) }
 
     static func friend(_ friend: WatchContext.Friend) -> MapPin {
         MapPin(id: "friend-\(friend.handle)", name: friend.name, coordinates: friend.coordinates, symbol: "person.fill", color: "#FF9500",
@@ -40,6 +47,8 @@ enum MapCanvasRenderer {
     static let coneLength = 34.0
     static let routeWidth = 5.0
     static let casingWidth = 1.5
+    /// Where nothing saved can draw with no connection (31l).
+    static let offlineFill = Color(white: 0.22)
 
     struct Frame {
         var camera: MapCamera
@@ -54,7 +63,7 @@ enum MapCanvasRenderer {
 
     static func draw(_ context: GraphicsContext, frame: Frame, tiles: MapTileStore, overlays: MapOverlays) {
         let bounds = CGRect(origin: .zero, size: frame.size)
-        context.fill(Path(bounds), with: .color(tiles.background))
+        context.fill(Path(bounds), with: .color(tiles.isOffline ? offlineFill : tiles.background))
         drawTiles(context, frame: frame, tiles: tiles)
         drawRoute(context, frame: frame, route: overlays.route, casing: tiles.background)
         for pin in overlays.pins { drawPin(context, frame: frame, pin: pin) }

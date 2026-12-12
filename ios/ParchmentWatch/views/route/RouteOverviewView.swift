@@ -1,17 +1,15 @@
 import ParchmentKit
 import SwiftUI
 
-/// After choosing a place (31b): how long and how, the mode to go by, and Start, which guides here or on the phone (31k).
+/// After choosing a place (31b): how long and how, up to 3 routes to choose from (31o), the mode to go by, and Start,
+/// which guides here or on the phone (31k).
 struct RouteOverviewView: View {
     @State private var model: RouteOverviewModel
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var starting = false
-    private let recent: Bool
 
-    /// `recent` adds the place to the phone's recents, for one opened from search.
-    init(destination: WatchDestination, subtitle: String?, recent: Bool = false) {
+    init(destination: WatchDestination, subtitle: String?) {
         _model = State(initialValue: RouteOverviewModel(destination: destination, subtitle: subtitle, context: WatchContextStore.shared.context))
-        self.recent = recent
     }
 
     var body: some View {
@@ -34,7 +32,7 @@ struct RouteOverviewView: View {
                     .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
                     .id(model.path)
             }
-            if case .route(let route) = model.state {
+            if let route = model.route {
                 NavigationLink(value: WatchPage.steps(route.steps)) {
                     Label(t("guidance.menu.steps"), systemImage: "list.bullet")
                 }
@@ -47,10 +45,9 @@ struct RouteOverviewView: View {
         .navigationTitle(Text(verbatim: model.destination.name))
         .task {
             model.plan()
-            if recent {
-                WatchContextStore.shared.addRecent(.init(kind: .place, title: model.destination.name, subtitle: model.subtitle,
-                                                         coordinates: model.destination.coordinates))
-            }
+        }
+        .onChange(of: model.path) { _, path in
+            if !WatchGuidanceSession.shared.isActive { RouteCorridor.shared.prefetch(path, guiding: false) }
         }
     }
 
@@ -61,8 +58,14 @@ struct RouteOverviewView: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity)
-        case .route(let route):
-            PlanSummary(plan: route.plan)
+        case .routes(let routes) where routes.count > 1:
+            ForEach(Array(routes.enumerated()), id: \.offset) { index, route in
+                RouteChoice(route: route, index: index, total: routes.count, selected: index == model.selected) {
+                    model.selected = index
+                }
+            }
+        case .routes(let routes):
+            if let route = routes.first { PlanSummary(plan: route.plan) }
         case .noRoute:
             Text(t("directions.noRoutes"))
                 .foregroundStyle(.secondary)
@@ -98,9 +101,7 @@ struct RouteOverviewView: View {
         .handGestureShortcut(.primaryAction)
     }
 
-    private var route: WatchRoute? {
-        if case .route(let route) = model.state { route } else { nil }
-    }
+    private var route: WatchRoute? { model.route }
 }
 
 /// The plan in a glance: how long in the big text, when it arrives, and for transit the first ride.
@@ -129,6 +130,62 @@ private struct PlanSummary: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One of up to 3 routes: how long in the big text, then *via Main St* or the line bullets, and when it arrives.
+private struct RouteChoice: View {
+    let route: WatchRoute
+    let index: Int
+    let total: Int
+    let selected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(verbatim: DurationFormat.long(route.plan.duration))
+                        .font(.headline)
+                    if !route.plan.rides.isEmpty {
+                        HStack {
+                            ForEach(Array(route.plan.rides.enumerated()), id: \.offset) { _, ride in
+                                RouteBullet(ride.bullet)
+                            }
+                        }
+                    }
+                    Text(verbatim: [via, arrive].compactMap { $0 }.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var via: String? {
+        guard route.plan.rides.isEmpty, let street = route.via else { return nil }
+        return t("guidance.alternatives.via", ["street": street])
+    }
+
+    private var arrive: String {
+        t("guidance.background.eta", ["time": route.plan.arrive.formatted(date: .omitted, time: .shortened)])
+    }
+
+    /// *Route 2 of 3, 14 minutes, via Main Street, arrive 9:14*.
+    private var spoken: String {
+        let lines = route.plan.rides.map(\.bullet.label).filter { !$0.isEmpty }
+        return [t("watch.route.choice", ["n": index + 1, "total": total]), DurationFormat.long(route.plan.duration), via,
+                lines.isEmpty ? nil : lines.joined(separator: ", "), arrive]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 

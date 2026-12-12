@@ -1,10 +1,10 @@
 import Foundation
 
 /// Port of `format-bytes.ts`: decimal steps of 1,000, one fraction digit under 10 MB or GB.
-nonisolated enum FormatBytes {
+public nonisolated enum FormatBytes {
     private static let units: [UnitInformationStorage] = [.bytes, .kilobytes, .megabytes, .gigabytes]
 
-    static func format(_ bytes: Double, locale: Locale = .current) -> String {
+    public static func format(_ bytes: Double, locale: Locale = .current) -> String {
         var value = bytes
         var unit = 0
         while value >= 1000 && unit < units.count - 1 {

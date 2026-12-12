@@ -11,11 +11,13 @@ public nonisolated struct WatchServerData: Codable, Equatable, Sendable {
     public var frequents: [WatchContext.Place]
     public var favourites: [WatchContext.Place]
     public var savedStops: [WatchContext.Stop]
+    /// Nil in data stored before 31o.
+    public var collections: [WatchCollection]?
     public var fetchedAt: Date
 
     public init(handle: String? = nil, units: UnitSystem? = nil, language: String? = nil, haptics: Bool? = nil, leaveBy: Bool? = nil,
                 frequents: [WatchContext.Place] = [], favourites: [WatchContext.Place] = [], savedStops: [WatchContext.Stop] = [],
-                fetchedAt: Date) {
+                collections: [WatchCollection]? = nil, fetchedAt: Date) {
         self.handle = handle
         self.units = units
         self.language = language
@@ -24,6 +26,7 @@ public nonisolated struct WatchServerData: Codable, Equatable, Sendable {
         self.frequents = frequents
         self.favourites = favourites
         self.savedStops = savedStops
+        self.collections = collections
         self.fetchedAt = fetchedAt
     }
 }
@@ -38,9 +41,10 @@ public nonisolated struct WatchBookmark: Decodable, Equatable, Sendable {
     public var icon: String?
     public var frequentType: String?
     public var externalIds: [String: String]?
+    public var collectionIds: [String]?
 
     public init(id: String, name: String, address: String? = nil, lat: Double?, lng: Double?, icon: String? = nil, frequentType: String? = nil,
-                externalIds: [String: String]? = nil) {
+                externalIds: [String: String]? = nil, collectionIds: [String]? = nil) {
         self.id = id
         self.name = name
         self.address = address
@@ -49,6 +53,7 @@ public nonisolated struct WatchBookmark: Decodable, Equatable, Sendable {
         self.icon = icon
         self.frequentType = frequentType
         self.externalIds = externalIds
+        self.collectionIds = collectionIds
     }
 }
 

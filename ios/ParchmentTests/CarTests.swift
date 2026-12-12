@@ -230,8 +230,8 @@ struct CarRouteTests {
     }
 
     @Test func viaIsTheLongestNamedRoad() {
-        #expect(CarRoutes.viaStreet(drive("a", seconds: 600, streets: [("Elm", 300), ("I-77", 9_000), ("Elm", 400)])) == "I-77")
-        #expect(CarRoutes.viaStreet(drive("b", seconds: 600, streets: [])) == nil)
+        #expect(RouteVia.street(drive("a", seconds: 600, streets: [("Elm", 300), ("I-77", 9_000), ("Elm", 400)])) == "I-77")
+        #expect(RouteVia.street(drive("b", seconds: 600, streets: [])) == nil)
     }
 
     @Test func choicesAreAtMostThreeDrivesFastestFirst() {

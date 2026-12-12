@@ -41,6 +41,8 @@ enum LaunchFixture {
         case "search": [.search]
         case "results": [.search, .results(.text("coffee"))]
         case "result": [.search, .results(.text("coffee")), .result(WatchFixture.search("coffee")[0])]
+        case "collections": [.collections]
+        case "collection": [.collections, .collection("lunch")]
         case "friends": [.friends]
         case "friend": [.friends, .friend("sam")]
         case "map": [.map(.here)]

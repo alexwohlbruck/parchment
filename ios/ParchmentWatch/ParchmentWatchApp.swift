@@ -20,6 +20,8 @@ struct ParchmentWatchApp: App {
             WatchNotifications.wipe()
             GlanceService.wipe()
             MapTileStore.shared.wipe()
+            RouteCorridor.shared.clear()
+            OfflineAreasStore.shared.wipe()
         }
         #if DEBUG
         if let fixture = LaunchFixture.name {
@@ -56,6 +58,9 @@ struct ParchmentWatchApp: App {
         .backgroundTask(.appRefresh(Self.backgroundRefresh)) {
             await Self.refreshInBackground()
         }
+        .backgroundTask(.urlSession(OfflineDownloads.identifier)) {
+            await withCheckedContinuation { done in OfflineDownloads.shared.handleBackgroundEvents { done.resume() } }
+        }
     }
 
     /// The server's places and settings, on open and when a session arrives.
@@ -64,6 +69,7 @@ struct ParchmentWatchApp: App {
         let session = WatchSessionStore.shared
         guard session.isSignedIn else { return }
         Task { await WatchContextStore.shared.refresh(api: session.api, maxAge: 60) }
+        OfflineDownloads.shared.run()
         scheduleBackgroundRefresh()
     }
 
@@ -72,6 +78,7 @@ struct ParchmentWatchApp: App {
         let session = WatchSessionStore.shared
         guard session.isSignedIn else { return }
         await WatchContextStore.shared.refresh(api: session.api, maxAge: WatchServerSync.refreshGap / 2)
+        OfflineDownloads.shared.run()
         scheduleBackgroundRefresh()
     }
 

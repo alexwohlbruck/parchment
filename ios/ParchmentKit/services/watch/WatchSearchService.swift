@@ -25,7 +25,7 @@ public nonisolated struct WatchSearchResult: Codable, Hashable, Sendable, Identi
     public var destination: WatchDestination { WatchDestination(name: title, coordinates: coordinates) }
 }
 
-/// The four quick categories under Recents (31e), from 12b's common categories.
+/// The quick categories under Recents: the phone's first eight browse shortcuts (12b, 31o).
 public nonisolated struct WatchCategory: Hashable, Sendable, Identifiable {
     public var id: String
     public var labelKey: String
@@ -36,6 +36,10 @@ public nonisolated struct WatchCategory: Hashable, Sendable, Identifiable {
         .init(id: "amenity/cafe", labelKey: "palette.commands.search.commonCategories.coffee", symbol: "cup.and.saucer.fill"),
         .init(id: "amenity/fuel", labelKey: "palette.commands.search.commonCategories.gas", symbol: "fuelpump.fill"),
         .init(id: "shop/supermarket", labelKey: "palette.commands.search.commonCategories.groceries", symbol: "cart.fill"),
+        .init(id: "amenity/fast_food", labelKey: "palette.commands.search.commonCategories.fastFood", symbol: "takeoutbag.and.cup.and.straw.fill"),
+        .init(id: "amenity/parking", labelKey: "palette.commands.search.commonCategories.parking", symbol: "parkingsign"),
+        .init(id: "amenity/pharmacy", labelKey: "palette.commands.search.commonCategories.pharmacy", symbol: "cross.case.fill"),
+        .init(id: "tourism/hotel", labelKey: "palette.commands.search.commonCategories.hotels", symbol: "bed.double.fill"),
     ]
 }
 

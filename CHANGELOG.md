@@ -29,6 +29,11 @@
 * Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
 * Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
 * Apple Watch: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
+* Apple Watch: open any place from search, your saved places, a collection or the map to see whether it's open, its hours, address and rating, call it, save it, or get directions.
+* Apple Watch: pick from up to 3 routes before you start, each with its time, the street it takes or its lines, and when you'd arrive.
+* Apple Watch: browse your collections and the ones friends share with you, as a list and on the map.
+* Apple Watch: search has 8 quick categories, and Siri can start directions home, to a saved place, or show what's leaving nearby.
+* Apple Watch: save map areas for no connection, from the watch's map or your iPhone's offline maps. They download on Wi-Fi while charging, and the map along your route is kept for the trip.
 
 ### Changed
 

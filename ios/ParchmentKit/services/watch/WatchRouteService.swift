@@ -24,12 +24,15 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
     public var path: [Coordinates]
     /// The whole trip as the planner sent it, for guiding on the watch (31k).
     public var trip: TripOption?
+    /// The road it spends longest on, for telling choices apart (31o).
+    public var via: String?
 
-    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = [], trip: TripOption? = nil) {
+    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = [], trip: TripOption? = nil, via: String? = nil) {
         self.plan = plan
         self.steps = steps
         self.path = path
         self.trip = trip
+        self.via = via
     }
 
     /// The first leg guidance can follow.
@@ -40,22 +43,39 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
 }
 
 public enum WatchRouteService {
-    /// Nil when the planner found no way there in that mode.
-    public static func route(from origin: Coordinates, to destination: WatchDestination, mode: String, api: ApiClient) async throws -> WatchRoute? {
+    /// The route overview lists at most this many choices (31o), as Apple's and the car's previews do.
+    public static let maxChoices = 3
+
+    /// The trips that travel in `mode`, first to arrive first, up to `maxChoices`. Empty when the planner found none.
+    public static func routes(from origin: Coordinates, to destination: WatchDestination, mode: String, api: ApiClient) async throws -> [WatchRoute] {
         let body = LeavePlanService.body(from: origin, to: destination.coordinates, named: destination.name, mode: mode)
         let data: JSONValue = try await api.post("/directions/", body: body, timeout: 25)
-        guard let response = data.decode(LeavePlan.Response.self), let index = fastest(response) else { return nil }
-        let fastest = response.trips[index]
-        let single = LeavePlan.Response(trips: [fastest])
-        guard let plan = await LeavePlanService.lettered(single, mode: mode, api: api).first else { return nil }
-        let trip = data["trips"]?.arrayValue?[index].objectValue.map { TripResponse.mapCandidate($0, index: index) }
-        return WatchRoute(plan: plan, steps: steps(fastest.trip), path: path(fastest.trip), trip: trip)
+        guard let response = data.decode(LeavePlan.Response.self) else { return [] }
+        let options = (data["trips"]?.arrayValue ?? []).enumerated().map { index, trip in
+            trip.objectValue.map { TripResponse.mapCandidate($0, index: index) }
+        }
+        let chosen = choices(response, options: options, mode: mode)
+        guard !chosen.isEmpty else { return [] }
+        let picked = LeavePlan.Response(trips: chosen.map { response.trips[$0] })
+        let plans = await LeavePlanService.letteredEach(picked, mode: mode, api: api)
+        return zip(chosen, plans).compactMap { index, plan in
+            guard let plan else { return nil }
+            let trip = response.trips[index].trip
+            let option = options.indices.contains(index) ? options[index] : nil
+            let via = option.flatMap { RouteVia.street($0, mode: TravelMode.canonical(mode)) }
+            return WatchRoute(plan: plan, steps: steps(trip), path: path(trip), trip: option, via: via)
+        }
     }
 
-    /// The index of the trip that arrives first.
-    static func fastest(_ response: LeavePlan.Response) -> Int? {
+    /// Indices of the trips to offer: those with a segment in `mode` (else all of them), first to arrive first.
+    static func choices(_ response: LeavePlan.Response, options: [TripOption?], mode: String) -> [Int] {
+        let wanted = TravelMode.canonical(mode)
+        let all = Array(response.trips.indices)
+        let travelling = all.filter { index in
+            options.indices.contains(index) && options[index]?.segments.contains { TravelMode.canonical($0.mode) == wanted } == true
+        }
         let arrivals = response.trips.map { ISODate.parse($0.trip.latestEndTime) ?? .distantFuture }
-        return arrivals.indices.min { arrivals[$0] < arrivals[$1] }
+        return Array((travelling.isEmpty ? all : travelling).stableSorted { arrivals[$0] < arrivals[$1] }.prefix(maxChoices))
     }
 
     static func steps(_ trip: LeavePlan.Response.Trip) -> [WatchRoute.Step] {

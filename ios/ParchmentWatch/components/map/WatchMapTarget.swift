@@ -11,12 +11,19 @@ struct WatchMapTarget: Hashable {
     var selected: String?
     /// Centre on the user and follow, rather than framing the overlays.
     var follows = false
+    /// More points to frame beside the overlays.
+    var frame: [Coordinates] = []
 
     static let here = WatchMapTarget(follows: true)
 
     static func place(_ destination: WatchDestination, route: [Coordinates] = []) -> WatchMapTarget {
         let pin = MapPin.place(destination.name, at: destination.coordinates)
         return WatchMapTarget(overlays: MapOverlays(pins: [pin], route: route), selected: route.isEmpty ? pin.id : nil)
+    }
+
+    /// A saved offline area, framed.
+    static func area(_ bounds: GeoBounds) -> WatchMapTarget {
+        WatchMapTarget(frame: bounds.corners)
     }
 
     static func friend(_ friend: WatchContext.Friend) -> WatchMapTarget {
@@ -26,7 +33,7 @@ struct WatchMapTarget: Hashable {
 
     /// A camera model for a map of `viewport`'s size.
     func model(in viewport: CGSize) -> MapCameraModel {
-        let points = overlays.pins.map(\.coordinates) + overlays.route
+        let points = overlays.pins.map(\.coordinates) + overlays.route + frame
         if !follows, let framed = MapCamera.fitting(points, in: viewport, padding: Self.padding, maxZoom: Self.closest) {
             return MapCameraModel(camera: framed, following: false)
         }

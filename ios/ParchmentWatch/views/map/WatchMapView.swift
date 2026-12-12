@@ -1,13 +1,16 @@
 import ParchmentKit
 import SwiftUI
 
-/// The full-screen map (31i): drag, Crown and double-tap, Recentre in the corner, the selected pin's name at the bottom.
+/// The full-screen map (31i): drag, Crown and double-tap, Recentre in the corner, *Save this area* (31l) and the selected
+/// pin's name at the bottom.
 struct WatchMapView: View {
     let target: WatchMapTarget
     @State private var model: MapCameraModel
     @State private var selected: String?
     @State private var tiles = MapTileStore.shared
     @State private var location = MapLocationService.shared
+    @State private var offline = OfflineAreasStore.shared
+    @State private var saving = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(target: WatchMapTarget) {
@@ -20,6 +23,7 @@ struct WatchMapView: View {
         MapCanvasView(model: model, overlays: target.overlays, selected: $selected)
             .ignoresSafeArea()
             .overlay(alignment: .bottom) { credit }
+            .overlay(alignment: .top) { notSaved }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -29,10 +33,15 @@ struct WatchMapView: View {
                     }
                     .accessibilityLabel(t("map.controls.locate"))
                     .disabled(location.fix == nil)
+                    .handGestureShortcut(.primaryAction)
                 }
-                if let pin = target.overlays.pins.first(where: { $0.id == selected }) {
-                    ToolbarItem(placement: .bottomBar) {
-                        NavigationLink(value: WatchPage.route(WatchDestination(name: pin.name, coordinates: pin.coordinates), subtitle: nil)) {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    saveArea
+                    Spacer()
+                    if let pin = target.overlays.pins.first(where: { $0.id == selected }) {
+                        NavigationLink(value: pin.isFriend
+                            ? WatchPage.route(WatchDestination(name: pin.name, coordinates: pin.coordinates), subtitle: nil)
+                            : WatchPage.place(pin.place)) {
                             Text(verbatim: pin.name)
                                 .lineLimit(1)
                         }
@@ -40,6 +49,44 @@ struct WatchMapView: View {
                     }
                 }
             }
+    }
+
+    /// Keeps the screen plus 2 km for use with no connection; a check once the screen is inside a saved area.
+    private var saveArea: some View {
+        let saved = offline.area(enclosing: OfflinePacks.saveAreaBounds(model.camera, viewport: model.viewport, margin: 0)) != nil
+        return Button {
+            save()
+        } label: {
+            if saving {
+                ProgressView()
+            } else {
+                Image(systemName: saved ? "checkmark.circle.fill" : "arrow.down.circle")
+            }
+        }
+        .accessibilityLabel(saved ? t("watch.offline.saved") : t("watch.offline.saveArea"))
+        .disabled(saved || saving || model.viewport.width == 0)
+    }
+
+    /// With no connection, names the middle of the screen when nothing saved can draw it.
+    @ViewBuilder
+    private var notSaved: some View {
+        let _ = tiles.revision
+        if tiles.isOffline, model.viewport.width > 0, !tiles.canDrawCentre(model.camera, viewport: model.viewport) {
+            Text(t("watch.map.offlineArea"))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func save() {
+        let bounds = OfflinePacks.saveAreaBounds(model.camera, viewport: model.viewport)
+        let centre = model.camera.center
+        saving = true
+        Task {
+            let name = await OfflineAreaNames.name(at: centre, api: WatchSessionStore.shared.api)
+            offline.add(OfflineArea(id: UUID().uuidString, name: name, bounds: bounds, source: .watch))
+            saving = false
+        }
     }
 
     @ViewBuilder

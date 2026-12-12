@@ -48,7 +48,7 @@ fun lineBulletBitmap(
     val shaped = bulletGeometry(shape, isCompactBullet(name), height.toDouble())
     var width = (ink.measureText(name) + 2 * padding).coerceIn(shaped.minWidth.toFloat(), widthPx.toFloat())
     val scale = (width - 2 * padding) / ink.measureText(name)
-    val glyph = fallback?.takeIf { scale < MIN_TEXT_SCALE }?.let { context.getDrawable(it)?.mutate() }
+    val glyph = fallback?.takeUnless { bulletNameFits(name, heightPx, widthPx) }?.let { context.getDrawable(it)?.mutate() }
     if (glyph != null) width = height
     val geometry = if (glyph != null) bulletGeometry(BulletShape.Circle, true, height.toDouble()) else shaped
     val boxHeight = geometry.height.toFloat().coerceAtMost(sizePx.toFloat())
@@ -99,6 +99,17 @@ fun fittedBulletBitmap(context: Context, name: String, color: String?, textColor
     }
     val width = (ink.measureText(name) + 2 * heightPx * PADDING).toInt().coerceIn(heightPx, maxWidthPx)
     return lineBulletBitmap(context, name, color, textColor, heightPx, widthPx = width)
+}
+
+/** Whether [name] reads in a bullet [heightPx] tall and at most [widthPx] wide, rather than giving way to a glyph. */
+fun bulletNameFits(name: String, heightPx: Int, widthPx: Int): Boolean {
+    val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create(Typeface.DEFAULT, 600, false)
+        textSize = heightPx * GLYPH
+    }
+    val padding = heightPx * PADDING
+    val natural = ink.measureText(name)
+    return natural == 0f || (natural + 2 * padding).coerceAtMost(widthPx.toFloat()) - 2 * padding >= natural * MIN_TEXT_SCALE
 }
 
 /** `BulletSize.Sm`'s glyph and padding as fractions of its height. */

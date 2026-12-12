@@ -39,6 +39,13 @@ class DepartureCountdownTest {
     }
 
     @Test
+    fun `a line too long for the icon is named in the title`() {
+        val train = departureCountdown(route, "Stamford", departure(), "Grand Central", null, 0, t)!!.copy(line = "New Haven")
+        assertEquals("New Haven · Stamford", countdownText(train, 0, t, bulletShown = false).title)
+        assertEquals("Stamford", countdownText(train, 0, t).title)
+    }
+
+    @Test
     fun `a numbered train counts down under its line's curated bullet`() {
         val indexes = mapOf("northeast-corridor" to mapOf(
             "f1:3" to PortolanBullet("Oyster Bay Branch", "00AF3F", mode = "regional"),

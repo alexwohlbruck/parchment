@@ -38,6 +38,10 @@ fun modeIcon(mode: TravelMode): ImageVector = when (mode) {
 @Composable
 fun t(@StringRes id: Int, vararg args: Pair<String, Any?>): String = MessageFormat.format(stringResource(id), named = args.toMap())
 
+/** A `one | many` string for [count], which also fills `{count}`. */
+@Composable
+fun plural(@StringRes id: Int, count: Int): String = MessageFormat.format(stringResource(id), named = mapOf("count" to count), count = count)
+
 /** The same, by web key, for keys chosen at runtime (`directions.modes.*`). */
 @Composable
 fun t(key: String, vararg args: Pair<String, Any?>): String {

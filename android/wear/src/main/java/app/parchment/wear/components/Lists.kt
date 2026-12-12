@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
@@ -25,12 +26,16 @@ val TopItems = Arrangement.spacedBy(4.dp, Alignment.Top)
 /** Keeps centred paragraphs inside a small round face, where a full-width line meets the curve. */
 val RoundTextInset = 14.dp
 
+/** [transformedHeight] for an item that isn't a surface: it shrinks into the round face at the list's edges, as cards do. */
+fun Modifier.transformedItem(scope: TransformingLazyColumnItemScope, spec: TransformationSpec): Modifier =
+    transformedHeight(scope, spec).graphicsLayer { with(scope) { with(spec) { applyContainerTransformation(scrollProgress) } } }
+
 /** A line of centred body text in a list: a message, a caption, an empty state. */
 @Composable
 fun TransformingLazyColumnItemScope.ListText(text: String, spec: TransformationSpec, small: Boolean = false) {
     Text(
         text,
-        Modifier.fillMaxWidth().transformedHeight(this, spec).padding(horizontal = RoundTextInset),
+        Modifier.fillMaxWidth().transformedItem(this, spec).padding(horizontal = RoundTextInset),
         style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )

@@ -52,6 +52,7 @@ import app.parchment.lib.widgets.NearbyLine
 import app.parchment.lib.widgets.NearbyStation
 import app.parchment.lib.widgets.friendAgo
 import app.parchment.lib.widgets.friendAwaySeconds
+import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.CenteredItems
 import app.parchment.wear.components.Header
@@ -232,7 +233,7 @@ fun LineScreen(selected: SelectedLine?, alert: String?, countDown: (NearbyStatio
             item { ListText(station.name, spec, small = true) }
             alert?.let { header ->
                 item {
-                    Row(Modifier.fillMaxWidth().transformedHeight(this, spec).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                    Row(Modifier.fillMaxWidth().transformedItem(this, spec).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                         Icon(Icons.Filled.Warning, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
                         Text(header, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }

@@ -57,6 +57,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.foundation.pager.VerticalPager
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ManeuverGlyph
@@ -222,13 +223,13 @@ private fun TripPage(state: WatchGuidanceState, local: WatchGuidanceSession.Loca
     ScreenScaffold(scrollState = list) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding) {
             state.arrivalTime?.let { arrival ->
-                item { Text(arrival, Modifier.transformedHeight(this, spec), style = MaterialTheme.typography.titleLarge) }
+                item { Text(arrival, Modifier.transformedItem(this, spec), style = MaterialTheme.typography.titleLarge) }
             }
             state.remainingText?.let { remaining ->
-                item { Text(remaining, Modifier.transformedHeight(this, spec), style = MaterialTheme.typography.bodyMedium) }
+                item { Text(remaining, Modifier.transformedItem(this, spec), style = MaterialTheme.typography.bodyMedium) }
             }
             state.destinationName?.let { name ->
-                item { Text(name, Modifier.transformedHeight(this, spec), style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center) }
+                item { Text(name, Modifier.transformedItem(this, spec), style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center) }
             }
             local?.takeIf { it.tookOver }?.let {
                 item { ListText(stringResource(R.string.watch__guidance__tookOver), spec) }
@@ -304,7 +305,7 @@ private fun ArrivedPage(done: () -> Unit) {
             item {
                 Text(
                     stringResource(R.string.guidance__banner__arrived),
-                    Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    Modifier.fillMaxWidth().transformedItem(this, spec),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                 )

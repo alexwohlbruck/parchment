@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { alongRouteCategories, searchAlongNavRoute, type AlongRouteDeps } from './route-search.service'
-import { ALONG_ROUTE_CATEGORIES } from '../../lib/directions/along-route-categories'
+import { searchAlongNavRoute, type AlongRouteDeps } from './route-search.service'
 import type { Place } from '../../types/place.types'
 
 const route = [
@@ -53,18 +52,3 @@ describe('searchAlongNavRoute', () => {
     expect(result.detourSeconds).toBeNull()
   })
 })
-
-describe('alongRouteCategories', () => {
-  test.each(['en-US', 'es-ES'] as const)('every option is a real category in %s', (language) => {
-    const categories = alongRouteCategories(language)
-    for (const mode of ['driving', 'cycling', 'walking'] as const) {
-      expect(categories[mode].map(c => c.id)).toEqual(ALONG_ROUTE_CATEGORIES[mode])
-      for (const category of categories[mode]) expect(category.iconName).toBeTruthy()
-    }
-  })
-
-  test('food is a group, named like regular search', () => {
-    expect(alongRouteCategories('en-US').driving.find(c => c.id === 'group/food')?.name).toBe('Food')
-  })
-})
-

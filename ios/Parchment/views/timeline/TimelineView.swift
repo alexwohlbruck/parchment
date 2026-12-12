@@ -74,11 +74,17 @@ struct TimelineView: View {
                 .listRowSeparator(.hidden)
             }
             daySections(TimelineDays.group(store.entries, rangeStart: store.range.start))
+            Section {
+                status
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 24)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
         }
         .listStyle(.plain)
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
-        .overlay(alignment: .bottom) { status.padding(.bottom, 80) }
         .animation(.smooth, value: store.entries.map(\.id))
     }
 

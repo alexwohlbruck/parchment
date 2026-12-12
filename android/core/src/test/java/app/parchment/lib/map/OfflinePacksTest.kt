@@ -12,7 +12,7 @@ class OfflinePacksTest {
 
     @Test
     fun savesTheScreenPlusTwoKilometres() {
-        val camera = MapCamera.centredOn(35.227, -80.843, 15.0)
+        val camera = WorldCamera.centredOn(35.227, -80.843, 15.0)
         val bounds = saveAreaBounds(camera, viewport)
         val screen = saveAreaBounds(camera, viewport, marginM = 0.0)
         assertTrue(bounds.contains(35.227, -80.843))

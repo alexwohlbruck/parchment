@@ -593,5 +593,15 @@
     "route": "A route on Parchment",
     "collection": "A collection of places on Parchment",
     "canvas": "A map made in Parchment"
+  },
+  "alongRoute": {
+    "gas": "Gas",
+    "evCharging": "EV charging",
+    "coffee": "Coffee",
+    "food": "Food",
+    "restrooms": "Restrooms",
+    "parking": "Parking",
+    "water": "Water",
+    "bikeRepair": "Bike repair"
   }
 }

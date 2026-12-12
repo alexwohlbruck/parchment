@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restaurant
@@ -55,10 +59,10 @@ import app.parchment.wear.lib.search.recentPlace
 import app.parchment.wear.lib.search.resultDetail
 
 private const val QUERY = "query"
-/** Food, Coffee, Gas and Groceries: the first four of the phone's browse shortcuts (12b). */
-private const val QUICK_CATEGORIES = 4
+/** The first eight of the phone's browse shortcuts (12b, 31o). */
+private const val QUICK_CATEGORIES = 8
 
-/** Search (31e): the system's voice and keyboard input at once, over the recents and four quick categories. */
+/** Search (31e): the system's voice and keyboard input at once, over the recents and eight quick categories. */
 @Composable
 fun SearchScreen(model: SearchViewModel, recents: List<WatchRecent>, watchRecentsOnly: Boolean, metric: Boolean, openPlace: (WatchPlace) -> Unit) {
     val ui by model.ui.collectAsStateWithLifecycle()
@@ -132,6 +136,10 @@ private fun categoryIcon(label: String): ImageVector = when (label) {
     "coffee" -> Icons.Filled.LocalCafe
     "gas" -> Icons.Filled.LocalGasStation
     "groceries" -> Icons.Filled.ShoppingCart
+    "fastFood" -> Icons.Filled.Fastfood
+    "parking" -> Icons.Filled.LocalParking
+    "pharmacy" -> Icons.Filled.LocalPharmacy
+    "hotels" -> Icons.Filled.Hotel
     else -> Icons.Filled.Place
 }
 

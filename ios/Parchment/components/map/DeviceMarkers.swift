@@ -38,7 +38,8 @@ final class DeviceMarkers {
         let (markers, now) = withObservationTracking {
             let store = DevicesStore.shared
             let showAll = store.listOpen || (LayersStore.shared.isFriendsLayerVisible && FriendsStore.shared.canReadSocial)
-            return (Devices.markers(store.devices, showAll: showAll, openDeviceId: store.openDeviceId), LocationSharingStore.shared.tick)
+            let markers = GuidanceStore.shared.isActive ? [] : Devices.markers(store.devices, showAll: showAll, openDeviceId: store.openDeviceId)
+            return (markers, LocationSharingStore.shared.tick)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }

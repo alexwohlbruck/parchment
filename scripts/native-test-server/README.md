@@ -26,6 +26,24 @@ seed  7061726368656e742d6e61746976652d746573742d7365727665722d73656564
 
 `-url` takes any web path: `/library`, `/timeline`, `/lookout`, `/ask?q=…`, `/place/way/174231925`, `/directions?wp=35.2516592,-80.8079316,Home&wp=35.229578,-80.840986,Discovery Place Science&mode=transit`. Open a screen with `-url` at launch: the app asks to confirm a `parchment://` link opened into a running app, and the simulator can't tap it.
 
+### Booting an Android emulator
+
+`avdmanager` (cmdline-tools 19.0) can't parse the `36.1` API level and writes `target=android-0` into the AVD's `.ini`. The emulator then sees API 0, prints `hvf is not enabled on this aarch64 host`, and falls back to single-core software emulation that never finishes booting. HVF itself is fine, sandboxed or not. Fix the target before the first boot:
+
+```sh
+SDK=~/Library/Android/sdk; ADB=$SDK/platform-tools/adb
+NAME=<task>-pixel; PORT=5760   # your own AVD; an even port ≥ 5760 that `adb devices` doesn't list
+echo no | $SDK/cmdline-tools/latest/bin/avdmanager create avd -n $NAME -k "system-images;android-36.1;google_apis;arm64-v8a" -d pixel_8
+sed -i '' 's/^target=.*/target=android-36/' ~/.android/avd/$NAME.ini
+(cd ~ && nohup $SDK/emulator/emulator -avd $NAME -port $PORT -no-window -no-snapshot -no-audio -no-boot-anim \
+  -gpu swiftshader_indirect -crash-report-mode never > /tmp/$NAME-emu.log 2>&1 &)
+export ANDROID_SERIAL=emulator-$PORT
+$ADB wait-for-device; $ADB emu avd name | head -1   # must print $NAME before any other adb command
+until [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+```
+
+It boots in under a minute, even under heavy load. If the log contains `hvf is not enabled`, kill only your emulator, fix `target=` and boot again; waiting won't help. When done: `$ADB emu kill`, then `avdmanager delete avd -n $NAME`.
+
 ## What it serves
 
 Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown.
@@ -33,9 +51,9 @@ Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown
 | Area | Routes | Data |
 |---|---|---|
 | Account | `/auth/sessions/current`, `…/permissions`, `/auth/sessions` (a watch among them), email sign-in (`POST /auth/verify`, then `POST /auth/sessions` with any code), watch device codes (`TST7PQ`, approved on the first poll), `/auth/passkeys`, `/users/me/identity`, `/users/roles`, `/users/permissions` | All permissions, premium, admin; name, handle and avatar |
-| Library | `/library/collections` (+ `/:id`), `/library/bookmarks` (+ `/frequents`), `/library/routes`, `/library/trips`, `/library/canvases`, `/library/layers/*` | 3 collections, Home and Work, a saved route for each mode a route takes (walk, ride, drive), a sealed trip for each mode (transit, drive, walk, ride), a canvas; default layers from the server's own templates |
+| Library | `/library/collections` (+ `/:id`, `/shared-with-me`), `/library/bookmarks` (+ `/frequents`), `/library/routes`, `/library/trips`, `/library/canvases`, `/library/layers/*` | 3 collections and one Maya shares (*Lunch near uptown*, sealed to this account as she would send it), Home and Work, a saved route for each mode a route takes (walk, ride, drive), a sealed trip for each mode (transit, drive, walk, ride), a canvas; default layers from the server's own templates |
 | Recents | `/users/me/blobs/recent-places`, `/users/me/blobs/search-history` | Sealed to the fixture seed |
-| Places | `/places/details`, `/places/widgets/related_places`, `/search`, `POST /search/category` | Recorded from production, with hours and photos; "Located in" drops time zones; `autocomplete=true` answers in the slim autocomplete shape, as the server does. Category search answers with the recorded places of that preset (a `group/…` id matches its kind or cuisine), nearest the viewport first, so coffee has results and most other categories come back empty |
+| Places | `/places/details`, `/places/widgets/related_places`, `/search`, `POST /search/category`, `/search/along-route/categories` | Recorded from production, with hours and photos; details answer by id or by name, other places come from production, and `fields=watch` trims either as the server does; "Located in" drops time zones; `autocomplete=true` answers in the slim autocomplete shape, as the server does. Category search answers with the recorded places of that preset (a `group/…` id matches its kind or cuisine), nearest the viewport first, so coffee has results and most other categories come back empty. Along-route categories are the server's own list, in English |
 | Directions | `POST /directions` (by `selectedMode`), `/directions/estimates`, `/directions/reroute` | Recorded plans for every mode, transit with lines; times moved to leave in a few minutes. A reroute walks, rides or drives straight to the segment's end. `GET /transit/departures` at a stop of the transit plan last served answers its booked run live and 2 minutes late, with timetabled runs around it; other stops go upstream |
 | Lookout | `/friends`, `/friends/invitations`, `/location/e2ee/*`, `/devices`, `/vehicles` | The apps' `FriendsFixture` people and `DevicesFixture` devices, sealed as the real senders would |
 | Timeline | `/location-history`, `/location-history/place`, `/integrations/configured` | Monday to Saturday: a bakery, a streetcar ride, the museum, lunch. Sunday: a subway ride uptown to the museum and a bike ride home. Dawarich credentials sealed for the app |

@@ -1,8 +1,11 @@
 package app.parchment.lib.guidance
 
+import app.parchment.lib.i18n.Translate
 import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
 
 /** How a stretch of the live notification's bar is coloured. */
+@Serializable
 enum class LiveSegmentKind {
     /** The route's main way of travelling: the accent. */
     Travel,
@@ -14,8 +17,10 @@ enum class LiveSegmentKind {
     Walk,
 }
 
+@Serializable
 data class LiveSegment(val length: Int, val kind: LiveSegmentKind, val lineColor: String? = null)
 
+@Serializable
 enum class LivePointKind {
     /** Boarding a ride after an earlier one. */
     Transfer,
@@ -25,9 +30,11 @@ enum class LivePointKind {
 }
 
 /** A moment to act on, drawn in the colour of the [lineColor] ride it belongs to. */
+@Serializable
 data class LivePoint(val position: Int, val kind: LivePointKind, val lineColor: String? = null)
 
 /** The bar of a guidance notification: segments in route metres and the points on them. */
+@Serializable
 data class LiveProgress(val segments: List<LiveSegment>, val points: List<LivePoint>) {
     val total: Int get() = segments.sumOf { it.length }
 
@@ -38,6 +45,9 @@ data class LiveProgress(val segments: List<LiveSegment>, val points: List<LivePo
         val percent = (travelled / total * 100).toInt().coerceIn(0, 100)
         return (total.toLong() * percent / 100).toInt()
     }
+
+    /** [percent] of the way along, in route metres. */
+    fun atPercent(percent: Int): Int = (total.toLong() * percent / 100).toInt()
 
     /** The segment under [position]; a boundary belongs to the segment that starts there. */
     fun segmentAt(position: Int): LiveSegment? {
@@ -111,3 +121,13 @@ fun transitChip(stage: TransitStage, stops: (Int) -> List<String>, getOff: List<
     is TransitStage.ToStop, is TransitStage.Wait -> LiveChip.CountDown((stage as TransitStage.Boarding).departureMs.toLong())
     is TransitStage.MissedVehicle, is TransitStage.MissedStop -> null
 }
+
+/** [transitChip] in the app's own words. */
+fun stageChip(stage: TransitStage, t: Translate): LiveChip? = transitChip(
+    stage,
+    { n -> listOf(t.plural("platform.chip.stops", n, mapOf("n" to n.toString())), t("platform.chip.stopsLeft", mapOf("n" to n.toString()))) },
+    listOf(t("directions.leg.getOff"), t("platform.chip.getOff")),
+)
+
+/** The chip for a maneuver [value] [unit] away: spaced if it fits, else tight. */
+fun distanceChip(value: String, unit: String): String? = chipText(listOf("$value $unit", "$value$unit"))

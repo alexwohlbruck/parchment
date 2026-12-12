@@ -43,7 +43,7 @@ struct AheadSearch: View {
                             Button { pick(category) } label: {
                                 HStack(spacing: 8) {
                                     CategoryGlyph(icon: category.iconName, iconPack: category.iconPack, iconCategory: category.iconCategory)
-                                    Text(verbatim: category.name)
+                                    Text(verbatim: category.shortName)
                                 }
                                 .font(.subheadline.weight(.medium))
                                 .frame(minHeight: 32)
@@ -53,8 +53,8 @@ struct AheadSearch: View {
                             .tint(active == category.id ? Theme.primary : .secondary)
                         }
                     }
-                    .padding(.horizontal, 20)
                 }
+                .scrollClipDisabled()
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
@@ -128,7 +128,7 @@ struct AheadSearch: View {
         return parts.joined(separator: " · ")
     }
 
-    private func pick(_ category: CategoryResult) {
+    private func pick(_ category: AlongRouteCategory) {
         active = category.id
         query = ""
         run(categories: [category.id])

@@ -22,5 +22,14 @@ fun notificationBullet(
     val density = context.resources.displayMetrics.density
     val palette = NotificationPalette(context)
     val outline = palette.outline(palette.parse(color) ?: palette.accent)
-    return lineBulletBitmap(context, name, color, textColor, (48 * density).toInt(), (26 * density).toInt(), outline, GuidanceProgressStyle.vehicleIcon(routeType), shape = shape)
+    return lineBulletBitmap(context, name, color, textColor, iconPx(density), heightPx(density), outline, GuidanceProgressStyle.vehicleIcon(routeType), shape = shape)
 }
+
+/** Whether the large icon can show [name], or only the vehicle in the line's colour. */
+fun notificationBulletShowsName(context: Context, name: String): Boolean {
+    val density = context.resources.displayMetrics.density
+    return bulletNameFits(name, heightPx(density), iconPx(density))
+}
+
+private fun iconPx(density: Float) = (48 * density).toInt()
+private fun heightPx(density: Float) = (26 * density).toInt()

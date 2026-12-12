@@ -13,6 +13,7 @@ import {
   canvasSchema,
   collectionForUserSchema,
   collectionWithBookmarksSchema,
+  sharedCollectionSchema,
   defaultLayerGroupTemplateSchema,
   defaultLayerTemplateSchema,
   routeSchema,
@@ -95,6 +96,16 @@ describe('library', () => {
     }
   })
 
+  test('a friend shares a collection, which opens with their places', async () => {
+    const shared = await json('/library/collections/shared-with-me')
+    expectShape(Type.Array(sharedCollectionSchema), shared)
+    expect(shared.map((c: { name: string }) => c.name)).toEqual(['Lunch near uptown'])
+    const collection = await json(`/library/collections/${shared[0].id}`)
+    expectShape(collectionWithBookmarksSchema, collection)
+    expect(collection.role).toBe('viewer')
+    expect(collection.bookmarks.length).toBe(3)
+  })
+
   test('home and work are frequents', async () => {
     const types = (await json('/library/bookmarks/frequents')).map((b: { frequentType: string }) => b.frequentType)
     expect(types).toEqual(expect.arrayContaining(['home', 'work']))
@@ -157,6 +168,16 @@ describe('places and trips', () => {
     const place = await json(`/places/details?source=osm&id=${DISCOVERY_PLACE}`)
     expect(place.openingHours).toBeTruthy()
     expect(place.photos.length).toBeGreaterThan(0)
+  })
+
+  test('a recorded place opens by name too, and fields=watch answers the subset', async () => {
+    const cafe = await json(`/places/details?name=${encodeURIComponent('Amelie’s French Bakery and Cafe')}&lat=35.25&lng=-80.8&fields=watch`)
+    expect(cafe.id).toBe('osm/node/13002620838')
+    expect(cafe.openingHours.value.regularHours.length).toBeGreaterThan(0)
+    expect(cafe.contactInfo.phone.value).toBeTruthy()
+    expect(cafe.photos).toEqual([])
+    expect(cafe.tags).toBeUndefined()
+    expect(JSON.stringify(cafe).length).toBeLessThan(20_000)
   })
 
   test('"Located in" leaves out time zones', async () => {

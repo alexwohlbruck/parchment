@@ -56,6 +56,8 @@ fun watchGuidanceState(
                 alightStop = (s as? TransitStage.Riding)?.alight,
             )
         },
+        bar = content.bar,
+        chip = content.shortText,
         muted = muted,
         rerouting = state.status == GuidanceStatus.Rerouting,
         arrived = state.status == GuidanceStatus.Arrived,

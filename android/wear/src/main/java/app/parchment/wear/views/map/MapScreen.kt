@@ -37,7 +37,7 @@ import androidx.wear.compose.material3.Text
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.DownloadForOffline
 import app.parchment.lib.map.GeoBounds
-import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.WorldCamera
 import app.parchment.lib.map.TileId
 import app.parchment.lib.map.TilePyramid
 import app.parchment.lib.map.Viewport
@@ -73,7 +73,7 @@ fun MapScreen(
     search: () -> Unit,
     offline: Boolean = false,
     saved: (GeoBounds) -> Boolean = { false },
-    saveArea: ((MapCamera, Viewport) -> Unit)? = null,
+    saveArea: ((WorldCamera, Viewport) -> Unit)? = null,
     open: (MapPin) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -82,8 +82,8 @@ fun MapScreen(
     LaunchedEffect(Unit) { if (!granted) ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
     val fix by remember(granted) { if (granted) fixes() else emptyFlow() }.collectAsStateWithLifecycle(null)
     val state = remember {
-        val start = lastKnown?.takeIf { content.follow }?.let { MapCamera.centredOn(it.lat, it.lng, MapContent.FOCUS_ZOOM) }
-        MapCameraState(start ?: MapCamera(0.5, 0.5, UNPLACED_ZOOM), following = content.follow)
+        val start = lastKnown?.takeIf { content.follow }?.let { WorldCamera.centredOn(it.lat, it.lng, MapContent.FOCUS_ZOOM) }
+        MapCameraState(start ?: WorldCamera(0.5, 0.5, UNPLACED_ZOOM), following = content.follow)
     }
     var selected by remember { mutableStateOf(content.focus) }
     val pin = content.pins.firstOrNull { it.id == selected }
@@ -127,7 +127,7 @@ fun MapScreen(
                     state.following = true
                     fix?.let { here ->
                         val zoom = if (state.camera.zoom < RECENTRE_BELOW) MapContent.FOCUS_ZOOM else state.camera.zoom
-                        scope.launch { state.animateTo(MapCamera.centredOn(here.lat, here.lng, zoom)) }
+                        scope.launch { state.animateTo(WorldCamera.centredOn(here.lat, here.lng, zoom)) }
                     }
                 },
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),

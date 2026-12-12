@@ -179,6 +179,35 @@ describe('GET /places/details — lookup shape selection', () => {
     expect(res.status).toBe(500)
   })
 
+  test('fields=watch answers with the watch subset', async () => {
+    lookupEnrichedPlaceById.mockResolvedValueOnce({
+      ...place,
+      name: { value: 'Cafe', sourceId: 'osm' },
+      geometry: { value: { type: 'point', center: { lat: 35.2, lng: -80.8 } }, sourceId: 'osm' },
+      contactInfo: { phone: null, email: null, website: null, socials: {} },
+      photos: [{ value: { url: 'https://images.test/1.jpg' }, sourceId: 'osm' }],
+      tags: { amenity: 'cafe' },
+    })
+
+    const res = await req(app).get('/places/details', {
+      query: { source: 'osm', id: 'node/1', fields: 'watch' },
+    })
+    const body = res.body
+
+    expect(res.status).toBe(200)
+    expect(body.photos).toEqual([])
+    expect(body.tags).toBeUndefined()
+    expect(body.geometry.value.center).toEqual({ lat: 35.2, lng: -80.8 })
+  })
+
+  test('422s on an unknown field set', async () => {
+    const res = await req(app).get('/places/details', {
+      query: { source: 'osm', id: 'node/1', fields: 'phone' },
+    })
+
+    expect(res.status).toBe(422)
+  })
+
   test('rounds a fractional radius before passing it on', async () => {
     await req(app).get('/places/details', {
       query: { lat: 35.2, lng: -80.8, radius: 250.7 },

@@ -1,8 +1,10 @@
 import { get, PASS, post, type Context, type Route } from '../router'
-import { recordedCategorySearch, recordedPlace, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
+import { findRecordedPlace, recordedCategorySearch, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
+import { placeFields, type PlaceFieldSet } from '../../../server/src/lib/place/watch-fields'
 import { proxy } from '../upstream'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
+import { alongRouteCategories } from '../../../server/src/services/directions/along-route-categories.service'
 
 const isTimeZone = (parent: { name?: string }) => /\btime ?zone\b/i.test(parent.name ?? '')
 
@@ -17,6 +19,18 @@ async function relatedPlaces(ctx: Context) {
   const value = data?.data?.value
   if (Array.isArray(value?.parents)) value.parents = value.parents.filter((parent: { name?: string }) => !isTimeZone(parent))
   return data
+}
+
+/** A recorded place by id or by name, else production's; either trimmed to the field set asked for, as the server does. */
+async function details(ctx: Context) {
+  const { query } = ctx
+  const fields = (query.get('fields') ?? undefined) as PlaceFieldSet | undefined
+  const source = query.get('source')
+  const id = query.get('id')
+  const recorded = findRecordedPlace({ id: source && id ? `${source}/${id}` : null, name: query.get('name') })
+  if (recorded) return placeFields(recorded, fields)
+  const res = await proxy(ctx.req, ctx.url)
+  return res.ok && fields ? placeFields(await res.json(), fields) : res
 }
 
 /** The recorded search, slimmed to the autocomplete shape when asked, as the server does. */
@@ -127,8 +141,9 @@ function rideDepartures({ query }: Context) {
 }
 
 export const routes: Route[] = [
-  get('/places/details', ({ query }) => (query.get('source') === 'osm' && recordedPlace(query.get('id') ?? '')) || PASS),
+  get('/places/details', details),
   get('/places/widgets/related_places', relatedPlaces),
+  get('/search/along-route/categories', () => alongRouteCategories('en-US')),
   get('/search', search),
   post('/search/category', ({ body }) => recordedCategorySearch(body)),
   post('/directions', directions),

@@ -11,7 +11,7 @@ private const val EARTH_CIRCUMFERENCE = 40_075_016.686
 private const val METRES_PER_DEGREE_LAT = 111_320.0
 
 /** What *Save this area* keeps: the map on screen plus [marginM] on every side (31l *Where packs come from*). */
-fun saveAreaBounds(camera: MapCamera, viewport: Viewport, marginM: Double = 2_000.0): GeoBounds {
+fun saveAreaBounds(camera: WorldCamera, viewport: Viewport, marginM: Double = 2_000.0): GeoBounds {
     val topLeft = coordinatesOf(camera.worldAt(ScreenPoint(0.0, 0.0), viewport))
     val bottomRight = coordinatesOf(camera.worldAt(ScreenPoint(viewport.widthPx, viewport.heightPx), viewport))
     val dLat = marginM / METRES_PER_DEGREE_LAT

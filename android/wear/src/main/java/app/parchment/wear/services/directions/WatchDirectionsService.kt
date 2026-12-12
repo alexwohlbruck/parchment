@@ -7,7 +7,7 @@ import app.parchment.types.Coordinates
 import app.parchment.wear.lib.directions.rerouteInputs
 import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.directions.TravelMode
-import app.parchment.wear.lib.directions.parseRoutePlan
+import app.parchment.wear.lib.directions.parseRoutePlans
 import app.parchment.wear.services.location.Here
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -31,8 +31,11 @@ class WatchDirectionsService(private val api: ApiClient) {
         return api.decode<Estimates>(api.send("POST", "/directions/estimates", body.toString(), timeoutMs = TIMEOUT_MS)).estimates[mode.id]
     }
 
-    /** `POST /directions/`: the fastest plan in one mode, no alternatives. */
-    suspend fun plan(from: Here, to: Here, toName: String, mode: TravelMode): RoutePlan? {
+    /** `POST /directions/`: the first plan in one mode. */
+    suspend fun plan(from: Here, to: Here, toName: String, mode: TravelMode): RoutePlan? = plans(from, to, toName, mode).firstOrNull()
+
+    /** `POST /directions/`: up to three plans in one mode, the planner's best first (31o). */
+    suspend fun plans(from: Here, to: Here, toName: String, mode: TravelMode): List<RoutePlan> {
         val body = buildJsonObject {
             putJsonArray("waypoints") {
                 addJsonObject { putJsonObject("location") { put("lat", from.lat); put("lng", from.lng) }; put("type", "origin") }
@@ -41,7 +44,7 @@ class WatchDirectionsService(private val api: ApiClient) {
             put("selectedMode", mode.id)
             put("sortPreference", "earliest_arrival")
         }
-        return parseRoutePlan(api.decode<JsonObject>(api.send("POST", "/directions/", body.toString(), timeoutMs = PLAN_TIMEOUT_MS)))
+        return parseRoutePlans(api.decode<JsonObject>(api.send("POST", "/directions/", body.toString(), timeoutMs = PLAN_TIMEOUT_MS)), mode)
     }
 
     /** `POST /directions/reroute`: the rest of a segment from where the watch is, as the phone reroutes (31k). */

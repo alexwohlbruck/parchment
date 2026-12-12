@@ -21,7 +21,7 @@ import { toast } from '@/lib/toast'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { useThemeStore } from '@/stores/theme.store'
 import type { AheadResult } from '@/services/guidance/route-search.service'
-import type { CategoryResult } from '@/types/search.types'
+import type { AlongRouteCategory } from '@server/types/route-search.types'
 
 const props = defineProps<{ metric: boolean }>()
 const emit = defineEmits<{ done: []; found: [places: LngLat[]] }>()
@@ -42,7 +42,7 @@ async function run(params: { query?: string; categories?: string[] }) {
   if (results.value.length) emit('found', results.value.map(r => r.place.geometry.value.center))
 }
 
-function pick(category: CategoryResult) {
+function pick(category: AlongRouteCategory) {
   active.value = category.id
   query.value = ''
   void run({ categories: [category.id] })
@@ -100,7 +100,7 @@ useResultMarkers(
         v-for="category in categories"
         :key="category.id"
         variant="toggle"
-        :label="category.name"
+        :label="category.shortName"
         :model-value="active === category.id"
         class="h-10 shrink-0 pl-1 pr-4 text-sm"
         @update:model-value="pick(category)"

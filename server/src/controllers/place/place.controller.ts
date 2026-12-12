@@ -18,6 +18,7 @@ import { isVenueId, isVenueProvider } from '../../lib/place/booking/booking-venu
 import { getBookingVenues } from '../../services/place/booking-venues.service'
 import { getArrivalPoints } from '../../services/place/arrival-points.service'
 import { resolveMapLink } from '../../services/place/map-link.service'
+import { PLACE_FIELD_SETS, placeFields } from '../../lib/place/watch-fields'
 import {
   isGooglePhotoRef,
   resolveGooglePhoto,
@@ -60,7 +61,7 @@ app.get(
   '/details',
   async (ctx) => {
     const { query, user, language, t, status } = ctx
-    const { source, id, name, lat, lng, radius = 500 } = query
+    const { source, id, name, lat, lng, radius = 500, fields } = query
 
     const isIdLookup = Boolean(source) && Boolean(id)
     const isNameLocationLookup = Boolean(name) && lat !== undefined && lng !== undefined
@@ -208,7 +209,7 @@ app.get(
         })
       }
 
-      return place
+      return placeFields(place, fields)
     } catch (err) {
       logError('Error in place lookup', err)
       return status(500, {
@@ -225,6 +226,12 @@ app.get(
       lng: t.Optional(t.Number()),
       radius: t.Optional(t.Number()),
       lang: t.Optional(t.String()),
+      fields: t.Optional(t.Union(PLACE_FIELD_SETS.map((set) => t.Literal(set)), {
+        description:
+          '`watch`: the subset a watch place page shows, in the same shape: name, type, icon, the geometry\'s centre, '
+          + 'address, phone, opening hours, rating, time zone and the caller\'s bookmark. Photos, reviews, amenities, '
+          + 'tags, widgets and related places are left out, keeping the response under 20 KB.',
+      })),
     }),
     detail: {
       tags: ['Places'],

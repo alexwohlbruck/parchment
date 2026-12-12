@@ -158,11 +158,6 @@ class CarRouteTest {
             startTime = Instant.EPOCH, endTime = Instant.EPOCH, isRecommended = false, rank = 0)
     }
 
-    @Test fun viaIsTheLongestNamedRoad() {
-        assertEquals("I-77", carViaStreet(drive("a", 600.0, listOf("Elm" to 300.0, "I-77" to 9_000.0, "Elm" to 400.0))))
-        assertNull(carViaStreet(drive("b", 600.0, emptyList())))
-    }
-
     @Test fun choicesAreAtMostThreeDrivesFastestFirst() {
         val trips = listOf(drive("slow", 1_500.0, emptyList()), drive("walk", 10.0, emptyList(), mode = "walking"),
             drive("fast", 900.0, emptyList()), drive("mid", 1_200.0, emptyList()), drive("slowest", 2_000.0, emptyList()))

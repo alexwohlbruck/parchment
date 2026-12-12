@@ -22,6 +22,12 @@
 * Wear OS: turn-by-turn on the watch itself, with taps and an optional voice, even with your phone left behind, and hand it to your phone or back with one tap.
 * Wear OS: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
 * Wear OS: save map areas for no connection, from the watch's map or your phone's offline maps. They download on the charger over Wi-Fi, and the map along your route is kept for the trip.
+* Wear OS: open any place from search, your saved places, a collection or the map to see whether it's open, its hours, address and rating, call it, save it, or get directions.
+* Wear OS: pick from up to 3 routes before you start, each with its time, the street it takes or its lines, and when you'd arrive.
+* Wear OS 7: Places and Departures come as small and large widgets, and a tile you've already added moves over by itself.
+* Wear OS 7: during directions, the watch's status chip shows the distance to your next turn or counts down to your bus, with the trip's progress bar.
+* Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
+* Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
 
 ### Changed
 
@@ -29,9 +35,11 @@
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 * Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, the map controls grouped down the right edge with a 3D button, and the selected place marked with a pin in its category colour.
 * iPhone, iPad, Mac and Android: tunnel walls fall into the shadows of buildings beside them, as on the web.
+* Searching along your route: shorter chips like Gas, EV charging and Parking, so more fit on screen while you drive.
 
 ### Fixed
 
+* Wear OS: on small round watches, the travel mode buttons and place details no longer run off the edge of the screen as you scroll.
 * Mac: a large translucent square no longer covers the top-right corner of the map when your account has a profile photo.
 * "Located in" no longer lists time zones, postcodes or statistical areas as places
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.
@@ -50,6 +58,11 @@
 * Watches: Metro-North and LIRR trains show their line, not a train number (on phones too), route times drop the seconds, Start no longer covers the travel modes, and map credits are smaller.
 * iPhone and Android: departure countdowns on the lock screen show the same line badge as the departure board, so a Metro-North train shows "New Haven", not its train number.
 * Directions: leaving your route quickly, as in a car or on a bus mid-walk, now counts as off route instead of guidance carrying on along it.
+* iPhone: your vehicle's tracker marker no longer hides your position during directions.
+* iPhone and Android: the Timeline chart no longer draws bars for days that haven't happened yet, and on iPhone an empty day's message no longer covers the chart.
+* iPhone: the Dynamic Island shows a long line name like New Haven whole, or as a coloured dot, never cut to one letter.
+* iPhone and Android: the along-route chips line up with the search field.
+* Android: a departure countdown names a long line like New Haven next to where it's headed, since its icon only has room for the train.
 
 ## [0.29.0] - 2026-12-11
 

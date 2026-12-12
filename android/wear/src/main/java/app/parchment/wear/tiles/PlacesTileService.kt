@@ -91,10 +91,11 @@ class PlacesTileService : TileService() {
         scope.cancel()
     }
 
-    private companion object {
-        const val RESOURCES_VERSION = "1"
+    companion object {
+        private const val RESOURCES_VERSION = "1"
         const val MAX_PLACES = 4
-        val PLACE_ICONS = mapOf("home" to R.drawable.ic_home, "work" to R.drawable.ic_work, "school" to R.drawable.ic_school, "place" to R.drawable.ic_place)
-        fun placeIconId(kind: String?) = kind?.takeIf { it in PLACE_ICONS } ?: "place"
+        private val PLACE_ICONS = mapOf("home" to R.drawable.ic_home, "work" to R.drawable.ic_work, "school" to R.drawable.ic_school, "place" to R.drawable.ic_place)
+        private fun placeIconId(kind: String?) = kind?.takeIf { it in PLACE_ICONS } ?: "place"
+        fun placeIcon(kind: String?): Int = PLACE_ICONS.getValue(placeIconId(kind))
     }
 }

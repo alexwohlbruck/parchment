@@ -16,7 +16,7 @@ import androidx.wear.tiles.EventBuilders
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
-import app.parchment.lib.widgets.nearbyAt
+import app.parchment.wear.lib.glance.nearestStation
 import app.parchment.services.transit.fittedBulletBitmap
 import app.parchment.wear.MainActivity
 import app.parchment.wear.container
@@ -37,7 +37,7 @@ class DeparturesTileService : TileService() {
         if (request.currentState.lastClickableId == REFRESH) container.glanceRefresh.refresh()
         val t = translate()
         val now = System.currentTimeMillis()
-        val station = container.glance.data.value.nearby?.let { nearbyAt(now, it.stations) }?.firstOrNull()
+        val station = nearestStation(container.glance.data.value.nearby, now)
         val rows = station?.lines.orEmpty().take(MAX_ROWS)
         val layout = materialScope(this@DeparturesTileService, request.deviceConfiguration, defaultColorScheme = parchmentTileScheme) {
             primaryLayout(
@@ -75,7 +75,7 @@ class DeparturesTileService : TileService() {
     }
 
     override fun onTileResourcesRequest(request: RequestBuilders.ResourcesRequest) = scope.future {
-        val station = container.glance.data.value.nearby?.let { nearbyAt(System.currentTimeMillis(), it.stations) }?.firstOrNull()
+        val station = nearestStation(container.glance.data.value.nearby, System.currentTimeMillis())
         val density = resources.displayMetrics.density
         ResourceBuilders.Resources.Builder().setVersion(request.version).apply {
             station?.lines.orEmpty().take(MAX_ROWS).forEachIndexed { i, line ->
@@ -97,11 +97,11 @@ class DeparturesTileService : TileService() {
         scope.cancel()
     }
 
-    private companion object {
+    companion object {
         const val MAX_ROWS = 2
-        const val REFRESH = "refresh"
+        private const val REFRESH = "refresh"
         const val BULLET_H = 22f
         const val BULLET_W = 40f
-        fun bulletId(i: Int) = "bullet-$i"
+        private fun bulletId(i: Int) = "bullet-$i"
     }
 }

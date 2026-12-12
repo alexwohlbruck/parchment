@@ -11,7 +11,27 @@ struct ActivityBullet: View {
 
     var body: some View {
         RouteBullet(label: line.name, color: dimmed ? "#8E8E93" : line.color, textColor: dimmed ? "#FFFFFF" : line.textColor,
-                    shape: line.shape, size: size)
+                    shape: line.shape, size: size == .lg && !TransitBullets.isCompact(line.name) ? .md : size)
+    }
+}
+
+/// The bullet where the island has room for only a few letters: whole when its label is short, else a dot in the line's
+/// colour, so a long name is never cut to one letter.
+struct IslandBullet: View {
+    let line: ActivityLine
+    var dot: CGFloat = 14
+
+    @Environment(\.isLuminanceReduced) private var dimmed
+
+    var body: some View {
+        if TransitBullets.isCompact(line.name) {
+            ActivityBullet(line: line).fixedSize()
+        } else {
+            Circle()
+                .fill(dimmed ? Color(css: "#8E8E93") : Color(css: line.color, fallback: .green))
+                .frame(width: dot, height: dot)
+                .accessibilityLabel(Text(verbatim: line.name))
+        }
     }
 }
 

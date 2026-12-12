@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.parchment.lib.color.parseCssColor
-import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.WorldCamera
 import app.parchment.lib.map.PlacedTile
 import app.parchment.lib.map.SubRect
 import app.parchment.lib.map.TileFill
@@ -39,7 +39,7 @@ internal val LocationBlue = Color(0xFF1A73E8)
 internal const val FADE_MS = 150L
 
 /** Tiles for this frame (31i *Tile loading* step 2). Returns true while any tile is still fading in. */
-internal fun DrawScope.drawTiles(camera: MapCamera, viewport: Viewport, tile: (app.parchment.lib.map.TileId) -> LoadedTile?, fade: Boolean): Boolean {
+internal fun DrawScope.drawTiles(camera: WorldCamera, viewport: Viewport, tile: (app.parchment.lib.map.TileId) -> LoadedTile?, fade: Boolean): Boolean {
     val z = TilePyramid.idealZoom(camera.zoom)
     val now = SystemClock.uptimeMillis()
     var fading = false
@@ -78,11 +78,11 @@ private fun DrawScope.drawTile(loaded: LoadedTile, crop: SubRect, placed: Placed
     return alpha < 1f
 }
 
-private fun screenOf(lat: Double, lng: Double, camera: MapCamera, viewport: Viewport): Offset =
+private fun screenOf(lat: Double, lng: Double, camera: WorldCamera, viewport: Viewport): Offset =
     camera.screenOf(worldOf(lat, lng), viewport).let { Offset(it.x.toFloat(), it.y.toFloat()) }
 
 /** 14e's route style: the accent over a casing in the map's background; the part already walked dimmed. */
-internal fun DrawScope.drawRoute(route: List<List<Double>>, camera: MapCamera, viewport: Viewport, accent: Color, casing: Color, walkedUpTo: Int, outlineOnly: Boolean = false) {
+internal fun DrawScope.drawRoute(route: List<List<Double>>, camera: WorldCamera, viewport: Viewport, accent: Color, casing: Color, walkedUpTo: Int, outlineOnly: Boolean = false) {
     if (route.size < 2) return
     val points = route.map { screenOf(it[1], it[0], camera, viewport) }
     fun path(from: Int, to: Int) = Path().apply {
@@ -108,7 +108,7 @@ private const val WALKED_ALPHA = 0.4f
 internal fun DrawScope.drawPins(
     pins: List<MapPin>,
     selected: String?,
-    camera: MapCamera,
+    camera: WorldCamera,
     viewport: Viewport,
     accent: Color,
     onAccent: Color,
@@ -141,7 +141,7 @@ internal const val PIN_SELECTED_DP = 36
 internal const val PIN_HIT_DP = 44
 
 /** The user dot: a white-ringed blue dot, a halo when accuracy is worse than 20 m, and a 60° heading cone. */
-internal fun DrawScope.drawUserDot(fix: MapFix, camera: MapCamera, viewport: Viewport, outlineOnly: Boolean = false) {
+internal fun DrawScope.drawUserDot(fix: MapFix, camera: WorldCamera, viewport: Viewport, outlineOnly: Boolean = false) {
     val at = screenOf(fix.lat, fix.lng, camera, viewport)
     if (outlineOnly) {
         drawCircle(LocationBlue, 6.dp.toPx(), at, style = Stroke(1.5.dp.toPx()))

@@ -1,5 +1,10 @@
 package app.parchment.wear
 
+import app.parchment.lib.guidance.LivePoint
+import app.parchment.lib.guidance.LivePointKind
+import app.parchment.lib.guidance.LiveProgress
+import app.parchment.lib.guidance.LiveSegment
+import app.parchment.lib.guidance.LiveSegmentKind
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -151,6 +156,7 @@ object WatchFixtures {
             RouteStep(ManeuverKind.Arrive, "Arrive at Work", 0.0),
         ),
         geometry = walkLine,
+        via = "Madison Ave",
     )
     private val six = RouteLine("6", "00933C", "FFFFFF", "1")
     private val transit = RoutePlan(
@@ -174,13 +180,19 @@ object WatchFixtures {
         override fun mapLocationGranted() = true
         override suspend fun estimate(from: Here, to: Here, mode: TravelMode) =
             times.entries.firstOrNull { (id) -> (listOf(homePlace, workPlace) + favourites).first { it.id == id }.let { it.lat == to.lat && it.lng == to.lng } }?.value
-        override suspend fun plan(from: Here, to: Here, name: String, mode: TravelMode) = if (mode == TravelMode.Transit) transit else walk
+        override suspend fun plans(from: Here, to: Here, name: String, mode: TravelMode) =
+            if (mode == TravelMode.Transit) listOf(transit) else listOf(walk, walk.copy(durationSeconds = 960.0, arriveAt = Instant.now().plusSeconds(960), via = "5th Ave"))
         override suspend fun start(destination: WatchDestination, mode: String) = startReply
         override suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long) = if (empty) emptyList() else boards.take(if (radiusM < 100) 1 else 2)
         override suspend fun alerts(query: AlertQuery) = alerts
         override suspend fun autocomplete(query: String, at: Coordinates) = results
         override suspend fun category(presetId: String, at: Coordinates) = results
     }
+
+    private val transitBar = LiveProgress(
+        listOf(LiveSegment(400, LiveSegmentKind.Walk), LiveSegment(2_600, LiveSegmentKind.Ride, "00933C"), LiveSegment(300, LiveSegmentKind.Walk)),
+        listOf(LivePoint(3_000, LivePointKind.GetOff, "00933C")),
+    )
 
     private fun guidance(
         headline: String = "W 34th St",
@@ -204,6 +216,8 @@ object WatchFixtures {
         remainingText = "12 min",
         progress = 38,
         transit = transit,
+        bar = if (transit != null) transitBar else null,
+        chip = if (transit == null && icon != null) "500 ft" else null,
         arrived = arrived,
         cue = WatchCue(CueKind.Prepare, CueTurn.Left, "fixture"),
         sentAt = System.currentTimeMillis(),

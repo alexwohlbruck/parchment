@@ -128,4 +128,19 @@ class LiveProgressTest {
     fun `chip text counts characters, not UTF-16 units`() {
         assertEquals("🚌 3 km", chipText(listOf("🚌 3 km")))
     }
+
+    @Test
+    fun `a distance chip drops the space only when it must`() {
+        assertEquals("500 ft", distanceChip("500", "ft"))
+        assertEquals("1000ft", distanceChip("1000", "ft"))
+        assertNull(distanceChip("10000", "ft"))
+    }
+
+    @Test
+    fun `the bar survives the trip to the watch`() {
+        val bar = liveProgress(listOf(segment(0, "walking", 0.0, 300.0), segment(1, "transit", 300.0, 2300.0, "00933C"), segment(2, "walking", 2300.0, 2500.0)))
+        val json = kotlinx.serialization.json.Json.encodeToString(LiveProgress.serializer(), bar)
+        assertEquals(bar, kotlinx.serialization.json.Json.decodeFromString(LiveProgress.serializer(), json))
+        assertEquals(1250, bar.atPercent(50))
+    }
 }

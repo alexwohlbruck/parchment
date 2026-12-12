@@ -20,7 +20,8 @@ import androidx.annotation.DrawableRes
 import app.parchment.lib.guidance.LiveChip
 import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.chipText
-import app.parchment.lib.guidance.transitChip
+import app.parchment.lib.guidance.distanceChip
+import app.parchment.lib.guidance.stageChip
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
 import app.parchment.MainActivity
@@ -143,11 +144,7 @@ class GuidanceNotification(
         @DrawableRes glyph: Int,
     ): GuidanceNotificationContent {
         val (notice, text) = stageNotice(stage, line?.name, System.currentTimeMillis().toDouble(), t)
-        val chip = transitChip(
-            stage,
-            { n -> listOf(t.plural("platform.chip.stops", n, mapOf("n" to n.toString())), t("platform.chip.stopsLeft", mapOf("n" to n.toString()))) },
-            listOf(t("directions.leg.getOff"), t("platform.chip.getOff")),
-        )
+        val chip = stageChip(stage, t)
         val countdown = (chip as? LiveChip.CountDown)?.atMs
         // While counting down, only text that holds still, so the notification isn't re-posted every minute.
         val title = if (countdown != null && line != null) t("guidance.transit.voice.board", mapOf("line" to line.name)) else notice
@@ -171,7 +168,7 @@ class GuidanceNotification(
         val unit = t("guidance.units.${distance.unit.id}", emptyMap())
         val distanceText = "${distance.value} $unit"
         val status = if (signalLost) t("guidance.signalLost", emptyMap()) else arrival(remainingSeconds)
-        return GuidanceNotificationContent(kind, road, facts(distanceText, status), muted, travelled, chipText(listOf(distanceText, "${distance.value}$unit")), bar = bar, glyph = glyph)
+        return GuidanceNotificationContent(kind, road, facts(distanceText, status), muted, travelled, distanceChip(distance.value, unit), bar = bar, glyph = glyph)
     }
 
     private fun arrival(remainingSeconds: Double?): String? = remainingSeconds?.let {

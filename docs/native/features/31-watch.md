@@ -260,7 +260,7 @@ The watch has **its own session**, never a copy of the phone's token. It shows u
 
 **Token storage on the watch:** watchOS Keychain through `SharedSessionStore` (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, not synchronizable); Wear OS app-private storage encrypted with an Android Keystore key. Requests carry it the same way the phone's do (`Authorization: Bearer`).
 
-**Not a 20h device.** The watch doesn't call `POST /devices` in v1: it sends no location reports and can never be primary. Sessions lists it. When 31i adds sharing from the watch, it registers with `platform: 'watchos' | 'wearos'` and `formFactor: 'watch'`. Both enums in `server/src/types/devices.types.ts` gain those values then, not now.
+**Not a 20h device.** In v1 the watch doesn't call `POST /devices`. From 31j it registers one only to hold push tokens (`platform: 'watchos' | 'wearos'`, `formFactor: 'watch'`); it still sends no location reports and can never be primary. Sessions lists it.
 
 ### Keys
 
@@ -660,6 +660,148 @@ Pure and shared: **`TilePyramid`** in `ParchmentKit/lib/map/` and `:core` `lib/m
 6. Frame stats over a scripted 10 s pan meet *Targets* on Series 9 (Instruments) and Pixel Watch 2 (`dumpsys gfxinfo`).
 7. The server: tile requests from a watch session succeed; an API token gets 403; a burst over the limit gets 429 and the watch keeps drawing.
 8. VoiceOver and TalkBack read the map, zoom by adjusting, and reach every pin.
+
+## 31j · Standalone baseline
+
+Moves every 31a–31h path that leans on the phone to the watch's own session, so the middle column of *Standalone and companion* is true. The phone link stays, but only as an accelerator.
+
+### Sign-in on the watch alone
+
+The signed-out screen gains a third way in, so a watch with no phone, or with a phone that isn't signed in, never needs another device:
+
+1. **Sign in on your phone** (31a, when a phone with Parchment is in reach; hidden otherwise).
+2. **Use a code** (31a's device code, approved on any signed-in device).
+3. **Use email** (`watch.signIn.useEmail`), new: a stock `TextField` (watchOS, the system input with dictation, Scribble and the keyboard) / `RemoteInput` (Wear OS) for the address, then 01's existing email code (`POST /auth/authenticate { email }`, then `POST /auth/verify`) with a six-digit code field. The session it creates is marked as a watch's (`platform`, `model` in the request, as companion sessions are), so it shows in Sessions with the watch glyph. Where 01's verify response sets a cookie, the watch sends `X-Session-Transport: bearer` and gets the token in the body (a small server change, documented in Swagger).
+
+Order on the screen: the phone button when a phone is in reach, else **Use email** as the primary (`EdgeButton` / `.glassProminent`), then the other two as secondary buttons. Passkey-only accounts still sign in by email or code; the watch never needs the identity.
+
+### Data, straight from the server
+
+| What | Before (31a–31h) | Now |
+|---|---|---|
+| Frequents, saved places | The phone's context, the server's plaintext rows as a fallback | The server's rows always (`GET /library/bookmarks/frequents`, `GET /library/bookmarks`), refreshed on open and every 6 h by the glance worker. The phone's context adds encrypted collections only |
+| Recents | The phone's context | **The watch's own recents**: the last 20 places and searches opened on the watch, stored on the watch (encrypted at rest like the context). Sent to the phone with `addRecent` whenever it's in reach (31e already does this) and merged with the phone's list for display. With 31m (b) they sync through 13d's blobs instead |
+| Leave by's saved trips | The phone's context (`upcomingTrips`) | `GET /library/trips` (13e's saved trips), the upcoming ones picked on the watch with 23i's rule |
+| Glances (31g) | Partly from the context | Every glance fetches for itself through the watch's session, within 31g's budgets |
+| Map pictures | The phone's snapshots | 31i's map; `requestSnapshot` and `WatchSnapshotRenderer` are deleted, with their images, keys and tests |
+| Sign-out from elsewhere | The phone's `signOut` message, or the next `401` | Also a push: the watch registers for APNs (watchOS independent apps can) / FCM (Wear OS). Push tokens hang off a device, so the watch registers one (`POST /devices` with `platform: watchos | wearos`, `formFactor: watch`) only to hold them (`POST /devices/current/push-tokens`). A revoked session sends a silent `sessionRevoked` push and the watch wipes at once |
+| Units, language, appearance | The phone's context | `GET /users/me/preferences` (11b's synced settings), the phone's context only refreshing them sooner |
+
+- **No phone, no waiting.** No screen shows a spinner for the phone. A request to the phone that hasn't answered in 2 s is abandoned for the server path.
+- **Polling, not the socket.** Screens that are live on the phone over the realtime socket poll on the watch while on screen: departures every 30 s (31d), friends every 60 s (31m). Never in the background.
+
+### The phone as an accelerator
+
+What the phone still adds, and only when it's in reach: signing the watch in with no tap; hand-off of guidance (31k); encrypted collections, friends and synced recents decrypted for the watch (until 31m); the route's geometry at guidance start so the watch can prefetch the map along it (31l). The phone never relays tiles or API calls: Bluetooth is slower than the watch's own Wi-Fi or LTE for anything bigger than a message.
+
+### Copy keys (31j)
+
+`watch.signIn.useEmail` *Use email*, `watch.signIn.emailLabel` *Your email*, `watch.signIn.emailSent` *Enter the code we sent to {email}*, `watch.signIn.codeLabel` *Code*, `watch.signIn.wrongCode` *That code didn't work*, `watch.recents.onWatch` *On this watch* (the section header when the phone's list isn't available).
+
+### Server (31j)
+
+- `POST /auth/verify` accepts `X-Session-Transport: bearer` and optional `{ platform, model, deviceId }`; Swagger updated with the header and the body fields.
+- `POST /devices` accepts `platform: watchos | wearos` and `formFactor: watch` (`server/src/types/devices.types.ts` gains both). A watch device can hold push tokens but can't send `POST /devices/current/location` or become primary (`POST /devices/current/primary` answers `409` for `formFactor: watch`). Swagger notes both.
+- Session revocation sends `sessionRevoked` to the session's push tokens.
+
+### Acceptance (31j)
+
+1. Phone switched off, watch on Wi-Fi: sign in by email, see Home, Work and plaintext saved places with times, search, open departures, plan a walk; no screen mentions the phone.
+2. Same on an LTE watch with Wi-Fi off.
+3. Revoking the watch's session from the web wipes the watch within 10 s (push), with the watch app closed.
+4. A place opened on the watch shows in its recents at once, and in the phone's recents after the phone next connects.
+5. Every glance refreshes for an hour with the phone switched off, within 31g's budgets.
+6. A grep finds no `requestSnapshot`, `WatchSnapshotRenderer` or snapshot image cache left in either app.
+
+## 31k · Guidance on the watch
+
+Turn-by-turn that runs on the watch itself: its own GPS, its own engine, its own taps and voice, with the phone left at home or never there.
+
+### The engine, shared
+
+The guidance logic is already pure on both platforms: none of the 76 files in `ios/Parchment/lib/guidance/` imports UIKit, SwiftUI or MapLibre, and none in `android/app/.../lib/guidance/` imports Android or MapLibre. 31k moves the parts the watch needs into the shared modules, unchanged:
+
+| Moves to `ParchmentKit/lib/guidance/` and `:core` `lib/guidance/` | Stays in the phone app |
+|---|---|
+| `GuidanceEngine` (fix fusion), `RouteMatcher`, `NavRoute`, `OffRoute`, `Reroute`, `TurnAround`, `Announcements`, `Phrases`, `InstructionText`, `TurnCallout`, `GuidanceDisplay`, `LiveProgress`, `LegNavigation`, `ModeProfiles`, `GpsCadence`, `PowerBudget`, `HeadingFilter`, `SpeechDelivery`, `SpeechRate`, `StartEligibility`, and for transit `TransitStageText`, `TransitProgress`, `TransitSegments`, `TransitAnnouncement`, `AlightWatch`, `Aboard`, `StationProgress`, `MissedRecovery` | Camera, lanes, hazards, parking, decks, picture-in-picture, the vehicle puck, station guides, along-route search |
+
+- The phone app imports them from the shared module; no copies. Their tests move with them and run for both targets.
+- **A new store on the watch,** `WatchGuidanceSession` (`stores/guidance/`), drives the engine with the watch's inputs (location, heading, network) and publishes the same `WatchGuidanceState` 31c renders, so **31c's screens don't change**: they render the local session when the watch owns guidance and the phone's mirror when it doesn't.
+- The phone's `GuidanceStore` is the reference: the watch session is a subset of it, not a rewrite. Anything the watch skips is listed in *Platform differences*.
+
+### Starting on the watch
+
+31b's **Start** now starts guidance on the watch when the phone isn't in reach, or when the phone is in reach and the user's setting is *Guide on: This watch* (below). It no longer reads *Start on your phone*.
+
+1. The plan already on screen is used (`POST /directions/` from 31b, with `fields=guidance` for the steps, the thinned geometry ≤ 30 KB and voice instructions).
+2. Location permission: the system prompt alone, the first time (watchOS *While Using* plus the `location` background mode; Wear OS `ACCESS_FINE_LOCATION`, then `ACCESS_BACKGROUND_LOCATION` is **not** needed because a foreground service runs).
+3. 31c's guidance screen opens on the turn page.
+
+### Location while guiding
+
+| | watchOS | Wear OS |
+|---|---|---|
+| **Keeping it running** | `WKBackgroundModes` `location`, `allowsBackgroundLocationUpdates = true` and a `CLBackgroundActivitySession` for the trip, so updates continue with the wrist down | A foreground service of type `location`, with the ongoing activity (31h) as its notification |
+| **Accuracy and cadence** | From the ported `GpsCadence` and `ModeProfiles`: walking `kCLLocationAccuracyNearestTenMeters`, 5 m filter; cycling and driving `kCLLocationAccuracyBest`, 1 s | Fused Location Provider: walking `PRIORITY_HIGH_ACCURACY`, 2 s; cycling and driving 1 s |
+| **Activity type** | `.fitness` walking and cycling, `.automotiveNavigation` driving, `.otherNavigation` transit | `Priority` as left, `setWaitForAccurateLocation(true)` at start only |
+| **Back to the app** | While the session runs, raising the wrist returns to the guidance screen (the system's session-app behaviour; spike S2 confirms it for a background-location session, else *Return to app* in Settings is documented in Help) | Tapping the ongoing activity |
+
+### Taps and voice
+
+- **Taps:** 31c's table, played locally from the engine's announcement points. watchOS plays `WKInterfaceDevice.play(…)` while frontmost or in its background location session (**spike S2**: confirm `play` is heard while backgrounded in a `CLBackgroundActivitySession`; if not, each `now`, `getOff` and `arrive` cue posts a time-sensitive local notification with no banner text beyond the headline, which taps the wrist). Wear OS plays the `Vibrator` waveforms as today.
+- **Voice:** the ported `Announcements` and `SpeechDelivery`, spoken with `AVSpeechSynthesizer` (`AVAudioSession` category `.playback`, mode `.voicePrompt`, ducking others) / `TextToSpeech` with `AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` and transient audio focus with ducking. Bluetooth headphones are used when connected.
+- **Voice setting** on the watch, a three-way `Picker` / `ButtonGroup` on the trip page's options: **Voice and taps**, **Taps only**, **Silent** (`watch.guidance.voice.*`). Preselected: *Voice and taps* when headphones are connected, else *Taps only*: the watch speaker in a quiet street is rarely what people want.
+- **Mute** on the trip page still means *Silent* for this trip, and on the phone too when it mirrors.
+
+### Off route and rerouting
+
+- The ported `OffRoute` and `Reroute` with the phone's thresholds per mode. The road line reads *Rerouting…*; one `reroute` cue, then nothing until the new route's first cue.
+- **Reroute request:** `POST /directions/` from the current fix and heading, same mode, remaining waypoints, `fields=guidance`, 10 s timeout, one retry. Transit: 14g's `MissedRecovery` asks for the next connections.
+- **No connection:** guidance continues on the existing route. Off route, the turn page shows *Head back to the route* (`watch.guidance.backToRoute`) with a bearing arrow (E9) and the distance to the nearest point of the route, until it's rejoined or the network returns.
+
+### Hand-off between phone and watch
+
+One owner at a time (*Shared rules*). The phone sends the route's geometry and steps to the watch when guidance starts and on every reroute (extending 31c's `/parchment/route` message with `geometry`, ≤ 30 KB thinned, and `planId`), so the watch can take over without a request.
+
+| Situation | What happens |
+|---|---|
+| **Phone guiding, user walks away from it** | When the phone has been out of reach for 30 s (`WCSession.isReachable` false / the `parchment_phone` node gone) and *Continue on this watch* is on for that mode, the watch starts its own session on the route it holds, from its own fix, and taps once with *Guiding on your watch* (`watch.guidance.tookOver`). On by default for walking and cycling, off for driving (the phone is usually in the car), as Google's auto-launch is set per mode |
+| **…and comes back** | On reconnection the watch sends `ownership { owner: watch, progress }`. If the phone hasn't moved more than 50 m in the last 2 minutes, it ends its own session quietly and mirrors the watch; otherwise the phone keeps ownership and the watch returns to mirroring |
+| **Watch guiding, phone in reach** | The phone shows a banner *Guiding on your watch* with **Continue here** (`watch.guidance.continueOnPhone`). CarPlay or Android Auto connecting takes over automatically (14h) |
+| **Start pressed on the watch, phone in reach** | The watch's setting **Guide on** (`watch.settings.guideOn`): *This watch* or *My phone*. Preselected *My phone* for driving, *This watch* for walking and cycling, transit *My phone* |
+| **Watch guiding, user taps End on the phone** | Ends on both |
+
+Messages (phone link, both directions): `handoff { route, planId, progress { legIndex, stepIndex, distanceAlong }, muted, voice, startedAt }` → `accepted | refused`; `ownership { owner, progress }`. Neither involves the server.
+
+### LTE, Wi-Fi and paired
+
+| | Paired, phone owns | Paired, watch owns | Phone away, LTE or Wi-Fi | No network |
+|---|---|---|---|---|
+| Position | The phone's | The watch's GPS | The watch's GPS | The watch's GPS |
+| Reroutes | The phone | The watch (its own network; the phone's when Wear routes through it) | The watch | None: back-to-route |
+| Transit realtime | The phone | The watch, every 30 s while waiting or riding | The watch | Schedule only, marked |
+| Map | Watch tiles | Watch tiles, corridor prefetched | Same | Packs and the corridor (31l) |
+
+### Battery (31k)
+
+- GPS is the cost; the ported `PowerBudget` and `GpsCadence` decide it. The screen stays off between cues; the guidance screen updates once a second only while the wrist is raised.
+- **Targets** for an hour of standalone guidance with the wrist raised at each turn (Series 10 46 mm, Pixel Watch 3 45 mm): walking ≤ 15 %, cycling ≤ 20 %, driving ≤ 20 %, transit ≤ 10 % (GPS only near stops).
+- **Low battery:** below 20 % the watch drops to *Taps only* and walking's cadence to one fix every 4 s; below 10 % with the phone in reach it hands guidance to the phone. Both are silent changes shown on the trip page, not dialogs.
+- **Network:** reroutes and transit realtime only; ≤ 100 KB for a typical hour on foot.
+
+### Copy keys (31k)
+
+`watch.guidance.tookOver` *Guiding on your watch*, `watch.guidance.continueOnPhone` *Continue here*, `watch.guidance.onWatch` *Guiding on your watch* (the phone's banner), `watch.guidance.backToRoute` *Head back to the route*, `watch.guidance.voice.all` *Voice and taps*, `watch.guidance.voice.taps` *Taps only*, `watch.guidance.voice.off` *Silent*, `watch.settings.guideOn` *Guide on*, `watch.settings.guideOn.watch` *This watch*, `watch.settings.guideOn.phone` *My phone*, `watch.settings.continueOnWatch` *Continue on this watch*, `watch.guidance.lowBattery` *Saving battery: taps only*.
+
+### Acceptance (31k)
+
+1. Phone off, walking fixture replayed into the watch's location (simulator GPX / `adb emu geo` script): every maneuver shows and taps at the same points as the phone's run of the same fixture; distances match its banner strings.
+2. Leaving the route by 60 m reroutes within 10 s on Wi-Fi; with the network off, *Head back to the route* shows with an arrow.
+3. Wrist down for the whole walk: every `now` cue still taps (both platforms), voice speaks through headphones.
+4. Phone guiding a walk, phone put in airplane mode: the watch takes over within 40 s and keeps guiding; airplane mode off with the phone left behind: the phone ends its session and the watch keeps ownership.
+5. Transit fixture standalone: waiting, boarding, stops left and get-off fire from the watch's GPS and its own departures polling.
+6. Battery over a 30-minute real walk is within the walking target, pro rata.
+7. The shared guidance tests pass in `ParchmentKitWatch` and `:core` (the same suites the phone runs).
 
 ## Map rendering
 

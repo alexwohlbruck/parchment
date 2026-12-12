@@ -33,8 +33,8 @@ struct HomeView: View {
                 if let context = contexts.context {
                     places(context)
                 } else {
-                    Text(t("watch.companion.needed"))
-                        .foregroundStyle(.secondary)
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
                 }
                 Section {
                     NavigationLink(value: WatchPage.account) {
@@ -71,6 +71,9 @@ struct HomeView: View {
                 case .map(let target): WatchMapView(target: target)
                 }
             }
+        }
+        .task {
+            await contexts.refresh(api: session.api, maxAge: 60)
         }
         .task(id: contexts.context?.sentAt) {
             guard let context = contexts.context else { return }
@@ -139,7 +142,7 @@ struct HomeView: View {
             }
         }
         if !context.recents.isEmpty {
-            Section(t("general.recents")) {
+            Section(contexts.hasPhoneRecents ? t("general.recents") : t("watch.recents.onWatch")) {
                 ForEach(Array(context.recents.prefix(Self.recentsShown).enumerated()), id: \.offset) { _, recent in
                     RecentRow(recent: recent)
                 }

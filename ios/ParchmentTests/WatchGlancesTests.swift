@@ -14,12 +14,10 @@ private func line(_ label: String = "4", departures: [Double] = [4, 12], realtim
 
 struct WatchProtocolTests {
     @Test func newKindsSurviveTheTrip() throws {
-        let screen = WatchScreen(width: 208, height: 248, scale: 2)
         let messages: [WatchMessage] = [
-            .hello(WatchHello(deviceId: "d", model: "Watch7,1", appVersion: "1.0", screen: screen)),
+            .hello(WatchHello(deviceId: "d", model: "Watch7,1", appVersion: "1.0")),
             .steps([WatchRoute.Step(id: 2, maneuver: "left", text: "Turn left onto E 34th St", distance: 650)]),
             .routeLine([here, Coordinates(lat: 40.7484, lng: -73.9857)]),
-            .command(.requestSnapshot(WatchSnapshotRequest(kind: .friend, key: "friend-sam", pin: here, friend: "sam", screen: screen))),
             .command(.addRecent(.init(kind: .search, title: "coffee", query: "coffee"))),
         ]
         for message in messages {
@@ -42,23 +40,10 @@ struct WatchProtocolTests {
     }
 
     @Test func imagesCarryTheirKeyAsMetadata() {
-        let image = WatchImage(key: "avatar-sam", kind: .avatar)
+        let image = WatchImage(key: "avatar-sam")
         #expect(WatchImage(metadata: image.metadata) == image)
         #expect(WatchImage(metadata: ["kind": "context"]) == nil)
         #expect(WatchImage(metadata: nil) == nil)
-    }
-
-    @Test func aRouteMapIsSixteenByTenAndTheOthersFillTheScreen() {
-        let screen = WatchScreen(width: 208, height: 248, scale: 2)
-        #expect(WatchSnapshotRequest(kind: .route, key: "r", screen: screen).size == (208, 130))
-        #expect(WatchSnapshotRequest(kind: .guidance, key: "g", screen: screen).size == (208, 248))
-    }
-
-    @Test func aRouteKeyChangesWithTheModeAndTheEnds() {
-        let line = [here, Coordinates(lat: 40.7484, lng: -73.9857)]
-        #expect(WatchSnapshotRequest.routeKey(line, mode: "walking") == WatchSnapshotRequest.routeKey(line, mode: "walking"))
-        #expect(WatchSnapshotRequest.routeKey(line, mode: "walking") != WatchSnapshotRequest.routeKey(line, mode: "driving"))
-        #expect(WatchSnapshotRequest.routeKey(line, mode: "walking") != WatchSnapshotRequest.routeKey(line.reversed(), mode: "walking"))
     }
 }
 

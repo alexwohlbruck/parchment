@@ -3,7 +3,7 @@ import Observation
 import ParchmentKit
 import UIKit
 
-/// The phone's maps and friends' pictures (31b, 31c, 31f): the last 20, by key, kept in the App Group.
+/// Friends' pictures from the phone (31f): the last 20, by key, kept in the App Group.
 @Observable
 final class ImageStore {
     static let shared = ImageStore()

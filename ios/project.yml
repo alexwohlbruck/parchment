@@ -475,6 +475,9 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: app.parchment
         WKRunsIndependentlyOfCompanionApp: true
+        WKBackgroundModes: [remote-notification]
+        # 31j: push sign-out, once Push Notifications (`aps-environment`) is on the watch app's App ID too.
+        ParchmentPush: $(PARCHMENT_PUSH)
         WKSupportsLiveActivityLaunchAttributeTypes: [GuidanceActivityAttributes, DepartureActivityAttributes]
         CFBundleURLTypes:
           - CFBundleURLName: app.parchment.watchkitapp

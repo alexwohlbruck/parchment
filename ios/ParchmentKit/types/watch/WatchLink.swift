@@ -1,34 +1,16 @@
 import Foundation
 
-/// Who the watch is, sent with its first message so the phone can make it a session and size snapshots for it.
+/// Who the watch is, sent with its first message so the phone can make it a session.
 public nonisolated struct WatchHello: Codable, Equatable, Sendable {
     public var deviceId: String
     public var model: String
     public var appVersion: String
-    /// The screen in points and its scale, so the phone draws snapshots at the watch's own size.
-    public var screen: WatchScreen?
 
-    public init(deviceId: String, model: String, appVersion: String, screen: WatchScreen? = nil) {
+    public init(deviceId: String, model: String, appVersion: String) {
         self.deviceId = deviceId
         self.model = model
         self.appVersion = appVersion
-        self.screen = screen
     }
-}
-
-public nonisolated struct WatchScreen: Codable, Equatable, Sendable {
-    public var width: Double
-    public var height: Double
-    public var scale: Double
-
-    public init(width: Double, height: Double, scale: Double) {
-        self.width = width
-        self.height = height
-        self.scale = scale
-    }
-
-    /// A 46 mm watch, for a phone that hasn't heard from its watch yet.
-    public static let fallback = WatchScreen(width: 208, height: 248, scale: 2)
 }
 
 /// The watch's own session, made by the phone (`POST /auth/sessions/companion`) or by a device code.
@@ -70,8 +52,6 @@ public nonisolated enum WatchCommand: Codable, Equatable, Sendable {
     case setMuted(Bool)
     case watchActive(Bool)
     case refreshContext
-    /// A map drawn by the phone; it arrives later as a file (`WatchImage`).
-    case requestSnapshot(WatchSnapshotRequest)
     /// A search or place opened on the watch, for 13d's recents on the phone.
     case addRecent(WatchContext.Recent)
 }

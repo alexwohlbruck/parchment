@@ -51,8 +51,14 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Parchment uses your location for travel times and what's leaving nearby.</string>
+	<key>ParchmentPush</key>
+	<string>$(PARCHMENT_PUSH)</string>
 	<key>WKApplication</key>
 	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>app.parchment</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>

@@ -6,8 +6,19 @@ import SwiftUI
 /// `-watch-fixture <name>`: the watch loads `WatchFixture`'s data with no phone or server, for screenshots.
 enum LaunchFixture {
     static var name: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
-    /// `-watch-screen <name>` opens one screen at launch, as named in `path`, or `code` for the code sign-in.
+    /// `-watch-screen <name>` opens one screen at launch, as named in `path`, or `code` / `email` for sign-in.
     static var screen: String? { UserDefaults.standard.string(forKey: "watch-screen") }
+
+    /// `-watch-typed-email`, `-watch-typed-code`, `-watch-typed-search`: submitted as if typed, because UI tests can't open
+    /// the watch's system input sheet.
+    /// Each is submitted once per launch.
+    static func typed(_ field: String) -> String? {
+        guard !submitted.contains(field) else { return nil }
+        submitted.insert(field)
+        return UserDefaults.standard.string(forKey: "watch-typed-\(field)")
+    }
+
+    private static var submitted: Set<String> = []
 
     /// The home stack for `screen`, opened on the fixture's first place.
     /// `-watch-text ax3` sets the largest accessibility text size, which the watch simulator can't set itself.

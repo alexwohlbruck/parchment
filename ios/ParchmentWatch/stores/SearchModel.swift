@@ -52,7 +52,7 @@ final class SearchModel {
             state = .offline
         }
         if case .text(let text) = query {
-            _ = await PhoneLink.shared.send(.addRecent(.init(kind: .search, title: text, query: text)))
+            WatchContextStore.shared.addRecent(.init(kind: .search, title: text, query: text))
         }
     }
 }

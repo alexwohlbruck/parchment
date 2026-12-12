@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import ParchmentKit
 
-/// The watch's own session (31a): from the phone or a code, kept in the watch's Keychain, never a copy of the phone's.
+/// The watch's own session (31a, 31j): from the phone, a code or email, kept in the watch's Keychain, never a copy of the
+/// phone's.
 @Observable
 final class WatchSessionStore {
     static let shared = WatchSessionStore()
@@ -33,11 +34,20 @@ final class WatchSessionStore {
     @ObservationIgnored var onSignedOut: () -> Void = {}
 
     private static let file = "watch-session.json"
+    /// The phone makes the watch a session before it answers, which takes longer than other commands.
+    static let phoneSignInTimeout: Duration = .seconds(15)
     /// How long *Signing in as …* stays before home.
     static let greeting: Duration = .seconds(1.5)
 
     init() {
         api.onUnauthorized = { [weak self] _ in Task { @MainActor in self?.unauthorized() } }
+        #if DEBUG
+        // `-watch-server <url>`: where a signed-out watch signs in, e.g. the native test server.
+        if let debugServer = UserDefaults.standard.string(forKey: "watch-server").flatMap(URL.init(string:)) {
+            server = debugServer
+            api.baseURL = debugServer
+        }
+        #endif
         restore()
     }
 
@@ -79,7 +89,7 @@ final class WatchSessionStore {
     /// *Sign in on your phone*: the phone answers with a session, or opens its own sign-in.
     func signInOnPhone() async {
         state = .waitingForPhone
-        switch await PhoneLink.shared.send(.requestSession(WatchDevice.hello)) {
+        switch await PhoneLink.shared.send(.requestSession(WatchDevice.hello), timeout: Self.phoneSignInTimeout) {
         case .session(let session)?: adopt(session)
         case .error(.signedOut)?: break
         default: state = .signedOut
@@ -106,11 +116,11 @@ final class WatchSessionStore {
         onSignedOut()
     }
 
-    /// A 401 ends the session here, then asks the phone for a new one, once.
+    /// A 401 ends the session here, then asks the phone for a new one, once, if there's one to ask.
     private func unauthorized() {
         guard isSignedIn else { return }
         wipe()
-        guard !askedAfterUnauthorized else { return }
+        guard !askedAfterUnauthorized, PhoneLink.shared.isReachable else { return }
         askedAfterUnauthorized = true
         Task { await signInOnPhone() }
     }

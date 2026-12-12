@@ -1,10 +1,11 @@
 import ParchmentKit
 import SwiftUI
 
-/// Every saved place in the phone's order (31b), with travel times for the first few.
+/// Every saved place (31b), with travel times for the first few. Places in encrypted collections need the phone (31m).
 struct SavedPlacesView: View {
     @State private var contexts = WatchContextStore.shared
     @State private var times = TravelTimesStore.shared
+    @State private var link = PhoneLink.shared
 
     var body: some View {
         List {
@@ -12,6 +13,10 @@ struct SavedPlacesView: View {
                 ForEach(context.favourites) { place in
                     PlaceRow(place: place, time: times.time(for: place, in: context, now: .now))
                 }
+            }
+            if !link.isReachable {
+                Text(t("watch.companion.private"))
+                    .foregroundStyle(.secondary)
             }
         }
         .navigationTitle(t("map.features.saved"))

@@ -16,7 +16,7 @@ struct SearchView: View {
             }
             .handGestureShortcut(.primaryAction)
             if let recents = contexts.context?.recents, !recents.isEmpty {
-                Section(t("general.recents")) {
+                Section(contexts.hasPhoneRecents ? t("general.recents") : t("watch.recents.onWatch")) {
                     ForEach(Array(recents.prefix(WatchContextTrim.maxRecents).enumerated()), id: \.offset) { _, recent in
                         RecentRow(recent: recent)
                     }
@@ -31,5 +31,12 @@ struct SearchView: View {
             }
         }
         .navigationTitle(t("general.search"))
+        #if DEBUG
+        .task {
+            guard let typed = LaunchFixture.typed("search"), router.path.last == .search else { return }
+            try? await Task.sleep(for: .seconds(2))
+            router.path.append(.results(.text(typed)))
+        }
+        #endif
     }
 }

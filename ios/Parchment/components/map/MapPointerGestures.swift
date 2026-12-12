@@ -2,20 +2,18 @@ import CoreLocation
 @preconcurrency import MapLibre
 import UIKit
 
-/// The map with a trackpad or mouse (24c), as Maps on Mac: the wheel zooms about the pointer, two fingers pan or zoom
-/// as the trackpad setting says, ⌥-drag rotates and ⇧-drag tilts. Pinch and rotate reach MapLibre's own recognizers.
+/// The map with a trackpad or mouse (24c), in the scheme `PointerGestures` sets: the wheel zooms about the pointer, two
+/// fingers pan or zoom, and modifier and secondary drags turn and tilt. Pinch and rotate reach MapLibre's own recognizers.
 @MainActor
 final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
     private let wheel = UIPanGestureRecognizer()
     private let trackpadZoom = UIPanGestureRecognizer()
     private let modifierDrag = UIPanGestureRecognizer()
+    private let secondaryDrag = SecondaryPanGestureRecognizer()
     private weak var mapView: MLNMapView?
     private weak var enginePan: UIPanGestureRecognizer?
-    private var dragStart: (bearing: Double, pitch: Double)?
+    private var drag: (motion: PointerDrag.Motion, bearing: Double, pitch: Double)?
     private let map: MapStore
-
-    /// Degrees per point dragged, as the compass's drag.
-    private static let dragGain = 0.5
     private static let anchorPasses = 4
 
     /// Call before adding the app's own recognizers: the engine's pan is the only one-finger pan there then.
@@ -32,16 +30,25 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
         }
         wheel.allowedScrollTypesMask = .discrete
 
-        modifierDrag.addTarget(self, action: #selector(dragged(_:)))
-        modifierDrag.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
-        modifierDrag.delegate = self
-        mapView.addGestureRecognizer(modifierDrag)
+        for recognizer in [modifierDrag, secondaryDrag] {
+            recognizer.addTarget(self, action: #selector(dragged(_:)))
+            recognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+            recognizer.delegate = self
+            mapView.addGestureRecognizer(recognizer)
+        }
         followSetting()
     }
 
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-        guard recognizer === modifierDrag else { return true }
-        return !recognizer.modifierFlags.intersection([.alternate, .shift]).isEmpty
+        guard recognizer === modifierDrag || recognizer === secondaryDrag else { return true }
+        return ![nil, .pan].contains(motion(of: recognizer))
+    }
+
+    private func motion(of recognizer: UIGestureRecognizer) -> PointerDrag.Motion? {
+        let keys = recognizer.modifierFlags
+        let drag = PointerDrag(secondary: recognizer === secondaryDrag, option: keys.contains(.alternate),
+                               shift: keys.contains(.shift), control: keys.contains(.control))
+        return MapSettingsStore.shared.pointerGestures.motion(for: drag)
     }
 
     /// Two-finger scrolls go to the engine's pan or to the zoom, and follow the setting as it changes.
@@ -102,23 +109,27 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
         guard let mapView else { return }
         switch recognizer.state {
         case .began:
+            guard let motion = motion(of: recognizer) else { return }
             // The engine's pan began on the same drag; cancel it so the map turns rather than slides.
             enginePan?.isEnabled = false
             enginePan?.isEnabled = true
-            dragStart = (mapView.direction, Double(mapView.camera.pitch))
+            drag = (motion, mapView.direction, Double(mapView.camera.pitch))
         case .changed:
-            guard let start = dragStart else { return }
-            let translation = recognizer.translation(in: mapView)
-            if recognizer.modifierFlags.contains(.alternate) {
-                map.orient(bearing: start.bearing + translation.x * Self.dragGain, pitch: start.pitch)
-            } else {
-                map.orient(bearing: start.bearing, pitch: start.pitch - translation.y * Self.dragGain)
-            }
+            guard let drag else { return }
+            let camera = PointerDrag.orientation(drag.motion, from: (drag.bearing, drag.pitch),
+                                                 translation: recognizer.translation(in: mapView))
+            map.orient(bearing: camera.bearing, pitch: camera.pitch)
         default:
-            dragStart = nil
+            guard drag != nil else { return }
+            drag = nil
             map.snapRotation()
         }
     }
+}
+
+/// A right-button or two-finger-click drag; `buttonMask` is read-only, so the subclass answers it.
+private final class SecondaryPanGestureRecognizer: UIPanGestureRecognizer {
+    override var buttonMask: UIEvent.ButtonMask { .secondary }
 }
 
 /// The difference between two coordinates in Web Mercator, so a pan can be applied at any latitude.

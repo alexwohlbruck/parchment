@@ -11,7 +11,7 @@ struct ActivityBullet: View {
 
     var body: some View {
         RouteBullet(label: line.name, color: dimmed ? "#8E8E93" : line.color, textColor: dimmed ? "#FFFFFF" : line.textColor,
-                    shape: line.shape, size: size)
+                    shape: line.shape, size: size == .lg && !TransitBullets.isCompact(line.name) ? .md : size)
     }
 }
 

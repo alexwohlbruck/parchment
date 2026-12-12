@@ -71,13 +71,13 @@
     <string name="auth__otp__submit">Submit</string>
     <string name="auth__otp__success">Success!</string>
     <string name="auth__otp__title">Verification code</string>
-    <string name="auth__otp__verifying">Verifying...</string>
+    <string name="auth__otp__verifying">Verifying…</string>
     <string name="auth__passkey__restoreFailed">Couldn\'t restore your data — try again from Settings → Encryption keys.</string>
     <string name="auth__passkey__restoredSuccess">Your data is ready.</string>
     <string name="auth__passkey__restoringDescription">Tap your passkey one more time to unlock your encrypted data.</string>
     <string name="auth__passkey__restoringTitle">Restoring your data…</string>
     <string name="auth__passkey__signInFailed">Couldn\'t sign in with your passkey</string>
-    <string name="auth__server__addCustom">Add custom server...</string>
+    <string name="auth__server__addCustom">Add custom server…</string>
     <string name="auth__server__addDescription">Enter your Parchment server\'s address</string>
     <string name="auth__server__addTitle">Add a server</string>
     <string name="auth__server__cannotDeleteMain">The main server can\'t be removed</string>
@@ -1087,7 +1087,7 @@
     <string name="general__icon">Icon</string>
     <string name="general__lastModified">Last modified</string>
     <string name="general__lastSeen">Last seen</string>
-    <string name="general__loading">Loading...</string>
+    <string name="general__loading">Loading…</string>
     <string name="general__minute">Minute</string>
     <string name="general__more">More</string>
     <string name="general__moveDown">Move down</string>
@@ -2083,7 +2083,7 @@
     <string name="library__actions__removeFromCollection">Remove from collection</string>
     <string name="library__actions__removedFromCollectionSuccess">Removed from collection</string>
     <string name="library__actions__saveToCollection">Save to {collection}</string>
-    <string name="library__actions__searchCollections">Search collections...</string>
+    <string name="library__actions__searchCollections">Search collections…</string>
     <string name="library__archive__empty">Nothing archived</string>
     <string name="library__archive__title__canvases">Archived canvases</string>
     <string name="library__archive__title__collections">Archived collections</string>
@@ -2151,7 +2151,7 @@
     <string name="library__form__placeholders__collectionName">Enter collection name</string>
     <string name="library__form__placeholders__collectionType">Select type (optional)</string>
     <string name="library__form__placeholders__customName">Enter a name</string>
-    <string name="library__loading__collection">Loading collection...</string>
+    <string name="library__loading__collection">Loading collection…</string>
     <string name="library__privacy__confirm__canvas__server_key__description">Its name and layers will be stored so the server can read them, which is what makes a public link possible. You can switch back at any time.</string>
     <string name="library__privacy__confirm__canvas__server_key__title">Make this canvas shareable?</string>
     <string name="library__privacy__confirm__canvas__user_e2ee__description">Its name and layers will be encrypted on this device. Only devices holding your recovery words will be able to open it, and any public link is revoked.</string>
@@ -2251,8 +2251,8 @@
     <string name="library__routeInsights__surfaces__unknown">Unknown</string>
     <string name="library__routeInsights__surfaces__unpaved">Unpaved</string>
     <string name="library__routeInsights__turns">Turns</string>
-    <string name="library__search__bookmarks">Search bookmarks...</string>
-    <string name="library__search__collections">Search collections...</string>
+    <string name="library__search__bookmarks">Search bookmarks…</string>
+    <string name="library__search__collections">Search collections…</string>
     <string name="library__search__routes">Search routes…</string>
     <string name="library__search__trips">Search trips…</string>
     <string name="library__sort__distance">Distance</string>
@@ -2367,7 +2367,7 @@
     <string name="map__contextMenu__copyLocation">Copy location</string>
     <string name="map__contextMenu__dropPin">Drop a pin</string>
     <string name="map__contextMenu__edit">Edit map</string>
-    <string name="map__contextMenu__loadingAddress">Loading address...</string>
+    <string name="map__contextMenu__loadingAddress">Loading address…</string>
     <string name="map__contextMenu__measure">Measure</string>
     <string name="map__contextMenu__viewIn">View in</string>
     <string name="map__controls__compassNorth">N</string>
@@ -2448,11 +2448,11 @@
     <string name="notes__commentAdded">Comment added</string>
     <string name="notes__commentAndResolve">Comment &amp; resolve</string>
     <string name="notes__commentError">Failed to add comment</string>
-    <string name="notes__commentPlaceholder">Add a comment...</string>
+    <string name="notes__commentPlaceholder">Add a comment…</string>
     <string name="notes__createDescription">Drag the marker to adjust the location. Describe the issue or suggestion below.</string>
     <string name="notes__createError">Failed to create note</string>
     <string name="notes__createNote">New note</string>
-    <string name="notes__createPlaceholder">Describe what needs attention at this location...</string>
+    <string name="notes__createPlaceholder">Describe what needs attention at this location…</string>
     <string name="notes__noteClosed">Note resolved</string>
     <string name="notes__noteCreated">Note created</string>
     <string name="notes__noteReopened">Note reactivated</string>
@@ -2830,9 +2830,9 @@
     <string name="palette__footer__open">Select</string>
     <string name="palette__footer__openPalette">Open palette</string>
     <string name="palette__noResults">No matching commands</string>
-    <string name="palette__placeholder__argument">Find an item...</string>
-    <string name="palette__placeholder__command">Run command...</string>
-    <string name="palette__placeholder__default">Search nearby...</string>
+    <string name="palette__placeholder__argument">Find an item…</string>
+    <string name="palette__placeholder__command">Run command…</string>
+    <string name="palette__placeholder__default">Search nearby…</string>
     <string name="palette__suggested">Frequent</string>
     <string name="palette__toggleState__hidden">Hidden</string>
     <string name="palette__toggleState__shown">Shown</string>
@@ -3658,7 +3658,7 @@
     <string name="settings__behavior__units__system">Unit system</string>
     <string name="settings__behavior__units__title">Units</string>
     <string name="settings__billing__canceling">Canceling</string>
-    <string name="settings__billing__checkout__processing">Processing your subscription...</string>
+    <string name="settings__billing__checkout__processing">Processing your subscription…</string>
     <string name="settings__billing__checkout__processingDescription">It may take a moment to activate. Refresh to check.</string>
     <string name="settings__billing__checkout__subscriptionActive">Your subscription is now active.</string>
     <string name="settings__billing__checkout__welcomePremium">Welcome to Premium!</string>
@@ -3810,7 +3810,7 @@
     <string name="settings__identity__recoveryKey__setup__alreadyHasKeys">Your account already has keys. Restore them with your recovery words or a passkey instead.</string>
     <string name="settings__identity__recoveryKey__setup__description">Your 24 recovery words are your last-resort way back in if you lose every device. Write them down or keep them in a password manager. We\'ll offer to set up a passkey for everyday recovery in the next step.</string>
     <string name="settings__identity__recoveryKey__setup__failedFallback">Setup failed</string>
-    <string name="settings__identity__recoveryKey__setup__generating">Generating...</string>
+    <string name="settings__identity__recoveryKey__setup__generating">Generating…</string>
     <string name="settings__identity__recoveryKey__setup__importantDescription">If you lose every device and passkey, these words are your only way to restore encrypted data.</string>
     <string name="settings__identity__recoveryKey__setup__keyCopiedToast">Recovery words copied. Paste them into your password manager.</string>
     <string name="settings__identity__recoveryKey__setup__title">Set Up Federation Identity</string>
@@ -3993,7 +3993,7 @@
     <string name="settings__integrations__scheme__endToEnd__formNote">End-to-end encrypted. Your URL and API token are encrypted on this device before upload — the Parchment server never sees them.</string>
     <string name="settings__integrations__scheme__setupRequired">Set up your encryption keys before configuring this integration.</string>
     <string name="settings__integrations__scheme__setupRequiredAction">Set up</string>
-    <string name="settings__integrations__searchPlaceholder">Search integrations...</string>
+    <string name="settings__integrations__searchPlaceholder">Search integrations…</string>
     <string name="settings__integrations__sort__alphabetical">Alphabetical</string>
     <string name="settings__integrations__sort__dateModified">Date modified</string>
     <string name="settings__integrations__sort__label">Sort</string>

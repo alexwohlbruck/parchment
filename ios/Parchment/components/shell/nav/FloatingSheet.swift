@@ -47,6 +47,8 @@ struct FloatingSheet: View {
                 }
         }
         .environment(\.pushZoomNamespace, pushZoom)
+        .environment(\.pageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.clear))
+        .environment(\.groupedPageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemGroupedBackground)) : AnyShapeStyle(.clear))
         .overlay(alignment: .topTrailing) {
             if router.isContentOpen { SheetCloseButton() }
         }

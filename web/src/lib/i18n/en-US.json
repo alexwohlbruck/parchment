@@ -43,7 +43,7 @@
     "open": "Open",
     "remove": "Remove",
     "more": "More",
-    "loading": "Loading...",
+    "loading": "Loading…",
     "dateAdded": "Date added",
     "lastModified": "Last modified",
     "lastSeen": "Last seen",
@@ -208,9 +208,9 @@
   },
   "palette": {
     "placeholder": {
-      "default": "Search nearby...",
-      "command": "Run command...",
-      "argument": "Find an item..."
+      "default": "Search nearby…",
+      "command": "Run command…",
+      "argument": "Find an item…"
     },
     "footer": {
       "moveUpDown": "Move up/down",
@@ -660,7 +660,7 @@
       "edit": "Edit map",
       "viewIn": "View in",
       "copyLocation": "Copy location",
-      "loadingAddress": "Loading address...",
+      "loadingAddress": "Loading address…",
       "measure": "Measure",
       "dropPin": "Drop a pin"
     },
@@ -1539,8 +1539,8 @@
     },
     "title": "Library",
     "search": {
-      "bookmarks": "Search bookmarks...",
-      "collections": "Search collections...",
+      "bookmarks": "Search bookmarks…",
+      "collections": "Search collections…",
       "routes": "Search routes…",
       "trips": "Search trips…"
     },
@@ -1560,7 +1560,7 @@
     "actions": {
       "addToCollection": "Add to collection",
       "createNewCollection": "Create new collection",
-      "searchCollections": "Search collections...",
+      "searchCollections": "Search collections…",
       "removeFromCollection": "Remove from collection",
       "removedFromCollectionSuccess": "Removed from collection",
       "addedToCollection": "Added to {collection}",
@@ -1682,7 +1682,7 @@
       "custom": "Custom"
     },
     "loading": {
-      "collection": "Loading collection..."
+      "collection": "Loading collection…"
     },
     "privacy": {
       "label": "Privacy",
@@ -3767,7 +3767,7 @@
           "title": "Set Up Federation Identity",
           "description": "Your 24 recovery words are your last-resort way back in if you lose every device. Write them down or keep them in a password manager. We'll offer to set up a passkey for everyday recovery in the next step.",
           "importantDescription": "If you lose every device and passkey, these words are your only way to restore encrypted data.",
-          "generating": "Generating...",
+          "generating": "Generating…",
           "keyCopiedToast": "Recovery words copied. Paste them into your password manager.",
           "failedFallback": "Setup failed",
           "alreadyHasKeys": "Your account already has keys. Restore them with your recovery words or a passkey instead."
@@ -4071,7 +4071,7 @@
         "welcomeTier": "Welcome to {tier}!",
         "welcomePremium": "Welcome to Premium!",
         "subscriptionActive": "Your subscription is now active.",
-        "processing": "Processing your subscription...",
+        "processing": "Processing your subscription…",
         "processingDescription": "It may take a moment to activate. Refresh to check."
       }
     },
@@ -4412,7 +4412,7 @@
       "noConfigured": "No configured integrations",
       "noAvailable": "No available integrations",
       "noResults": "No integrations match your filters",
-      "searchPlaceholder": "Search integrations...",
+      "searchPlaceholder": "Search integrations…",
       "filter": {
         "label": "Filter",
         "reset": "Clear all",
@@ -4812,7 +4812,7 @@
     "resolve": "Resolve",
     "commentAndResolve": "Comment & resolve",
     "reopen": "Reopen",
-    "commentPlaceholder": "Add a comment...",
+    "commentPlaceholder": "Add a comment…",
     "viewOnOsm": "View on OpenStreetMap",
     "commentAdded": "Comment added",
     "commentError": "Failed to add comment",
@@ -4825,7 +4825,7 @@
     "addNote": "Add note",
     "createNote": "New note",
     "createDescription": "Drag the marker to adjust the location. Describe the issue or suggestion below.",
-    "createPlaceholder": "Describe what needs attention at this location...",
+    "createPlaceholder": "Describe what needs attention at this location…",
     "submitNote": "Submit note",
     "noteCreated": "Note created",
     "createError": "Failed to create note"
@@ -4905,11 +4905,11 @@
       "resendFailed": "Couldn’t resend the email. Please try again.",
       "submit": "Submit",
       "cancel": "Cancel",
-      "verifying": "Verifying...",
+      "verifying": "Verifying…",
       "success": "Success!"
     },
     "server": {
-      "addCustom": "Add custom server...",
+      "addCustom": "Add custom server…",
       "addTitle": "Add a server",
       "addDescription": "Enter your Parchment server's address",
       "invalidUrl": "Enter a valid URL",

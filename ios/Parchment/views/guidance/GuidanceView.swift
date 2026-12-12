@@ -205,9 +205,13 @@ struct GuidanceView: View {
             if let road = roadName, camera.state == .following, store.transit?.ride == nil {
                 Text(verbatim: road)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
                     .glassEffect(.regular, in: .capsule)
+                    // On the phone the speed panel and map buttons share its baseline.
+                    .padding(.horizontal, isDash ? 0 : Self.roadPillInset)
             }
         }
         .animation(.smooth, value: store.handoff)
@@ -215,6 +219,9 @@ struct GuidanceView: View {
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
     private static let bottomObstruction = GuidanceSheet.peek + 60
+
+    /// The speed panel's width and leading margin, plus a gap.
+    private static let roadPillInset: CGFloat = 104
 
     /// Waiting, riding or past the plan take the banner's place; walking to the stop keeps the turns.
     /// The ride whose runs can still be swapped: walking to its stop or waiting there.

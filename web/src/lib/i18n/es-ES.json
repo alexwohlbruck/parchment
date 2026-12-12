@@ -43,7 +43,7 @@
     "open": "Abrir",
     "remove": "Quitar",
     "more": "Más",
-    "loading": "Cargando...",
+    "loading": "Cargando…",
     "dateAdded": "Fecha añadida",
     "lastModified": "Última modificación",
     "lastSeen": "Visto por última vez",
@@ -208,9 +208,9 @@
   },
   "palette": {
     "placeholder": {
-      "default": "Buscar cerca...",
-      "command": "Ejecutar comando...",
-      "argument": "Buscar un elemento..."
+      "default": "Buscar cerca…",
+      "command": "Ejecutar comando…",
+      "argument": "Buscar un elemento…"
     },
     "footer": {
       "moveUpDown": "Mover arriba/abajo",
@@ -660,7 +660,7 @@
       "edit": "Editar mapa",
       "viewIn": "Ver en",
       "copyLocation": "Copiar ubicación",
-      "loadingAddress": "Cargando dirección...",
+      "loadingAddress": "Cargando dirección…",
       "measure": "Medir",
       "dropPin": "Colocar un marcador"
     },
@@ -1539,8 +1539,8 @@
     },
     "title": "Biblioteca",
     "search": {
-      "bookmarks": "Buscar marcadores...",
-      "collections": "Buscar colecciones...",
+      "bookmarks": "Buscar marcadores…",
+      "collections": "Buscar colecciones…",
       "routes": "Buscar rutas…",
       "trips": "Buscar viajes…"
     },
@@ -1560,7 +1560,7 @@
     "actions": {
       "addToCollection": "Añadir a colección",
       "createNewCollection": "Crear nueva colección",
-      "searchCollections": "Buscar colecciones...",
+      "searchCollections": "Buscar colecciones…",
       "removeFromCollection": "Eliminar de la colección",
       "removedFromCollectionSuccess": "Eliminado de la colección",
       "addedToCollection": "Añadido a {collection}",
@@ -1682,7 +1682,7 @@
       "custom": "Personalizado"
     },
     "loading": {
-      "collection": "Cargando colección..."
+      "collection": "Cargando colección…"
     },
     "privacy": {
       "label": "Privacidad",
@@ -3767,7 +3767,7 @@
           "title": "Configurar identidad federada",
           "description": "Tus 24 palabras de recuperación son tu último recurso para volver a entrar si pierdes todos los dispositivos. Anótalas o guárdalas en un gestor de contraseñas. En el siguiente paso te ofreceremos configurar una clave de acceso para la recuperación diaria.",
           "importantDescription": "Si pierdes todos tus dispositivos y claves de acceso, estas palabras serán la única forma de restaurar tus datos cifrados.",
-          "generating": "Generando...",
+          "generating": "Generando…",
           "keyCopiedToast": "Palabras de recuperación copiadas. Pégalas en tu gestor de contraseñas.",
           "failedFallback": "Error de configuración",
           "alreadyHasKeys": "Tu cuenta ya tiene claves. Restáuralas con tus palabras de recuperación o una clave de acceso."
@@ -4071,7 +4071,7 @@
         "welcomeTier": "¡Bienvenido a {tier}!",
         "welcomePremium": "¡Bienvenido a Premium!",
         "subscriptionActive": "Tu suscripción ya está activa.",
-        "processing": "Procesando tu suscripción...",
+        "processing": "Procesando tu suscripción…",
         "processingDescription": "Puede tardar un momento en activarse. Actualiza para verificar."
       }
     },
@@ -4370,7 +4370,7 @@
       "noConfigured": "No hay integraciones configuradas",
       "noAvailable": "No hay integraciones disponibles",
       "noResults": "Ninguna integración coincide con los filtros",
-      "searchPlaceholder": "Buscar integraciones...",
+      "searchPlaceholder": "Buscar integraciones…",
       "configure": "Configurar {name}",
       "edit": "Editar {name}",
       "success": "Éxito",
@@ -4812,7 +4812,7 @@
     "resolve": "Resolver",
     "commentAndResolve": "Comentar y resolver",
     "reopen": "Reactivar",
-    "commentPlaceholder": "Añadir un comentario...",
+    "commentPlaceholder": "Añadir un comentario…",
     "viewOnOsm": "Ver en OpenStreetMap",
     "commentAdded": "Comentario añadido",
     "commentError": "Error al añadir comentario",
@@ -4825,7 +4825,7 @@
     "addNote": "Agregar nota",
     "createNote": "Nueva Nota",
     "createDescription": "Arrastra el marcador para ajustar la ubicación. Describe el problema o sugerencia a continuación.",
-    "createPlaceholder": "Describe lo que necesita atención en esta ubicación...",
+    "createPlaceholder": "Describe lo que necesita atención en esta ubicación…",
     "submitNote": "Enviar Nota",
     "noteCreated": "Nota creada",
     "createError": "Error al crear la nota"
@@ -4905,11 +4905,11 @@
       "resendFailed": "No se pudo reenviar el correo. Inténtalo de nuevo.",
       "submit": "Enviar",
       "cancel": "Cancelar",
-      "verifying": "Verificando...",
+      "verifying": "Verificando…",
       "success": "¡Éxito!"
     },
     "server": {
-      "addCustom": "Añadir servidor personalizado...",
+      "addCustom": "Añadir servidor personalizado…",
       "remove": "Quitar {name}",
       "status": {
         "connected": "Conectado",

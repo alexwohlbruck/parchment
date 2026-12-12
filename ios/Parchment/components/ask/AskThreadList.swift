@@ -9,22 +9,29 @@ struct AskThreadList: View {
 
     @Environment(\.locale) private var locale
 
+    /// A ZStack stays in the layout while the history hasn't loaded, so the composer Ask insets beneath it still shows.
     var body: some View {
         let threads = history.threads
-        if threads.isEmpty {
-            if history.hasLoaded { empty }
-        } else {
-            List {
-                ForEach(AskThreads.groups(threads, now: .now), id: \.group) { section in
-                    Section {
-                        ForEach(section.threads) { row($0, group: section.group) }
-                    } header: {
-                        Text(verbatim: t("ask.history.groups.\(section.group.rawValue)"))
-                    }
+        ZStack {
+            if threads.isEmpty {
+                if history.hasLoaded { empty }
+            } else {
+                list(threads)
+            }
+        }
+    }
+
+    private func list(_ threads: [AskThread]) -> some View {
+        List {
+            ForEach(AskThreads.groups(threads, now: .now), id: \.group) { section in
+                Section {
+                    ForEach(section.threads) { row($0, group: section.group) }
+                } header: {
+                    Text(verbatim: t("ask.history.groups.\(section.group.rawValue)"))
                 }
             }
-            .listStyle(.plain)
         }
+        .listStyle(.plain)
     }
 
     @ViewBuilder private var empty: some View {

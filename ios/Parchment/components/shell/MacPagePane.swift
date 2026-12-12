@@ -98,8 +98,6 @@ private struct PaneHost<Root: View, Columns: ViewModifier>: UIViewControllerRepr
     func makeUIViewController(context: Context) -> UIHostingController<ModifiedContent<Root, Columns>> {
         let host = UIHostingController(rootView: root.modifier(columns))
         host.view.backgroundColor = .clear
-        // The pane's own edges, not the window's title bar, bound the page.
-        host.safeAreaRegions = []
         return host
     }
 

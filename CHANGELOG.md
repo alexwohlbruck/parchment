@@ -13,6 +13,7 @@
 * iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
 * Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
 * Apple Watch and Wear OS: a live map. Drag to look around, turn the crown to zoom, and see where you are, your route, your places and your friends.
+* Search for "food" to find restaurants, fast food and food courts. Searching along your route now uses the same categories as regular search.
 
 ### Changed
 

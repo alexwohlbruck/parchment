@@ -17,7 +17,7 @@ import app.parchment.wear.lib.guidance.BatteryLevel
 import app.parchment.wear.lib.guidance.TAKE_OVER_AFTER_MS
 import app.parchment.wear.lib.guidance.defaultVoice
 import app.parchment.wear.lib.guidance.takeOverDue
-import app.parchment.wear.services.link.PhoneLink
+import app.parchment.wear.services.link.PhoneChannel
 import app.parchment.wear.stores.WatchStore
 import app.parchment.wear.stores.guidance.GuideTrip
 import app.parchment.wear.stores.guidance.GuidanceSettings
@@ -40,7 +40,7 @@ class WatchGuide(
     val session: WatchGuidanceSession,
     val settings: GuidanceSettings,
     private val store: WatchStore,
-    private val phone: PhoneLink,
+    private val phone: PhoneChannel,
     private val speech: WatchSpeech,
     private val now: () -> Long = System::currentTimeMillis,
 ) {

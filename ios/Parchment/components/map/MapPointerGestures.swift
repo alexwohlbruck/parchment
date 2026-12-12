@@ -9,7 +9,8 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
     private let wheel = UIPanGestureRecognizer()
     private let trackpadZoom = UIPanGestureRecognizer()
     private let modifierDrag = UIPanGestureRecognizer()
-    private let secondaryDrag = SecondaryPanGestureRecognizer()
+    /// A right-button or two-finger-click drag.
+    private let secondaryDrag = UIPanGestureRecognizer()
     private weak var mapView: MLNMapView?
     private weak var enginePan: UIPanGestureRecognizer?
     private var drag: (motion: PointerDrag.Motion, bearing: Double, pitch: Double)?
@@ -37,6 +38,12 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
             mapView.addGestureRecognizer(recognizer)
         }
         followSetting()
+    }
+
+    /// `buttonMask` only reports what's held, so the button decides here which drag a pointer press belongs to.
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive event: UIEvent) -> Bool {
+        guard recognizer === modifierDrag || recognizer === secondaryDrag else { return true }
+        return event.buttonMask.contains(.secondary) == (recognizer === secondaryDrag)
     }
 
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
@@ -127,10 +134,7 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
     }
 }
 
-/// A right-button or two-finger-click drag; `buttonMask` is read-only, so the subclass answers it.
-private final class SecondaryPanGestureRecognizer: UIPanGestureRecognizer {
-    override var buttonMask: UIEvent.ButtonMask { .secondary }
-}
+
 
 /// The difference between two coordinates in Web Mercator, so a pan can be applied at any latitude.
 private struct MercatorShift {

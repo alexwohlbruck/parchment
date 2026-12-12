@@ -2,8 +2,16 @@
 
 ### Added
 
+* Wear OS: see what's leaving the stops near you, with live times and alerts, and count down to a departure on your watch face.
+* Wear OS: search by voice or keyboard, or tap Food, Coffee, Gas or Groceries, and get directions to any result.
+* Wear OS: see where friends sharing with you are, and get directions to them.
+* Wear OS: complications and tiles for when to leave, the way home and the next departures nearby.
+* Wear OS: directions from your phone stay on your watch face, with Mute and End, while the watch shows them instead of your phone's notification.
+* Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
+
 ### Changed
 
+* Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 
 ### Fixed

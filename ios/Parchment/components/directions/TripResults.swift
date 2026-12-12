@@ -15,6 +15,7 @@ struct TripResults: View {
 
     @State private var viewport: CGFloat = 0
     @State private var scrollX: CGFloat = 0
+    @Environment(\.pageSurface) private var surface
 
     private static let column: CGFloat = 64
     private static let inset: CGFloat = 16
@@ -107,7 +108,7 @@ struct TripResults: View {
         let ticks = TripTimeAxis.ticks(start: scale.start, visibleMinutes: scale.visibleMinutes, pxPerMinute: scale.pxPerMinute,
                                        intervals: TripTimeAxis.intervals(forMinutes: Double(barWidth) / scale.pxPerMinute))
         return HStack(spacing: 0) {
-            Color(.systemBackground).frame(width: Self.column + Self.inset * 1.5).offset(x: scrollX).zIndex(1)
+            Rectangle().fill(surface).frame(width: Self.column + Self.inset * 1.5).offset(x: scrollX).zIndex(1)
             ZStack(alignment: .topLeading) {
                 ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
                     Rectangle().fill(.secondary.opacity(0.5)).frame(width: 1, height: tick.isLabel ? 8 : 6)
@@ -139,7 +140,7 @@ struct TripResults: View {
             .padding(.leading, Self.inset)
             .padding(.trailing, Self.inset / 2)
             .frame(maxHeight: .infinity, alignment: .top)
-            .background(Color(.systemBackground))
+            .background(surface)
             .offset(x: scrollX)
             .zIndex(1)
             VStack(alignment: .leading, spacing: 4) {

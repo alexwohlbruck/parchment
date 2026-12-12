@@ -19,6 +19,7 @@ struct LookoutView: View {
     private let identity = IdentityStore.shared
     private let vehicles = VehiclesStore.shared
     private let devices = DevicesStore.shared
+    @Environment(\.groupedPageSurface) private var surface
 
     var body: some View {
         List {
@@ -97,7 +98,7 @@ struct LookoutView: View {
         let tier = t("settings.billing.plan.basic")
         return ContentUnavailableView(t("subscription.upgradeBanner.title", ["tier": tier]), systemImage: "lock",
                                       description: Text(verbatim: t("subscription.upgradeBanner.description", ["tier": tier])))
-            .background(Color(.systemGroupedBackground))
+            .background(surface)
     }
 
     // MARK: Friends

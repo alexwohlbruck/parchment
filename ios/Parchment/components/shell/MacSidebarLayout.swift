@@ -1,11 +1,7 @@
 import SwiftUI
 
-/// The Mac window (24g), as Maps on Mac: the system sidebar floating over a full-window map. A page a row, search or
-/// the map opens replaces the sidebar's list, with back to return. Whether the sidebar shows and how wide it is are
-/// kept per window.
-///
-/// Pages live in the sidebar column rather than a panel beside it: SwiftUI hands a navigation stack to the nearest
-/// split view column, so one floating over the detail would push its pages across the whole map.
+/// The Mac window (24g), as Maps on Mac: the system sidebar floating over a full-window map, and the open page in a
+/// glass pane floating beside it (`MacPagePane`). Whether the sidebar shows and how wide it is are kept per window.
 struct MacSidebarLayout<Map: View>: View {
     @ViewBuilder var map: Map
 
@@ -22,48 +18,41 @@ struct MacSidebarLayout<Map: View>: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: visibility) {
-            NavigationStack(path: path) {
-                MacSidebar()
-                    .navigationDestination(for: AppRoute.self) { route in
-                        MapRouteView(route: route)
-                            .toolbarTitleDisplayMode(.inlineLarge)
-                            .containerBackground(Color(uiColor: .systemBackground), for: .navigation)
-                            .toolbar {
-                                ToolbarItem(placement: .topBarTrailing) {
-                                    Button(role: .close) { router.home() }.help(Text("general.close"))
-                                }
-                            }
-                    }
-            }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { liveWidth = $0 }
-            // Outermost: a modifier after it, `onGeometryChange` included, hides the width from the split view.
-            .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
+            MacSidebar()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { liveWidth = $0 }
+                // Outermost: a modifier after it, `onGeometryChange` included, hides the width from the split view.
+                .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
         } detail: {
             map
                 .ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
+                .overlay(alignment: .topLeading) {
+                    if router.isContentOpen {
+                        MacPagePane()
+                            .ignoresSafeArea(edges: .vertical)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    }
+                }
+                .animation(.smooth(duration: 0.25), value: router.isContentOpen)
         }
         .onChange(of: commands.cardToggleRequest) { withAnimation { sidebarVisible.toggle() } }
         .onChange(of: sidebarVisible, initial: true) { _, visible in commands.isCardRaised = visible }
-        // A page opened from the map, a menu or a link needs the sidebar it shows in.
-        .onChange(of: router.isContentOpen) { _, open in if open, !sidebarVisible { withAnimation { sidebarVisible = true } } }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active, liveWidth >= MacSidebarMetrics.minWidth { sidebarWidth = Double(liveWidth) }
         }
-        .onChange(of: mapSafeLeading, initial: true) { _, cover in
+        .onChange(of: cover, initial: true) { _, cover in
             mapStore.leadingCover = cover
             mapStore.floatingCardTrailing = cover
         }
     }
 
-    private var visibility: Binding<NavigationSplitViewVisibility> {
-        Binding(get: { sidebarVisible ? .all : .detailOnly }, set: { sidebarVisible = $0 != .detailOnly })
+    /// How far the sidebar and the pane reach over the map from its leading edge.
+    private var cover: CGFloat {
+        mapSafeLeading + (router.isContentOpen ? MacSidebarMetrics.paneWidth + MacSidebarMetrics.paneInset * 2 : 0)
     }
 
-    private var path: Binding<[AppRoute]> {
-        Binding(get: { router.contentStack }, set: { stack in
-            if stack.isEmpty { router.home() } else { router.contentStack = stack }
-        })
+    private var visibility: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { sidebarVisible ? .all : .detailOnly }, set: { sidebarVisible = $0 != .detailOnly })
     }
 }
 
@@ -72,4 +61,9 @@ nonisolated enum MacSidebarMetrics {
     static let minWidth: CGFloat = 200
     static let idealWidth: CGFloat = 230
     static let maxWidth: CGFloat = 360
+    /// Maps' place and directions card, measured beside its sidebar in a 1539 pt window: its width, corner radius and
+    /// its gap to the sidebar and the window's edges.
+    static let paneWidth: CGFloat = 282
+    static let paneRadius: CGFloat = 18
+    static let paneInset: CGFloat = 8
 }

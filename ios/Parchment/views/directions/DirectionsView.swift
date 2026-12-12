@@ -24,6 +24,7 @@ struct DirectionsView: View {
     @State private var edited: Set<Int> = []
     @State private var destination = DestinationArrivalsModel()
     @Environment(\.locale) private var locale
+    @Environment(\.pageSurface) private var surface
     @Environment(\.scenePhase) private var scenePhase
 
     @Environment(DirectionsStore.self) private var store
@@ -177,7 +178,7 @@ struct DirectionsView: View {
         )
         .padding(.horizontal, Self.inset)
         .padding(.bottom, 8)
-        .background(Color(.systemBackground))
+        .background(surface)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
             stopsHeight = $0
             updatePeek()

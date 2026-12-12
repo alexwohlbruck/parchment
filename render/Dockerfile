@@ -5,6 +5,7 @@ FROM parchment-render-base:${ARCH}
 
 ENV NODE_ENV=production \
     LP_NUM_THREADS=0 \
+    MESA_SHADER_CACHE_DIR=/tmp/mesa-shaders \
     CACHE_DIR=/cache
 WORKDIR /render
 COPY package.json ./

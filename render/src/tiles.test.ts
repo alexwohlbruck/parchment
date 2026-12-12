@@ -37,7 +37,7 @@ describe('TileStore', () => {
       await new Promise((r) => setTimeout(r, 5))
       return metatileTiles(job.meta).map((t) => ({ x: t.x, y: t.y, data: Buffer.from(`${t.x}/${t.y}`) }))
     }
-    return { dir, jobs, store: new TileStore(new DiskCache(dir, 1024 ** 2), render, 2) }
+    return { dir, jobs, store: new TileStore(new DiskCache(dir, 1024 ** 2), render) }
   }
 
   it('renders a metatile once for every request waiting on it, then serves its tiles from disk', async () => {

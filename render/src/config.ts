@@ -20,10 +20,6 @@ export const config = {
   cacheDir: env.CACHE_DIR ?? '/cache',
   cacheMaxBytes: number('CACHE_MAX_GB', 40) * GB,
   workerSourceCacheBytes: number('WORKER_SOURCE_CACHE_MB', 96) * MB,
-  /** Tiles per side rendered in one pass. */
-  metatile: number('RENDER_METATILE', 2),
-  /** Points of map rendered around a metatile and cropped off. */
-  buffer: number('RENDER_BUFFER', 64),
   queueMax: number('RENDER_QUEUE_MAX', 256),
   stylePollMs: number('STYLE_POLL_S', 300) * 1000,
   sourceTimeoutMs: number('SOURCE_TIMEOUT_S', 15) * 1000,

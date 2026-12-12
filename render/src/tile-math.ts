@@ -11,7 +11,10 @@ export interface Tile {
   y: number
 }
 
-/** A square of tiles rendered in one pass, so labels across its inner seams match. */
+/** The engine draws a 512-point tile at zoom z − 1, which is 2 × 2 of our 256-point tiles. */
+export const METATILE = 2
+
+/** One engine tile: rendered in one pass, and the unit `symbol-avoid-edges` keeps labels inside. */
 export interface Metatile {
   z: number
   x0: number
@@ -24,7 +27,7 @@ export interface RenderView {
   center: [number, number]
   width: number
   height: number
-  /** Points per tile point: 2 below zoom 1, where the engine can't zoom out far enough. */
+  /** Engine points per tile point: 2 at zoom 0, which would need engine zoom −1. */
   factor: number
 }
 
@@ -33,8 +36,8 @@ export function isTile({ z, x, y }: Tile): boolean {
   return [z, x, y].every(Number.isInteger) && z >= 0 && z <= MAX_ZOOM && x >= 0 && y >= 0 && x < n && y < n
 }
 
-export function metatileOf({ z, x, y }: Tile, size: number): Metatile {
-  const span = Math.min(size, 2 ** z)
+export function metatileOf({ z, x, y }: Tile): Metatile {
+  const span = Math.min(METATILE, 2 ** z)
   return { z, x0: Math.floor(x / span) * span, y0: Math.floor(y / span) * span, size: span }
 }
 
@@ -50,14 +53,10 @@ const y2lat = (y: number, z: number) => {
   return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))
 }
 
-/**
- * The engine's 512-point world tile at zoom z − 1 is one 256-point tile at z. `buffer` points of map are rendered
- * around the metatile and cropped off, so a label on the outer edge is placed with its neighbours in view.
- */
-export function renderView(meta: Metatile, buffer: number): RenderView {
+export function renderView(meta: Metatile): RenderView {
   const zoom = Math.max(meta.z - 1, 0)
   const factor = 2 ** (zoom - (meta.z - 1))
-  const side = (meta.size * TILE_POINTS + 2 * buffer) * factor
+  const side = meta.size * TILE_POINTS * factor
   const mid = meta.size / 2
   return {
     zoom,
@@ -69,11 +68,11 @@ export function renderView(meta: Metatile, buffer: number): RenderView {
 }
 
 /** Where `tile` sits in the rendered image, in pixels at `ratio`. */
-export function cropOf(tile: Tile, meta: Metatile, buffer: number, factor: number, ratio: number) {
+export function cropOf(tile: Tile, meta: Metatile, factor: number, ratio: number) {
   const size = TILE_POINTS * factor * ratio
   return {
-    left: (buffer * factor * ratio) + (tile.x - meta.x0) * size,
-    top: (buffer * factor * ratio) + (tile.y - meta.y0) * size,
+    left: (tile.x - meta.x0) * size,
+    top: (tile.y - meta.y0) * size,
     width: size,
     height: size,
   }

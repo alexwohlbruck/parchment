@@ -57,13 +57,13 @@ async function renderMetatile(variant: string, meta: Metatile, scale: number, fo
     map.load(styles[variant])
     loaded = variant
   }
-  const view = renderView(meta, config.buffer)
+  const view = renderView(meta)
   const pixels = await render({ zoom: view.zoom, center: view.center, width: view.width, height: view.height })
   const raw = { raw: { width: view.width * RATIO, height: view.height * RATIO, channels: 4 as const, premultiplied: true } }
   const out = TILE_POINTS * scale
   return Promise.all(
     metatileTiles(meta).map(async (tile) => {
-      const box = cropOf(tile, meta, config.buffer, view.factor, RATIO)
+      const box = cropOf(tile, meta, view.factor, RATIO)
       const crop = sharp(pixels, raw).extract(box)
       const sized = box.width === out ? crop : crop.resize(out, out, { kernel: 'lanczos3' })
       return { x: tile.x, y: tile.y, data: await encode(sized, format) }

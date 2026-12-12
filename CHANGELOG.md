@@ -20,6 +20,7 @@
 * Apple Watch and Wear OS: the live map draws Parchment's own map, with larger labels and wider roads that read at a glance, in light and dark.
 * Wear OS: turn-by-turn on the watch itself, with taps and an optional voice, even with your phone left behind, and hand it to your phone or back with one tap.
 * Wear OS: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
+* Wear OS: save map areas for no connection, from the watch's map or your phone's offline maps. They download on the charger over Wi-Fi, and the map along your route is kept for the trip.
 
 ### Changed
 

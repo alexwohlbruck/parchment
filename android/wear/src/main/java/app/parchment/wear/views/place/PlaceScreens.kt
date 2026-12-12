@@ -32,7 +32,6 @@ import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FailureConfirmationDialog
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SuccessConfirmationDialog
@@ -71,11 +70,7 @@ fun PlaceScreen(model: PlaceViewModel, map: MapSlot, openHours: () -> Unit, open
         edgeButton = { EdgeButton(onClick = directions) { Text(stringResource(R.string.directions__title)) } },
     ) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
-            item {
-                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(page.name, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            item { Header(page.name, spec, maxLines = 3) }
             listOfNotNull(page.type, page.rating).takeIf { it.isNotEmpty() }?.let { lines ->
                 item { Line(lines.joinToString(" · "), spec) }
             }

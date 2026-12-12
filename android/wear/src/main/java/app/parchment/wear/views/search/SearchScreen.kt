@@ -54,6 +54,7 @@ import app.parchment.wear.R
 import app.parchment.wear.components.Header
 import app.parchment.wear.components.ListText
 import app.parchment.wear.components.t
+import app.parchment.wear.components.buttonPadding
 import app.parchment.wear.lib.search.SearchRow
 import app.parchment.wear.lib.search.recentPlace
 import app.parchment.wear.lib.search.resultDetail
@@ -85,7 +86,7 @@ fun SearchScreen(model: SearchViewModel, recents: List<WatchRecent>, watchRecent
             item {
                 Button(
                     onClick = ::ask,
-                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    modifier = Modifier.fillMaxWidth().buttonPadding(this).transformedHeight(this, spec),
                     icon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     transformation = SurfaceTransformation(spec),
                     label = { Text((ui as? SearchUi.Results)?.title ?: (ui as? SearchUi.Loading)?.title ?: label, maxLines = 1, overflow = TextOverflow.Ellipsis) },

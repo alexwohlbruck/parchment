@@ -38,7 +38,6 @@ import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconToggleButton
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.ScreenScaffold
@@ -60,6 +59,7 @@ import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.modeIcon
 import app.parchment.wear.components.t
+import app.parchment.wear.components.Header
 import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.directions.RouteStep
 import app.parchment.wear.lib.directions.TravelMode
@@ -105,11 +105,7 @@ fun RouteOverviewScreen(
         },
     ) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
-            item {
-                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(model.place.name, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            item { Header(model.place.name, spec, maxLines = 2) }
             model.place.collection?.let { collection ->
                 item { ListText(collection, spec) }
             }
@@ -250,11 +246,7 @@ fun StepsScreen(steps: List<RouteStep>, metric: Boolean) {
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
-            item {
-                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(stringResource(R.string.guidance__menu__steps))
-                }
-            }
+            item { Header(stringResource(R.string.guidance__menu__steps), spec) }
             items(steps.size) { index ->
                 val step = steps[index]
                 Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {

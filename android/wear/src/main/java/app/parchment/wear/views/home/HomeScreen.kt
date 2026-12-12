@@ -30,7 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,8 +39,6 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListHeader
-import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -62,6 +59,7 @@ import app.parchment.wear.components.maneuverKindOf
 import app.parchment.wear.components.placeIcon
 import app.parchment.wear.components.ListText
 import app.parchment.wear.components.t
+import app.parchment.wear.components.buttonPadding
 
 /** What home shows beyond the context: the nearest station, Leave by's line per place, and friends' pictures. */
 data class HomeExtras(
@@ -204,7 +202,7 @@ private const val HOME_FRIENDS = 3
 private fun TransformingLazyColumnItemScope.HomeButton(icon: ImageVector, label: String, spec: TransformationSpec, detail: String? = null, primary: Boolean = false, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+        modifier = Modifier.fillMaxWidth().buttonPadding(this).transformedHeight(this, spec),
         icon = { Icon(icon, contentDescription = null) },
         colors = if (primary) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
         transformation = SurfaceTransformation(spec),

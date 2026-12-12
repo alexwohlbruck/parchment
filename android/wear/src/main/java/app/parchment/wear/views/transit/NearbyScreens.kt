@@ -60,6 +60,7 @@ import app.parchment.wear.components.TopItems
 import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ListText
 import app.parchment.wear.components.t
+import app.parchment.wear.components.headerPadding
 import app.parchment.wear.lib.i18n.translate
 import app.parchment.wear.lib.transit.runsText
 import java.text.DateFormat
@@ -223,7 +224,7 @@ fun LineScreen(selected: SelectedLine?, alert: String?, countDown: (NearbyStatio
     ScreenScaffold(scrollState = state) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
             item {
-                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                ListHeader(Modifier.fillMaxWidth().headerPadding(this).transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         LineBullet(line.bullet.label, line.bullet.color, line.bullet.textColor)
                         Text(line.headsign, maxLines = 2, overflow = TextOverflow.Ellipsis)

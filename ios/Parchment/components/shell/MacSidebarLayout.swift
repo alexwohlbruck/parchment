@@ -13,7 +13,7 @@ struct MacSidebarLayout<Map: View>: View {
     @Environment(CommandStore.self) private var commands
     @Environment(MapStore.self) private var mapStore
     @SceneStorage("sidebarVisible") private var sidebarVisible = true
-    @SceneStorage("sidebarWidth") private var sidebarWidth = Double(MacSidebarMetrics.idealWidth)
+    @SceneStorage("sidebarColumnWidth") private var sidebarWidth = Double(MacSidebarMetrics.idealWidth)
     @State private var mapSafeLeading: CGFloat = 0
     /// Saved when the window goes to the background: written back on every layout, it would become the ideal and pin
     /// the sidebar at whatever width it first drew.
@@ -35,8 +35,9 @@ struct MacSidebarLayout<Map: View>: View {
                             }
                     }
             }
-            .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { liveWidth = $0 }
+            // Outermost: a modifier after it, `onGeometryChange` included, hides the width from the split view.
+            .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
         } detail: {
             map
                 .ignoresSafeArea()
@@ -68,7 +69,7 @@ struct MacSidebarLayout<Map: View>: View {
 
 nonisolated enum MacSidebarMetrics {
     /// Maps' own sidebar width, so the map keeps the window; the divider still drags wider.
-    static let minWidth: CGFloat = 220
-    static let idealWidth: CGFloat = 250
+    static let minWidth: CGFloat = 200
+    static let idealWidth: CGFloat = 230
     static let maxWidth: CGFloat = 360
 }

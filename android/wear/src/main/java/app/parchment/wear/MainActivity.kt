@@ -32,6 +32,13 @@ import app.parchment.lib.map.saveAreaBounds
 import app.parchment.wear.lib.offline.AreaPhase
 import app.parchment.wear.services.offline.PackDownloadWorker
 import app.parchment.wear.views.offline.OfflineMapsScreen
+import app.parchment.wear.lib.library.WatchCollection
+import app.parchment.wear.views.collections.CollectionScreen
+import app.parchment.wear.views.collections.CollectionsScreen
+import app.parchment.wear.views.place.HoursScreen
+import app.parchment.wear.views.place.PlaceScreen
+import app.parchment.wear.views.place.PlaceViewModel
+import app.parchment.wear.views.place.SaveScreen
 import kotlinx.coroutines.flow.emptyFlow
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchFriend
@@ -233,7 +240,7 @@ private fun SignedIn(
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun routeTo(place: WatchPlace, mode: TravelMode = modeFor(container.store.context.value, place)) =
         RouteViewModel(
-            scope, place, mode, deps::here, deps::plan, deps::start,
+            scope, place, mode, deps::here, deps::plans, deps::start,
             guidesHere = { container.guide.guidesHere(it, phoneInReach) },
             startHere = container.guide::startHere,
             preciseLocation = { container.location.preciseGranted },
@@ -244,6 +251,17 @@ private fun SignedIn(
         locationGranted = null
     }
     val startRoute = start.substringBefore('/')
+    var placePage by remember { mutableStateOf<PlaceViewModel?>(null) }
+    var collection by remember { mutableStateOf<WatchCollection?>(null) }
+    val server by container.store.server.collectAsStateWithLifecycle()
+    fun collections() = server?.collections.orEmpty()
+    fun openPlace(place: WatchPlace) {
+        placePage = PlaceViewModel(scope, place, deps::details, { fields, target ->
+            container.places.save(fields, target)
+            container.library.refresh()
+        }, translate)
+        nav.navigate(PLACE)
+    }
     var route by remember {
         mutableStateOf(if (startRoute == ROUTE || startRoute == STEPS) container.store.place(start.substringAfter('/'))?.let { routeTo(it) } else null)
     }
@@ -291,6 +309,7 @@ private fun SignedIn(
                     images = container.images,
                     phoneAway = !phoneInReach,
                     watchRecentsOnly = phoneContext == null,
+                    collections = collections().size,
                 ),
                 locationGranted = { deps.locationGranted },
             ) { destination ->
@@ -303,8 +322,9 @@ private fun SignedIn(
                     HomeDestination.Friends -> nav.navigate(FRIENDS)
                     HomeDestination.Account -> nav.navigate(ACCOUNT)
                     HomeDestination.Offline -> nav.navigate(OFFLINE)
+                    HomeDestination.Collections -> nav.navigate(COLLECTIONS)
                     is HomeDestination.Place -> openRoute(destination.place)
-                    is HomeDestination.Recent -> recentPlace(destination.recent)?.let { openRoute(it) } ?: run {
+                    is HomeDestination.Recent -> recentPlace(destination.recent)?.let { openPlace(it) } ?: run {
                         search.search(destination.recent.query ?: destination.recent.title)
                         nav.navigate(SEARCH)
                     }
@@ -325,8 +345,8 @@ private fun SignedIn(
                     }
                 },
             ) { pin ->
-                val friend = pin.avatarKey != null
-                openRoute(WatchPlace(pin.id, pin.name, pin.lat, pin.lng, kind = pin.kind, colour = pin.colour), if (friend) TravelMode.Walking else null)
+                val place = WatchPlace(pin.id, pin.name, pin.lat, pin.lng, kind = pin.kind, colour = pin.colour)
+                if (pin.avatarKey != null) openRoute(place, TravelMode.Walking) else openPlace(place)
             }
         }
         composable(OFFLINE) {
@@ -342,7 +362,39 @@ private fun SignedIn(
                 delete = { container.offlineAreas.delete(it.id) },
             )
         }
-        composable(SAVED) { SavedPlacesScreen(context, home, phoneAway = !phoneInReach) { openRoute(it) } }
+        composable(SAVED) { SavedPlacesScreen(context, home, phoneAway = !phoneInReach) { openPlace(it) } }
+        composable(PLACE) {
+            placePage?.let { model ->
+                PlaceScreen(
+                    model, mapSlot,
+                    openHours = { nav.navigate(HOURS) },
+                    openSave = { nav.navigate(SAVE) },
+                ) { openRoute(model.place) }
+            }
+        }
+        composable(HOURS) {
+            placePage?.let { model ->
+                val ui by model.ui.collectAsStateWithLifecycle()
+                HoursScreen(ui.page.week)
+            }
+        }
+        composable(SAVE) {
+            placePage?.let { model ->
+                SaveScreen(collections()) { target ->
+                    model.save(target)
+                    nav.popBackStack()
+                }
+            }
+        }
+        composable(COLLECTIONS) {
+            CollectionsScreen(collections(), phoneAway = !phoneInReach) {
+                collection = it
+                nav.navigate(COLLECTION)
+            }
+        }
+        composable(COLLECTION) {
+            collection?.let { CollectionScreen(it, mapSlot) { place -> openPlace(place) } }
+        }
         composable(ROUTE) {
             route?.let { model ->
                 val ui by model.ui.collectAsStateWithLifecycle()
@@ -400,7 +452,7 @@ private fun SignedIn(
             ) { scope.launch { container.auth.signOut() } }
         }
         composable(SEARCH) {
-            SearchScreen(search, context?.recents.orEmpty(), watchRecentsOnly = phoneContext == null, context?.settings?.metric ?: true) { openRoute(it) }
+            SearchScreen(search, context?.recents.orEmpty(), watchRecentsOnly = phoneContext == null, context?.settings?.metric ?: true) { openPlace(it) }
         }
         composable(NEARBY) {
             NearbyScreen(nearby, context?.savedStops.orEmpty(), openLine = { station, line -> nearby.select(station, line); nav.navigate(LINE) }, openStop = ::openStop)
@@ -453,3 +505,8 @@ private const val STOP = "stop"
 private const val LINE = "line"
 private const val FRIENDS = "friends"
 private const val FRIEND = "friend"
+private const val PLACE = "place"
+private const val HOURS = "hours"
+private const val SAVE = "save"
+private const val COLLECTIONS = "collections"
+private const val COLLECTION = "collection"

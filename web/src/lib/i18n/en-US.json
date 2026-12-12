@@ -6092,7 +6092,8 @@
     "home": {
       "noPlaces": "Save places on your phone to see them here",
       "saved": "Saved places",
-      "map": "Map"
+      "map": "Map",
+      "collections": "Collections"
     },
     "account": {
       "signedInAs": "Signed in as {handle}"
@@ -6172,6 +6173,16 @@
     },
     "recents": {
       "onWatch": "On this watch"
+    },
+    "place": {
+      "call": "Call",
+      "hours": "Hours"
+    },
+    "route": {
+      "choice": "Route {n} of {total}"
+    },
+    "collections": {
+      "places": "{count} place | {count} places"
     }
   },
   "errors": {

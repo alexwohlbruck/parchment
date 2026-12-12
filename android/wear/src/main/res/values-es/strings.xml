@@ -4292,6 +4292,7 @@
     <string name="timeline__visits__unit">visita | visitas</string>
     <string name="timeline__yesterday">Ayer</string>
     <string name="watch__account__signedInAs">Sesión iniciada como {handle}</string>
+    <string name="watch__collections__places">{count} lugar | {count} lugares</string>
     <string name="watch__companion__friends">Tus amigos aparecen aquí cuando tienes el teléfono cerca</string>
     <string name="watch__companion__needed">Abre Parchment en tu teléfono para ver tus lugares</string>
     <string name="watch__companion__private">Tus lugares privados aparecen aquí cuando tienes el teléfono cerca</string>
@@ -4309,6 +4310,7 @@
     <string name="watch__guidance__voice__all">Voz y toques</string>
     <string name="watch__guidance__voice__off">Silencio</string>
     <string name="watch__guidance__voice__taps">Solo toques</string>
+    <string name="watch__home__collections">Colecciones</string>
     <string name="watch__home__map">Mapa</string>
     <string name="watch__home__noPlaces">Guarda lugares en tu teléfono para verlos aquí</string>
     <string name="watch__home__saved">Lugares guardados</string>
@@ -4345,7 +4347,10 @@
     <string name="watch__offline__title">Mapas sin conexión</string>
     <string name="watch__offline__waitingCharge">Esperando a cargar</string>
     <string name="watch__offline__waitingWifi">Esperando wifi</string>
+    <string name="watch__place__call">Llamar</string>
+    <string name="watch__place__hours">Horario</string>
     <string name="watch__recents__onWatch">En este reloj</string>
+    <string name="watch__route__choice">Ruta {n} de {total}</string>
     <string name="watch__sessions__appleWatch">Apple Watch</string>
     <string name="watch__sessions__wearOs">Reloj Wear OS</string>
     <string name="watch__settings__continueOnWatch">Seguir en este reloj</string>

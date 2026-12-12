@@ -21,13 +21,13 @@ interface Friend {
 }
 
 /** The apps' `FriendsFixture` people, in Charlotte. */
-const FRIENDS: Friend[] = [
+export const FRIENDS: Friend[] = [
   { handle: `maya@${DOMAIN}`, name: 'Maya Chen', location: { lat: 35.2206, lng: -80.8128, minutesAgo: 1.5, battery: 0.72, speed: 1.4, heading: 92 } },
   { handle: 'jonah@trailhead.social', name: 'Jonah Reyes', location: { lat: 35.2468, lng: -80.8053, minutesAgo: 42, battery: 0.18 } },
   { handle: `priya@${DOMAIN}`, name: 'Priya Patel', location: { lat: 35.2272, lng: -80.8436, minutesAgo: 0.3, battery: 0.64, speed: 0 }, locationOnRequest: true },
 ]
 
-const keysOf = (handle: string) => deriveAllKeys(new Uint8Array(createHash('sha256').update(`native-test-server:${handle}`).digest()))
+export const keysOf = (handle: string) => deriveAllKeys(new Uint8Array(createHash('sha256').update(`native-test-server:${handle}`).digest()))
 
 export function friends(): Serialized<FriendListEntry>[] {
   return FRIENDS.map((friend, i) => {

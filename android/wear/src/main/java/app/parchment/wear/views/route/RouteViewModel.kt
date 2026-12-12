@@ -21,15 +21,23 @@ enum class RouteError { NoRoute, Offline }
 
 enum class StartOutcome { Started, NeedsPhone, NeedsLocation, Failed }
 
-data class RouteUi(val mode: TravelMode, val loading: Boolean = true, val plan: RoutePlan? = null, val error: RouteError? = null)
+data class RouteUi(
+    val mode: TravelMode,
+    val loading: Boolean = true,
+    val plans: List<RoutePlan> = emptyList(),
+    val selected: Int = 0,
+    val error: RouteError? = null,
+) {
+    val plan: RoutePlan? get() = plans.getOrNull(selected)
+}
 
-/** The route overview (31b): one plan in the chosen mode, re-planned when the mode changes; Start hands it to the phone. */
+/** The route overview (31b): up to three plans in the chosen mode (31o), re-planned when the mode changes; Start uses the one chosen. */
 class RouteViewModel(
     private val scope: CoroutineScope,
     val place: WatchPlace,
     initialMode: TravelMode,
     private val here: suspend () -> Here?,
-    private val plan: suspend (Here, Here, String, TravelMode) -> RoutePlan?,
+    private val plans: suspend (Here, Here, String, TravelMode) -> List<RoutePlan>,
     private val start: suspend (WatchDestination, String) -> WatchReply?,
     private val guidesHere: (String) -> Boolean = { false },
     private val startHere: (RoutePlan, String) -> Boolean = { _, _ -> false },
@@ -47,13 +55,17 @@ class RouteViewModel(
         if (mode != _ui.value.mode || _ui.value.error != null) load(mode)
     }
 
+    fun choose(index: Int) {
+        _ui.update { ui -> if (index in ui.plans.indices) ui.copy(selected = index) else ui }
+    }
+
     private fun load(mode: TravelMode) {
         job?.cancel()
         _ui.value = RouteUi(mode)
         job = scope.launch {
             val from = here()
             val result = if (from == null) null else try {
-                plan(from, Here(place.lat, place.lng), place.name, mode)?.let { Result.success(it) }
+                plans(from, Here(place.lat, place.lng), place.name, mode).takeIf { it.isNotEmpty() }?.let { Result.success(it) }
             } catch (e: ApiException) {
                 null
             } catch (e: IOException) {
@@ -63,7 +75,7 @@ class RouteViewModel(
                 when {
                     result == null -> ui.copy(loading = false, error = RouteError.NoRoute)
                     result.isFailure -> ui.copy(loading = false, error = RouteError.Offline)
-                    else -> ui.copy(loading = false, plan = result.getOrNull())
+                    else -> ui.copy(loading = false, plans = result.getOrThrow())
                 }
             }
         }

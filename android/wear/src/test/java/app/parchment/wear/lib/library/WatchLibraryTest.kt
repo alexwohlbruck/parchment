@@ -6,6 +6,8 @@ import app.parchment.lib.watch.WatchPlace
 import app.parchment.lib.watch.WatchRecent
 import app.parchment.lib.watch.WatchSettings
 import app.parchment.types.Bookmark
+import app.parchment.types.Collection
+import app.parchment.types.CollectionScheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -74,5 +76,23 @@ class WatchLibraryTest {
         val phone = listOf(park, WatchRecent("search", "tacos", query = "tacos"))
         assertEquals(listOf("park", "coffee", "tacos"), mergeRecents(mine, phone).map { it.title.lowercase() })
         assertEquals(WATCH_RECENTS_MAX, (1..30).fold(emptyList<WatchRecent>()) { list, i -> withRecent(list, WatchRecent("search", "q$i", query = "q$i")) }.size)
+    }
+
+    @Test
+    fun collectionsListTheUsersOwnThenSharedOnesWithTheirPlaces() {
+        val owned = listOf(
+            Collection("c1", name = "Coffee"),
+            Collection("c2", name = "Private", scheme = CollectionScheme.USER_E2EE),
+            Collection("c3", name = "Old", archivedAt = "2026-01-01"),
+            Collection("c4", name = "Empty"),
+        )
+        val shared = listOf(Collection("s1", name = "Lunch", role = "viewer", senderHandle = "maya@parchment.test"))
+        val bookmarks = listOf(bookmark("a", "Cafe").copy(collectionIds = listOf("c1", "c2")), bookmark("b", "Bar").copy(collectionIds = listOf("c3")))
+        val built = watchCollections(owned, shared, bookmarks, mapOf("s1" to listOf(bookmark("z", "Diner"))))
+        assertEquals(listOf("Coffee", "Lunch"), built.map { it.name })
+        assertEquals(listOf("Cafe"), built[0].places.map { it.name })
+        assertEquals(null to true, built[0].sharedBy to built[0].writable)
+        assertEquals("maya" to false, built[1].sharedBy to built[1].writable)
+        assertEquals(listOf("Diner"), built[1].places.map { it.name })
     }
 }

@@ -138,15 +138,30 @@ fun RouteOverviewScreen(
                     plan.firstRide?.let { ride ->
                         item {
                             Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                FlowRow(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
                                     plan.lines.forEach { LineBullet(it.name, it.colour, it.textColour) }
                                 }
-                                Text(t(R.string.guidance__recovery__fromAt, "stop" to ride.stop.orEmpty(), "time" to clock(ride.departAt)), style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    t(R.string.guidance__recovery__fromAt, "stop" to ride.stop.orEmpty(), "time" to clock(ride.departAt)),
+                                    Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                )
                                 plan.leaveBy?.let { leave ->
                                     val minutes = Duration.between(Instant.now(), leave).toMinutes()
                                     if (minutes in 1..60) {
                                         val duration = formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes))
-                                        Text(t(R.string.platform__widget__leaveBy__leaveIn, "duration" to duration), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                        Text(
+                                            t(R.string.platform__widget__leaveBy__leaveIn, "duration" to duration),
+                                            Modifier.fillMaxWidth(),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textAlign = TextAlign.Center,
+                                        )
                                     }
                                 }
                             }
@@ -202,10 +217,16 @@ fun StepsScreen(steps: List<RouteStep>, metric: Boolean) {
             items(steps.size) { index ->
                 val step = steps[index]
                 Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    ManeuverGlyph(step.kind, contentDescription = null, Modifier.size(24.dp))
-                    Text(step.text, style = MaterialTheme.typography.bodyMedium)
+                    ManeuverGlyph(step.kind, contentDescription = null, Modifier.size(24.dp).align(Alignment.CenterHorizontally))
+                    Text(step.text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     step.distanceMeters?.takeIf { it > 0 }?.let {
-                        Text(formatDistance(it, metric), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            formatDistance(it, metric),
+                            Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }

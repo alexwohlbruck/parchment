@@ -263,6 +263,43 @@ describe('watch tiles', () => {
   })
 })
 
+describe('watch packs', () => {
+  test('a saved area renders, then downloads as a PMTiles archive that resumes with Range', async () => {
+    const created = await call('/tiles/raster/packs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bounds: { west: -80.85, south: 35.22, east: -80.84, north: 35.23 }, variant: 'watch-dark', minZoom: 13, maxZoom: 14 }),
+    })
+    expect(created.status).toBe(202)
+    const { packId, tileCount } = await created.json()
+    expect(tileCount).toBeGreaterThan(0)
+    expect((await json(`/tiles/raster/packs/${packId}`)).status).toBe('rendering')
+    const realNow = Date.now
+    Date.now = () => realNow() + 10_000
+    try {
+      const ready = await json(`/tiles/raster/packs/${packId}`)
+      expect(ready.status).toBe('ready')
+      const whole = new Uint8Array(await (await call(`/tiles/raster/packs/${packId}/file`)).arrayBuffer())
+      expect(whole.length).toBe(ready.bytes)
+      expect(new TextDecoder().decode(whole.slice(0, 7))).toBe('PMTiles')
+      const rest = await call(`/tiles/raster/packs/${packId}/file`, { headers: { Range: 'bytes=100-' } })
+      expect(rest.status).toBe(206)
+      expect(new Uint8Array(await rest.arrayBuffer())).toEqual(whole.slice(100))
+    } finally {
+      Date.now = realNow
+    }
+  })
+
+  test('refuses an area too big to save', async () => {
+    const res = await call('/tiles/raster/packs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bounds: { west: -82, south: 34, east: -79, north: 36.5 }, variant: 'watch-dark', maxZoom: 18 }),
+    })
+    expect(res.status).toBe(413)
+  })
+})
+
 describe('photorealistic 3D tiles', () => {
   const tiles = '/proxy/google/3dtiles/'
   const control = (body: unknown) => post('/__test/photorealistic', body)

@@ -48,7 +48,7 @@ fun autocompleteResultToPlace(result: AutocompleteResult): Place {
         name = local<String?>(result.title),
         placeType = local(placeType),
         address = result.description?.let { local(Address(formatted = it)) },
-        geometry = if (result.lat != null && result.lng != null) local(PlaceGeometry("point", Coordinates(result.lat, result.lng))) else null,
+        geometry = result.lat?.let { lat -> result.lng?.let { local(PlaceGeometry("point", Coordinates(lat, it))) } },
         icon = result.icon?.let { PlaceIcon(category = result.iconCategory ?: "default", icon = it, iconPack = result.iconPack ?: "lucide") },
         transitStop = result.transitStop,
     )

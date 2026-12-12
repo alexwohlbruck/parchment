@@ -1,6 +1,6 @@
 package app.parchment.lib.guidance
 
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.lib.transit.BoardingTarget
 import org.junit.Assert.assertEquals
 import org.junit.Test

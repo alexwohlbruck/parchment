@@ -130,7 +130,7 @@ fun Place(route: PlaceRoute) {
             onCategory = presetId?.let {
                 {
                     navigator.navigate(
-                        Route.SearchResults(categoryId = it, categoryName = place.placeType?.value, categoryIconCategory = place.icon.category),
+                        Route.SearchResults(categoryId = it, categoryName = place.placeType?.value, categoryIconCategory = place.icon?.category),
                     )
                 }
             },

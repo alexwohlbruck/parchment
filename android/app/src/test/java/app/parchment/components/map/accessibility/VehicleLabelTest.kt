@@ -1,6 +1,6 @@
 package app.parchment.components.map.accessibility
 
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.types.Coordinates
 import app.parchment.types.TransitVehiclePosition
 import java.time.Instant

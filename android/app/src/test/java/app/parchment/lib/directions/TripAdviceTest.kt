@@ -1,5 +1,6 @@
 package app.parchment.lib.directions
 
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.lib.transit.Reach
 import app.parchment.types.TimelineSegment
 import java.time.Instant

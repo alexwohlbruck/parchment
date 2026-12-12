@@ -2,7 +2,7 @@ package app.parchment.lib.guidance
 
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.RouteInstruction
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

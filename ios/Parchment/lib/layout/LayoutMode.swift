@@ -1,9 +1,9 @@
 import CoreGraphics
 
 /// The shell's layout, chosen from the window alone (24b, 24d): phone sheets; the floating card on a phone on its side;
-/// the floating card with the desktop controls on regular width.
+/// the floating card with the desktop controls on regular width; a foldable half open, map above the fold and card below.
 nonisolated enum LayoutMode: Sendable {
-    case phone, landscape, wide
+    case phone, landscape, wide, tabletop
 
     /// Under this height a window is a phone on its side, whatever its width class.
     static let compactHeight: CGFloat = 480

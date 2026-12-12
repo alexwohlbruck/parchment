@@ -9,6 +9,8 @@ struct FloatingSheet: View {
     var width: CGFloat
     /// The tallest the card can be: the window less the safe area and margins.
     var available: CGFloat
+    /// Held at full and not draggable, as below a tabletop fold; the detent it rested at is kept for when it's freed.
+    var pinned = false
     /// The card's height as drawn, for the map's padding.
     var onHeight: (CGFloat) -> Void
 
@@ -33,9 +35,9 @@ struct FloatingSheet: View {
 
     var body: some View {
         let heights = heights
-        let height = dragHeight ?? heights[detent]
+        let height = pinned ? heights.full : dragHeight ?? heights[detent]
         NavigationStack(path: path) {
-            DashboardHome(isCollapsed: detent == .peek && dragHeight == nil, isHalf: detent == .half,
+            DashboardHome(isCollapsed: !pinned && detent == .peek && dragHeight == nil, isHalf: !pinned && detent == .half,
                           onSearchFocus: { set(.full) }, onLibraryBottom: { libraryBottom = $0 })
                 .toolbar(.hidden, for: .navigationBar)
                 .containerBackground(.clear, for: .navigation)
@@ -55,9 +57,9 @@ struct FloatingSheet: View {
         .frame(width: width, height: height, alignment: .top)
         .background { background }
         .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
-        .overlay(alignment: .top) { grabber }
+        .overlay(alignment: .top) { if !pinned { grabber } }
         .shadow(color: .black.opacity(0.12), radius: 16, y: 4)
-        .simultaneousGesture(drag(heights))
+        .simultaneousGesture(drag(heights), isEnabled: !pinned)
         .gesture(CardScrollGesture(actions: scrollActions(heights)))
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape) { router.isContentOpen ? (router.canGoBack ? router.back() : router.home()) : set(.peek) }
@@ -149,7 +151,7 @@ struct FloatingSheet: View {
     private func scrollActions(_ heights: FloatingSheetMetrics.Heights) -> CardScrollGesture.Actions {
         .init(
             touched: { if touchInList != $0 { touchInList = $0 } },
-            owns: { detent != .peek && $0.y - cardTop(heights) >= Self.handleZone },
+            owns: { !pinned && detent != .peek && $0.y - cardTop(heights) >= Self.handleZone },
             canExpand: { detent != .full },
             canShrink: { detent != .peek },
             begin: {

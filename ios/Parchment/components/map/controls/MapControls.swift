@@ -35,9 +35,10 @@ struct MapControls: View {
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .overlay(alignment: .topLeading) { topLeading }
-        .padding(.horizontal, 16)
+        .padding(.leading, 16 + map.sideInsets.leading)
+        .padding(.trailing, 16 + map.sideInsets.trailing)
         .padding(.top, map.topInset + 12)
-        .padding(.bottom, map.bottomInset + FloatingSheetMetrics.margin)
+        .padding(.bottom, (layout == .tabletop ? map.floatingBottomCover : map.bottomInset) + FloatingSheetMetrics.margin)
     }
 
     /// Maps on Mac down the top trailing edge: your account, map modes over location in one capsule, zoom, 3D and the
@@ -81,7 +82,8 @@ struct MapControls: View {
             }
             .padding(.top, map.topInset)
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 16 + map.sideInsets.leading)
+        .padding(.trailing, 16 + map.sideInsets.trailing)
         .padding(.top, 8)
         .padding(.bottom, min(bottomInset, max(dashboardClearance, height - stackHeight - 64)))
         .animation(.smooth, value: drawsOnCanvas)

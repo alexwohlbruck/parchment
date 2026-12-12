@@ -37,28 +37,35 @@ struct PlaceTypeChip: View {
     let category: NearbyCategory
     let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-    private let palette = CategoryPaletteStore.shared
-
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                icon
+                CategoryGlyph(icon: category.icon, iconPack: category.iconPack, iconCategory: category.iconCategory)
                 Text(verbatim: category.name).font(.subheadline.weight(.medium)).lineLimit(1)
             }
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
     }
+}
 
-    private var icon: some View {
-            ItemIcon(
-                category.icon?.nilIfEmpty ?? "MapPin",
-                iconPack: category.icon?.nilIfEmpty == nil || category.iconPack == "lucide" ? .lucide : .maki,
-                size: .xs,
-                variant: .solid,
-                customColor: palette.color(category.iconCategory ?? "default", dark: colorScheme == .dark),
-                shape: .circle
-            )
+/// A category's icon on a circle in the category colour, as category chips lead with.
+struct CategoryGlyph: View {
+    let icon: String?
+    let iconPack: String?
+    let iconCategory: String?
+
+    @Environment(\.colorScheme) private var colorScheme
+    private let palette = CategoryPaletteStore.shared
+
+    var body: some View {
+        ItemIcon(
+            icon?.nilIfEmpty ?? "MapPin",
+            iconPack: icon?.nilIfEmpty == nil || iconPack == "lucide" ? .lucide : .maki,
+            size: .xs,
+            variant: .solid,
+            customColor: palette.color(iconCategory ?? "default", dark: colorScheme == .dark),
+            shape: .circle
+        )
     }
 }

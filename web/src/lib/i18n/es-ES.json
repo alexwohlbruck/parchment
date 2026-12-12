@@ -6070,7 +6070,13 @@
       "expired": "Este código ha caducado",
       "newCode": "Obtener un código nuevo",
       "phoneNotification": "Inicia sesión para usar Parchment en tu reloj",
-      "denied": "Se ha rechazado el inicio de sesión"
+      "denied": "Se ha rechazado el inicio de sesión",
+      "useEmail": "Usar correo",
+      "emailLabel": "Tu correo",
+      "emailSent": "Introduce el código que enviamos a {email}",
+      "codeLabel": "Código",
+      "wrongCode": "Ese código no ha funcionado",
+      "noAccount": "Ninguna cuenta usa ese correo"
     },
     "link": {
       "title": "Iniciar sesión en un reloj",
@@ -6084,7 +6090,8 @@
     },
     "companion": {
       "needed": "Abre Parchment en tu teléfono para ver tus lugares",
-      "update": "Actualiza Parchment en tu teléfono"
+      "update": "Actualiza Parchment en tu teléfono",
+      "friends": "Tus amigos aparecen aquí cuando tienes el teléfono cerca"
     },
     "home": {
       "noPlaces": "Guarda lugares en tu teléfono para verlos aquí",
@@ -6141,6 +6148,9 @@
     },
     "store": {
       "name": "Parchment"
+    },
+    "recents": {
+      "onWatch": "En este reloj"
     }
   },
   "errors": {

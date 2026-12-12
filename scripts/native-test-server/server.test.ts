@@ -198,6 +198,14 @@ describe('timeline and ask', () => {
     expect(ride.transitLegs[0].line.name).toBeTruthy()
   })
 
+  test('Sunday rides the subway uptown', async () => {
+    const day = await json('/location-history?start=2026-12-06T05:00:00Z&end=2026-12-07T05:00:00Z&timezone=America/New_York')
+    const ride = day.entries.find((e: { mode?: string }) => e.mode === 'transit')
+    expect(ride.transitLegs[0].line).toMatchObject({ name: 'Blue', routeType: 'subway' })
+    expect(day.entries.filter((e: { type: string }) => e.type === 'stop').map((e: { name: string }) => e.name)).toContain('Discovery Place Science')
+    expect(await json('/location-history?start=2026-12-06T05:00:00Z&end=2026-12-07T05:00:00Z&timezone=America/New_York')).toEqual(day)
+  })
+
   test('Dawarich credentials are sealed for the app to open', async () => {
     const dawarich = (await json('/integrations/configured')).find((i: { integrationId: string }) => i.integrationId === 'dawarich')
     expect(dawarich.scheme).toBe('user-e2ee')

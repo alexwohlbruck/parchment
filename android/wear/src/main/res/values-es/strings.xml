@@ -4339,7 +4339,7 @@
     <string name="watch__offline__saveArea">Guardar esta zona</string>
     <string name="watch__offline__saved">Guardada sin conexión</string>
     <string name="watch__offline__search">La búsqueda necesita conexión</string>
-    <string name="watch__offline__storage">Almacenamiento usado: {used} de {total}</string>
+    <string name="watch__offline__storage">{used} de {total} usados</string>
     <string name="watch__offline__syncToWatch">Guardar también en mi reloj</string>
     <string name="watch__offline__times">Los tiempos necesitan conexión</string>
     <string name="watch__offline__title">Mapas sin conexión</string>

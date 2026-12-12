@@ -879,7 +879,7 @@ Raster tile packs on the watch: for areas the user saves, and along the route th
 
 ### Offline maps on the watch
 
-A **Offline maps** row at the bottom of home (`watch.offline.title`) opens a `List` / `TransformingLazyColumn`: each area with its size and state (*Ready*, *Waiting for Wi-Fi*, *Downloading 40 %*, *Waiting to charge*), swipe to delete (watchOS `.swipeActions` / Wear `SwipeToReveal`), and *Storage used: 120 MB of 1 GB* as the footer.
+A **Offline maps** row at the bottom of home (`watch.offline.title`) opens a `List` / `TransformingLazyColumn`: each area with its size and state (*Ready*, *Waiting for Wi-Fi*, *Downloading 40 %*, *Waiting to charge*), swipe to delete (watchOS `.swipeActions` / Wear `SwipeToReveal`), and *120 MB of 1 GB used* as the footer.
 
 ### What works with no connection
 
@@ -915,7 +915,7 @@ Rendered by `parchment-render` at low priority, kept 30 days after the last down
 
 ### Copy keys (31l)
 
-`watch.offline.title` *Offline maps*, `watch.offline.saveArea` *Save this area*, `watch.offline.syncToWatch` *Save on my watch too*, `watch.offline.ready` *Ready*, `watch.offline.waitingWifi` *Waiting for Wi-Fi*, `watch.offline.waitingCharge` *Waiting to charge*, `watch.offline.downloading` *Downloading {percent}*, `watch.offline.storage` *Storage used: {used} of {total}*, `watch.offline.none` *Save an area from the map to use it with no connection*.
+`watch.offline.title` *Offline maps*, `watch.offline.saveArea` *Save this area*, `watch.offline.syncToWatch` *Save on my watch too*, `watch.offline.ready` *Ready*, `watch.offline.waitingWifi` *Waiting for Wi-Fi*, `watch.offline.waitingCharge` *Waiting to charge*, `watch.offline.downloading` *Downloading {percent}*, `watch.offline.storage` *{used} of {total} used*, `watch.offline.none` *Save an area from the map to use it with no connection*.
 
 ### Acceptance (31l)
 

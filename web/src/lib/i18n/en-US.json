@@ -6150,7 +6150,7 @@
       "waitingCharge": "Waiting to charge",
       "downloading": "Downloading {percent}",
       "failed": "Couldn't save",
-      "storage": "Storage used: {used} of {total}",
+      "storage": "{used} of {total} used",
       "none": "Save an area from the map to use it with no connection"
     },
     "settings": {

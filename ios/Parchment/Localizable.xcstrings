@@ -73770,13 +73770,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Storage used: {used} of {total}"
+            "value": "{used} of {total} used"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Almacenamiento usado: {used} de {total}"
+            "value": "{used} de {total} usados"
           }
         }
       }

@@ -51,7 +51,7 @@ struct WaypointInput: View {
             }
         }
         .padding(.leading, 12)
-        .background(Color(.secondarySystemGroupedBackground))
+        .cardBackground(in: .rect(cornerRadius: 12, style: .continuous), onGlass: .none)
         .clipShape(.rect(cornerRadius: 12, style: .continuous))
         .onChange(of: focus) { _, focus in if focused != focus { focused = focus } }
         .onChange(of: focused) { _, focused in if focus != focused { focus = focused } }

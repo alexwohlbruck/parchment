@@ -18,7 +18,7 @@ struct ModeToggles: View {
             }
         }
         .padding(4)
-        .glassEffect(.regular, in: .capsule)
+        .controlGlass(in: .capsule)
         .animation(.smooth, value: selection)
         .sensoryFeedback(.selection, trigger: selection)
     }

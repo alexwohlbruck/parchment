@@ -54,7 +54,7 @@ struct TripStripView: View {
             .monospacedDigit()
         }
         .padding(12)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+        .cardBackground(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 

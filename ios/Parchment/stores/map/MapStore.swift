@@ -61,6 +61,8 @@ struct SelectedPlace: Equatable {
     var owner: AppRoute
     var center: Coordinates
     var outline: PlaceGeometryGeoJSON.Feature?
+    /// The place's category glyph, which the Mac draws in Maps' balloon.
+    var icon: PlaceIcon?
 }
 
 @Observable

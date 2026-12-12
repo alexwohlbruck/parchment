@@ -1,3 +1,4 @@
+import ParchmentKit
 @preconcurrency import MapLibre
 import UIKit
 
@@ -85,16 +86,18 @@ final class SelectedPlaceLayers {
         } else {
             style.addSource(MLNShapeSource(identifier: Self.pinSourceId, shape: shape))
         }
-        // Above every other layer, including ones added after the style loaded.
-        if let layer = style.layer(withIdentifier: Self.pinLayerId) {
-            guard style.layers.last != layer else { return }
-            style.removeLayer(layer)
-        }
+        // Rebuilt on top of every other layer, including ones added after the style loaded, with the place's image.
+        if let layer = style.layer(withIdentifier: Self.pinLayerId) { style.removeLayer(layer) }
         guard let source = style.source(withIdentifier: Self.pinSourceId) else { return }
         let pin = MLNSymbolStyleLayer(identifier: Self.pinLayerId, source: source)
-        pin.iconImageName = NSExpression(forConstantValue: Self.pinImage)
+        if AppPlatform.isMac, let icon = place?.icon {
+            pin.iconImageName = NSExpression(forConstantValue: SelectedPlaceBalloon.image(icon, in: style))
+            pin.iconOffset = NSExpression(forConstantValue: NSValue(cgVector: SelectedPlaceBalloon.tipOffset))
+        } else {
+            pin.iconImageName = NSExpression(forConstantValue: Self.pinImage)
+            pin.iconOffset = NSExpression(forConstantValue: NSValue(cgVector: Self.pinTipOffset))
+        }
         pin.iconAnchor = NSExpression(forConstantValue: "bottom")
-        pin.iconOffset = NSExpression(forConstantValue: NSValue(cgVector: Self.pinTipOffset))
         pin.iconAllowsOverlap = NSExpression(forConstantValue: true)
         pin.iconIgnoresPlacement = NSExpression(forConstantValue: true)
         style.addLayer(pin)
@@ -115,5 +118,58 @@ final class SelectedPlaceLayers {
               let slots = (style["metadata"] as? [String: Any])?["parchment:slots"] as? [String: Any]
         else { return [:] }
         return slots.compactMapValues { $0 as? String }
+    }
+}
+
+/// Maps' selected place on the Mac: a balloon in the category's colour with its glyph in white, a white rim and a short
+/// tail down to the place.
+@MainActor
+enum SelectedPlaceBalloon {
+    private static let disc: CGFloat = 40
+    private static let rim: CGFloat = 2.5
+    private static let tail: CGFloat = 9
+    private static let shadow: CGFloat = 4
+    /// The image's transparent margin below the tail's tip, which the bottom anchor would otherwise lift it by.
+    static let tipOffset = CGVector(dx: 0, dy: shadow)
+
+    static func image(_ icon: PlaceIcon, in style: MLNStyle) -> String {
+        let dark = UITraitCollection.current.userInterfaceStyle == .dark
+        let css = CategoryPaletteStore.shared.color(icon.category, dark: dark)
+        let name = "selected-balloon|\(icon.iconPack)|\(icon.icon)|\(css)"
+        if style.image(forName: name) == nil {
+            style.setImage(draw(icon: icon.icon, pack: IconPack(rawValue: icon.iconPack) ?? .lucide,
+                                fill: CSSColor(css).map { UIColor(css: $0) } ?? .systemRed), forName: name)
+        }
+        return name
+    }
+
+    static func draw(icon: String, pack: IconPack, fill: UIColor) -> UIImage {
+        let outer = disc + rim * 2
+        let size = CGSize(width: outer + shadow * 2, height: outer + tail + shadow * 2)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let cg = context.cgContext
+            let centre = CGPoint(x: size.width / 2, y: shadow + outer / 2)
+            let tip = CGPoint(x: centre.x, y: shadow + outer + tail)
+            let body = UIBezierPath(arcCenter: centre, radius: outer / 2, startAngle: .pi * 0.62, endAngle: .pi * 0.38, clockwise: true)
+            body.addLine(to: tip)
+            body.close()
+            cg.setShadow(offset: CGSize(width: 0, height: 1.5), blur: shadow, color: UIColor.black.withAlphaComponent(0.35).cgColor)
+            UIColor.white.setFill()
+            body.fill()
+            cg.setShadow(offset: .zero, blur: 0)
+            fill.setFill()
+            UIBezierPath(ovalIn: CGRect(x: centre.x - disc / 2, y: centre.y - disc / 2, width: disc, height: disc)).fill()
+            let glyph = disc * 0.5
+            let rect = CGRect(x: centre.x - glyph / 2, y: centre.y - glyph / 2, width: glyph, height: glyph)
+            switch pack {
+            case .maki:
+                UIImage(named: MakiIcon.assetName(icon))?.withTintColor(.white, renderingMode: .alwaysTemplate).draw(in: rect)
+            case .lucide:
+                let font = UIFont(name: LucideIcon.fontName, size: glyph) ?? .systemFont(ofSize: glyph)
+                let text = NSAttributedString(string: LucideIcon.glyph(icon), attributes: [.font: font, .foregroundColor: UIColor.white])
+                let measured = text.size()
+                text.draw(at: CGPoint(x: centre.x - measured.width / 2, y: centre.y - measured.height / 2))
+            }
+        }
     }
 }

@@ -277,7 +277,8 @@ final class PlaceService {
 
     private func show(_ place: Place, owner: AppRoute) {
         guard let geometry = place.geometry?.value else { return }
-        map.selectedPlace = SelectedPlace(owner: owner, center: geometry.center, outline: PlaceGeometryGeoJSON.feature(place))
+        map.selectedPlace = SelectedPlace(owner: owner, center: geometry.center, outline: PlaceGeometryGeoJSON.feature(place),
+                                          icon: place.icon)
         map.frame(PlaceCamera.framing(geometry))
     }
 }

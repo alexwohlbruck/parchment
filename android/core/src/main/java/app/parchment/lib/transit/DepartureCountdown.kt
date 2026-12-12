@@ -60,8 +60,9 @@ fun departureCountdown(
 /** The card's lines: the headsign under the line's bullet, the stop, and whether the time is live. */
 data class CountdownText(val title: String, val text: String, val status: String)
 
-fun countdownText(countdown: DepartureCountdown, nowMs: Long, t: Translate): CountdownText = CountdownText(
-    title = countdown.headsign,
+/** With [bulletShown] false the icon is only the vehicle, so the title names the line: "New Haven · Stamford". */
+fun countdownText(countdown: DepartureCountdown, nowMs: Long, t: Translate, bulletShown: Boolean = true): CountdownText = CountdownText(
+    title = if (bulletShown) countdown.headsign else "${countdown.line} · ${countdown.headsign}",
     text = countdown.stop,
     status = when {
         nowMs >= countdown.departureMs -> t("platform.departure.departed")

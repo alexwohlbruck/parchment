@@ -52,7 +52,7 @@ class DepartureNotification(private val context: Context, private val t: Transla
     }
 
     fun build(countdown: DepartureCountdown, nowMs: Long): Notification {
-        val text = countdownText(countdown, nowMs, t)
+        val text = countdownText(countdown, nowMs, t, notificationBulletShowsName(context, countdown.line))
         val open = PendingIntent.getActivity(
             context, REQUEST_OPEN,
             Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW)

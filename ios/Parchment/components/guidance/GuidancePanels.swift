@@ -5,18 +5,36 @@ import SwiftUI
 final class GuidancePanels {
     enum Panel: String { case steps, routes, search, parking, docks, destination }
 
-    var path: [Panel] = []
-    var detent = PresentationDetent.height(GuidanceSheet.peek)
+    /// The dash's own card, which has no sheet chrome to fit around.
+    static let dashPeek: CGFloat = 120
+    /// The floating sheet's grabber and even margins around the summary, measured on iOS 26.
+    static let peekChrome: CGFloat = 25
 
-    var isPeeking: Bool { detent == .height(GuidanceSheet.peek) }
+    var path: [Panel] = []
+    /// The sheet's peek height, fitted to whichever summary it shows.
+    private(set) var peek: CGFloat = 120
+    private(set) var isPeeking = true
+
+    /// The sheet's selected height. Derived from `isPeeking`, so refitting the peek moves the sheet without
+    /// changing which height is selected.
+    var detent: PresentationDetent {
+        get { isPeeking ? .height(peek) : .medium }
+        set { isPeeking = newValue != .medium }
+    }
 
     func open(_ panel: Panel) {
         path = [panel]
-        detent = .medium
+        isPeeking = false
     }
 
     func close() {
         path = []
-        detent = .height(GuidanceSheet.peek)
+        isPeeking = true
+    }
+
+    func fitPeek(summaryHeight: CGFloat) {
+        guard summaryHeight > 0 else { return }
+        let fitted = (summaryHeight + Self.peekChrome).rounded()
+        if fitted != peek { peek = fitted }
     }
 }

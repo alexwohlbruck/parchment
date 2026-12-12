@@ -154,17 +154,17 @@ struct GuidanceView: View {
         .overlay(alignment: .bottomLeading) {
             SpeedPanel(store: store)
                 .padding(.leading, 16)
-                .padding(.bottom, GuidanceSheet.peek + 16)
+                .padding(.bottom, panels.peek + 16)
         }
         .overlay(alignment: .bottomTrailing) {
             if let mode = store.travelMode {
                 GuidanceMapButtons(camera: camera, mode: mode)
                     .padding(.trailing, 16)
-                    .padding(.bottom, GuidanceSheet.peek + 16)
+                    .padding(.bottom, panels.peek + 16)
             }
         }
         .overlay(alignment: .bottom) {
-            roadStack.padding(.bottom, GuidanceSheet.peek + 24)
+            roadStack.padding(.bottom, panels.peek + 24)
         }
     }
 
@@ -218,7 +218,7 @@ struct GuidanceView: View {
     }
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
-    private static let bottomObstruction = GuidanceSheet.peek + 60
+    private var bottomObstruction: CGFloat { panels.peek + 60 }
 
     /// The speed panel's width and leading margin, plus a gap.
     private static let roadPillInset: CGFloat = 104
@@ -306,9 +306,9 @@ struct GuidanceView: View {
             var wait = 0.25
             if let route = store.followed, let puck = store.puck, scenePhase == .active {
                 let dash = map.guidanceLeadingInset > 0
-                let bottom = dash ? safeArea.bottom : Self.bottomObstruction
+                let bottom = dash ? safeArea.bottom : bottomObstruction
                 let visible = dash ? VisibleMap(top: Double(safeArea.top), height: Double(max(size.height, 1)))
-                    : VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - Self.bottomObstruction, 1)))
+                    : VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - bottomObstruction, 1)))
                 let now = Date().timeIntervalSince1970
                 if let frame = camera.frame(route: route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
                                             current: map.engine?.cameraState, lift: map.engine?.deckLift(at: puck.s) ?? 0,
@@ -369,7 +369,7 @@ struct GuidanceView: View {
 
     /// What covers the map's top and bottom: the phone's banner and sheet, or in the dash only the safe area.
     private var frameTop: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.top : bannerBottom }
-    private var frameBottom: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.bottom : GuidanceSheet.peek }
+    private var frameBottom: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.bottom : panels.peek }
 
     private func showOverview() {
         guard let route = store.followed, let bounds = PreviewCamera.overview(route) else { return }

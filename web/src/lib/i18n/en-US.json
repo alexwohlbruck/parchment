@@ -6091,7 +6091,8 @@
     "companion": {
       "needed": "Open Parchment on your phone to see your places",
       "update": "Update Parchment on your phone",
-      "friends": "Friends show here when your phone is nearby"
+      "friends": "Friends show here when your phone is nearby",
+      "private": "Private places show here when your phone is nearby"
     },
     "home": {
       "noPlaces": "Save places on your phone to see them here",

@@ -4297,6 +4297,7 @@
     <string name="watch__account__signedInAs">Sesión iniciada como {handle}</string>
     <string name="watch__companion__friends">Tus amigos aparecen aquí cuando tienes el teléfono cerca</string>
     <string name="watch__companion__needed">Abre Parchment en tu teléfono para ver tus lugares</string>
+    <string name="watch__companion__private">Tus lugares privados aparecen aquí cuando tienes el teléfono cerca</string>
     <string name="watch__companion__update">Actualiza Parchment en tu teléfono</string>
     <string name="watch__departure__countDown">Cuenta atrás</string>
     <string name="watch__departure__counting">Cuenta atrás activada</string>

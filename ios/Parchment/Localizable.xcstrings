@@ -73050,6 +73050,23 @@
         }
       }
     },
+    "watch.companion.private": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private places show here when your phone is nearby"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus lugares privados aparecen aquí cuando tienes el teléfono cerca"
+          }
+        }
+      }
+    },
     "watch.companion.update": {
       "extractionState": "manual",
       "localizations": {

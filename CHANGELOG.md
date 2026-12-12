@@ -34,6 +34,7 @@
 * iPhone, iPad, Mac and Android: switching to dark mode with 3D terrain on no longer leaves patches of the map in the light style.
 * iPhone: Sessions shows your Apple Watch by name, with a watch icon.
 * Wear OS: a route's departure and its steps no longer run off the edge of round watches.
+* iPhone and Android: Nearby shows live departures again instead of "No stops nearby".
 * Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
 * Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
 

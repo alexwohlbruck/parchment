@@ -20,6 +20,8 @@ export enum TravelMode {
   TRANSIT = 'transit',
   MOTORCYCLE = 'motorcycle',
   TRUCK = 'truck',
+  /** Recorded history only; never a routing mode. */
+  FLIGHT = 'flight',
 }
 
 // Waypoint types for different use cases

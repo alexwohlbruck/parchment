@@ -1,5 +1,5 @@
 import type { BookmarkWithCollections, CollectionForUser } from '../../../server/src/types/library.types'
-import type { Route } from '../../../server/src/schema/routes.schema'
+import type { Route, RouteMode } from '../../../server/src/schema/routes.schema'
 import type { SavedTrip } from '../../../server/src/schema/saved-trips.schema'
 import type { CanvasBody } from '../../../server/src/types/canvas.types'
 import type { CanvasSummary } from '../../../server/src/services/library/canvases.service'
@@ -109,7 +109,7 @@ export function collectionWithBookmarks(id: string) {
 }
 
 /** A recorded trip's first segment as a saved route: geometry, stats and the leg it rode. */
-function routeFrom(id: string, name: string, mode: 'cycling' | 'walking', recordedMode: string, icon: string): Serialized<Route> {
+function routeFrom(id: string, name: string, mode: RouteMode, recordedMode: string, icon: string): Serialized<Route> {
   const segment = recordedTrips(recordedMode).trips[0].trip.segments[0]
   const geometry = (segment.geometry as { lat: number; lng: number }[]).map((p) => [p.lng, p.lat] as [number, number])
   const first = geometry[0]
@@ -150,6 +150,7 @@ function routeFrom(id: string, name: string, mode: 'cycling' | 'walking', record
 export const routes = () => [
   routeFrom('a0000000-0000-4000-8000-000000000001', 'Ride to work', 'cycling', 'biking', 'Bike'),
   routeFrom('a0000000-0000-4000-8000-000000000002', 'Long walk uptown', 'walking', 'walking', 'Footprints'),
+  routeFrom('a0000000-0000-4000-8000-000000000003', 'Back way uptown', 'driving', 'driving', 'Car'),
 ]
 
 const CANVAS = 'ca000000-0000-4000-8000-000000000001'
@@ -185,8 +186,8 @@ export const canvases = (): (Serialized<CanvasSummary> & { body: CanvasBody; bod
   },
 ]
 
-function savedTrip(id: string, name: string, mode: string): Serialized<SavedTrip> {
-  const trip = recordedTrips(mode).trips[0]
+function savedTrip(id: string, name: string, mode: string, recordedMode = mode): Serialized<SavedTrip> {
+  const trip = recordedTrips(recordedMode).trips[0]
   const keys = { ...sealed, tripId: id }
   return {
     id,
@@ -209,6 +210,8 @@ function savedTrip(id: string, name: string, mode: string): Serialized<SavedTrip
 export const trips = () => [
   savedTrip('7a000000-0000-4000-8000-000000000001', 'Blue Line to the museum', 'transit'),
   savedTrip('7a000000-0000-4000-8000-000000000002', 'Drive uptown', 'driving'),
+  savedTrip('7a000000-0000-4000-8000-000000000003', 'Walk to the museum', 'walking'),
+  savedTrip('7a000000-0000-4000-8000-000000000004', 'Ride to the museum', 'cycling', 'biking'),
 ]
 
 const recentPlace = (place: Place, minutes: number): RecentPlaceEntry => ({

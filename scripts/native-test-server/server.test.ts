@@ -22,7 +22,7 @@ import { decryptEnvelopeString } from '../../web/src/lib/identity/crypto-envelop
 import { derivePersonalKey, deriveAllKeys, PERSONAL_KEY_CONTEXT, importPublicKey } from '../../web/src/lib/identity/key-derivation'
 import { buildRelationshipId, decryptLocationFromFriendV2 } from '../../web/src/lib/identity/friend-encryption'
 import { decryptDeviceInfo } from '../../web/src/lib/identity/device-encryption'
-import { decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
+import { decryptTripBody, decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
 import { HANDLE, USER } from './account'
 import { fixtureSeed } from './identity'
 import { DISCOVERY_PLACE } from './fixtures/locations'
@@ -98,6 +98,14 @@ describe('library', () => {
   test('home and work are frequents', async () => {
     const types = (await json('/library/bookmarks/frequents')).map((b: { frequentType: string }) => b.frequentType)
     expect(types).toEqual(expect.arrayContaining(['home', 'work']))
+  })
+
+  test('saved routes and trips cover every mode each one takes', async () => {
+    const routes = await json('/library/routes')
+    expect(routes.map((r: { mode: string }) => r.mode).sort()).toEqual(['cycling', 'driving', 'walking'])
+    const trips = await json('/library/trips')
+    const modes = trips.map((t: { bodyEncrypted: string; id: string }) => decryptTripBody<{ request: { mode: string } }>({ seed: fixtureSeed, userId: USER.id, tripId: t.id, envelope: t.bodyEncrypted }).request.mode)
+    expect(modes.sort()).toEqual(['cycling', 'driving', 'transit', 'walking'])
   })
 
   test('saved trips open with the fixture seed', async () => {

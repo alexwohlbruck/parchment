@@ -28,6 +28,7 @@
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 * Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, the map controls grouped down the right edge with a 3D button, and the selected place marked with a pin in its category colour.
 * iPhone, iPad, Mac and Android: tunnel walls fall into the shadows of buildings beside them, as on the web.
+* Searching along your route: shorter chips like Gas, EV charging and Parking, so more fit on screen while you drive.
 
 ### Fixed
 
@@ -49,6 +50,10 @@
 * Watches: Metro-North and LIRR trains show their line, not a train number (on phones too), route times drop the seconds, Start no longer covers the travel modes, and map credits are smaller.
 * iPhone and Android: departure countdowns on the lock screen show the same line badge as the departure board, so a Metro-North train shows "New Haven", not its train number.
 * Directions: leaving your route quickly, as in a car or on a bus mid-walk, now counts as off route instead of guidance carrying on along it.
+* iPhone: your vehicle's tracker marker no longer hides your position during directions.
+* iPhone and Android: the Timeline chart no longer draws bars for days that haven't happened yet, and on iPhone an empty day's message no longer covers the chart.
+* iPhone: the Dynamic Island shows a long line name like New Haven whole, or as a coloured dot, never cut to one letter.
+* iPhone and Android: the along-route chips line up with the search field.
 
 ## [0.29.0] - 2026-12-11
 

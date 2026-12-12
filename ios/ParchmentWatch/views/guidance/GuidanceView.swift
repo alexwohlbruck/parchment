@@ -79,6 +79,7 @@ private struct TurnPage: View {
                     if let road = WatchGuidanceDisplay.road(state) {
                         Text(verbatim: road)
                             .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let then = state.thenRoad, let maneuver = state.thenManeuver {
                         Label {
@@ -97,10 +98,13 @@ private struct TurnPage: View {
                     .font(.footnote)
             } else if let progress = state.progress, !isLuminanceReduced {
                 ProgressView(value: progress)
+                    .tint(.white)
+                    .animation(.default, value: progress)
             }
         }
         .foregroundStyle(stale ? .secondary : .primary)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .scenePadding(.horizontal)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(back.map { _ in t("watch.guidance.backToRoute") } ?? WatchGuidanceDisplay.spoken(state))
     }
@@ -124,7 +128,7 @@ private struct BackToRouteCard: View {
     }
 }
 
-/// 14g's stages: waiting with a countdown, riding with stops left, and getting off.
+/// 14g's stages: waiting with a countdown, riding with the next stop and stops left, and getting off.
 private struct TransitCard: View {
     let state: WatchGuidanceState
     let transit: GuidanceActivityAttributes.TransitState
@@ -139,10 +143,11 @@ private struct TransitCard: View {
         if transit.stage == .waiting, let departure = transit.departure {
             DepartsIn(date: departure)
                 .font(.title3)
-        }
-        if transit.stage == .riding, let stops = transit.stopsLeft {
-            Text(t("guidance.transit.stopsLeft", ["n": stops], count: stops))
-                .monospacedDigit()
+            if state.scheduled == true {
+                Text(t("platform.departure.scheduled"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         if let road = state.road {
             Text(verbatim: road)
@@ -240,12 +245,20 @@ private struct ArrivedPage: View {
                 Image(systemName: "flag.checkered")
             }
             .accessibilityElement(children: .combine)
-            Button(t("guidance.arrival.done")) {
-                WatchGuide.shared.end()
-                GuidanceMirrorStore.shared.clear()
-                WatchRouter.shared.home()
+        }
+        .toolbar {
+            ToolbarItem(placement: .bottomBar) {
+                Button {
+                    WatchGuide.shared.end()
+                    GuidanceMirrorStore.shared.clear()
+                    WatchRouter.shared.home()
+                } label: {
+                    Text(t("guidance.arrival.done"))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .handGestureShortcut(.primaryAction)
             }
-            .handGestureShortcut(.primaryAction)
         }
     }
 }

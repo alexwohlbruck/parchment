@@ -1,12 +1,14 @@
 import XCTest
 
-/// Guidance on the watch with no phone (31k), against the native test server. Signs in by email, starts a walk to Work,
+/// Guidance on the watch with no phone (31k), against the native test server. Signs in by email, starts a trip to Work,
 /// then follows commands dropped as files in `WATCH_CONTROL` while the host replays the walk into the simulator's
 /// location: `<n>-shot-<name>`, `<n>-tap-<label>`, `<n>-crown-<delta>`, `<n>-wait-<seconds>`, and `<n>-done`.
 nonisolated final class WatchGuidanceUITests: XCTestCase {
     private let server = ProcessInfo.processInfo.environment["WATCH_SERVER"] ?? "http://localhost:8790"
     private let shots = ProcessInfo.processInfo.environment["WATCH_SHOTS"] ?? "/tmp/pm-31k-shots"
     private let control = ProcessInfo.processInfo.environment["WATCH_CONTROL"] ?? "/tmp/pm-31k-control"
+    /// The mode button to pick before Start, e.g. *Transit*.
+    private let mode = ProcessInfo.processInfo.environment["WATCH_MODE"]
 
     @MainActor private func shot(_ name: String) {
         let url = URL(fileURLWithPath: shots).appendingPathComponent("\(name)-\(deviceTag).png")
@@ -42,6 +44,15 @@ nonisolated final class WatchGuidanceUITests: XCTestCase {
         work.tap()
         let start = app.buttons["Start"]
         XCTAssertTrue(start.waitForExistence(timeout: 15))
+        if let mode {
+            app.buttons[mode].tap()
+            sleep(4)
+            for _ in 0..<6 where !start.exists {
+                XCUIDevice.shared.rotateDigitalCrown(delta: 0.3, velocity: 1)
+                sleep(1)
+            }
+            XCTAssertTrue(start.waitForExistence(timeout: 15))
+        }
         sleep(4)
         shot("31k-start")
         start.tap()

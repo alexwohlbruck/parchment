@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.SwipeToDismissBoxState
 import androidx.wear.compose.foundation.edgeSwipeToDismiss
@@ -99,7 +100,14 @@ fun MapScreen(
             }
             Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
                 manifest?.attribution?.takeIf { it.isNotEmpty() }?.let { credit ->
-                    Text(credit, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        credit,
+                        Modifier.padding(bottom = 2.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = CREDIT_SIZE),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
                 EdgeButton(onClick = { pin?.let(open) ?: search() }, buttonSize = EdgeButtonSize.Small) {
                     Text(pin?.name ?: stringResource(R.string.general__search), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -110,4 +118,5 @@ fun MapScreen(
 }
 
 private const val RECENTRE_BELOW = 13.0
+private val CREDIT_SIZE = 8.sp
 

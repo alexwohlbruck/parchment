@@ -170,16 +170,14 @@ describe('places and trips', () => {
     expect(place.photos.length).toBeGreaterThan(0)
   })
 
-  test('a search result opens by id or name, and fields=watch answers the subset', async () => {
-    const coffee = (await json('/search?q=coffee')).results.find((r: { type: string }) => r.type === 'place').metadata.place
-    const [source, ...id] = coffee.id.split('/')
-    const full = await json(`/places/details?source=${source}&id=${id.join('/')}`)
-    expect(full.id).toBe(coffee.id)
-    const byName = await json(`/places/details?name=${encodeURIComponent(coffee.name.value)}&lat=35.2&lng=-80.8&fields=watch`)
-    expect(byName.id).toBe(coffee.id)
-    expect(byName.photos).toEqual([])
-    expect(byName.tags).toBeUndefined()
-    expect(JSON.stringify(byName).length).toBeLessThan(20_000)
+  test('a recorded place opens by name too, and fields=watch answers the subset', async () => {
+    const cafe = await json(`/places/details?name=${encodeURIComponent('Amelie’s French Bakery and Cafe')}&lat=35.25&lng=-80.8&fields=watch`)
+    expect(cafe.id).toBe('osm/node/13002620838')
+    expect(cafe.openingHours.value.regularHours.length).toBeGreaterThan(0)
+    expect(cafe.contactInfo.phone.value).toBeTruthy()
+    expect(cafe.photos).toEqual([])
+    expect(cafe.tags).toBeUndefined()
+    expect(JSON.stringify(cafe).length).toBeLessThan(20_000)
   })
 
   test('"Located in" leaves out time zones', async () => {

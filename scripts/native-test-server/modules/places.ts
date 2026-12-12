@@ -20,12 +20,16 @@ async function relatedPlaces(ctx: Context) {
   return data
 }
 
-/** Any recorded place, by id or by name, in the field set asked for; others go upstream. */
-function details({ query }: Context) {
+/** A recorded place by id or by name, else production's; either trimmed to the field set asked for, as the server does. */
+async function details(ctx: Context) {
+  const { query } = ctx
+  const fields = (query.get('fields') ?? undefined) as PlaceFieldSet | undefined
   const source = query.get('source')
   const id = query.get('id')
-  const place = findRecordedPlace({ id: source && id ? `${source}/${id}` : null, name: query.get('name') })
-  return place ? placeFields(place, (query.get('fields') ?? undefined) as PlaceFieldSet | undefined) : PASS
+  const recorded = findRecordedPlace({ id: source && id ? `${source}/${id}` : null, name: query.get('name') })
+  if (recorded) return placeFields(recorded, fields)
+  const res = await proxy(ctx.req, ctx.url)
+  return res.ok && fields ? placeFields(await res.json(), fields) : res
 }
 
 /** The recorded search, slimmed to the autocomplete shape when asked, as the server does. */

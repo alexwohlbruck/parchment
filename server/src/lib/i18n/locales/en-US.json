@@ -225,6 +225,11 @@
     },
     "location": {
       "replayed": "A newer location is already stored"
+    },
+    "tiles": {
+      "mapBusy": "The map is busy. Try again in a moment",
+      "mapUnavailable": "The map can't be drawn right now",
+      "notATile": "That isn't a map tile"
     }
   },
   "chips": {

@@ -225,6 +225,11 @@
     },
     "location": {
       "replayed": "Ya hay una ubicación más reciente guardada"
+    },
+    "tiles": {
+      "mapBusy": "El mapa está ocupado. Inténtalo de nuevo en un momento",
+      "mapUnavailable": "Ahora no se puede dibujar el mapa",
+      "notATile": "Eso no es una tesela del mapa"
     }
   },
   "chips": {

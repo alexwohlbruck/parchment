@@ -80,7 +80,7 @@ fun StopDeparturesTab(
     val alerts = rememberTransitAlerts(query, now)
     val departures = remember(raw, alerts) { filterSkippedDepartures(raw, alerts.inEffect, listOf(info.stopId, info.parentStation)) }
     val (groups, stations) = rememberStopBoard(info, departures, now, format)
-    val countdowns = rememberDepartureCountdowns(info.name)
+    val countdowns = rememberDepartureCountdowns(info.name, info.at)
     val closedForToday = groups.isNotEmpty() && groups.all { group -> group.directions.all { it.departures.firstOrNull()?.dayLabel != null } }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {

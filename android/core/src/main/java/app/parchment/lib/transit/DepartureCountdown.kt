@@ -19,13 +19,17 @@ data class DepartureCountdown(
     val realtime: Boolean,
     /** The stop's place path, which a tap opens. */
     val path: String?,
+    val lineShape: BulletShape = BulletShape.Circle,
 ) {
     val endsAtMs: Long get() = departureMs + COUNTDOWN_LINGER_MS
 
     fun timeoutMs(nowMs: Long): Long = (endsAtMs - nowMs).coerceAtLeast(0)
 }
 
-/** The countdown for a stop's next run, or null for a run without a time or one already gone. */
+/**
+ * The countdown for a stop's next run, or null for a run without a time or one already gone. Its line is the board's
+ * bullet: [curated] where Portolan knows the route, else the feed's own name.
+ */
 fun departureCountdown(
     route: TransitRoute,
     headsign: String,
@@ -34,19 +38,22 @@ fun departureCountdown(
     path: String?,
     nowMs: Long,
     t: Translate,
+    curated: PortolanBullet? = null,
 ): DepartureCountdown? {
     val at = departureInstant(departure)?.toEpochMilli() ?: return null
     if (at + COUNTDOWN_LINGER_MS <= nowMs) return null
+    val bullet = resolveRouteBullet(route, curated, t)
     return DepartureCountdown(
         stop = stop,
-        line = getRouteBulletLabel(route.shortName, route.longName, route.type, t),
-        lineColor = route.color,
-        lineTextColor = route.textColor,
+        line = bullet.label,
+        lineColor = bullet.color,
+        lineTextColor = bullet.textColor,
         headsign = headsign,
         routeType = route.type,
         departureMs = at,
         realtime = departure.realTime == true,
         path = path,
+        lineShape = bullet.shape,
     )
 }
 

@@ -31,3 +31,44 @@ export function recordedTrips(mode: string): Trips {
 }
 
 export const placeCenter = (place: Place) => place.geometry.value.center
+
+interface Bounds { north: number; south: number; east: number; west: number }
+
+/** A search result's place, whose amenities are bare values, in the full place's shape. */
+function fullPlace(place: Place): Place {
+  const amenities = Object.fromEntries(
+    Object.entries(place.amenities ?? {}).map(([key, value]) => [
+      key,
+      typeof value === 'object' && value !== null ? value : { value, sourceId: 'osm', timestamp: place.name.timestamp },
+    ]),
+  )
+  return { ...place, amenities } as Place
+}
+
+/** Every recorded place once: the details and the search results. */
+function recordedPlaces(): Place[] {
+  const fromSearches = Object.values(searches).flatMap((search) =>
+    (search as { results: { metadata: { place?: Place } }[] }).results.flatMap((result) => (result.metadata.place ? [fullPlace(result.metadata.place)] : [])),
+  )
+  return [...new Map([...fromSearches, ...allPlaces()].map((place) => [place.id, place])).values()]
+}
+
+/** A preset holds its own subtypes; a group (`group/coffee_shop`) holds whatever kind or cuisine carries its name. */
+function inPreset(place: Place, presetId: string): boolean {
+  const own = place.icon?.presetId ?? ''
+  if (!presetId.startsWith('group/')) return own === presetId || own.startsWith(`${presetId}/`)
+  const name = presetId.slice('group/'.length)
+  return own.split('/').includes(name) || place.tags?.cuisine === name
+}
+
+/** `POST /search/category` over the recorded places, nearest the viewport's centre first. */
+export function recordedCategorySearch(body: { presetId: string; bounds: Bounds; maxResults?: number; offset?: number }) {
+  const { presetId, bounds, maxResults = 30, offset = 0 } = body
+  const middle = { lat: (bounds.north + bounds.south) / 2, lng: (bounds.east + bounds.west) / 2 }
+  const away = (place: Place) => Math.hypot(placeCenter(place).lat - middle.lat, placeCenter(place).lng - middle.lng)
+  const matches = recordedPlaces()
+    .filter((place) => inPreset(place, presetId))
+    .sort((a, b) => away(a) - away(b) || a.id.localeCompare(b.id))
+  const results = matches.slice(offset, offset + maxResults)
+  return { presetId, results, fieldDefinitions: [], hasMore: offset + results.length < matches.length, executedAt: new Date().toISOString() }
+}

@@ -4,6 +4,7 @@ import { Value } from '../../server/node_modules/@sinclair/typebox/build/esm/val
 import { permissions } from '../../server/src/constants/permissions'
 import { sessionAccessSchema, sessionUserSchema } from '../../server/src/controllers/auth/auth.schemas'
 import { identitySchema } from '../../server/src/controllers/user/user.schemas'
+import { categorySearchResponseSchema } from '../../server/src/controllers/search/search.schemas'
 import { personalBlobSchema } from '../../server/src/controllers/identity/identity.schemas'
 import { deviceListSchema } from '../../server/src/controllers/devices/devices.schemas'
 import {
@@ -155,6 +156,21 @@ describe('places and trips', () => {
     const names = res.data.value.parents.map((p: { name: string }) => p.name)
     expect(names.length).toBeGreaterThan(0)
     expect(names.some((n: string) => /time ?zone/i.test(n))).toBe(false)
+  })
+
+  test('category search answers with recorded places of that kind, nearest first, without a write or an upstream request', async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch')
+    const bounds = { north: 35.26, south: 35.22, east: -80.80, west: -80.85 }
+    const coffee = await post('/search/category', { presetId: 'group/coffee_shop', bounds })
+    expectShape(categorySearchResponseSchema, coffee)
+    expect(coffee.results.length).toBeGreaterThan(3)
+    expect(coffee.results.every((p: { icon: { presetId: string } }) => p.icon.presetId.startsWith('amenity/cafe'))).toBe(true)
+    expect(await post('/search/category', { presetId: 'group/coffee_shop', bounds })).toMatchObject({ results: coffee.results })
+    const page = await post('/search/category', { presetId: 'amenity/cafe', bounds, maxResults: 2 })
+    expect(page).toMatchObject({ hasMore: true, results: [{}, {}] })
+    expect((await post('/search/category', { presetId: 'shop/supermarket', bounds })).results).toEqual([])
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
   })
 
   test('trip plans leave in the future, and transit rides a line', async () => {

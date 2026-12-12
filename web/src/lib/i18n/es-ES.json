@@ -6104,6 +6104,17 @@
     "leaveBy": {
       "notify": "Sal ya hacia {place} · {plan}"
     },
+    "map": {
+      "a11y": {
+        "centredOn": "Mapa, centrado en {place}",
+        "zoom": {
+          "street": "nivel de calle",
+          "neighbourhood": "barrio",
+          "city": "ciudad",
+          "region": "región"
+        }
+      }
+    },
     "offline": {
       "times": "Los tiempos necesitan conexión",
       "search": "La búsqueda necesita conexión"

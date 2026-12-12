@@ -8,6 +8,7 @@ enum WatchPage: Hashable {
     case steps([WatchRoute.Step])
     case guidance
     case account
+    case map(WatchMapTarget)
 }
 
 /// The home stack's path, so Start can open guidance and guidance's end can return home.

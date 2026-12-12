@@ -73203,6 +73203,91 @@
         }
       }
     },
+    "watch.map.a11y.centredOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map, centred on {place}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa, centrado en {place}"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.city": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "city"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ciudad"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.neighbourhood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "neighbourhood"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "barrio"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.region": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "region"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "región"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.street": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "street level"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nivel de calle"
+          }
+        }
+      }
+    },
     "watch.nearby.savedStops": {
       "extractionState": "manual",
       "localizations": {

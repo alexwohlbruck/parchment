@@ -13,6 +13,9 @@ final class GuidanceMirrorStore {
     private(set) var receivedAt = Date.distantPast
     /// The phone couldn't start guidance on its own.
     var needsPhone = false
+    /// Where guidance started from the watch is going, and its line, for the map page.
+    private(set) var destination: WatchDestination?
+    private(set) var path: [Coordinates] = []
 
     @ObservationIgnored private var ledger = WatchCueLedger()
     @ObservationIgnored private let log = Logger(subsystem: "app.parchment.watch", category: "cues")
@@ -33,6 +36,8 @@ final class GuidanceMirrorStore {
 
     func clear() {
         state = nil
+        destination = nil
+        path = []
     }
 
     func setMuted(_ muted: Bool) async {
@@ -47,10 +52,13 @@ final class GuidanceMirrorStore {
     }
 
     /// Start (31b): the phone plans and guides; the guidance screen shows once its first state arrives.
-    func start(_ destination: WatchDestination, mode: String) async -> Bool {
+    func start(_ destination: WatchDestination, mode: String, path: [Coordinates]) async -> Bool {
         needsPhone = false
         switch await PhoneLink.shared.send(.startGuidance(destination: destination, mode: mode)) {
-        case .ok?: return true
+        case .ok?:
+            self.destination = destination
+            self.path = path
+            return true
         case .error(.needsPhone)?:
             needsPhone = true
             return false
@@ -64,6 +72,9 @@ final class GuidanceMirrorStore {
         if name != "guidance-stale" { state.sentAt = .now }
         self.state = state
         receivedAt = state.sentAt
+        let work = WatchDestination(name: state.destination, coordinates: WatchFixture.work)
+        destination = work
+        path = WatchFixture.route(to: work, mode: state.mode).path
     }
     #endif
 }

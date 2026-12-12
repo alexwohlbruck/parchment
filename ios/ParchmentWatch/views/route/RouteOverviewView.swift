@@ -24,6 +24,11 @@ struct RouteOverviewView: View {
             Section {
                 ModePicker(selection: model.mode, select: model.select)
             }
+            Section {
+                MapPreview(.place(model.destination, route: model.path), size: MapPreview.rowSize)
+                    .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
+                    .id(model.path)
+            }
             if case .route(let route) = model.state {
                 NavigationLink(value: WatchPage.steps(route.steps)) {
                     Label(t("guidance.menu.steps"), systemImage: "list.bullet")
@@ -64,7 +69,7 @@ struct RouteOverviewView: View {
         Button {
             starting = true
             Task {
-                if await mirror.start(model.destination, mode: model.mode) { WatchRouter.shared.showGuidance() }
+                if await mirror.start(model.destination, mode: model.mode, path: model.path) { WatchRouter.shared.showGuidance() }
                 starting = false
             }
         } label: {

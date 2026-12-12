@@ -96,11 +96,13 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
     case reply(WatchReply)
     /// The guidance route's steps still ahead, sent when they change rather than with every state.
     case steps([WatchRoute.Step])
+    /// The guidance route's thinned line, sent once per route for the map page.
+    case routeLine([Coordinates])
 
     static let kindKey = "kind"
     static let payloadKey = "payload"
 
-    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps }
+    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps, routeLine }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -124,6 +126,7 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .command(let command): (.command, try Self.encoder.encode(command))
         case .reply(let reply): (.reply, try Self.encoder.encode(reply))
         case .steps(let steps): (.steps, try Self.encoder.encode(steps))
+        case .routeLine(let line): (.routeLine, try Self.encoder.encode(line))
         }
         var message: [String: Any] = [Self.kindKey: kind.rawValue]
         if let payload { message[Self.payloadKey] = payload }
@@ -144,6 +147,7 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .command: guard let value = decode(WatchCommand.self) else { return nil }; self = .command(value)
         case .reply: guard let value = decode(WatchReply.self) else { return nil }; self = .reply(value)
         case .steps: guard let value = decode([WatchRoute.Step].self) else { return nil }; self = .steps(value)
+        case .routeLine: guard let value = decode([Coordinates].self) else { return nil }; self = .routeLine(value)
         }
     }
 

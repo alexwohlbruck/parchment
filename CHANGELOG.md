@@ -9,10 +9,11 @@
 * Apple Watch and Wear OS: complications, Smart Stack widgets and tiles for when to leave, the way home and the next departures nearby.
 * Apple Watch and Wear OS: your phone's directions stay on your wrist, with a tap before each turn and Mute and End at hand.
 * Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
-* Apple Watch: route overviews and directions now show a map, and the turn list is a tap away during directions.
+* Apple Watch: the turn list is a tap away during directions.
 * iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
 * Wear OS: a map you can drag around and zoom with the crown, showing where you are, your route and your places.
 * Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
+* Apple Watch: a live map. Drag to look around, turn the Digital Crown to zoom, and see where you are, your route and your friends.
 
 ### Changed
 

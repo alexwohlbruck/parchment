@@ -18,6 +18,7 @@ struct WatchProtocolTests {
         let messages: [WatchMessage] = [
             .hello(WatchHello(deviceId: "d", model: "Watch7,1", appVersion: "1.0", screen: screen)),
             .steps([WatchRoute.Step(id: 2, maneuver: "left", text: "Turn left onto E 34th St", distance: 650)]),
+            .routeLine([here, Coordinates(lat: 40.7484, lng: -73.9857)]),
             .command(.requestSnapshot(WatchSnapshotRequest(kind: .friend, key: "friend-sam", pin: here, friend: "sam", screen: screen))),
             .command(.addRecent(.init(kind: .search, title: "coffee", query: "coffee"))),
         ]
@@ -58,26 +59,6 @@ struct WatchProtocolTests {
         #expect(WatchSnapshotRequest.routeKey(line, mode: "walking") == WatchSnapshotRequest.routeKey(line, mode: "walking"))
         #expect(WatchSnapshotRequest.routeKey(line, mode: "walking") != WatchSnapshotRequest.routeKey(line, mode: "driving"))
         #expect(WatchSnapshotRequest.routeKey(line, mode: "walking") != WatchSnapshotRequest.routeKey(line.reversed(), mode: "walking"))
-    }
-}
-
-struct WatchPolylineTests {
-    @Test func aShortLineIsLeftAlone() {
-        let line = (0..<10).map { Coordinates(lat: 40 + Double($0) * 0.001, lng: -73) }
-        #expect(WatchPolyline.simplified(line) == line)
-    }
-
-    @Test func aLongLineFitsTheLimitAndKeepsItsEnds() {
-        let line = (0..<2_000).map { i in Coordinates(lat: 40 + Double(i) * 0.0001, lng: -73 + sin(Double(i) / 30) * 0.01) }
-        let simplified = WatchPolyline.simplified(line, limit: 120)
-        #expect(simplified.count <= 120)
-        #expect(simplified.first == line.first)
-        #expect(simplified.last == line.last)
-    }
-
-    @Test func aStraightLineIsItsEnds() {
-        let line = (0..<500).map { Coordinates(lat: 40 + Double($0) * 0.0001, lng: -73 + Double($0) * 0.0001) }
-        #expect(WatchPolyline.simplified(line, limit: 100) == [line.first!, line.last!])
     }
 }
 
@@ -321,13 +302,6 @@ struct WatchPhoneSideTests {
         let ahead = WatchGuidanceSync.steps(route.steps, after: route.steps[0].index)
         #expect(ahead.map(\.id) == route.steps.dropFirst().map(\.index))
         #expect(ahead.first?.maneuver == route.steps[1].instruction.kind.rawValue)
-    }
-
-    @Test func theMapIsRedrawnOnANewStepOrEveryThirtySeconds() {
-        #expect(WatchGuidanceSync.needsMap(step: 3, lastStep: 2, lastAt: now, now: now.addingTimeInterval(6)))
-        #expect(!WatchGuidanceSync.needsMap(step: 3, lastStep: 2, lastAt: now, now: now.addingTimeInterval(2)))
-        #expect(!WatchGuidanceSync.needsMap(step: 2, lastStep: 2, lastAt: now, now: now.addingTimeInterval(20)))
-        #expect(WatchGuidanceSync.needsMap(step: 2, lastStep: 2, lastAt: now, now: now.addingTimeInterval(31)))
     }
 
     @Test func theActivityTapsTheWristOnlyForTurnsGetOffAndArrival() {

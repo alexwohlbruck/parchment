@@ -1,7 +1,7 @@
 import ParchmentKit
 import SwiftUI
 
-/// One friend (31f): where they are, the phone's map of them, and Directions to them.
+/// One friend (31f): where they are on the map, and Directions to them.
 struct FriendView: View {
     let handle: String
 
@@ -26,8 +26,9 @@ struct FriendView: View {
                         FriendAvatar(friend: friend, relativeTo: .headline, base: 36)
                     }
                     .accessibilityElement(children: .combine)
-                    SnapshotImage(request: WatchSnapshotRequest(kind: .friend, key: WatchSnapshotRequest.friendKey(friend.handle),
-                                                                pin: friend.coordinates, friend: friend.handle, screen: WatchDevice.screen))
+                    MapPreview(.friend(friend), size: MapPreview.rowSize)
+                        .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
+                        .id(friend.coordinates)
                     if let battery = friend.battery {
                         LabeledContent(t("friends.detail.battery"), value: battery, format: .percent.precision(.fractionLength(0)))
                     }

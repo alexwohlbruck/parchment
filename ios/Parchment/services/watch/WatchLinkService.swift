@@ -28,9 +28,8 @@ final class WatchLinkService: NSObject {
     private var watchActive = false
     private var handingOff = false
     private var sentSteps: [WatchRoute.Step] = []
-    private var mapStep: Int?
-    private var mapAt = Date.distantPast
-    private var drawingMap = false
+    private var lineSource: [Coordinates] = []
+    private var sentLine: [Coordinates] = []
     private var friendsTask: Task<Void, Never>?
     /// Fires the guidance Live Activity's alert, which taps the wrist while the watch app is in the background (31h).
     var alertActivity: ((String) -> Void)?
@@ -153,6 +152,7 @@ final class WatchLinkService: NSObject {
         if let context, let message = try? WatchMessage.context(context).encoded() { payload["context"] = message }
         if let guidance, let message = try? WatchMessage.guidance(guidance).encoded() { payload["guidance"] = message }
         if guidance?.active == true, let message = try? WatchMessage.steps(sentSteps).encoded() { payload["steps"] = message }
+        if guidance?.active == true, let message = try? WatchMessage.routeLine(sentLine).encoded() { payload["routeLine"] = message }
         do {
             try session.updateApplicationContext(payload)
         } catch {
@@ -225,32 +225,29 @@ final class WatchLinkService: NSObject {
     func guidanceEnded() {
         trip = UUID().uuidString
         sentSteps = []
-        mapStep = nil
-        mapAt = .distantPast
+        lineSource = []
+        sentLine = []
         guard guidance?.active == true else { return }
         send(.ended(at: .now))
     }
 
-    /// The route's steps still ahead, sent when they change, and the map around the position, redrawn on a new step
-    /// or every 30 seconds.
-    func publishRoute(steps: [NavStep], stepIndex: Int, line: [Coordinates], position: Coordinates?) {
+    /// The route's steps still ahead, sent when they change, and its thinned line, sent once per route for the watch's map.
+    func publishRoute(steps: [NavStep], stepIndex: Int, line: [Coordinates]) {
         guard hasWatch, let session else { return }
         let ahead = WatchGuidanceSync.steps(steps, after: stepIndex)
         if ahead != sentSteps, let message = try? WatchMessage.steps(ahead).encoded() {
             sentSteps = ahead
-            if session.isReachable { session.sendMessage(message, replyHandler: nil) } else { sendApplicationContext() }
+            sendNow(message, over: session)
         }
-        guard !drawingMap, WatchGuidanceSync.needsMap(step: stepIndex, lastStep: mapStep, lastAt: mapAt, now: .now) else { return }
-        drawingMap = true
-        mapStep = stepIndex
-        mapAt = .now
-        let request = WatchSnapshotRequest(kind: .guidance, key: WatchSnapshotRequest.guidanceKey, line: WatchPolyline.simplified(line),
-                                           screen: screen)
-        Task {
-            defer { drawingMap = false }
-            guard let url = await WatchSnapshotRenderer.draw(request, here: position) else { return }
-            session.transferFile(url, metadata: WatchImage(key: request.key, kind: .snapshot).metadata)
+        if line != lineSource {
+            lineSource = line
+            sentLine = RouteThinning.thin(line)
+            if let message = try? WatchMessage.routeLine(sentLine).encoded() { sendNow(message, over: session) }
         }
+    }
+
+    private func sendNow(_ message: [String: Any], over session: WCSession) {
+        if session.isReachable { session.sendMessage(message, replyHandler: nil) } else { sendApplicationContext() }
     }
 
     /// A message the watch didn't take goes by the application context instead. Called on WatchConnectivity's queue.
@@ -388,12 +385,8 @@ final class WatchLinkService: NSObject {
                 send(state)
                 sentSteps = WatchFixture.guidanceSteps
                 if let message = try? WatchMessage.steps(sentSteps).encoded() { session?.sendMessage(message, replyHandler: nil) }
-                let work = WatchDestination(name: "Work", coordinates: Coordinates(lat: 40.7484, lng: -73.9857))
-                let request = WatchSnapshotRequest(kind: .guidance, key: WatchSnapshotRequest.guidanceKey,
-                                                   line: WatchFixture.route(to: work, mode: "walking").line, screen: screen)
-                if let url = await WatchSnapshotRenderer.draw(request, here: WatchFixture.here) {
-                    session?.transferFile(url, metadata: WatchImage(key: request.key, kind: .snapshot).metadata)
-                }
+                sentLine = WatchFixture.route(to: WatchDestination(name: "Work", coordinates: WatchFixture.work), mode: "walking").path
+                if let message = try? WatchMessage.routeLine(sentLine).encoded() { session?.sendMessage(message, replyHandler: nil) }
             }
         }
     }

@@ -20,6 +20,11 @@ struct HomeView: View {
                     Text(t("watch.companion.update"))
                         .foregroundStyle(.secondary)
                 }
+                Section {
+                    NavigationLink(value: WatchPage.map(.here)) {
+                        Label(t("map.title"), systemImage: "map.fill")
+                    }
+                }
                 if let state = mirror.state {
                     Section {
                         NavigationLink(value: WatchPage.guidance) { GuidanceRow(state: state) }
@@ -63,6 +68,7 @@ struct HomeView: View {
                 case .result(let result): RouteOverviewView(destination: result.destination, subtitle: result.detail, recent: true)
                 case .friends: FriendsView()
                 case .friend(let handle): FriendView(handle: handle)
+                case .map(let target): WatchMapView(target: target)
                 }
             }
         }

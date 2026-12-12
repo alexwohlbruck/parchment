@@ -462,8 +462,7 @@ final class GuidanceStore {
         }
         WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
                                                 then: then)
-        WatchLinkService.shared.publishRoute(steps: session.route.steps, stepIndex: puck?.stepIndex ?? 0, line: session.route.points,
-                                             position: puck?.position)
+        WatchLinkService.shared.publishRoute(steps: session.route.steps, stepIndex: puck?.stepIndex ?? 0, line: session.route.points)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {

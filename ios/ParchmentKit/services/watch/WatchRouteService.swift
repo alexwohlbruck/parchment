@@ -20,13 +20,13 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
 
     public var plan: LeavePlan
     public var steps: [Step]
-    /// The route's line, for the phone to draw its map.
-    public var line: [Coordinates]
+    /// The line to draw on the watch's map, thinned.
+    public var path: [Coordinates]
 
-    public init(plan: LeavePlan, steps: [Step], line: [Coordinates] = []) {
+    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = []) {
         self.plan = plan
         self.steps = steps
-        self.line = line
+        self.path = path
     }
 }
 
@@ -38,7 +38,7 @@ public enum WatchRouteService {
         guard let fastest = fastest(response) else { return nil }
         let single = LeavePlan.Response(trips: [fastest])
         guard let plan = await LeavePlanService.lettered(single, mode: mode, api: api).first else { return nil }
-        return WatchRoute(plan: plan, steps: steps(fastest.trip), line: fastest.trip.segments.flatMap { $0.geometry ?? [] })
+        return WatchRoute(plan: plan, steps: steps(fastest.trip), path: path(fastest.trip))
     }
 
     /// The trip that arrives first.
@@ -47,11 +47,19 @@ public enum WatchRouteService {
     }
 
     static func steps(_ trip: LeavePlan.Response.Trip) -> [WatchRoute.Step] {
-        let parts = trip.segments.flatMap { $0.details?.multimodalSegments?.isEmpty == false ? $0.details!.multimodalSegments! : [$0] }
-        return parts.flatMap { $0.instructions ?? [] }.enumerated().map { index, instruction in
+        leaves(trip).flatMap { $0.instructions ?? [] }.enumerated().map { index, instruction in
             WatchRoute.Step(id: index, maneuver: ManeuverKind(type: instruction.type, modifier: instruction.modifier).rawValue,
                             text: instruction.text, distance: instruction.distance)
         }
+    }
+
+    /// Every leg's geometry joined, thinned for drawing.
+    static func path(_ trip: LeavePlan.Response.Trip) -> [Coordinates] {
+        RouteThinning.thin(leaves(trip).flatMap { $0.geometry ?? [] })
+    }
+
+    private static func leaves(_ trip: LeavePlan.Response.Trip) -> [LeavePlan.Response.Segment] {
+        trip.segments.flatMap { $0.details?.multimodalSegments?.isEmpty == false ? $0.details!.multimodalSegments! : [$0] }
     }
 }
 

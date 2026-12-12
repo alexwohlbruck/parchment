@@ -6113,6 +6113,20 @@
     "leaveBy": {
       "notify": "Leave now for {place} · {plan}"
     },
+    "map": {
+      "a11y": {
+        "centredOn": "Map, centred on {place}",
+        "zoom": {
+          "street": "street level",
+          "neighbourhood": "neighbourhood",
+          "city": "city",
+          "region": "region"
+        }
+      },
+      "recentre": "Show my location",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    },
     "offline": {
       "times": "Times need a connection",
       "search": "Search needs a connection"
@@ -6127,20 +6141,6 @@
     },
     "store": {
       "name": "Parchment"
-    },
-    "map": {
-      "recentre": "Show my location",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "a11y": {
-        "centredOn": "Map, centred on {place}",
-        "zoom": {
-          "street": "Street",
-          "neighbourhood": "Neighbourhood",
-          "city": "City",
-          "region": "Region"
-        }
-      }
     }
   },
   "errors": {

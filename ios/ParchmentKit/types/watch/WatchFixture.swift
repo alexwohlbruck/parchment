@@ -77,7 +77,7 @@ public nonisolated enum WatchFixture {
     }
 
     static let home = Coordinates(lat: 40.6782, lng: -73.9442)
-    static let work = Coordinates(lat: 40.7484, lng: -73.9857)
+    public static let work = Coordinates(lat: 40.7484, lng: -73.9857)
 
     /// Seconds to each fixture place, as the estimates would answer.
     public static func estimate(to destination: Coordinates) -> TimeInterval {
@@ -103,8 +103,14 @@ public nonisolated enum WatchFixture {
                 .init(id: 2, maneuver: "left", text: "Turn left onto E 34th St", distance: 650),
                 .init(id: 3, maneuver: "arrive", text: "Arrive at \(destination.name)", distance: 0),
             ],
-            line: [here, Coordinates(lat: here.lat, lng: destination.coordinates.lng), destination.coordinates]
+            path: path(to: destination.coordinates)
         )
+    }
+
+    /// A street-grid line from Grand Central, for the map's route overlay.
+    static func path(to destination: Coordinates) -> [Coordinates] {
+        let middle = (here.lat + destination.lat) / 2
+        return [here, Coordinates(lat: middle, lng: here.lng), Coordinates(lat: middle, lng: destination.lng), destination]
     }
 
     /// The steps still ahead while guiding to Work.

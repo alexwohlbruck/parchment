@@ -36,8 +36,12 @@ export const SUBSCRIPTION = {
 export const ALL_PERMISSIONS = permissions.map((permission) => permission.id as string)
 export const ROLE_IDS = roles.map((role) => role.id)
 
+/** Permissions taken away at runtime, to check how the apps react to losing one. */
+export const revokedPermissions = new Set<string>()
+
 export function sessionAccess() {
-  return { permissions: ALL_PERMISSIONS, subscription: SUBSCRIPTION, roles: ROLE_IDS }
+  const held = ALL_PERMISSIONS.filter((id) => !revokedPermissions.has(id))
+  return { permissions: held, subscription: SUBSCRIPTION, roles: ROLE_IDS }
 }
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()

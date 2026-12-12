@@ -213,3 +213,41 @@ describe('watch tiles', () => {
     expect([...tile.slice(1, 4)].map((c) => String.fromCharCode(c)).join('')).toBe('PNG')
   })
 })
+
+describe('photorealistic 3D tiles', () => {
+  const tiles = '/proxy/google/3dtiles/'
+  const control = (body: unknown) => post('/__test/photorealistic', body)
+  afterEach(() => control({ status: 200, permission: true }))
+
+  test("serve the fixture in Google's shape: absolute child paths, the session only on the root's links", async () => {
+    const root = await json(`${tiles}root.json?key=proxy`)
+    const uris = root.root.children.map((child: any) => child.content.uri)
+    expect(uris).toContain('/v1/3dtiles/datasets/charlotte/files/q2.json?session=fixture-session')
+    const external = await json(`${tiles}datasets/charlotte/files/q2.json?session=fixture-session`)
+    expect(external.root.content.uri).toBe('/v1/3dtiles/datasets/charlotte/files/q2.glb')
+    const glb = await call(`${tiles}datasets/charlotte/files/q2.glb?session=fixture-session`)
+    expect(glb.headers.get('content-type')).toBe('model/gltf-binary')
+  })
+
+  test('refuse a child without the session, or a request without a bearer', async () => {
+    expect((await call(`${tiles}datasets/charlotte/files/q0.glb`)).status).toBe(400)
+    const unsigned = await handle(new Request(`${ORIGIN}${tiles}root.json`), { offline: true })
+    expect(unsigned.status).toBe(401)
+  })
+
+  test('revalidate with the ETag', async () => {
+    const first = await call(`${tiles}root.json`)
+    const etag = first.headers.get('etag')!
+    expect(first.headers.get('cache-control')).toContain('max-age')
+    expect((await call(`${tiles}root.json`, { headers: { 'if-none-match': etag } })).status).toBe(304)
+  })
+
+  test('answer a forced status, and 403 once the permission is revoked', async () => {
+    await control({ status: 429 })
+    expect((await call(`${tiles}root.json`)).status).toBe(429)
+    await control({ status: 200, permission: false })
+    expect((await call(`${tiles}root.json`)).status).toBe(403)
+    const access = await json('/auth/sessions/current/permissions')
+    expect(access.permissions).not.toContain('premium:photorealistic_3d')
+  })
+})

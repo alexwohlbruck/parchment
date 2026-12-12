@@ -27,6 +27,7 @@ export const configuredIntegrations = (): ConfiguredIntegrationDto[] => [
     capabilities: [{ id: IntegrationCapabilityId.ROUTING, active: true, metadata: routingMetadata }],
   },
   integration(IntegrationId.TRANSITLAND, [IntegrationCapabilityId.TRANSIT_ROUTING]),
+  integration(IntegrationId.GOOGLE_MAPS, [IntegrationCapabilityId.PLACE_INFO]),
   integration(IntegrationId.MAPILLARY, [IntegrationCapabilityId.STREET_VIEW]),
   integration(IntegrationId.OPENWEATHERMAP, [IntegrationCapabilityId.WEATHER]),
   integration(IntegrationId.OPENROUTER, [IntegrationCapabilityId.LANGUAGE_MODEL]),

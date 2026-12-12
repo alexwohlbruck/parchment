@@ -142,6 +142,21 @@ describe('CategoryService', () => {
     })
   })
 
+  describe('searchCategories — the food group', () => {
+    test.each(['food', 'eat', 'somewhere to eat'])('"%s" → the food group first', (query) => {
+      expect(service.searchCategories(query, 'en-US', 5)[0].id).toBe('group/food')
+    })
+
+    test('"restaurants" finds the food group', () => {
+      const ids = service.searchCategories('restaurants', 'en-US', 5).map(r => r.id)
+      expect(ids).toContain('group/food')
+    })
+
+    test('"comida" finds it in Spanish', () => {
+      expect(service.searchCategories('comida', 'es-ES', 5)[0].id).toBe('group/food')
+    })
+  })
+
   describe('searchCategories — alias matching (score 800)', () => {
     test('"bike rack" → amenity/bicycle_parking via custom alias', () => {
       const ids = service.searchCategories('bike rack', 'en-US', 5).map(r => r.id)

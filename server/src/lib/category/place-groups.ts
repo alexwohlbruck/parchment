@@ -212,6 +212,18 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     aliases: ['aed', 'defib', 'defibrillator'],
   },
   {
+    id: 'group/food',
+    nameKey: 'food',
+    icon: 'Utensils',
+    category: 'food_and_drink',
+    // Coffee, dessert and groceries have their own groups.
+    members: ['amenity/restaurant', 'amenity/fast_food', 'amenity/food_court'],
+    aliases: [
+      'food', 'eat', 'somewhere to eat', 'place to eat', 'restaurants', 'grab a bite',
+      'meal', 'lunch', 'dinner',
+    ],
+  },
+  {
     id: 'group/groceries',
     nameKey: 'groceries',
     icon: 'ShoppingCart',

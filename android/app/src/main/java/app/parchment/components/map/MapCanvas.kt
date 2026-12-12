@@ -241,8 +241,8 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Pixels the desktop sidebar and panel always cover at the start edge (24g), which the attribution sits past. */
     var shellStartPadding by mutableIntStateOf(0)
 
-    /** Whether the open view's sheet or panel has settled and the map's padding beneath it is final, for framing. */
-    val framingReady: Boolean get() = contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
+    /** Whether the map is up with its first camera and the open view's sheet or panel has settled over it, for framing. */
+    val framingReady: Boolean get() = map != null && contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
 
     /** The start padding as a left edge, in pixels. */
     private val leftPadding: Int get() = if (isRtl) 0 else maxOf(startPadding, guidanceStartPadding)

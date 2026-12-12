@@ -110,7 +110,14 @@ final class MapStore {
     /// Bumped each time the camera comes to rest, for what reads the projection then rather than every frame.
     private(set) var restCount = 0
     /// The engine has placed its first camera, so a fit from now on isn't overwritten by it.
-    var hasCamera = false
+    var hasCamera = false {
+        didSet {
+            guard hasCamera, let pending = pendingFrame else { return }
+            pendingFrame = nil
+            frame(pending.bounds, maxZoom: pending.maxZoom, fill: pending.fill)
+        }
+    }
+    @ObservationIgnored private var pendingFrame: (bounds: PlaceGeometry.Bounds, maxZoom: Double, fill: Double)?
 
     var isRotated: Bool { MapCamera.isRotated(bearing: bearing) }
     var isRotatedOrPitched: Bool { MapCamera.isRotatedOrPitched(bearing: bearing, pitch: pitch) }
@@ -223,7 +230,9 @@ final class MapStore {
     }
 
     /// Fits `bounds` above the sheet unless the map already shows them, spanning at least `fill` of it (`showTrips`).
+    /// Before the first camera, the latest request waits for it.
     func frame(_ bounds: PlaceGeometry.Bounds, maxZoom: Double, fill: Double = 0.5) {
+        guard hasCamera else { pendingFrame = (bounds, maxZoom, fill); return }
         let cover = min(contentSheetCover, screenHeight / 2)
         let view = CGRect(x: visibleArea.minX, y: visibleArea.minY, width: visibleArea.width, height: max(screenHeight - cover - visibleArea.minY, 0))
         if let box = screenBox(bounds), TripBounds.fillsView(box, view: view, fill: fill) { return }

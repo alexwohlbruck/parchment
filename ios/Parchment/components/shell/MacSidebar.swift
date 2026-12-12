@@ -21,7 +21,7 @@ struct MacSidebar: View {
                 SearchSuggestionList(model: suggestions, onOpen: endSearch)
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("palette.placeholder.default"))
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("general.search"))
         .searchFocused($searchFocused)
         .onSubmit(of: .search, commit)
         .onChange(of: query) { _, query in suggestions.update(query) }
@@ -48,8 +48,25 @@ struct MacSidebar: View {
             recentsSection
         }
         .listStyle(.sidebar)
-        // Catalyst keeps iOS's 44 pt minimum; a Mac source list's rows are 28.
-        .environment(\.defaultMinListRowHeight, 28)
+        // Catalyst keeps iOS's 44 pt minimum; Maps' sidebar rows are 32.
+        .environment(\.defaultMinListRowHeight, 32)
+        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+    }
+
+    /// Maps' Terms & Conditions link: ours opens About, with the map's data credits.
+    private var footer: some View {
+        Button { AboutStore.shared.isOpen = true } label: {
+            HStack(spacing: 2) {
+                Text("about.title")
+                Image(systemName: "chevron.forward").imageScale(.small)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
     }
 
     private func row(_ item: SidebarItem) -> some View {
@@ -70,6 +87,10 @@ struct MacSidebar: View {
                     RecentRow(item: item, inSidebar: true, onOpen: { RecentOpener.open(item, in: scope) },
                               onRemove: { withAnimation { recents.forget(item.identity) } })
                 }
+                Button("recents.clear") { withAnimation { recents.clearAll() } }
+                    .buttonStyle(.borderless)
+                    .font(.footnote)
+                    .foregroundStyle(.tint)
             }
         }
     }

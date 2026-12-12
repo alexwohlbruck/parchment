@@ -204,6 +204,18 @@ final class RecentsStore: AccountScoped {
         }
     }
 
+    /// Clears both lists, on the server too, as the sidebar's Clear recents does.
+    func clearAll() {
+        if !searches.entries.isEmpty {
+            searches = searches.retaining { _ in false }
+            changed(.searches)
+        }
+        if !places.entries.isEmpty {
+            places = places.retaining { _ in false }
+            changed(.places)
+        }
+    }
+
     // MARK: saving
 
     private func changed(_ blob: Blob) {

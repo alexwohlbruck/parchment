@@ -390,7 +390,7 @@ final class WatchLinkService: NSObject {
                 if let message = try? WatchMessage.steps(sentSteps).encoded() { session?.sendMessage(message, replyHandler: nil) }
                 let work = WatchDestination(name: "Work", coordinates: Coordinates(lat: 40.7484, lng: -73.9857))
                 let request = WatchSnapshotRequest(kind: .guidance, key: WatchSnapshotRequest.guidanceKey,
-                                                   line: WatchFixture.route(to: work, mode: "walking").line, screen: screen)
+                                                   line: WatchFixture.route(to: work, mode: "walking").path, screen: screen)
                 if let url = await WatchSnapshotRenderer.draw(request, here: WatchFixture.here) {
                     session?.transferFile(url, metadata: WatchImage(key: request.key, kind: .snapshot).metadata)
                 }

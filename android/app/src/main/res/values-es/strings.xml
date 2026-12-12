@@ -4309,10 +4309,10 @@
     <string name="watch__link__title">Iniciar sesión en un reloj</string>
     <string name="watch__link__tooMany">Demasiados intentos. Espera un minuto e inténtalo de nuevo</string>
     <string name="watch__map__a11y__centredOn">Mapa, centrado en {place}</string>
-    <string name="watch__map__a11y__zoom__city">Ciudad</string>
-    <string name="watch__map__a11y__zoom__neighbourhood">Barrio</string>
-    <string name="watch__map__a11y__zoom__region">Región</string>
-    <string name="watch__map__a11y__zoom__street">Calle</string>
+    <string name="watch__map__a11y__zoom__city">ciudad</string>
+    <string name="watch__map__a11y__zoom__neighbourhood">barrio</string>
+    <string name="watch__map__a11y__zoom__region">región</string>
+    <string name="watch__map__a11y__zoom__street">nivel de calle</string>
     <string name="watch__map__recentre">Mostrar mi ubicación</string>
     <string name="watch__map__zoomIn">Acercar</string>
     <string name="watch__map__zoomOut">Alejar</string>

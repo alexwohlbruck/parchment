@@ -1,13 +1,18 @@
 import ParchmentKit
 import SwiftUI
 
-/// The phone's guidance on the wrist (31c): the turn, then the trip, a page each, turned with the Digital Crown.
+/// The phone's guidance on the wrist (31c): the turn, the trip, then a live map following you (31i), a page each, turned
+/// with the Digital Crown.
 struct GuidanceView: View {
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var images = ImageStore.shared
     @State private var page = {
         #if DEBUG
-        LaunchFixture.screen == "trip" ? 1 : LaunchFixture.screen == "map" ? 2 : 0
+        switch LaunchFixture.screen {
+        case "trip": 1
+        case "guidance-map": 2
+        default: 0
+        }
         #else
         0
         #endif
@@ -26,15 +31,20 @@ struct GuidanceView: View {
                             .tag(0)
                         TripPage(state: state)
                             .tag(1)
-                        if images.has(WatchSnapshotRequest.guidanceKey) {
-                            MapPage()
-                                .tag(2)
-                        }
+                        MapPreview(mapTarget, size: WatchMapTarget.screen)
+                            .ignoresSafeArea()
+                            .tag(2)
                     }
                     .tabViewStyle(.verticalPage)
                 }
             }
         }
+    }
+
+    /// Follows the dot, with the destination and the line when the watch started this trip.
+    private var mapTarget: WatchMapTarget {
+        let pins = mirror.destination.map { [MapPin.place($0.name, at: $0.coordinates)] } ?? []
+        return WatchMapTarget(overlays: MapOverlays(pins: pins, route: mirror.path), follows: true)
     }
 }
 

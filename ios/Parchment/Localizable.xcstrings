@@ -73260,13 +73260,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "City"
+            "value": "city"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ciudad"
+            "value": "ciudad"
           }
         }
       }
@@ -73277,13 +73277,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neighbourhood"
+            "value": "neighbourhood"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barrio"
+            "value": "barrio"
           }
         }
       }
@@ -73294,13 +73294,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Region"
+            "value": "region"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Región"
+            "value": "región"
           }
         }
       }
@@ -73311,13 +73311,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Street"
+            "value": "street level"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calle"
+            "value": "nivel de calle"
           }
         }
       }

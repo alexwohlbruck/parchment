@@ -15,6 +15,7 @@ struct ParchmentWatchApp: App {
             ImageStore.shared.wipe()
             WatchNotifications.wipe()
             GlanceService.wipe()
+            MapTileStore.shared.wipe()
         }
         #if DEBUG
         if let fixture = LaunchFixture.name {

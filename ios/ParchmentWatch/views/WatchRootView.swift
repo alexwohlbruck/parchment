@@ -18,6 +18,7 @@ enum WatchPage: Hashable {
     case result(WatchSearchResult)
     case friends
     case friend(String)
+    case map(WatchMapTarget)
 }
 
 /// The home stack's path, so Start can open guidance and guidance's end can return home.

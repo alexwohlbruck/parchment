@@ -4309,10 +4309,10 @@
     <string name="watch__link__title">Sign in on a watch</string>
     <string name="watch__link__tooMany">Too many tries. Wait a minute and try again</string>
     <string name="watch__map__a11y__centredOn">Map, centred on {place}</string>
-    <string name="watch__map__a11y__zoom__city">City</string>
-    <string name="watch__map__a11y__zoom__neighbourhood">Neighbourhood</string>
-    <string name="watch__map__a11y__zoom__region">Region</string>
-    <string name="watch__map__a11y__zoom__street">Street</string>
+    <string name="watch__map__a11y__zoom__city">city</string>
+    <string name="watch__map__a11y__zoom__neighbourhood">neighbourhood</string>
+    <string name="watch__map__a11y__zoom__region">region</string>
+    <string name="watch__map__a11y__zoom__street">street level</string>
     <string name="watch__map__recentre">Show my location</string>
     <string name="watch__map__zoomIn">Zoom in</string>
     <string name="watch__map__zoomOut">Zoom out</string>

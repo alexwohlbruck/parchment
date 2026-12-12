@@ -25,6 +25,11 @@ final class RouteOverviewModel {
         mode = context?.mode(to: destination.coordinates) ?? WatchModes.normalized(nil)
     }
 
+    /// The planned line, once there is one.
+    var path: [Coordinates] {
+        if case .route(let route) = state { route.path } else { [] }
+    }
+
     func select(_ mode: String) {
         guard mode != self.mode else { return }
         self.mode = mode

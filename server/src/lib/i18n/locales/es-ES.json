@@ -225,6 +225,9 @@
     },
     "location": {
       "replayed": "Ya hay una ubicación más reciente guardada"
+    },
+    "devices": {
+      "watchNotAllowed": "Un reloj no puede compartir su ubicación ni ser tu dispositivo principal"
     }
   },
   "chips": {

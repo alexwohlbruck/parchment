@@ -225,6 +225,9 @@
     },
     "location": {
       "replayed": "A newer location is already stored"
+    },
+    "devices": {
+      "watchNotAllowed": "A watch can't share its location or become your primary device"
     }
   },
   "chips": {

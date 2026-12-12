@@ -2,6 +2,14 @@
 
 ### Added
 
+* Apple Watch: see what's leaving nearby with line bullets and live countdowns, check your saved stops, and get a reminder two minutes before your train.
+* Apple Watch: search by voice, Scribble or keyboard, or tap Restaurants, Coffee, Gas or Groceries, then get directions to any result.
+* Apple Watch: see where friends sharing with you are, and get directions to them.
+* Apple Watch: complications and Smart Stack widgets for Leave by, Nearby departures and Directions home, plus a Directions home control.
+* Apple Watch: your phone's directions tap your wrist before each turn even when the watch app is closed, and tapping them in the Smart Stack opens the watch app.
+* Apple Watch: route overviews and directions now show a map, and the turn list is a tap away during directions.
+* iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
+
 ### Changed
 
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
@@ -9,6 +17,7 @@
 ### Fixed
 
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
+* iPhone: Sessions shows your Apple Watch by name, with a watch icon.
 
 ## [0.29.0] - 2026-12-11
 

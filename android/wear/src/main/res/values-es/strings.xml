@@ -1139,14 +1139,6 @@
     <string name="guidance__ahead__add">Añadir parada</string>
     <string name="guidance__ahead__addFailed">No se pudo añadir la parada</string>
     <string name="guidance__ahead__ahead">a {distance}</string>
-    <string name="guidance__ahead__categories__bikeRepair">Taller de bicis</string>
-    <string name="guidance__ahead__categories__charging">Carga eléctrica</string>
-    <string name="guidance__ahead__categories__coffee">Café</string>
-    <string name="guidance__ahead__categories__food">Comida</string>
-    <string name="guidance__ahead__categories__fuel">Gasolina</string>
-    <string name="guidance__ahead__categories__parking">Estacionamiento</string>
-    <string name="guidance__ahead__categories__restrooms">Baños</string>
-    <string name="guidance__ahead__categories__water">Agua</string>
     <string name="guidance__ahead__detour">+{duration}</string>
     <string name="guidance__ahead__empty">No hay nada en la ruta</string>
     <string name="guidance__ahead__failed">La búsqueda no está disponible ahora</string>

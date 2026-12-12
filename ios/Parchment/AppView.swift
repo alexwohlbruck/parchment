@@ -70,6 +70,7 @@ struct AppView: View {
             LaunchTiming.mark("app appeared")
             launchPalette()
             WindowSnapshot.scheduleIfRequested()
+            ViewDump.scheduleIfRequested()
             if LaunchOptions.about != nil { AboutStore.shared.isOpen = true }
             #endif
             ThemeStore.shared.apply()

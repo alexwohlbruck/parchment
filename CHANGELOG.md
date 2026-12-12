@@ -46,6 +46,7 @@
 * Android: the desktop list pane opens wider, matching the web, so place names and the directions controls fit.
 * My location shows your street address unless you're inside a place, instead of naming a statue or shop nearby.
 * New offline maps are named after their neighbourhood or suburb when there is one, with the date added if another map already has that name.
+* Apple Watch and Wear OS: the map's credits are tucked behind a small ⓘ button instead of sitting across the map.
 
 ### Fixed
 

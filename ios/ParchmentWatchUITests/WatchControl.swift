@@ -49,10 +49,12 @@ struct WatchControl {
             switch parts[1] {
             case "done": return
             case "shot": shot(argument)
-            case "tap": element(argument).tap()
+            case "tap": tap(argument)
             case "crown": XCUIDevice.shared.rotateDigitalCrown(delta: Double(argument) ?? 1, velocity: 1)
             case "wait": sleep(UInt32(argument) ?? 1)
-            case "back": app.navigationBars.buttons.element(boundBy: 0).tap()
+            case "back":
+                let back = app.navigationBars.buttons.element(boundBy: 0)
+                if back.waitForExistence(timeout: 3) { back.tap() }
             case "delete":
                 element(argument).swipeLeft()
                 let delete = app.buttons["Delete"]
@@ -60,6 +62,16 @@ struct WatchControl {
             default: break
             }
         }
+    }
+
+    /// Scrolls with the Crown until the element shows, up or down, then taps it; a label never found is skipped.
+    private func tap(_ label: String) {
+        let match = element(label)
+        for delta in [0.4, 0.4, 0.4, 0.4, -2, -0.4, -0.4, -0.4] where !match.isHittable {
+            XCUIDevice.shared.rotateDigitalCrown(delta: delta, velocity: 1)
+            sleep(1)
+        }
+        if match.isHittable { match.tap() }
     }
 
     private func element(_ label: String) -> XCUIElement {

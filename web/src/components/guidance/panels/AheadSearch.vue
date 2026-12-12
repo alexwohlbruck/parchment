@@ -2,24 +2,15 @@
 import type { LngLat } from '@/types/map.types'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  CoffeeIcon,
-  DropletIcon,
-  FuelIcon,
-  SearchIcon,
-  SquareParkingIcon,
-  ToiletIcon,
-  UtensilsIcon,
-  WrenchIcon,
-  ZapIcon,
-} from 'lucide-vue-next'
+import { SearchIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { ItemIcon } from '@/components/ui/item-icon'
 import { Input } from '@/components/ui/input'
 import { useAheadSearch } from '@/composables/guidance/useAheadSearch'
 import { useResultMarkers } from '@/composables/guidance/useResultMarkers'
 import PickNumber from './PickNumber.vue'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
-import { AHEAD_CATEGORIES, aheadCategoriesFor, type AheadCategoryKey } from '@/lib/guidance/along-route-categories'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
 import { formatDurationCompact } from '@/lib/time-format'
 import {
@@ -27,28 +18,20 @@ import {
   getSearchResultName,
 } from '@/lib/search/search-result'
 import { toast } from '@/lib/toast'
+import { getCategoryColor } from '@/services/place/place-colors'
+import { useThemeStore } from '@/stores/theme.store'
 import type { AheadResult } from '@/services/guidance/route-search.service'
+import type { CategoryResult } from '@/types/search.types'
 
 const props = defineProps<{ metric: boolean }>()
 const emit = defineEmits<{ done: []; found: [places: LngLat[]] }>()
 const { t } = useI18n()
 const guidance = useGuidanceStore()
-const { results, loading, failed, search } = useAheadSearch()
-
-const ICONS: Record<AheadCategoryKey, unknown> = {
-  fuel: FuelIcon,
-  charging: ZapIcon,
-  coffee: CoffeeIcon,
-  food: UtensilsIcon,
-  restrooms: ToiletIcon,
-  parking: SquareParkingIcon,
-  water: DropletIcon,
-  bikeRepair: WrenchIcon,
-}
+const theme = useThemeStore()
+const { categories, results, loading, failed, search } = useAheadSearch()
 
 const free = computed(() => guidance.kind === 'free')
-const categories = computed(() => aheadCategoriesFor(guidance.travelMode))
-const active = ref<AheadCategoryKey | null>(null)
+const active = ref<string | null>(null)
 const query = ref('')
 const searched = ref(false)
 const adding = ref<string | null>(null)
@@ -59,10 +42,10 @@ async function run(params: { query?: string; categories?: string[] }) {
   if (results.value.length) emit('found', results.value.map(r => r.place.geometry.value.center))
 }
 
-function pick(key: AheadCategoryKey) {
-  active.value = key
+function pick(category: CategoryResult) {
+  active.value = category.id
   query.value = ''
-  void run({ categories: AHEAD_CATEGORIES[key] })
+  void run({ categories: [category.id] })
 }
 
 function submit() {
@@ -113,17 +96,26 @@ useResultMarkers(
     </form>
 
     <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      <Button
-        v-for="key in categories"
-        :key="key"
-        size="sm"
-        :variant="active === key ? 'default' : 'secondary'"
-        class="h-10 shrink-0 gap-1.5 rounded-full px-4"
-        @click="pick(key)"
+      <Chip
+        v-for="category in categories"
+        :key="category.id"
+        variant="toggle"
+        :label="category.name"
+        :model-value="active === category.id"
+        class="h-10 shrink-0 pl-1 pr-4 text-sm"
+        @update:model-value="pick(category)"
       >
-        <component :is="ICONS[key]" class="size-4" />
-        {{ t(`guidance.ahead.categories.${key}`) }}
-      </Button>
+        <template #leading>
+          <ItemIcon
+            :icon="category.iconName || 'MapPin'"
+            :icon-pack="category.iconPack"
+            :custom-color="getCategoryColor(category.iconCategory || 'default', theme.isDark)"
+            size="sm"
+            shape="circle"
+            variant="solid"
+          />
+        </template>
+      </Chip>
     </div>
 
     <div v-if="loading" class="py-6 text-center text-sm text-muted-foreground">…</div>

@@ -27,7 +27,8 @@ export async function renderedResponse(path: string, accept: string | null, rend
     const { version, variants, background } = (await res.json()) as { version: string; variants: string[]; background: Record<string, string> }
     return Response.json({ ...MANIFEST, version, variants, background, template: MANIFEST.template.replace('.png', '.webp'), attribution: '© OpenStreetMap contributors' })
   }
-  const res = await fetch(`${renderer}${path.replace('/tiles/raster/', '/tiles/')}`, { headers: accept ? { accept } : {} })
+  const format = accept && !/image\/webp|\*\/\*/.test(accept) ? '.png' : '$1'
+  const res = await fetch(`${renderer}${path.replace('/tiles/raster/', '/tiles/').replace(/(\.webp|\.png)$/, format)}`)
   return new Response(res.body, { status: res.status, headers: res.headers })
 }
 

@@ -110,8 +110,8 @@ struct TimelineDaysTests {
     }
 
     @Test func mapsEveryModeToItsSentence() {
-        #expect(["driving", "motorcycle", "truck", "cycling", "transit", "walking", "ferry"].map { TimelineSegmentMode($0).rawValue }
-            == ["driving", "driving", "driving", "cycling", "transit", "walking", "walking"])
+        #expect(["driving", "motorcycle", "truck", "cycling", "transit", "flight", "walking", "ferry"].map { TimelineSegmentMode($0).rawValue }
+            == ["driving", "driving", "driving", "cycling", "transit", "flight", "walking", "walking"])
     }
 
     @Test func roundsDistancesToWholeUnitsFromTen() {
@@ -194,6 +194,26 @@ struct LocationHistoryDecodingTests {
         #expect(leg.line == LocationHistoryTransitLine(name: "R", color: "FCCC0A", textColor: "000000", routeType: "subway"))
         #expect(leg.to.name == "25 St")
         #expect(leg.geometry.count == 2)
+    }
+
+    @Test func readsAFlightByItsAirports() throws {
+        let trip = try segment(#""mode":"flight","flight":{"from":{"name":"LaGuardia Airport","code":"LGA"},"to":{"name":"Raleigh","code":null}}"#)
+        #expect(trip.flight?.from == LocationHistoryFlightEnd(name: "LaGuardia Airport", code: "LGA"))
+        let flight = try #require(TimelineFlight(trip))
+        #expect(flight.stations == "LGA → Raleigh")
+        #expect(flight.label == "Flew from LGA to Raleigh")
+    }
+
+    @Test func isNoNamedFlightWithAnEndUnknown() throws {
+        #expect(TimelineFlight(try segment(#""mode":"flight","flight":{"from":{"name":"LaGuardia Airport","code":"LGA"},"to":null}"#)) == nil)
+        #expect(TimelineFlight(try segment(#""mode":"flight""#)) == nil)
+    }
+
+    @Test func readsAStayAtASavedPlace() throws {
+        let json = #"{"entries":[{"type":"stop","id":"s","name":"Home","coordinate":{"lat":1,"lng":2},"startTime":"t","endTime":"t","duration":5,"bookmarkId":"bm-home"}]}"#
+        let history = try JSONDecoder().decode(LocationHistory.self, from: Data(json.utf8))
+        guard case .stop(let stop) = try #require(history.entries.first) else { throw CancellationError() }
+        #expect(stop.bookmarkId == "bm-home")
     }
 
     @Test func keepsATripWhoseLegsAreMalformed() throws {

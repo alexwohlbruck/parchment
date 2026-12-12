@@ -11,6 +11,8 @@ nonisolated struct LocationHistoryStop: Codable, Sendable, Equatable, Identifiab
     var endTime: String
     var duration: Double
     var category: String?
+    /// The user's saved place the stay was at.
+    var bookmarkId: String?
 }
 
 nonisolated struct LocationHistorySegment: Codable, Sendable, Equatable, Identifiable {
@@ -25,9 +27,12 @@ nonisolated struct LocationHistorySegment: Codable, Sendable, Equatable, Identif
     var toStopId: String?
     /// The lines ridden, when the server matched the trip to a scheduled ride.
     var transitLegs: [LocationHistoryTransitLeg]?
+    /// Where a `flight` took off and landed.
+    var flight: LocationHistoryFlight?
 
     init(id: String, mode: String, startTime: String, endTime: String, duration: Double, distance: Double, geometry: [Coordinates],
-         fromStopId: String? = nil, toStopId: String? = nil, transitLegs: [LocationHistoryTransitLeg]? = nil) {
+         fromStopId: String? = nil, toStopId: String? = nil, transitLegs: [LocationHistoryTransitLeg]? = nil,
+         flight: LocationHistoryFlight? = nil) {
         self.id = id
         self.mode = mode
         self.startTime = startTime
@@ -38,10 +43,11 @@ nonisolated struct LocationHistorySegment: Codable, Sendable, Equatable, Identif
         self.fromStopId = fromStopId
         self.toStopId = toStopId
         self.transitLegs = transitLegs
+        self.flight = flight
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, mode, startTime, endTime, duration, distance, geometry, fromStopId, toStopId, transitLegs
+        case id, mode, startTime, endTime, duration, distance, geometry, fromStopId, toStopId, transitLegs, flight
     }
 
     /// A leg that doesn't read is dropped rather than failing the trip.
@@ -60,7 +66,20 @@ nonisolated struct LocationHistorySegment: Codable, Sendable, Equatable, Identif
         transitLegs = legs?.compactMap { json in
             (try? JSONEncoder().encode(json)).flatMap { try? JSONDecoder().decode(LocationHistoryTransitLeg.self, from: $0) }
         }
+        flight = try? c.decodeIfPresent(LocationHistoryFlight.self, forKey: .flight)
     }
+}
+
+/// An airport, or the city when no airport is near.
+nonisolated struct LocationHistoryFlightEnd: Codable, Sendable, Equatable {
+    var name: String
+    /// IATA code, else ICAO; nil for a city.
+    var code: String?
+}
+
+nonisolated struct LocationHistoryFlight: Codable, Sendable, Equatable {
+    var from: LocationHistoryFlightEnd?
+    var to: LocationHistoryFlightEnd?
 }
 
 nonisolated struct LocationHistoryTransitLine: Codable, Sendable, Equatable {

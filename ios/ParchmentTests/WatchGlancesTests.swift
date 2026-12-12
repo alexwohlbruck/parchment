@@ -96,6 +96,7 @@ struct WatchNearbyTests {
 
     @Test func theWalkIsAtLeastAMinute() {
         #expect(WatchNearby.walk(20) == t("watch.nearby.walk", ["duration": DurationFormat.short(60)]))
+        #expect(WatchNearby.walk(80) == t("watch.nearby.walk", ["duration": DurationFormat.short(120)]))
         #expect(WatchNearby.walk(312) == t("watch.nearby.walk", ["duration": DurationFormat.short(240)]))
     }
 
@@ -116,6 +117,30 @@ struct WatchNearbyTests {
         glances.countdowns = [DepartureCountdown(station: "A", line: line(), departs: now),
                               DepartureCountdown(station: "B", line: line(), departs: now.addingTimeInterval(600))]
         #expect(glances.liveCountdowns(now: now.addingTimeInterval(5 * 60)).map(\.station) == ["B"])
+    }
+}
+
+struct WatchTravelTimeRoundingTests {
+    @Test func rowsSayWholeMinutes() {
+        #expect(WatchTravelTime.leaveIn(157, mode: "transit").text == t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(180)]))
+        #expect(WatchTravelTime.duration(16 * 60 + 20, mode: "walking").text == DurationFormat.short(16 * 60))
+        #expect(WatchTravelTime.duration(20, mode: "walking").text == DurationFormat.short(60))
+    }
+}
+
+struct GlanceTimelineTests {
+    @Test func anEntryEachTimeTheMinutesChange() {
+        let leave = now.addingTimeInterval(5 * 60 + 30)
+        let moments = GlanceTimeline.minutes(from: now, until: leave)
+        #expect(moments.first == now)
+        #expect(moments.dropFirst().map { leave.timeIntervalSince($0) } == [300, 240, 180, 120, 60])
+        #expect(moments.map { GlanceTimeline.minutesLeft(leave, now: $0) } == [6, 5, 4, 3, 2, 1])
+    }
+
+    @Test func noMoreThanAnHourAheadAndNothingForThePast() {
+        #expect(GlanceTimeline.minutes(from: now, until: now.addingTimeInterval(5 * 3600)).count == GlanceTimeline.horizon)
+        #expect(GlanceTimeline.minutes(from: now, until: now.addingTimeInterval(-60)) == [now])
+        #expect(GlanceTimeline.minutes(from: now, until: nil) == [now])
     }
 }
 

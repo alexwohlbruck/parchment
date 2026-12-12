@@ -63,38 +63,36 @@ import kotlinx.coroutines.launch
 
 private fun clock(instant: Instant): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date.from(instant))
 
-/** The route overview (31b): how long, how, and Start, which hands guidance to the phone. */
+/** The route overview (31b): how long, how, and Start, on the watch or the phone (31k). */
 @Composable
 fun RouteOverviewScreen(
     model: RouteViewModel,
-    phoneInReach: Boolean,
     map: MapSlot,
     openSteps: () -> Unit,
+    askLocation: (granted: () -> Unit) -> Unit,
     started: () -> Unit,
 ) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var needsPhone by remember { mutableStateOf(false) }
-    val canStart = phoneInReach && ui.plan != null && !needsPhone
+    val canStart = ui.plan != null && !needsPhone
+    fun start() {
+        scope.launch {
+            when (model.start()) {
+                StartOutcome.Started -> started()
+                StartOutcome.NeedsPhone -> needsPhone = true
+                StartOutcome.NeedsLocation -> askLocation(::start)
+                StartOutcome.Failed -> Unit
+            }
+        }
+    }
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(
         scrollState = state,
         edgeButton = {
-            EdgeButton(
-                onClick = {
-                    scope.launch {
-                        when (model.start()) {
-                            StartOutcome.Started -> started()
-                            StartOutcome.NeedsPhone -> needsPhone = true
-                            StartOutcome.Failed -> Unit
-                        }
-                    }
-                },
-                enabled = canStart,
-                buttonSize = if (phoneInReach) EdgeButtonSize.Medium else EdgeButtonSize.Large,
-            ) {
-                Text(stringResource(if (phoneInReach) R.string.guidance__start else R.string.watch__guidance__phoneAway), textAlign = TextAlign.Center)
+            EdgeButton(onClick = ::start, enabled = canStart, buttonSize = EdgeButtonSize.Medium) {
+                Text(stringResource(R.string.guidance__start), textAlign = TextAlign.Center)
             }
         },
     ) { padding ->

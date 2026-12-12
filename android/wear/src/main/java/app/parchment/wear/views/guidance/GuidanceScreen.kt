@@ -59,15 +59,35 @@ import app.parchment.wear.components.map.MapSlot
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.automirrored.filled.List
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.ui.draw.rotate
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.lib.units.formatDistance
+import app.parchment.wear.components.ListText
+import app.parchment.wear.lib.guidance.BackToRoute
+import app.parchment.wear.stores.guidance.WatchGuidanceSession
 
 private const val TICK_MS = 5_000L
 
 /**
- * 31c: the phone's guidance mirrored on vertical pages: the turn, the trip, and the phone's map when it has sent one.
- * Page 1 sits on the scheme's primary container (exception E6).
+ * 31c: guidance on vertical pages, the turn, the trip and the map, from the watch's own session (31k) or the phone's
+ * mirror. Page 1 sits on the scheme's primary container (exception E6).
  */
 @Composable
-fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, route: List<List<Double>>, map: MapSlot, hasSteps: Boolean, openSteps: () -> Unit, done: () -> Unit) {
+fun GuidanceScreen(
+    received: WatchStore.Received?,
+    local: WatchGuidanceSession.Local?,
+    model: GuidanceViewModel,
+    route: List<List<Double>>,
+    map: MapSlot,
+    hasSteps: Boolean,
+    headings: () -> Flow<Float?>,
+    metric: Boolean,
+    openSteps: () -> Unit,
+    openVoice: () -> Unit,
+    done: () -> Unit,
+) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -75,19 +95,19 @@ fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, rou
             now = System.currentTimeMillis()
         }
     }
-    val state = received?.state
+    val state = local?.state ?: received?.state
     if (state == null) {
         LaunchedEffect(Unit) { done() }
         return
     }
     val pager = rememberPagerState(pageCount = { 3 })
-    val away = isPhoneAway(received, now)
+    val away = local == null && isPhoneAway(received, now)
     VerticalPagerScaffold(pagerState = pager) {
         VerticalPager(state = pager) { page ->
             AnimatedPage(page, pager) {
                 when (page) {
-                    0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now)
-                    1 -> TripPage(state, model, hasSteps, openSteps)
+                    0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local?.backToRoute, headings, metric)
+                    1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice)
                     else -> MapPage(route, map)
                 }
             }
@@ -96,9 +116,27 @@ fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, rou
 }
 
 @Composable
-private fun TurnPage(state: WatchGuidanceState, away: Boolean, nowMs: Long) {
+private fun TurnPage(state: WatchGuidanceState, away: Boolean, nowMs: Long, back: BackToRoute?, headings: () -> Flow<Float?>, metric: Boolean) {
     ScreenScaffold(Modifier.background(MaterialTheme.colorScheme.primaryContainer)) { padding ->
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) { TurnContent(state, away, nowMs, padding) }
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
+            if (back != null && !state.rerouting) BackToRouteContent(back, headings, metric, padding) else TurnContent(state, away, nowMs, padding)
+        }
+    }
+}
+
+/** Off route with no connection (31k): an arrow at the route (exception E9), turned by the compass, and how far it is. */
+@Composable
+private fun BackToRouteContent(back: BackToRoute, headings: () -> Flow<Float?>, metric: Boolean, padding: androidx.compose.foundation.layout.PaddingValues) {
+    val heading by remember(headings) { headings() }.collectAsStateWithLifecycle(null)
+    Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(48.dp).rotate((back.bearingDeg - (heading ?: 0f)).toFloat()))
+        Text(formatDistance(back.distanceMeters, metric), style = MaterialTheme.typography.displayMedium, maxLines = 1)
+        Text(
+            stringResource(R.string.watch__guidance__backToRoute),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
@@ -148,7 +186,7 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, p
 }
 
 @Composable
-private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit) {
+private fun TripPage(state: WatchGuidanceState, local: WatchGuidanceSession.Local?, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit, openVoice: () -> Unit) {
     val list = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = list) { padding ->
@@ -161,6 +199,24 @@ private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel, hasSte
             }
             state.destinationName?.let { name ->
                 item { Text(name, Modifier.transformedHeight(this, spec), style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center) }
+            }
+            local?.takeIf { it.tookOver }?.let {
+                item { ListText(stringResource(R.string.watch__guidance__tookOver), spec) }
+            }
+            local?.takeIf { it.lowBattery }?.let {
+                item { ListText(stringResource(R.string.watch__guidance__lowBattery), spec) }
+            }
+            local?.let { session ->
+                item {
+                    Button(
+                        onClick = openVoice,
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                        icon = { Icon(voiceIcon(session.voice), contentDescription = null) },
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        transformation = SurfaceTransformation(spec),
+                        label = { Text(stringResource(voiceLabel(session.voice))) },
+                    )
+                }
             }
             item {
                 Button(

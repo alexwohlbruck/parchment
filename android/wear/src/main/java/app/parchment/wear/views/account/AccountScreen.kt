@@ -13,6 +13,9 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.MaterialTheme
@@ -24,9 +27,9 @@ import app.parchment.wear.R
 import app.parchment.wear.components.CenteredItems
 import app.parchment.wear.components.t
 
-/** *Signed in as …* and Sign out, which ends this watch's session only (31a *Sign-out*). */
+/** *Signed in as …*, the watch's guidance settings (31k), and Sign out, which ends this watch's session only (31a *Sign-out*). */
 @Composable
-fun AccountScreen(handle: String?, signOut: () -> Unit) {
+fun AccountScreen(handle: String?, openGuideOn: () -> Unit, openContinueOnWatch: () -> Unit, signOut: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
@@ -44,6 +47,24 @@ fun AccountScreen(handle: String?, signOut: () -> Unit) {
                         textAlign = TextAlign.Center,
                     )
                 }
+            }
+            item {
+                Button(
+                    onClick = openGuideOn,
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    transformation = SurfaceTransformation(spec),
+                    label = { Text(stringResource(R.string.watch__settings__guideOn__title)) },
+                )
+            }
+            item {
+                Button(
+                    onClick = openContinueOnWatch,
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    transformation = SurfaceTransformation(spec),
+                    label = { Text(stringResource(R.string.watch__settings__continueOnWatch)) },
+                )
             }
         }
     }

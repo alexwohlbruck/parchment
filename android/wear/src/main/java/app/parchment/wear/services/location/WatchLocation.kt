@@ -59,7 +59,7 @@ class WatchLocation(private val context: Context) {
     }
 
     /** Compass heading from the rotation vector, in degrees from north, only after it turns [HEADING_STEP_DEG]. */
-    private fun headings(): Flow<Float?> = callbackFlow {
+    fun headings(): Flow<Float?> = callbackFlow {
         val sensor = sensors?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         if (sensor == null) {
             close()

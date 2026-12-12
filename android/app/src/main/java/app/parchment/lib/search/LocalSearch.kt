@@ -83,8 +83,10 @@ object LocalSearch {
             ) to score
         }
         fun distance(r: AutocompleteResult): Double {
-            if (center == null || r.lat == null || r.lng == null) return Double.POSITIVE_INFINITY
-            return haversineMeters(center.lat, center.lng, r.lat, r.lng)
+            val lat = r.lat
+            val lng = r.lng
+            if (center == null || lat == null || lng == null) return Double.POSITIVE_INFINITY
+            return haversineMeters(center.lat, center.lng, lat, lng)
         }
         return scored.sortedWith(compareByDescending<Pair<AutocompleteResult, Double>> { it.second }.thenBy { distance(it.first) })
             .take(limit).map { it.first }

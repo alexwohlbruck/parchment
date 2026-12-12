@@ -1,9 +1,19 @@
 package app.parchment.wear
 
+import app.parchment.lib.transit.AlertQuery
+import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchDestination
 import app.parchment.lib.watch.WatchReply
+import app.parchment.lib.widgets.NearbyBoard
+import app.parchment.types.Coordinates
+import app.parchment.types.ServiceAlert
 import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.directions.TravelMode
+import app.parchment.wear.lib.search.SearchRow
+import app.parchment.wear.lib.search.autocompleteRows
+import app.parchment.wear.lib.search.boundsAround
+import app.parchment.wear.lib.search.categoryRows
+import app.parchment.wear.lib.search.MAX_RESULTS
 import app.parchment.wear.services.location.Here
 import app.parchment.wear.views.signin.SignInState
 
@@ -15,6 +25,10 @@ interface WatchDeps {
     suspend fun estimate(from: Here, to: Here, mode: TravelMode): Double?
     suspend fun plan(from: Here, to: Here, name: String, mode: TravelMode): RoutePlan?
     suspend fun start(destination: WatchDestination, mode: String): WatchReply?
+    suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long): List<NearbyBoard>
+    suspend fun alerts(query: AlertQuery): List<ServiceAlert>
+    suspend fun autocomplete(query: String, at: Coordinates): List<SearchRow>
+    suspend fun category(presetId: String, at: Coordinates): List<SearchRow>
 }
 
 /** A debug launch's starting point (`--es watch-fixture <name>`). */
@@ -26,6 +40,14 @@ class LiveDeps(private val container: WearContainer) : WatchDeps {
     override suspend fun here() = container.location.current()
     override suspend fun estimate(from: Here, to: Here, mode: TravelMode) = container.directions.estimate(from, to, mode)
     override suspend fun plan(from: Here, to: Here, name: String, mode: TravelMode) = container.directions.plan(from, to, name, mode)
-    override suspend fun start(destination: WatchDestination, mode: String) =
-        container.phone.send(app.parchment.lib.watch.WatchCommand.StartGuidance(destination, mode))
+    override suspend fun start(destination: WatchDestination, mode: String) = container.phone.send(WatchCommand.StartGuidance(destination, mode))
+    override suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long) = container.transit.boards(at, radiusM, nowMs)
+    override suspend fun alerts(query: AlertQuery) = container.transit.alerts(query)
+    override suspend fun autocomplete(query: String, at: Coordinates) = autocompleteRows(container.search.autocomplete(query, at).results)
+    override suspend fun category(presetId: String, at: Coordinates) =
+        categoryRows(container.search.category(presetId, boundsAround(at, CATEGORY_HALF_SIDE_M), MAX_RESULTS).results)
+
+    private companion object {
+        const val CATEGORY_HALF_SIDE_M = 1_500.0
+    }
 }

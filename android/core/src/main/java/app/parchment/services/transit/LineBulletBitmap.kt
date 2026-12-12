@@ -14,9 +14,6 @@ import app.parchment.lib.transit.BulletShape
 import app.parchment.lib.transit.bulletGeometry
 import app.parchment.lib.transit.bulletTextColor
 import app.parchment.lib.transit.isCompactBullet
-import app.parchment.lib.transit.RouteTypeValue
-import app.parchment.services.guidance.GuidanceProgressStyle
-import app.parchment.services.guidance.NotificationPalette
 
 /**
  * A line's bullet for surfaces outside Compose, in `RouteBullet`'s outline: a circle for one or two glyphs, a rounded
@@ -82,17 +79,6 @@ fun fittedBulletBitmap(context: Context, name: String, color: String?, textColor
     }
     val width = (ink.measureText(name) + 2 * heightPx * PADDING).toInt().coerceIn(heightPx, maxWidthPx)
     return lineBulletBitmap(context, name, color, textColor, heightPx, widthPx = width)
-}
-
-/**
- * A notification's large icon: the bullet at `BulletSize.Md`'s height in the system's 48 dp slot, so it sits beside the
- * text rather than over it, with a hairline where its colour would vanish into the card.
- */
-fun notificationBullet(context: Context, name: String, color: String?, textColor: String?, routeType: RouteTypeValue?): Bitmap {
-    val density = context.resources.displayMetrics.density
-    val palette = NotificationPalette(context)
-    val outline = palette.outline(palette.parse(color) ?: palette.accent)
-    return lineBulletBitmap(context, name, color, textColor, (48 * density).toInt(), (26 * density).toInt(), outline, GuidanceProgressStyle.vehicleIcon(routeType))
 }
 
 /** `BulletSize.Sm`'s glyph and padding as fractions of its height. */

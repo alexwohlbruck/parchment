@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
  * promoted on API 36 so the status-bar chip counts too. One at a time; it removes itself 2 minutes after departure.
  * It's refreshed only while the app shows that stop's departures.
  */
-class DepartureNotification(private val context: Context, private val t: Translate) {
+class DepartureNotification(private val context: Context, private val t: Translate, private val localOnly: () -> Boolean = { false }) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val _current = MutableStateFlow<DepartureCountdown?>(null)
     val current: StateFlow<DepartureCountdown?> = _current
@@ -75,6 +75,7 @@ class DepartureNotification(private val context: Context, private val t: Transla
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setLocalOnly(localOnly())
             .setWhen(countdown.departureMs)
             .setShowWhen(true)
             .setUsesChronometer(true)

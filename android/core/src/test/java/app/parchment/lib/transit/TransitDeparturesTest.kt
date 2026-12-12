@@ -1,6 +1,6 @@
 package app.parchment.lib.transit
 
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.types.TransitDeparture
 import app.parchment.types.TransitRoute
 import java.time.Instant

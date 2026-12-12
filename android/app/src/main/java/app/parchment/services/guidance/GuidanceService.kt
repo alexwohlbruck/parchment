@@ -47,7 +47,7 @@ class GuidanceService : Service() {
             }
             ACTION_MUTE -> store.toggleMute()
         }
-        val notifications = GuidanceNotification(this, container.strings, container.appStore.unitSystem.value)
+        val notifications = GuidanceNotification(this, container.strings, container.appStore.unitSystem.value) { container.watchLink.hasWatch }
         try {
             ServiceCompat.startForeground(this, GuidanceNotification.ID, notifications.build(store.state.value, store.isMuted), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } catch (_: Exception) {

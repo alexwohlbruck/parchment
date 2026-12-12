@@ -2,7 +2,7 @@ package app.parchment.lib.guidance.instructions
 
 import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.ManeuverKind
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.NavRouteFixtures.instruction
 import app.parchment.lib.guidance.NavRouteFixtures.polyline

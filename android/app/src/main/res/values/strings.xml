@@ -4306,6 +4306,7 @@
     <string name="watch__link__signIn">Sign in</string>
     <string name="watch__link__title">Sign in on a watch</string>
     <string name="watch__link__tooMany">Too many tries. Wait a minute and try again</string>
+    <string name="watch__nearby__savedStops">Saved stops</string>
     <string name="watch__offline__search">Search needs a connection</string>
     <string name="watch__offline__times">Times need a connection</string>
     <string name="watch__route__startOnPhone">Start on your phone</string>

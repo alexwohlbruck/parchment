@@ -1,4 +1,4 @@
-package app.parchment.lib.directions
+package app.parchment.lib.i18n
 
 import app.parchment.lib.i18n.MessageFormat
 import app.parchment.lib.i18n.Translate

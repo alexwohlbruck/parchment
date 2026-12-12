@@ -133,7 +133,7 @@ fun rememberStopBoard(info: TransitStopInfo, departures: List<TransitDeparture>,
     val groups = remember(departures, now, limit, format) { groupDepartures(departures, now, unknown, limit, format.dayLabels) }
     val stations = remember(info.transferStations, now, version, format) {
         info.transferStations.map { station ->
-            val point = if (station.lat != null && station.lng != null) Coordinates(station.lat, station.lng) else null
+            val point = station.lat?.let { lat -> station.lng?.let { Coordinates(lat, it) } }
             TransferStation(
                 station.name, station.lat, station.lng,
                 portolan.osmForStop(station.feedOnestopId, station.stopId, point),
@@ -146,7 +146,7 @@ fun rememberStopBoard(info: TransitStopInfo, departures: List<TransitDeparture>,
 }
 
 /** The stop's point, which picks the pyramid its bullets are curated in. */
-val TransitStopInfo.at: Coordinates? get() = if (lat != null && lng != null) Coordinates(lat, lng) else null
+val TransitStopInfo.at: Coordinates? get() = lat?.let { lat -> lng?.let { Coordinates(lat, it) } }
 
 /** Whether the widget has a board to show (`hasTransitData`). */
 val TransitStopInfo.hasBoard: Boolean get() = !onestopId.isNullOrEmpty() || !stopId.isNullOrEmpty() || departures.isNotEmpty()

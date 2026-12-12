@@ -123,7 +123,7 @@ fun QuickEditElement(route: Route.QuickEditElement) {
                 }
             }
             val e = response.element
-            if (e.lat != null && e.lon != null) container.centrePinStore.show(route, Coordinates(e.lat, e.lon))
+            e.lat?.let { lat -> e.lon?.let { container.centrePinStore.show(route, Coordinates(lat, it)) } }
         } catch (e: ApiException) {
             val placeId = route.place
             if ((e.status == 404 || e.status == 410) && placeId != null) {

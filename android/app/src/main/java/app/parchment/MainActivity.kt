@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
         if (launch.adminFixture) app.parchment.views.debug.AdminFixture.install(container)
         if (launch.osmFixture) container.osmAccount.fixture = app.parchment.views.debug.OsmFixture
         if (launch.widgetFixture) app.parchment.views.debug.WidgetFixture.install(container)
+        launch.watchFixture?.let { app.parchment.views.debug.WatchFixture.install(container, it) }
         launch.frequentsFixture?.let { container.bookmarksStore.fixture = app.parchment.views.debug.FrequentsFixture.bookmarks(it) }
         launch.notificationFixture?.let { app.parchment.views.debug.NotificationFixture.post(this, container, it) }
         container.tileStatusFixture = launch.tileStatusFixture

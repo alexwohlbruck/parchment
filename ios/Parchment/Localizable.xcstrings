@@ -73203,6 +73203,23 @@
         }
       }
     },
+    "watch.nearby.savedStops": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved stops"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paradas guardadas"
+          }
+        }
+      }
+    },
     "watch.offline.search": {
       "extractionState": "manual",
       "localizations": {

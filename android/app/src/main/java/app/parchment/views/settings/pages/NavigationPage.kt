@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +81,7 @@ private val SPEECH_RATES = listOf(0.75, 1.0, 1.15, 1.25, 1.5)
 fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val store = container.navigationPreferencesStore
+    val watches by container.watchLink.watches.collectAsState()
     val excluded by store.excludedModes.collectAsStateWithLifecycle()
     val sort by store.sortPreference.collectAsStateWithLifecycle()
     val guidance by store.guidance.collectAsStateWithLifecycle()
@@ -162,6 +164,9 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
                         t("guidance.settings.autoSwitchDocks"), { LucideIcon("Bike", 20.dp) }, guidance.autoSwitchDocks,
                         supporting = t("guidance.settings.autoSwitchDocksDescription"),
                     ) { on -> store.updateGuidance { it.copy(autoSwitchDocks = on) } } else null,
+                    if (watches.isNotEmpty()) switchRow(
+                        t("watch.settings.haptics"), { LucideIcon("Watch", 20.dp) }, guidance.watchHaptics,
+                    ) { on -> store.updateGuidance { it.copy(watchHaptics = on) } } else null,
                 ),
             )
         }

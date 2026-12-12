@@ -1,6 +1,6 @@
 package app.parchment.lib.transit
 
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.types.Coordinates
 import app.parchment.types.InformedEntity
 import app.parchment.types.NearbyDeparture

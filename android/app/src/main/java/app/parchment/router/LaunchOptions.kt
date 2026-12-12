@@ -203,6 +203,8 @@ data class LaunchOptions(
     val widgetFixture: Boolean = false,
     /** `--ei frequents-fixture <n>`: the dashboard's frequents row shows the first n of [app.parchment.views.debug.FrequentsFixture]. */
     val frequentsFixture: Int? = null,
+    /** `--es watch-fixture <name>`: a fixed context for the paired watch (31). */
+    val watchFixture: String? = null,
     /** `--es posture tabletop|book`: a fake hinge across the middle of the window, for an emulator that can't fold (24d). */
     val posture: String? = null,
     /** `--es shell desktop|touch`: forces the desktop sidebar or the touch layout on an expanded window, whatever the input (24g). */
@@ -289,6 +291,7 @@ data class LaunchOptions(
                 notificationFixture = intent.getStringExtra("notification-fixture"),
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },
+                watchFixture = intent.getStringExtra("watch-fixture"),
                 posture = intent.getStringExtra("posture"),
                 shell = intent.getStringExtra("shell"),
                 sidebar = intent.getStringExtra("sidebar"),

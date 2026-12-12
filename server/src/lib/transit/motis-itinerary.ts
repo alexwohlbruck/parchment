@@ -292,7 +292,7 @@ export function buildTransitSegment(leg: any): TripSegment {
   )
 
   const routeType = routeTypeForMotisMode(leg.mode)
-  const headsign = riderHeadsign(leg.headsign, leg.routeLongName)
+  const headsign = riderHeadsign(leg.headsign, leg.lastStopName, leg.routeLongName)
 
   const transitDetails: TransitDetails = {
     route: {

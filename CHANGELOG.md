@@ -69,7 +69,7 @@
 * Android: a departure countdown names a long line like New Haven next to where it's headed, since its icon only has room for the train.
 * Android: directions now zoom to show the whole route when you open them from a tilted 3D view.
 * Transit choices leaving now rank above a slightly shorter ride that leaves hours later.
-* Buses whose feed only says "Inbound" or "Northbound" now show where they're headed.
+* Buses whose feed only says "Inbound" or "Northbound" now show where they're headed, on departure boards and in directions.
 * Android: a route fitted on a tablet or desktop stays clear of the zoom buttons.
 * Satellite: where imagery hasn't loaded, the map shows dark ground instead of a pale fill.
 * Web: directions zoom to show the whole route when you open them from a tilted 3D view.

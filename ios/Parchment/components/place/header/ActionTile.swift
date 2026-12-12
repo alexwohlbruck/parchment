@@ -33,12 +33,26 @@ struct ActionTile<Icon: View, Label: View>: View {
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
-        .glassEffect(prominent ? .regular.tint(Theme.primary).interactive() : .regular.interactive(),
-                     in: .rect(cornerRadius: 12, style: .continuous))
+        .modifier(TileSurface(prominent: prominent))
         .opacity(isEnabled ? 1 : 0.5)
         .contentShape(.rect(cornerRadius: 12, style: .continuous))
         // A 52-point tile can't grow with the text, so larger sizes read through the large content viewer.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityShowsLargeContentViewer()
+    }
+}
+
+/// Glass, tinted for the prominent tile. On the Mac that tint washes out to grey in light mode once the window isn't
+/// key, so the prominent tile is a solid accent fill there, as Maps' Directions button is.
+private struct TileSurface: ViewModifier {
+    let prominent: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        if prominent, AppPlatform.isMac {
+            content.background(Theme.primary, in: shape).hoverEffect(.highlight)
+        } else {
+            content.glassEffect(prominent ? .regular.tint(Theme.primary).interactive() : .regular.interactive(), in: shape)
+        }
     }
 }

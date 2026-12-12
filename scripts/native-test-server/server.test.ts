@@ -188,6 +188,16 @@ describe('places and trips', () => {
     expect(ride.details.transitDetails.route.shortName).toBeTruthy()
   })
 
+  test("a planned ride's stops answer departures, the booked run live", async () => {
+    const plan = await post('/directions', { selectedMode: 'transit' })
+    const ride = plan.trips[0].trip.segments.find((s: { mode: string }) => s.mode === 'transit').details.transitDetails
+    const stop = ride.departureStop
+    const boards = await json(`/transit/departures?lat=${stop.location.lat}&lng=${stop.location.lng}&radius=50`)
+    const booked = boards[0].departures.find((d: { tripId: string }) => d.tripId === ride.trip.id)
+    expect(booked).toMatchObject({ realTime: true, scheduledDepartureTime: new Date(stop.departureTime).toISOString() })
+    expect(Date.parse(booked.departureTime) - Date.parse(stop.departureTime)).toBe(120_000)
+  })
+
   test('a reroute heads straight back to the segment end', async () => {
     const answer = await post('/directions/reroute', { position: { lat: 35.25, lng: -80.81 }, destination: { lat: 35.2516, lng: -80.8079 }, mode: 'walking' })
     expect(answer.segment).toMatchObject({ mode: 'walking', instructions: [{ type: 'start' }, { type: 'destination' }] })

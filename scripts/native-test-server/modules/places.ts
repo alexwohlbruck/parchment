@@ -70,13 +70,70 @@ function reroute({ body }: Context) {
   }
 }
 
+/** The plans last served, by mode: a ride's departure boards keep to the times its plan gave the app. */
+const served = new Map<string, ReturnType<typeof recordedTrips>>()
+
+function directions({ body }: Context) {
+  const mode = body?.selectedMode ?? 'multi'
+  const plan = recordedTrips(mode)
+  served.set(mode, plan)
+  return plan
+}
+
+/** How late the booked run is running, live. */
+const LIVE_DELAY_S = 120
+/** Other runs of the line, timetabled only, minutes from the booked one. */
+const OTHER_RUNS_MIN = [-15, 15, 30]
+
+type RideStop = { id: string; name: string; location: Point; departureTime?: string; arrivalTime?: string }
+
+function run(details: any, stop: RideStop, minutes: number) {
+  const scheduled = Date.parse((stop.departureTime ?? stop.arrivalTime)!) + minutes * 60_000
+  const live = minutes === 0
+  return {
+    tripId: live ? details.trip?.id : `${details.trip?.id}-${minutes}`,
+    route: details.route,
+    headsign: details.headsign,
+    directionId: details.directionId,
+    departureTime: new Date(scheduled + (live ? LIVE_DELAY_S * 1000 : 0)).toISOString(),
+    scheduledDepartureTime: new Date(scheduled).toISOString(),
+    realTime: live,
+    cancelled: false,
+    delay: live ? LIVE_DELAY_S : null,
+  }
+}
+
+/** Departure boards at the stops of the rides last planned: the booked run live and 2 minutes late, others timetabled. */
+function rideDepartures({ query }: Context) {
+  const at = { lat: Number(query.get('lat')), lng: Number(query.get('lng')) }
+  const radius = Number(query.get('radius') ?? 50)
+  const boards = new Map<string, { stop: object; departures: object[] }>()
+  for (const plan of served.values()) {
+    for (const { trip } of plan.trips) {
+      for (const segment of trip.segments as any[]) {
+        if (segment.mode !== 'transit') continue
+        const details = segment.details?.transitDetails ?? segment.details
+        for (const stop of (details?.stops ?? []) as RideStop[]) {
+          const distance = metresBetween(at, stop.location)
+          if (distance > radius) continue
+          const board = boards.get(stop.id) ?? { stop: { id: stop.id, name: stop.name, ...stop.location, distance }, departures: [] }
+          board.departures.push(...[0, ...OTHER_RUNS_MIN].map((minutes) => run(details, stop, minutes)))
+          boards.set(stop.id, board)
+        }
+      }
+    }
+  }
+  return boards.size ? [...boards.values()] : PASS
+}
+
 export const routes: Route[] = [
   get('/places/details', ({ query }) => (query.get('source') === 'osm' && recordedPlace(query.get('id') ?? '')) || PASS),
   get('/places/widgets/related_places', relatedPlaces),
   get('/search', search),
   post('/search/category', ({ body }) => recordedCategorySearch(body)),
-  post('/directions', ({ body }) => recordedTrips(body?.selectedMode ?? 'multi')),
+  post('/directions', directions),
   post('/directions/estimates', estimates),
   post('/directions/reroute', reroute),
   post('/directions/snapshots', () => ({ id: crypto.randomUUID().slice(0, 10) })),
+  get('/transit/departures', rideDepartures),
 ]

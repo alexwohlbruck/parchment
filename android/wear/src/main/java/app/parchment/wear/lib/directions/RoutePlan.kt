@@ -1,7 +1,11 @@
 package app.parchment.wear.lib.directions
 
 import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.directions.mapCandidate
 import app.parchment.lib.directions.maneuverKind
+import app.parchment.lib.guidance.NavSegmentInput
+import app.parchment.lib.guidance.legSegments
+import app.parchment.lib.guidance.navSegmentInput
 import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -38,13 +42,18 @@ data class RoutePlan(
     val lines: List<RouteLine>,
     val firstRide: FirstRide?,
     val steps: List<RouteStep>,
-    /** The whole route as `[lng, lat]` points, for the phone to draw. */
+    /** The whole route as `[lng, lat]` points, for the map. */
     val geometry: List<List<Double>> = emptyList(),
+    val planId: String? = null,
+    /** The leg as the guidance engine reads it (31k). */
+    val guide: List<NavSegmentInput> = emptyList(),
 )
 
 /** The first trip of a `POST /directions/` answer, or null when it found none. */
 fun parseRoutePlan(response: JsonObject): RoutePlan? {
-    val trip = (response["trips"] as? JsonArray)?.firstOrNull()?.jsonObject?.get("trip") as? JsonObject ?: return null
+    val candidate = (response["trips"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return null
+    val trip = candidate["trip"] as? JsonObject ?: return null
+    val option = mapCandidate(candidate, 0)
     val segments = (trip["segments"] as? JsonArray).orEmpty().map { it.jsonObject }
     val rides = segments.filter { it.string("mode") == "transit" }.mapNotNull { segment -> transitLine(segment)?.let { segment to it } }
     val stats = trip["tripStats"] as? JsonObject
@@ -62,8 +71,14 @@ fun parseRoutePlan(response: JsonObject): RoutePlan? {
         },
         steps = segments.flatMap(::segmentSteps),
         geometry = segments.flatMap(::segmentPoints),
+        planId = option.id,
+        guide = legSegments(option, 0).map(::navSegmentInput),
     )
 }
+
+/** A segment from `POST /directions/reroute`, read by the same parser as a plan's. */
+fun rerouteInputs(segment: JsonObject): List<NavSegmentInput> =
+    mapCandidate(JsonObject(mapOf("trip" to JsonObject(mapOf("segments" to JsonArray(listOf(segment)))))), 0).segments.map(::navSegmentInput)
 
 private fun segmentPoints(segment: JsonObject): List<List<Double>> = (segment["geometry"] as? JsonArray).orEmpty().mapNotNull { point ->
     val o = point as? JsonObject ?: return@mapNotNull null

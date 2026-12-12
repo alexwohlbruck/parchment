@@ -38,6 +38,11 @@ class OngoingSurfaces(private val context: Context) {
             manager.cancel(GUIDANCE_ID)
             return
         }
+        manager.notify(GUIDANCE_ID, guidanceNotification(state))
+    }
+
+    /** The guidance notification, also the foreground service's while the watch guides (31k). */
+    fun guidanceNotification(state: WatchGuidanceState): Notification {
         channel(GUIDANCE_CHANNEL, t("guidance.background.channel.name"))
         val (lead, road) = ongoingParts(state)
         val kind = maneuverKindOf(state.maneuverIcon) ?: ManeuverKind.Straight
@@ -81,7 +86,7 @@ class OngoingSurfaces(private val context: Context) {
                 .apply(context)
             builder.build()
         }
-        manager.notify(GUIDANCE_ID, notification)
+        return notification
     }
 
     /** A departure counting down on the watch face, gone 2 minutes after it leaves (as 23c's). */
@@ -133,7 +138,7 @@ class OngoingSurfaces(private val context: Context) {
         const val ACTION_END = "app.parchment.wear.END"
         const val ACTION_STOP_COUNTDOWN = "app.parchment.wear.STOP_COUNTDOWN"
         private const val WEAR_OS_7 = 37
-        private const val GUIDANCE_ID = 3108
+        const val GUIDANCE_ID = 3108
         private const val DEPARTURE_ID = 3104
         private const val GUIDANCE_CHANNEL = "guidance"
         private const val DEPARTURE_CHANNEL = "departures"
@@ -146,10 +151,17 @@ class OngoingSurfaces(private val context: Context) {
     }
 }
 
-/** The ongoing notifications' buttons: Mute and End go to the phone, as the guidance screen's do. */
+/** The ongoing notifications' buttons: Mute and End act on whichever device guides, as the guidance screen's do. */
 class OngoingActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val container = context.container
+        if (container.guide.session.isActive) {
+            when (intent.action) {
+                OngoingSurfaces.ACTION_MUTE, OngoingSurfaces.ACTION_UNMUTE -> container.guide.session.toggleMute()
+                OngoingSurfaces.ACTION_END -> container.guide.end()
+            }
+            return
+        }
         val command = when (intent.action) {
             OngoingSurfaces.ACTION_MUTE -> WatchCommand.SetMuted(true)
             OngoingSurfaces.ACTION_UNMUTE -> WatchCommand.SetMuted(false)

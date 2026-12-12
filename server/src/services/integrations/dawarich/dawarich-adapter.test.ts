@@ -187,7 +187,7 @@ describe('DawarichAdapter', () => {
       expect(modeFromJourney('truck')).toBe(TravelMode.TRUCK)
       expect(modeFromJourney('bus')).toBe(TravelMode.TRANSIT)
       expect(modeFromJourney('train')).toBe(TravelMode.TRANSIT)
-      expect(modeFromJourney('flying')).toBe(TravelMode.TRANSIT)
+      expect(modeFromJourney('flying')).toBe(TravelMode.FLIGHT)
       expect(modeFromJourney('boat')).toBe(TravelMode.TRANSIT)
     })
 
@@ -604,5 +604,11 @@ describe('DawarichAdapter.toTracePoints', () => {
       ]),
     ).toEqual([])
     expect(adapter.toTracePoints({ error: 'nope' })).toEqual([])
+  })
+
+  test('keeps the altitude when the tracker recorded one', () => {
+    expect(
+      adapter.toTracePoints([{ latitude: 37.5, longitude: -77.4, timestamp: 1, altitude: '10668' }]),
+    ).toEqual([{ lat: 37.5, lng: -77.4, time: 1000, altitude: 10_668 }])
   })
 })

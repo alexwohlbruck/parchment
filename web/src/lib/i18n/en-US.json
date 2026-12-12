@@ -1947,11 +1947,15 @@
       "driving": "Drove {distance}",
       "cycling": "Cycled {distance}",
       "walking": "Walked {distance}",
-      "transit": "Rode transit {distance}"
+      "transit": "Rode transit {distance}",
+      "flight": "Flight"
     },
     "ride": {
       "stations": "{from} → {to}",
       "label": "Rode the {lines} from {from} to {to}"
+    },
+    "flight": {
+      "label": "Flew from {from} to {to}"
     },
     "lessThanMinute": "<1m",
     "visits": {

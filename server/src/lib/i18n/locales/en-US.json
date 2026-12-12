@@ -585,5 +585,10 @@
     "route": "A route on Parchment",
     "collection": "A collection of places on Parchment",
     "canvas": "A map made in Parchment"
+  },
+  "frequentPlaces": {
+    "home": "Home",
+    "work": "Work",
+    "school": "School"
   }
 }

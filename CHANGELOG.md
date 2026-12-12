@@ -2,7 +2,11 @@
 
 ### Added
 
+* Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
+
 ### Changed
+
+* Timeline: a stay is named by where you were, like "Home" or "139 Rogers Avenue", instead of the nearest place next door.
 
 ### Fixed
 

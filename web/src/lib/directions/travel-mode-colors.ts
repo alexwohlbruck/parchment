@@ -22,6 +22,11 @@ export const TRAVEL_MODE_COLORS = {
     case: palette.parchment[600],
     cssClass: 'bg-parchment-400 dark:bg-parchment-500',
   },
+  [TravelMode.FLIGHT]: {
+    main: palette.sky[400],
+    case: palette.sky[600],
+    cssClass: 'bg-sky-400 dark:bg-sky-500',
+  },
   biking: {
     main: palette.forest[400],
     case: palette.forest[600],

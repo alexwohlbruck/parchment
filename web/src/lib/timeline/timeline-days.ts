@@ -66,7 +66,7 @@ export function formatRangeLabel(start: Date, end: Date, now = new Date()): stri
   return `${a.format('MMM D')} – ${b.format('MMM D')}${year}`
 }
 
-export type SegmentModeKey = 'driving' | 'cycling' | 'transit' | 'walking'
+export type SegmentModeKey = 'driving' | 'cycling' | 'transit' | 'flight' | 'walking'
 
 export function segmentModeKey(mode: TravelMode): SegmentModeKey {
   switch (mode) {
@@ -78,6 +78,8 @@ export function segmentModeKey(mode: TravelMode): SegmentModeKey {
       return 'cycling'
     case TravelMode.TRANSIT:
       return 'transit'
+    case TravelMode.FLIGHT:
+      return 'flight'
     default:
       return 'walking'
   }

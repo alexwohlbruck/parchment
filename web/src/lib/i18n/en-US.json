@@ -6094,6 +6094,9 @@
       "needsPhone": "Open Parchment on your phone to start",
       "then": "Then {road}"
     },
+    "nearby": {
+      "savedStops": "Saved stops"
+    },
     "departure": {
       "countDown": "Count down"
     },

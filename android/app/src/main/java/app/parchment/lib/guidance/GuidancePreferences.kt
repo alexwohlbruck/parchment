@@ -36,6 +36,8 @@ data class GuidancePreferences(
     val autoSwitchDocks: Boolean = true,
     val speedDisplay: SpeedDisplay = SpeedDisplay.Both,
     val adaptiveSpeech: Boolean = true,
+    /** A paired watch taps the wrist before turns (31c). */
+    val watchHaptics: Boolean = true,
     /** The position marker per puck mode (`vehicle-indicator.ts`), as stored; read through [vehicleChoice]. */
     val vehicle: JsonObject? = null,
     /** Stored keys this app doesn't read, kept so saving doesn't drop them. */
@@ -55,12 +57,13 @@ data class GuidancePreferences(
             "autoSwitchDocks" to JsonPrimitive(autoSwitchDocks),
             "speedDisplay" to JsonPrimitive(speedDisplay.id),
             "adaptiveSpeech" to JsonPrimitive(adaptiveSpeech),
+            "watchHaptics" to JsonPrimitive(watchHaptics),
         ) + listOfNotNull(vehicle?.let { "vehicle" to it }),
     )
 
     companion object {
         val DEFAULT_SOUND = mapOf("driving" to SoundMode.All, "cycling" to SoundMode.All, "walking" to SoundMode.Alerts)
-        private val KNOWN = setOf("cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "vehicle")
+        private val KNOWN = setOf("cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "watchHaptics", "vehicle")
 
         /** Stored preferences over the defaults, key by key, so keys added since the account last saved take their default. */
         fun merge(stored: JsonElement?): GuidancePreferences {
@@ -75,6 +78,7 @@ data class GuidancePreferences(
                 autoSwitchDocks = bool("autoSwitchDocks") ?: defaults.autoSwitchDocks,
                 speedDisplay = string("speedDisplay")?.let(SpeedDisplay::of) ?: defaults.speedDisplay,
                 adaptiveSpeech = bool("adaptiveSpeech") ?: defaults.adaptiveSpeech,
+                watchHaptics = bool("watchHaptics") ?: defaults.watchHaptics,
                 vehicle = root["vehicle"] as? JsonObject,
                 unread = root.filterKeys { it !in KNOWN },
             )

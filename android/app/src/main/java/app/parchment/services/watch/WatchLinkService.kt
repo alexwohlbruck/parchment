@@ -24,6 +24,26 @@ import app.parchment.lib.watch.WatchPaths
 import app.parchment.lib.watch.WatchReply
 import app.parchment.lib.watch.WatchSession
 import app.parchment.lib.watch.buildWatchContext
+import app.parchment.lib.watch.FriendFix
+import app.parchment.lib.watch.WatchRecent
+import app.parchment.lib.watch.WatchRouteSteps
+import app.parchment.lib.watch.WatchSnapshotKeys
+import app.parchment.lib.watch.WatchSnapshotRequest
+import app.parchment.lib.watch.WatchStep
+import app.parchment.lib.watch.thinLine
+import app.parchment.lib.watch.watchFriends
+import app.parchment.lib.watch.watchRecents
+import app.parchment.lib.guidance.stepText
+import app.parchment.lib.recents.RecentPlaceEntry
+import app.parchment.lib.recents.RecentSearchEntry
+import app.parchment.lib.widgets.LeaveByKind
+import app.parchment.stores.ColorSchemePreference
+import com.google.android.gms.wearable.Asset
+import com.google.android.gms.wearable.PutDataMapRequest
+import java.io.File
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import org.maplibre.android.geometry.LatLng
 import app.parchment.lib.watch.watchDeviceId
 import app.parchment.services.guidance.GuidanceNotification
 import app.parchment.services.system.lastKnownLocation
@@ -71,6 +91,13 @@ class WatchLinkService(private val context: Context, private val container: AppC
     private val watchActive = MutableStateFlow(false)
     private var cueCount = 0
     private var fixture: WatchContext? = null
+    private val sentAvatars = mutableMapOf<String, Long>()
+    private val renderer by lazy { WatchSnapshotRenderer(context, container) }
+    /** The watch's screen in pixels and shape, from its last snapshot request. */
+    private var screen = Triple(DEFAULT_SCREEN_PX, DEFAULT_SCREEN_PX, true)
+
+    /** A watch with Parchment is connected: the phone's own guidance and countdown notifications stay off it (31h). */
+    val hasWatch: Boolean get() = watches.value.isNotEmpty()
 
     private val listener = CapabilityClient.OnCapabilityChangedListener { info: CapabilityInfo -> _watches.value = info.nodes }
 
@@ -90,11 +117,16 @@ class WatchLinkService(private val context: Context, private val container: AppC
             container.authStore.signedIn.drop(1).filter { !it }.collect { signOutWatches() }
         }
         scope.launch {
-            combine(container.platformSnapshot.snapshot, container.authStore.me, container.appStore.unitSystem, watches) { snapshot, me, units, nodes ->
-                if (nodes.isEmpty()) null else fixture ?: buildWatchContext(snapshot, me, units == UnitSystem.Metric, Locale.getDefault().toLanguageTag(), modeTo = ::lastMode)
-            }.debounce(CONTEXT_DEBOUNCE_MS).distinctUntilChanged { a, b -> a?.copy(sentAt = 0) == b?.copy(sentAt = 0) }
-                .collect { it?.let { context -> putContext(context) } }
+            val inputs: List<Flow<Any?>> = listOf(
+                container.platformSnapshot.snapshot, container.authStore.me, container.appStore.unitSystem, watches, throttledFriends(),
+                container.recentsStore.places.entries, container.recentsStore.searches.entries, container.themeStore.colorScheme,
+                container.navigationPreferencesStore.guidance,
+            )
+            combine(inputs) { if (watches.value.isEmpty()) null else fixture ?: buildContext() }
+                .debounce(CONTEXT_DEBOUNCE_MS).distinctUntilChanged { a, b -> a?.copy(sentAt = 0) == b?.copy(sentAt = 0) }
+                .collect { it?.let { context -> putContext(context); sendAvatars(context) } }
         }
+        scope.launch { mirrorRoute() }
         container.guidanceStore.onAnnounced = { announcement -> watchCue(announcement, "${System.currentTimeMillis()}-${cueCount++}")?.let { cue.value = it } }
         scope.launch { mirrorGuidance() }
     }
@@ -103,6 +135,82 @@ class WatchLinkService(private val context: Context, private val container: AppC
     fun useFixture(context: WatchContext) {
         fixture = context
         scope.launch { putContext(context) }
+    }
+
+    /** Friends' positions at most every 30 s while the watch app is in front, else every 5 minutes (31f). */
+    private fun throttledFriends(): Flow<Any?> = flow {
+        container.friendLocationsStore.positions.collect {
+            emit(it)
+            delay(if (watchActive.value) FRIENDS_ACTIVE_MS else FRIENDS_IDLE_MS)
+        }
+    }.conflate()
+
+    private fun buildContext(): WatchContext {
+        val positions = container.friendLocationsStore.positions.value.values.map { p ->
+            FriendFix(p.friendHandle, p.displayName, p.location.lat, p.location.lng, p.location.accuracy, p.updatedAt, hasPicture = avatarFile(p.friendHandle) != null)
+        }
+        val cache = container.widgetStore.cache()
+        return buildWatchContext(
+            container.platformSnapshot.snapshot.value, container.authStore.me.value,
+            container.appStore.unitSystem.value == UnitSystem.Metric, Locale.getDefault().toLanguageTag(),
+            friends = watchFriends(positions, cache.friends),
+            recents = watchRecents(container.recentsStore.places.entries.value, container.recentsStore.searches.entries.value),
+            appearance = when (container.themeStore.colorScheme.value) {
+                ColorSchemePreference.Light -> "light"
+                ColorSchemePreference.Dark -> "dark"
+                ColorSchemePreference.Auto -> "system"
+            },
+            haptics = container.navigationPreferencesStore.guidance.value.watchHaptics,
+            upcomingTrips = cache.leaveBy?.destinations.orEmpty().filter { it.kind == LeaveByKind.Trip },
+            modeTo = ::lastMode,
+        )
+    }
+
+    private fun avatarFile(handle: String): File? =
+        container.widgetStore.cache().friends.firstOrNull { it.handle == handle }?.avatar?.let(container.widgetStore::picture)?.takeIf { it.exists() }
+
+    /** Friends' pictures, each sent once until the widgets save a newer one. */
+    private suspend fun sendAvatars(context: WatchContext) {
+        context.friends.forEach { friend ->
+            val key = friend.avatarImage ?: return@forEach
+            val file = avatarFile(friend.handle) ?: return@forEach
+            if (sentAvatars[key] == file.lastModified()) return@forEach
+            if (putImage(key, file.readBytes())) sentAvatars[key] = file.lastModified()
+        }
+    }
+
+    /** The guided route's steps once per route, and its map at each new step or every 30 s at most. */
+    private suspend fun mirrorRoute() {
+        var routeSent: Any? = null
+        var stepSent = -1
+        var mapAtMs = 0L
+        container.guidanceStore.state.collect { state ->
+            val route = state.route ?: return@collect
+            if (watches.value.isEmpty()) return@collect
+            if (route !== routeSent) {
+                routeSent = route
+                val steps = route.steps.map { WatchStep(it.kind.id, stepText(it.instruction, container.strings), it.instruction.distance) }
+                runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(WatchRouteSteps("${System.identityHashCode(route)}", steps))).setUrgent()).await() }
+            }
+            val step = state.progress?.summary?.stepIndex ?: 0
+            val now = System.currentTimeMillis()
+            if (step != stepSent || now - mapAtMs > GUIDANCE_MAP_MS) {
+                stepSent = step
+                mapAtMs = now
+                val here = state.progress?.puck?.let { LatLng(it.position.lat, it.position.lng) }
+                val (w, h, round) = screen
+                val points = thinLine(route.points.map { listOf(it.lng, it.lat) })
+                renderer.render(WatchSnapshotRequest(WatchSnapshotKeys.GUIDANCE, w, h, round, route = points), here)?.let { putImage(WatchSnapshotKeys.GUIDANCE, it) }
+            }
+        }
+    }
+
+    private suspend fun putImage(key: String, png: ByteArray): Boolean {
+        val request = PutDataMapRequest.create(WatchPaths.IMAGES + key).apply {
+            dataMap.putAsset(WatchPaths.IMAGE_ASSET, Asset.createFromBytes(png))
+            dataMap.putLong("at", System.currentTimeMillis())
+        }.asPutDataRequest().setUrgent()
+        return runCatching { data.putDataItem(request).await() }.onFailure { Log.i(TAG, "Image not sent: ${it.message}") }.isSuccess
     }
 
     private fun lastMode(place: app.parchment.lib.platform.SnapshotPlace): String? =
@@ -177,6 +285,25 @@ class WatchLinkService(private val context: Context, private val container: AppC
         is WatchCommand.SetMuted -> WatchReply(true).also { if (container.guidanceStore.isMuted != command.muted) container.guidanceStore.toggleMute() }
         WatchCommand.RefreshContext -> WatchReply(true).also { refreshContext() }
         is WatchCommand.WatchActive -> WatchReply(true).also { watchActive.value = command.active }
+        is WatchCommand.AddRecent -> WatchReply(true).also { addRecent(command.recent) }
+        is WatchCommand.RequestSnapshot -> requestSnapshot(command.request)
+    }
+
+    /** A search or place opened on the watch joins 13d's encrypted recents, so it syncs everywhere. */
+    private fun addRecent(recent: WatchRecent) {
+        val now = System.currentTimeMillis()
+        if (recent.kind == "search") {
+            container.recentsStore.recordSearch(RecentSearchEntry(query = recent.query ?: recent.title, at = now))
+        } else {
+            val id = recent.path?.removePrefix("/place/") ?: return
+            container.recentsStore.recordEntry(RecentPlaceEntry(id = id, title = recent.title, subtitle = recent.subtitle, lat = recent.lat, lng = recent.lng, at = now))
+        }
+    }
+
+    private suspend fun requestSnapshot(request: WatchSnapshotRequest): WatchReply {
+        screen = Triple(request.widthPx, request.heightPx, request.round)
+        val png = renderer.render(request) ?: return WatchReply(false, WatchError.failed)
+        return WatchReply(putImage(request.key, png))
     }
 
     private suspend fun requestSession(nodeId: String, command: WatchCommand.RequestSession): WatchReply {
@@ -186,11 +313,9 @@ class WatchLinkService(private val context: Context, private val container: AppC
     }
 
     private suspend fun refreshContext() {
-        val context = fixture ?: buildWatchContext(
-            container.platformSnapshot.snapshot.value, container.authStore.me.value,
-            container.appStore.unitSystem.value == UnitSystem.Metric, Locale.getDefault().toLanguageTag(), modeTo = ::lastMode,
-        )
+        val context = fixture ?: buildContext()
         putContext(context)
+        sendAvatars(context)
     }
 
     /** Plans from here in [mode] and starts guidance in the background, as the car does; needs location already granted. */
@@ -235,5 +360,9 @@ class WatchLinkService(private val context: Context, private val container: AppC
         private const val CONTEXT_DEBOUNCE_MS = 2_000L
         private const val MIN_GAP_MS = 1_000L
         private const val IDLE_GAP_MS = 60_000L
+        private const val FRIENDS_ACTIVE_MS = 30_000L
+        private const val FRIENDS_IDLE_MS = 5 * 60_000L
+        private const val GUIDANCE_MAP_MS = 30_000L
+        private const val DEFAULT_SCREEN_PX = 454
     }
 }

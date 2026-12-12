@@ -70,7 +70,13 @@ data class GuidanceNotificationContent(
 data class NotificationLine(val name: String, val color: String?, val textColor: String?, val routeType: String? = null)
 
 /** The navigation notification mirroring the banner, promoted to a Live Update where the system allows it. */
-class GuidanceNotification(private val context: Context, private val t: Translate, private val units: UnitSystem) {
+class GuidanceNotification(
+    private val context: Context,
+    private val t: Translate,
+    private val units: UnitSystem,
+    /** True while a watch with Parchment is connected: it posts its own (31h), so this one stays on the phone. */
+    private val localOnly: () -> Boolean = { false },
+) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val iconPx = (context.resources.displayMetrics.density * 48).toInt()
     private val progressStyle = GuidanceProgressStyle(context)
@@ -181,6 +187,7 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_NAVIGATION)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setLocalOnly(localOnly())
             .addAction(Notification.Action.Builder(null, t("guidance.exitShort", emptyMap()), end).build())
             .addAction(Notification.Action.Builder(null, t(if (content.muted) "guidance.background.unmute" else "guidance.background.mute", emptyMap()), mute).build())
         icon?.let(builder::setLargeIcon)

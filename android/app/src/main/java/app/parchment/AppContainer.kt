@@ -427,7 +427,7 @@ class AppContainer(context: Context) {
         words = { recoveryWords },
     )
     val strings = AppStrings(context)
-    val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) }
+    val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) { watchLink.hasWatch } }
     val historyStore = HistoryStore(scope) { strings.t(it) }
     val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)
     /** `canReadSocial`: the Friends and Invitations content, and every friends request. */

@@ -563,6 +563,7 @@
     <string name="directions__fare__unlock">{price} de desbloqueo</string>
     <string name="directions__findingTrips">Buscando viajes…</string>
     <string name="directions__from">Desde</string>
+    <string name="directions__fromPlace">Desde {place}</string>
     <string name="directions__goTo">Ir a {place}</string>
     <string name="directions__leg__allTurns">{n} indicación | Las {n} indicaciones</string>
     <string name="directions__leg__available__bike">{n} bici | {n} bicis</string>

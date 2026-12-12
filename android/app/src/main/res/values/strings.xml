@@ -563,6 +563,7 @@
     <string name="directions__fare__unlock">{price} unlock</string>
     <string name="directions__findingTrips">Finding trips…</string>
     <string name="directions__from">From</string>
+    <string name="directions__fromPlace">From {place}</string>
     <string name="directions__goTo">Go to {place}</string>
     <string name="directions__leg__allTurns">{n} turn | All {n} turns</string>
     <string name="directions__leg__available__bike">{n} bike | {n} bikes</string>

@@ -206,9 +206,8 @@ val Route.container: RouteContainer
 /** How a content view shapes its sheet, from the web's route `meta.sheet` and `Map.vue`. */
 val Route.sheet: SheetMeta
     get() = when (this) {
-        is Route.Directions -> SheetMeta(half = null, headerControls = true)
         is Route.CanvasEditor -> SheetMeta(peekDp = 160, half = 0.4f, dismissable = false)
-        is PlaceRoute, is Route.SearchResults, is Route.TransitRoute, Route.MyLocation,
+        is Route.Directions, is PlaceRoute, is Route.SearchResults, is Route.TransitRoute, Route.MyLocation,
         is Route.Library, is Route.LibraryArchive, Route.Lookout, is Route.Timeline, is Route.Ask, is Route.ConnectOpenRouter,
         Route.OfflineMaps, Route.OfflineMapsNew, is Route.OfflineMapsEdit, is Route.Note, is Route.NoteCreate,
         is Route.QuickEditNew, is Route.QuickEditElement, is Route.Trip,

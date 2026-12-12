@@ -1098,6 +1098,7 @@
     "planRoute": "Plan route",
     "to": "To",
     "from": "From",
+    "fromPlace": "From {place}",
     "currentLocation": "Current location",
     "useCurrentLocation": "Use your current location",
     "addStop": "Add stop",

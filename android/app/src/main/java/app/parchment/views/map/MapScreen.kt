@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.derivedStateOf
@@ -422,6 +423,7 @@ fun MapScreen(
                     LocalSheetPeek provides { route, peek -> measuredPeeks[contentEntryKey(route)] = peek },
                     LocalSheetLower provides { if (contentState.detent == SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Half) } },
                     LocalSheetRaise provides { if (contentState.detent != SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Full) } },
+                    LocalSheetFull provides (contentState.detent == SheetDetent.Full || contentState.offsets.half == contentState.offsets.full),
                 ) {
                 ContentNavDisplay(shown, navigator::back, routeContent)
                 }
@@ -547,6 +549,9 @@ val LocalSheetLower = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** Raises the content sheet to full height, as a focused composer does. */
 val LocalSheetRaise = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Whether the content sheet rests at full height; outside a phone's sheet there is no shorter height. */
+val LocalSheetFull = compositionLocalOf { true }
 
 /** One step up from the peek, like the web's default snap index. */
 private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half

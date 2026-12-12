@@ -29,16 +29,6 @@ final class PhoneLink: NSObject {
         }
     }
 
-    /// Asks the phone to draw a map, unless it's already here or already asked for.
-    func requestSnapshot(_ request: WatchSnapshotRequest, refresh: Bool = false) {
-        guard refresh || !ImageStore.shared.has(request.key), requested.insert(request.key).inserted || refresh else { return }
-        Task {
-            if await send(.requestSnapshot(request)) == nil { requested.remove(request.key) }
-        }
-    }
-
-    @ObservationIgnored private var requested = Set<String>()
-
     /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and learns its screen size.
     private func sayHello() {
         guard let session, let message = try? WatchMessage.hello(WatchDevice.hello).encoded() else { return }
@@ -52,6 +42,7 @@ final class PhoneLink: NSObject {
         case .context(let context): WatchContextStore.shared.receive(context)
         case .guidance(let state): GuidanceMirrorStore.shared.receive(state)
         case .steps(let steps): GuidanceMirrorStore.shared.steps = steps
+        case .routeLine(let line): GuidanceMirrorStore.shared.phoneLine = line
         default: break
         }
     }
@@ -65,12 +56,12 @@ final class PhoneLink: NSObject {
         }
         if let guidance = (payload["guidance"] as? [String: Any]).flatMap(WatchMessage.init) { receive(guidance) }
         if let steps = (payload["steps"] as? [String: Any]).flatMap(WatchMessage.init) { receive(steps) }
+        if let line = (payload["routeLine"] as? [String: Any]).flatMap(WatchMessage.init) { receive(line) }
     }
 
     private func receiveFile(_ url: URL, metadata: [String: Any]?) {
         guard let image = WatchImage(metadata: metadata) else { return }
         ImageStore.shared.receive(url, key: image.key)
-        requested.remove(image.key)
     }
 }
 

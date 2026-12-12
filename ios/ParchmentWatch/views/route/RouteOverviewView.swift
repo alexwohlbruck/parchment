@@ -33,11 +33,6 @@ struct RouteOverviewView: View {
                     .id(model.path)
             }
             if case .route(let route) = model.state {
-                if !route.path.isEmpty {
-                    SnapshotImage(request: WatchSnapshotRequest(kind: .route, key: WatchSnapshotRequest.routeKey(route.path, mode: model.mode),
-                                                                line: WatchPolyline.simplified(route.path), pin: model.destination.coordinates,
-                                                                screen: WatchDevice.screen))
-                }
                 NavigationLink(value: WatchPage.steps(route.steps)) {
                     Label(t("guidance.menu.steps"), systemImage: "list.bullet")
                 }

@@ -114,4 +114,30 @@ nonisolated final class WatchMapUITests: XCTestCase {
         sleep(3)
         shot("31i-preview-guidance")
     }
+
+    /// Home's single Map row, and the previews on a search result and a friend's page, each opening the full map.
+    @MainActor func testHomeResultAndFriend() {
+        let home = launch("home", showsMap: false)
+        XCTAssertEqual(home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Map'")).count, 1)
+        sleep(2)
+        shot("31i-home")
+
+        let result = launch("result", showsMap: false)
+        result.swipeUp()
+        sleep(3)
+        shot("31i-preview-result")
+        map(result).tap()
+        XCTAssertTrue(result.buttons["Show my location"].waitForExistence(timeout: 5))
+        sleep(2)
+        shot("31i-map-result")
+
+        let friend = launch("friend", showsMap: false)
+        friend.swipeUp()
+        sleep(3)
+        shot("31i-preview-friend")
+        map(friend).tap()
+        XCTAssertTrue(friend.buttons["Sam Rivera"].waitForExistence(timeout: 5))
+        sleep(2)
+        shot("31i-map-friend")
+    }
 }

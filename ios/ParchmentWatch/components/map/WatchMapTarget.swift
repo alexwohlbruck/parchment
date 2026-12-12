@@ -19,6 +19,11 @@ struct WatchMapTarget: Hashable {
         return WatchMapTarget(overlays: MapOverlays(pins: [pin], route: route), selected: route.isEmpty ? pin.id : nil)
     }
 
+    static func friend(_ friend: WatchContext.Friend) -> WatchMapTarget {
+        let pin = MapPin.friend(friend)
+        return WatchMapTarget(overlays: MapOverlays(pins: [pin]), selected: pin.id)
+    }
+
     /// A camera model for a map of `viewport`'s size.
     func model(in viewport: CGSize) -> MapCameraModel {
         let points = overlays.pins.map(\.coordinates) + overlays.route

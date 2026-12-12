@@ -5,7 +5,6 @@ import SwiftUI
 /// with the Digital Crown.
 struct GuidanceView: View {
     @State private var mirror = GuidanceMirrorStore.shared
-    @State private var images = ImageStore.shared
     @State private var page = {
         #if DEBUG
         switch LaunchFixture.screen {
@@ -41,10 +40,10 @@ struct GuidanceView: View {
         }
     }
 
-    /// Follows the dot, with the destination and the line when the watch started this trip.
+    /// Follows the dot along the route to the destination.
     private var mapTarget: WatchMapTarget {
-        let pins = mirror.destination.map { [MapPin.place($0.name, at: $0.coordinates)] } ?? []
-        return WatchMapTarget(overlays: MapOverlays(pins: pins, route: mirror.path), follows: true)
+        let pins = mirror.routeDestination.map { [MapPin.place($0.name, at: $0.coordinates)] } ?? []
+        return WatchMapTarget(overlays: MapOverlays(pins: pins, route: mirror.routeLine), follows: true)
     }
 }
 
@@ -165,21 +164,6 @@ private struct TripPage: View {
             } label: {
                 Label(t("guidance.exitShort"), systemImage: "xmark")
             }
-        }
-    }
-}
-
-/// Page 3: the phone's map around the current position, redrawn as guidance moves on.
-private struct MapPage: View {
-    @State private var images = ImageStore.shared
-
-    var body: some View {
-        if let image = images.image(WatchSnapshotRequest.guidanceKey) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-                .accessibilityLabel(t("map.title"))
         }
     }
 }

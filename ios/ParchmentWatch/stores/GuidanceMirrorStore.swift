@@ -15,9 +15,19 @@ final class GuidanceMirrorStore {
     var steps: [WatchRoute.Step] = []
     /// The phone couldn't start guidance on its own.
     var needsPhone = false
+    /// The guided route's line, sent by the phone once per route.
+    var phoneLine: [Coordinates] = []
     /// Where guidance started from the watch is going, and its line, for the map page.
     private(set) var destination: WatchDestination?
     private(set) var path: [Coordinates] = []
+
+    /// The map page's line: the phone's route, else the one the watch planned when it started the trip.
+    var routeLine: [Coordinates] { phoneLine.isEmpty ? path : phoneLine }
+
+    /// Where the map page's pin goes: the watch's destination, else the end of the phone's route.
+    var routeDestination: WatchDestination? {
+        destination ?? phoneLine.last.map { WatchDestination(name: state?.destination ?? "", coordinates: $0) }
+    }
 
     @ObservationIgnored private var ledger = WatchCueLedger()
     @ObservationIgnored private let log = Logger(subsystem: "app.parchment.watch", category: "cues")
@@ -39,6 +49,7 @@ final class GuidanceMirrorStore {
     func clear() {
         state = nil
         steps = []
+        phoneLine = []
         destination = nil
         path = []
     }

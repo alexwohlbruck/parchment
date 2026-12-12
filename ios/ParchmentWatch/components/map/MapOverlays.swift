@@ -8,6 +8,8 @@ struct MapPin: Hashable, Identifiable {
     var coordinates: Coordinates
     var symbol: String
     var color: String
+    /// A friend's picture in `ImageStore`, drawn in place of the symbol once it's here.
+    var avatar: String?
 
     static let size = 28.0
     static let selectedSize = 36.0
@@ -15,6 +17,11 @@ struct MapPin: Hashable, Identifiable {
 
     static func place(_ name: String, at coordinates: Coordinates, symbol: String = "mappin", color: String = "#FF3B30") -> MapPin {
         MapPin(id: "\(coordinates.lat),\(coordinates.lng)", name: name, coordinates: coordinates, symbol: symbol, color: color)
+    }
+
+    static func friend(_ friend: WatchContext.Friend) -> MapPin {
+        MapPin(id: "friend-\(friend.handle)", name: friend.name, coordinates: friend.coordinates, symbol: "person.fill", color: "#FF9500",
+               avatar: friend.avatar)
     }
 }
 
@@ -91,6 +98,13 @@ enum MapCanvasRenderer {
             return
         }
         context.fill(disc, with: .color(color))
+        if let key = pin.avatar, let avatar = ImageStore.shared.image(key) {
+            var clipped = context
+            clipped.clip(to: disc)
+            clipped.draw(Image(uiImage: avatar), in: disc.boundingRect)
+            context.stroke(disc, with: .color(.white), lineWidth: 1.5)
+            return
+        }
         context.stroke(disc, with: .color(.white), lineWidth: 1.5)
         var symbol = context.resolve(Image(systemName: pin.symbol))
         symbol.shading = .color(.white)

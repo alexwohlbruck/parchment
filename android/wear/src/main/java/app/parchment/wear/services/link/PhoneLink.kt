@@ -25,14 +25,22 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The watch's end of the phone link: which phone is in reach, and commands sent to it with their replies. */
-class PhoneLink(private val context: Context, private val scope: CoroutineScope) {
+/** What guidance needs of the phone: whether one is in reach, and a command answered by it. */
+interface PhoneChannel {
+    /** A paired phone with Parchment that's reachable now. */
+    val phone: StateFlow<Node?>
+
+    /** Sends [command] to the phone and waits for its reply; null when there's no phone or no answer in time. */
+    suspend fun send(command: WatchCommand): WatchReply?
+}
+
+class PhoneLink(private val context: Context, private val scope: CoroutineScope) : PhoneChannel {
     private val capabilities = Wearable.getCapabilityClient(context)
     private val messages = Wearable.getMessageClient(context)
     private val pending = ConcurrentHashMap<String, CompletableDeferred<WatchReply>>()
 
     private val _phone = MutableStateFlow<Node?>(null)
-    /** A paired phone with Parchment that's reachable now, over Bluetooth or the network. */
-    val phone: StateFlow<Node?> = _phone
+    override val phone: StateFlow<Node?> = _phone
 
     private val _localNodeId = MutableStateFlow<String?>(null)
     val localNodeId: StateFlow<String?> = _localNodeId
@@ -56,8 +64,7 @@ class PhoneLink(private val context: Context, private val scope: CoroutineScope)
         }
     }
 
-    /** Sends [command] to the phone and waits for its reply; null when there's no phone or no answer in time. */
-    suspend fun send(command: WatchCommand, timeoutMs: Long = REPLY_TIMEOUT_MS): WatchReply? {
+    override suspend fun send(command: WatchCommand): WatchReply? {
         val node = phone.value ?: return null
         val id = UUID.randomUUID().toString()
         val reply = CompletableDeferred<WatchReply>()
@@ -65,7 +72,7 @@ class PhoneLink(private val context: Context, private val scope: CoroutineScope)
         return try {
             val message = WatchCodec.command(id, command)
             messages.sendMessage(node.id, message.path, message.bytes).await()
-            withTimeoutOrNull(timeoutMs) { reply.await() }
+            withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
         } catch (e: Exception) {
             Log.i(TAG, "${command.name} not sent: ${e.message}")
             null

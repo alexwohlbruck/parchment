@@ -6,6 +6,7 @@ import app.parchment.lib.directions.maneuverKind
 import app.parchment.lib.guidance.NavSegmentInput
 import app.parchment.lib.guidance.legSegments
 import app.parchment.lib.guidance.navSegmentInput
+import app.parchment.types.TimelineSegment
 import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -47,6 +48,8 @@ data class RoutePlan(
     val planId: String? = null,
     /** The leg as the guidance engine reads it (31k). */
     val guide: List<NavSegmentInput> = emptyList(),
+    /** The leg's planner segments, for transit stages (31k). */
+    val legSegments: List<TimelineSegment> = emptyList(),
 )
 
 /** The first trip of a `POST /directions/` answer, or null when it found none. */
@@ -61,6 +64,7 @@ fun parseRoutePlan(response: JsonObject): RoutePlan? {
     val plannedRun = profile?.let { p ->
         (p["runs"] as? JsonArray)?.getOrNull(p["plannedRunIndex"]?.jsonPrimitive?.intOrNull ?: 0)?.jsonObject
     }
+    val leg = legSegments(option, 0)
     return RoutePlan(
         durationSeconds = stats?.get("totalDuration")?.jsonPrimitive?.doubleOrNull ?: return null,
         arriveAt = trip.instant("latestEndTime"),
@@ -72,7 +76,8 @@ fun parseRoutePlan(response: JsonObject): RoutePlan? {
         steps = segments.flatMap(::segmentSteps),
         geometry = segments.flatMap(::segmentPoints),
         planId = option.id,
-        guide = legSegments(option, 0).map(::navSegmentInput),
+        guide = leg.map(::navSegmentInput),
+        legSegments = leg,
     )
 }
 

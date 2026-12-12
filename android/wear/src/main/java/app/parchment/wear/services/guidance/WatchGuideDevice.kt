@@ -5,7 +5,9 @@ import app.parchment.lib.guidance.Fix
 import app.parchment.lib.guidance.NavSegmentInput
 import app.parchment.lib.watch.WatchCue
 import app.parchment.types.Coordinates
+import app.parchment.types.NearbyDeparture
 import app.parchment.wear.services.directions.WatchDirectionsService
+import app.parchment.wear.services.transit.WatchTransitService
 import app.parchment.wear.services.location.GuidanceLocation
 import app.parchment.wear.stores.guidance.GuideDevice
 import java.io.IOException
@@ -16,6 +18,7 @@ class WatchGuideDevice(
     private val speech: WatchSpeech,
     private val haptics: HapticPlayer,
     private val directions: WatchDirectionsService,
+    private val transit: WatchTransitService,
     private val hapticsOn: () -> Boolean,
 ) : GuideDevice {
     private var lastSpeed: Double? = null
@@ -47,4 +50,6 @@ class WatchGuideDevice(
     } catch (_: ApiException) {
         null
     }
+
+    override suspend fun departures(at: Coordinates, fromMs: Double): List<NearbyDeparture> = transit.departures(at, fromMs)
 }

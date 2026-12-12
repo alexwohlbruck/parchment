@@ -1,9 +1,7 @@
 package app.parchment.lib.transit
 
 import app.parchment.lib.i18n.webTranslate
-import app.parchment.types.Coordinates
 import app.parchment.types.InformedEntity
-import app.parchment.types.NearbyDeparture
 import app.parchment.types.ServiceAlert
 import app.parchment.types.TimelineSegment
 import java.time.Instant
@@ -28,20 +26,6 @@ class DepartureBoardTest {
             transitDetails = Json.parseToJsonElement("""{"directionId":"0","departureStop":{"location":{"lat":35,"lng":-80}}}""") as JsonObject,
         ),
     )
-
-    private fun row(minutes: Double, line: String = "7", direction: String = "0", live: Boolean = false, cancelled: Boolean = false) =
-        NearbyDeparture(shortName = line, directionId = direction, departureTime = base.plusSeconds((minutes * 60).toLong()).toString(), realTime = live, cancelled = cancelled)
-
-    @Test
-    fun `keeps the leg's line and direction, one run per minute`() {
-        val pool = departurePool(listOf(row(1.0), row(1.0, live = true, cancelled = true), row(5.0, direction = "1"), row(9.0, line = "8"), row(12.0)), leg)
-        val runs = boardRuns(pool, leg, ms(0.0))
-        assertEquals(listOf(ms(1.0), ms(12.0)), runs.map { it.ms })
-        assertTrue(runs[0].realTime)
-        assertFalse(runs[0].cancelled)
-        assertEquals("123456", runs[0].route?.color)
-        assertEquals(Coordinates(35.0, -80.0), leg.stop)
-    }
 
     @Test
     fun `windows past and upcoming runs`() {

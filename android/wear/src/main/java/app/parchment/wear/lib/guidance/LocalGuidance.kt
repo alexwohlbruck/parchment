@@ -6,6 +6,9 @@ import app.parchment.lib.guidance.MatchWindow
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.ProgressSummary
 import app.parchment.lib.guidance.PuckState
+import app.parchment.lib.guidance.TransitSegmentInput
+import app.parchment.lib.guidance.TransitStage
+import app.parchment.lib.guidance.stageNotice
 import app.parchment.lib.guidance.bannerDistance
 import app.parchment.lib.guidance.bannerRoad
 import app.parchment.lib.guidance.matchToRoute
@@ -15,6 +18,9 @@ import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.watch.VoiceMode
 import app.parchment.lib.watch.WatchCue
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.lib.watch.WatchLine
+import app.parchment.lib.watch.WatchTransit
+import app.parchment.lib.watch.watchStageId
 import app.parchment.types.Coordinates
 
 enum class BatteryLevel { Normal, Low, Critical }
@@ -71,6 +77,8 @@ data class LocalTick(
     val cue: WatchCue?,
     val metric: Boolean,
     val nowMs: Long,
+    val stage: TransitStage? = null,
+    val ride: TransitSegmentInput? = null,
 )
 
 /** The watch's own guidance in 31c's shape, worded by the same formatters as the phone's banner, so the screens don't change. */
@@ -85,12 +93,14 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         "${distance.value} ${t("guidance.units.${distance.unit.id}")}"
     }
     val remaining = summary?.remainingSeconds
+    val stage = tick.stage
+    val notice = stage?.let { stageNotice(it, tick.ride?.lineName, tick.nowMs.toDouble(), t) }
     return WatchGuidanceState(
         active = !tick.arrived,
         mode = puck?.let { travelModeAt(tick.route, it.s) } ?: tick.route.segments.firstOrNull()?.mode ?: "walking",
         destinationName = tick.destinationName,
-        headline = road ?: if (puck == null) t("guidance.waitingForLocation") else tick.destinationName.orEmpty(),
-        road = road,
+        headline = notice?.first ?: road ?: if (puck == null) t("guidance.waitingForLocation") else tick.destinationName.orEmpty(),
+        road = notice?.second ?: road,
         distanceText = distanceText,
         distanceMeters = summary?.distanceToNext,
         maneuverIcon = next?.kind?.id,
@@ -99,6 +109,7 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         arrivalTime = remaining?.let { t("guidance.background.eta", mapOf("time" to clock(tick.nowMs + (it * 1000).toLong()))) },
         remainingText = remaining?.let { formatDurationLong(it, t("directions.duration.hoursLong"), t("directions.duration.minutes")) },
         progress = puck?.let { p -> tick.route.length.takeIf { it > 0 }?.let { ((p.s / it) * 100).toInt().coerceIn(0, 100) } },
+        transit = stage?.let { localTransit(it, tick.ride) },
         muted = tick.voice == VoiceMode.off,
         offRoute = puck != null && !puck.snapped,
         rerouting = tick.rerouting,
@@ -107,3 +118,13 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         sentAt = tick.nowMs,
     )
 }
+
+/** 31c's transit stage, from the watch's own: the countdown runs to the boarding run's departure. */
+fun localTransit(stage: TransitStage, ride: TransitSegmentInput?): WatchTransit = WatchTransit(
+    stage = watchStageId(stage),
+    line = ride?.lineName?.let { WatchLine(it, ride.lineColor, ride.lineTextColor, ride.routeType) },
+    departureAt = (stage as? TransitStage.Boarding)?.departureMs?.toLong(),
+    stopsLeft = (stage as? TransitStage.Riding)?.stopsLeft,
+    boardStop = (stage as? TransitStage.Boarding)?.stop,
+    alightStop = (stage as? TransitStage.Riding)?.alight,
+)

@@ -24,6 +24,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.lib.units.formatDistance
 import app.parchment.lib.watch.WatchFriend
 import app.parchment.types.Coordinates
+import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.Avatar
 import app.parchment.wear.components.Header
@@ -89,7 +90,7 @@ fun FriendScreen(friend: WatchFriend, here: Coordinates?, metric: Boolean, image
             item {
                 Text(
                     friend.name,
-                    Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    Modifier.fillMaxWidth().transformedItem(this, spec),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

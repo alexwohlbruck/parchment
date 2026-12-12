@@ -4376,6 +4376,7 @@
     <string name="watch__signIn__useEmail">Usar correo</string>
     <string name="watch__signIn__wrongCode">Ese código no ha funcionado</string>
     <string name="watch__store__name">Parchment</string>
+    <string name="watch__widget__places__description">Tus lugares y cuánto se tarda en llegar</string>
     <string name="weather__airQuality">Calidad del aire</string>
     <string name="weather__aqi__categories__ca_aqhi__1">Bajo</string>
     <string name="weather__aqi__categories__ca_aqhi__2">Bajo</string>

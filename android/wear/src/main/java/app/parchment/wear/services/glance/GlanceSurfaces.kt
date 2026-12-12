@@ -2,6 +2,8 @@ package app.parchment.wear.services.glance
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
+import android.util.Log
 import androidx.core.content.edit
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
@@ -18,6 +20,9 @@ import app.parchment.wear.complications.NearbyComplicationService
 import app.parchment.wear.container
 import app.parchment.wear.tiles.DeparturesTileService
 import app.parchment.wear.tiles.PlacesTileService
+import app.parchment.wear.widgets.DeparturesWidget
+import app.parchment.wear.widgets.PlacesWidget
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -28,6 +33,7 @@ object GlanceSurfaces {
     const val FRESHNESS_MS = 15 * 60_000L
     private const val WORK = "glance-refresh"
     private const val ACTIVE = "active"
+    private const val WEAR_OS_7 = 37
 
     private fun prefs(context: Context) = context.getSharedPreferences("glance-surfaces", Context.MODE_PRIVATE)
 
@@ -50,11 +56,22 @@ object GlanceSurfaces {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, work)
     }
 
-    /** Asks every tile and complication to read the store again. */
-    fun updateAll(context: Context) {
+    /** Asks every tile, widget and complication to read the store again. */
+    suspend fun updateAll(context: Context) {
         listOf(PlacesTileService::class.java, DeparturesTileService::class.java).forEach { TileService.getUpdater(context).requestUpdate(it) }
         listOf(LeaveByComplicationService::class.java, HomeComplicationService::class.java, NearbyComplicationService::class.java).forEach {
             ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, it)).requestUpdateAll()
+        }
+        if (Build.VERSION.SDK_INT >= WEAR_OS_7) {
+            listOf(PlacesWidget(), DeparturesWidget()).forEach { widget ->
+                try {
+                    widget.triggerUpdateAll(context)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("GlanceSurfaces", "Widget update failed", e)
+                }
+            }
         }
     }
 }

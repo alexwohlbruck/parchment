@@ -20,6 +20,7 @@ class LocalGuidanceTest {
         val tick = LocalTick(route, puck, summarizeProgress(route, puck, listOf(1_000.0)), "Home", VoiceMode.taps, false, false, null, metric = true, nowMs = 0)
         val state = localGuidanceState(tick, webTranslate()) { "9:14" }
         assertEquals("500 m", state.distanceText)
+        assertEquals("500 m", state.chip)
         assertEquals("right", state.maneuverIcon)
         assertEquals("Arrive 9:14", state.arrivalTime)
         assertEquals(6, state.progress)

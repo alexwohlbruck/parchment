@@ -1,5 +1,10 @@
 package app.parchment.wear
 
+import app.parchment.lib.guidance.LivePoint
+import app.parchment.lib.guidance.LivePointKind
+import app.parchment.lib.guidance.LiveProgress
+import app.parchment.lib.guidance.LiveSegment
+import app.parchment.lib.guidance.LiveSegmentKind
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -184,6 +189,11 @@ object WatchFixtures {
         override suspend fun category(presetId: String, at: Coordinates) = results
     }
 
+    private val transitBar = LiveProgress(
+        listOf(LiveSegment(400, LiveSegmentKind.Walk), LiveSegment(2_600, LiveSegmentKind.Ride, "00933C"), LiveSegment(300, LiveSegmentKind.Walk)),
+        listOf(LivePoint(3_000, LivePointKind.GetOff, "00933C")),
+    )
+
     private fun guidance(
         headline: String = "W 34th St",
         icon: ManeuverKind? = ManeuverKind.Left,
@@ -206,6 +216,8 @@ object WatchFixtures {
         remainingText = "12 min",
         progress = 38,
         transit = transit,
+        bar = if (transit != null) transitBar else null,
+        chip = if (transit == null && icon != null) "500 ft" else null,
         arrived = arrived,
         cue = WatchCue(CueKind.Prepare, CueTurn.Left, "fixture"),
         sentAt = System.currentTimeMillis(),

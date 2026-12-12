@@ -1,5 +1,6 @@
 package app.parchment.lib.watch
 
+import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.TransitStage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -24,6 +25,10 @@ data class WatchGuidanceState(
     /** Percent travelled, 0–100. */
     val progress: Int? = null,
     val transit: WatchTransit? = null,
+    /** The phone's segmented bar (23c), drawn by the watch's Live Update on Wear OS 7. */
+    val bar: LiveProgress? = null,
+    /** The status chip's text, when it fits whole. */
+    val chip: String? = null,
     val muted: Boolean = false,
     val offRoute: Boolean = false,
     val rerouting: Boolean = false,

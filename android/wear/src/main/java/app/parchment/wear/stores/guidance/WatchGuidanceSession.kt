@@ -1,5 +1,7 @@
 package app.parchment.wear.stores.guidance
 
+import app.parchment.lib.guidance.LiveProgress
+import app.parchment.lib.guidance.liveProgress
 import app.parchment.lib.guidance.Announcement
 import app.parchment.lib.guidance.Announcer
 import app.parchment.lib.guidance.CadenceInput
@@ -106,6 +108,7 @@ class WatchGuidanceSession(
 
     private var trip: GuideTrip? = null
     private var route: NavRoute? = null
+    private var bar: LiveProgress? = null
     private var engine: GuidanceEngine? = null
     private var announcer: Announcer? = null
     private val cadence = GpsCadence()
@@ -210,6 +213,7 @@ class WatchGuidanceSession(
         transit.stop()
         trip = null
         route = null
+        bar = null
         engine = null
         announcer = null
         shared = null
@@ -222,6 +226,7 @@ class WatchGuidanceSession(
     private fun follow(inputs: List<NavSegmentInput>) {
         val built = buildNavRoute(inputs)
         route = built
+        bar = liveProgress(built.segments)
         trip = trip?.copy(inputs = inputs)
         engine?.setRoute(built) ?: run { engine = GuidanceEngine(built) }
         announcer?.setRoute(built) ?: run { announcer = Announcer(built, inputs.lastOrNull()?.geometry?.lastOrNull()) }
@@ -322,7 +327,7 @@ class WatchGuidanceSession(
         val trip = trip ?: return
         val summary = puck?.let { summarizeProgress(route, it, trip.inputs.map { input -> input.duration ?: 0.0 }) }
         val state = localGuidanceState(
-            LocalTick(route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride),
+            LocalTick(route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride, bar),
             t, clock,
         )
         val back = if (offline && puck != null && !puck.snapped) engine?.diagnostics?.lastFix?.let { backToRoute(route, it.position, puck.s) } else null

@@ -1,5 +1,6 @@
 package app.parchment.wear.complications
 
+import app.parchment.wear.lib.glance.homeOf
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -106,7 +107,7 @@ class LeaveByComplicationService : GlanceComplication("leave-by") {
 class HomeComplicationService : GlanceComplication("home") {
     override fun build(type: ComplicationType, data: GlanceData, nowMs: Long): ComplicationData? {
         val frequents = container.store.context.value?.frequents.orEmpty()
-        val home = frequents.firstOrNull { it.kind == "home" } ?: frequents.firstOrNull() ?: return null
+        val home = homeOf(frequents) ?: return null
         val tap = open("${MainActivity.OPEN_ROUTE}/${home.id}")
         val time = data.times[home.id]?.let { formatDurationLong(it.seconds, t("directions.duration.hoursLong"), t("directions.duration.minutes")) }
         val description = text(listOfNotNull(home.name, time).joinToString(", "))

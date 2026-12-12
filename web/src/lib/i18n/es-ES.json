@@ -6183,6 +6183,11 @@
     },
     "collections": {
       "places": "{count} lugar | {count} lugares"
+    },
+    "widget": {
+      "places": {
+        "description": "Tus lugares y cuánto se tarda en llegar"
+      }
     }
   },
   "errors": {

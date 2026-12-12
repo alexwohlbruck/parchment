@@ -1,5 +1,6 @@
 package app.parchment.wear.services.glance
 
+import app.parchment.wear.lib.glance.homeOf
 import android.content.Context
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.widgets.LeaveByCache
@@ -47,7 +48,7 @@ class GlanceRefresh(
             }
         }
         val leaveBy = here?.let { leaveBy(it, nowMs) }
-        val home = store.context.value?.frequents?.let { all -> all.firstOrNull { it.kind == "home" } ?: all.firstOrNull() }
+        val home = store.context.value?.frequents?.let(::homeOf)
         val homeTime = if (here != null && home != null) {
             val mode = TravelMode.of(store.context.value?.lastModes?.get(home.id)) ?: TravelMode.Driving
             attempt { directions.estimate(here, Here(home.lat, home.lng), mode) }?.let { home.id to GlanceTime(it, mode.id, nowMs) }

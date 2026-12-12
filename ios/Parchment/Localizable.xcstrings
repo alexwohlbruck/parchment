@@ -74393,6 +74393,23 @@
         }
       }
     },
+    "watch.widget.places.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your places and how long to get there"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus lugares y cuánto se tarda en llegar"
+          }
+        }
+      }
+    },
     "weather.airQuality": {
       "extractionState": "manual",
       "localizations": {

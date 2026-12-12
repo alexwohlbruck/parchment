@@ -101,6 +101,32 @@
         </service>
 
         <service
+            android:name=".widgets.PlacesWidgetService"
+            android:exported="true"
+            android:label="@string/guidance__car__places"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/widget_places" />
+        </service>
+
+        <service
+            android:name=".widgets.DeparturesWidgetService"
+            android:exported="true"
+            android:label="@string/platform__widget__nearby__title"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/widget_departures" />
+        </service>
+
+        <service
             android:name=".complications.LeaveByComplicationService"
             android:exported="true"
             android:icon="@drawable/ic_transit"

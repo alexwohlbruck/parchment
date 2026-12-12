@@ -12,7 +12,16 @@ import app.parchment.wear.services.directions.WatchDirectionsService
 import app.parchment.wear.services.guidance.HapticPlayer
 import app.parchment.wear.services.link.PhoneLink
 import app.parchment.wear.services.location.WatchLocation
+import app.parchment.types.Coordinates
+import app.parchment.wear.services.device.DeviceConditions
+import app.parchment.wear.services.map.OfflineTiles
+import app.parchment.wear.services.map.RouteCorridor
 import app.parchment.wear.services.map.TileDiskCache
+import app.parchment.wear.services.offline.OfflineAreasService
+import app.parchment.wear.services.offline.OfflineDownloads
+import app.parchment.wear.services.offline.PackClient
+import app.parchment.wear.services.offline.PackDownloadWorker
+import app.parchment.wear.stores.OfflineStore
 import app.parchment.wear.services.map.TileLoader
 import app.parchment.wear.services.map.TileSource
 import app.parchment.wear.stores.SessionStore
@@ -67,7 +76,14 @@ class WearContainer(context: Context) {
 
     /** Where map tiles come from: the API, unless a debug launch points at a test tile server (`--es tile-server`). */
     @Volatile var tileServer: String? = null
-    val tiles = TileLoader(TileSource({ tileServer ?: api.baseUrl }, sessions::token), TileDiskCache(File(context.cacheDir, "tiles")), scope)
+    val conditions = DeviceConditions(context)
+    private val offlineRoot = File(context.filesDir, "offline")
+    val offlineTiles = OfflineTiles(offlineRoot)
+    private val tileSource = TileSource({ tileServer ?: api.baseUrl }, sessions::token)
+    private val tileCache = TileDiskCache(File(context.cacheDir, "tiles"))
+    val tiles = TileLoader(tileSource, tileCache, scope, offlineTiles, File(offlineRoot, "manifest.json"))
+    val corridor = RouteCorridor(tiles, tileSource, offlineTiles, tileCache, conditions, scope)
+    val offline = OfflineStore(sealed)
     val glance = GlanceStore(sealed)
     val ongoing = OngoingSurfaces(context)
     val translate = context.translate()
@@ -85,12 +101,18 @@ class WearContainer(context: Context) {
         store, phone, speech,
     )
     val library = WatchLibraryService(api, store, translate)
+    val offlineAreas = OfflineAreasService(context, api, offline, offlineTiles, translate)
+    val offlineDownloads = OfflineDownloads(offline, offlineTiles, PackClient({ tileServer ?: api.baseUrl }, sessions::token), tiles::loadManifest)
     val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, library, translate)
     private val push = WatchPushService(context, api, BuildConfig.VERSION_NAME)
     val auth = WatchAuthService(api, sessions, store, phone, { signInServer }, BuildConfig.VERSION_NAME, ::installId) {
         guide.session.stop()
         images.clear()
         tiles.wipe()
+        corridor.clear()
+        PackDownloadWorker.cancel(context)
+        offline.clear()
+        offlineTiles.clear()
         glance.clear()
         ongoing.guidance(null)
         ongoing.stopCountdown()
@@ -102,6 +124,25 @@ class WearContainer(context: Context) {
         api.onUnauthorized = { scope.launch { unauthorized() } }
         phone.start()
         guide.start()
+        scope.launch {
+            offline.areas.collect { areas ->
+                offlineTiles.use(areas)
+                PackDownloadWorker.keepFresh(context, areas.isNotEmpty())
+            }
+        }
+        scope.launch {
+            store.phone.map { it?.offlineAreas }.distinctUntilChanged().collect { areas ->
+                if (areas == null || sessions.session.value == null) return@collect
+                val manifest = tiles.loadManifest() ?: return@collect
+                offlineAreas.syncFromPhone(areas, tiles.style?.first ?: manifest.variant(dark = true), tiles.style?.second ?: manifest.scales.max())
+            }
+        }
+        // The corridor follows the trip the watch guides, and goes when it ends.
+        scope.launch {
+            guide.session.state.map { local -> local?.route?.route?.map { Coordinates(it[1], it[0]) } }.distinctUntilChanged().collect { line ->
+                if (line.isNullOrEmpty()) corridor.clear() else corridor.prefetch(line)
+            }
+        }
         scope.launch {
             // Signed out with a phone in reach: ask it once, so a paired watch signs itself in with no tap.
             phone.phone.map { it != null }.distinctUntilChanged().collect { reachable ->

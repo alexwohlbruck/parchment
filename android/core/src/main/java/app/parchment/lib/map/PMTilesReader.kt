@@ -158,6 +158,8 @@ class PMTilesReader(file: File) : Closeable {
 data class GeoBounds(val west: Double, val south: Double, val east: Double, val north: Double) {
     fun contains(lat: Double, lng: Double) = lat in south..north && lng in west..east
 
+    fun encloses(other: GeoBounds) = other.west >= west && other.east <= east && other.south >= south && other.north <= north
+
     /** Whether any of [tile] lies inside. */
     fun overlaps(tile: TileId): Boolean {
         val n = (1 shl tile.z).toDouble()

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.DirectionsTransit
 import androidx.compose.material.icons.filled.Group
@@ -157,6 +158,7 @@ fun HomeScreen(
                     }
                 }
             }
+            item { HomeButton(Icons.Filled.DownloadForOffline, stringResource(R.string.watch__offline__title), spec) { open(HomeDestination.Offline) } }
             context?.account?.let { account ->
                 item {
                     Button(
@@ -183,6 +185,7 @@ sealed interface HomeDestination {
     data object Saved : HomeDestination
     data object Friends : HomeDestination
     data object Account : HomeDestination
+    data object Offline : HomeDestination
     data class Place(val place: WatchPlace) : HomeDestination
     data class Recent(val recent: WatchRecent) : HomeDestination
 }

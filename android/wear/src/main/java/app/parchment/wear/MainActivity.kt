@@ -27,6 +27,11 @@ import app.parchment.wear.components.map.MapContent
 import app.parchment.wear.components.map.MapPreview
 import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.views.map.MapScreen
+import app.parchment.lib.map.lineLengthM
+import app.parchment.lib.map.saveAreaBounds
+import app.parchment.wear.lib.offline.AreaPhase
+import app.parchment.wear.services.offline.PackDownloadWorker
+import app.parchment.wear.views.offline.OfflineMapsScreen
 import kotlinx.coroutines.flow.emptyFlow
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchFriend
@@ -84,6 +89,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_TILE_SERVER)?.let { container.tileServer = it }
         if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_SERVER)?.let { container.signInServer = it }
+        if (BuildConfig.FIXTURES && intent.getBooleanExtra(EXTRA_OFFLINE_ANY_NETWORK, false)) PackDownloadWorker.relaxed = true
         val fixture = if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_FIXTURE)?.let { WatchFixtures.apply(it, container) } else null
         opened.value = intent.getStringExtra(EXTRA_OPEN)
         setContent {
@@ -112,12 +118,14 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_FIXTURE = "watch-fixture"
         const val EXTRA_TILE_SERVER = "tile-server"
         const val EXTRA_SERVER = "server"
+        const val EXTRA_OFFLINE_ANY_NETWORK = "offline-any-network"
         private const val REOPEN_REFRESH_MS = 60_000L
         const val EXTRA_OPEN = "open"
         const val OPEN_GUIDANCE = "guidance"
         const val OPEN_NEARBY = "nearby"
         const val OPEN_SEARCH = "search"
         const val OPEN_ROUTE = "route"
+        const val OPEN_OFFLINE = "offline"
     }
 }
 
@@ -258,7 +266,7 @@ private fun SignedIn(
         opened.collect { destination ->
             when (destination?.substringBefore('/')) {
                 MainActivity.OPEN_ROUTE -> container.store.place(destination.substringAfter('/'))?.let { openRoute(it) }
-                MainActivity.OPEN_GUIDANCE, MainActivity.OPEN_NEARBY, MainActivity.OPEN_SEARCH -> nav.navigate(destination)
+                MainActivity.OPEN_GUIDANCE, MainActivity.OPEN_NEARBY, MainActivity.OPEN_SEARCH, MainActivity.OPEN_OFFLINE -> nav.navigate(destination)
             }
             opened.value = null
         }
@@ -294,6 +302,7 @@ private fun SignedIn(
                     HomeDestination.Saved -> nav.navigate(SAVED)
                     HomeDestination.Friends -> nav.navigate(FRIENDS)
                     HomeDestination.Account -> nav.navigate(ACCOUNT)
+                    HomeDestination.Offline -> nav.navigate(OFFLINE)
                     is HomeDestination.Place -> openRoute(destination.place)
                     is HomeDestination.Recent -> recentPlace(destination.recent)?.let { openRoute(it) } ?: run {
                         search.search(destination.recent.query ?: destination.recent.title)
@@ -303,17 +312,44 @@ private fun SignedIn(
             }
         }
         composable(MAP) {
+            val online by container.conditions.online.collectAsStateWithLifecycle()
+            val areas by container.offline.areas.collectAsStateWithLifecycle()
             MapScreen(
                 mapContent, container.tiles, deps::fixes, deps::mapLocationGranted, fix, container.images, metric, swipe,
                 search = { nav.navigate(SEARCH) },
+                offline = !online,
+                saved = { screen -> areas.any { it.phase != AreaPhase.Failed && it.bounds.encloses(screen) } },
+                saveArea = { camera, viewport ->
+                    container.tiles.style?.let { (variant, scale) ->
+                        container.scope.launch { container.offlineAreas.save(saveAreaBounds(camera, viewport), variant, scale) }
+                    }
+                },
             ) { pin ->
                 val friend = pin.avatarKey != null
                 openRoute(WatchPlace(pin.id, pin.name, pin.lat, pin.lng, kind = pin.kind, colour = pin.colour), if (friend) TravelMode.Walking else null)
             }
         }
+        composable(OFFLINE) {
+            val areas by container.offline.areas.collectAsStateWithLifecycle()
+            val unmetered by container.conditions.unmetered.collectAsStateWithLifecycle()
+            val charging by container.conditions.charging.collectAsStateWithLifecycle()
+            OfflineMapsScreen(
+                areas, unmetered || PackDownloadWorker.relaxed, charging, needsCharging = !PackDownloadWorker.relaxed,
+                open = { area ->
+                    container.offlineAreas.touch(listOf(area.id))
+                    openMap(MapContent(frame = area.bounds))
+                },
+                delete = { container.offlineAreas.delete(it.id) },
+            )
+        }
         composable(SAVED) { SavedPlacesScreen(context, home, phoneAway = !phoneInReach) { openRoute(it) } }
         composable(ROUTE) {
             route?.let { model ->
+                val ui by model.ui.collectAsStateWithLifecycle()
+                LaunchedEffect(ui.plan) {
+                    val line = ui.plan?.geometry?.map { Coordinates(it[1], it[0]) }.orEmpty()
+                    if (lineLengthM(line) > CORRIDOR_FROM_M) container.corridor.prefetch(line)
+                }
                 RouteOverviewScreen(
                     model, mapSlot,
                     openSteps = { nav.navigate(STEPS) },
@@ -399,6 +435,8 @@ private fun SignedIn(
 }
 
 private const val HOME = "home"
+private const val OFFLINE = MainActivity.OPEN_OFFLINE
+private const val CORRIDOR_FROM_M = 1_000.0
 private const val SAVED = "saved"
 private const val MAP = "map"
 private const val ROUTE = MainActivity.OPEN_ROUTE

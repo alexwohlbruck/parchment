@@ -34,7 +34,14 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.DownloadForOffline
+import app.parchment.lib.map.GeoBounds
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.TileId
+import app.parchment.lib.map.TilePyramid
+import app.parchment.lib.map.Viewport
+import app.parchment.lib.map.saveAreaBounds
 import app.parchment.types.Coordinates
 import app.parchment.wear.R
 import app.parchment.wear.components.map.MapCameraState
@@ -64,6 +71,9 @@ fun MapScreen(
     metric: Boolean,
     swipeState: SwipeToDismissBoxState,
     search: () -> Unit,
+    offline: Boolean = false,
+    saved: (GeoBounds) -> Boolean = { false },
+    saveArea: ((MapCamera, Viewport) -> Unit)? = null,
     open: (MapPin) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -85,7 +95,33 @@ fun MapScreen(
                 modifier = Modifier.fillMaxSize().edgeSwipeToDismiss(swipeState),
                 selected = selected,
                 select = { selected = it },
+                offline = offline,
             )
+            val viewport = state.viewport
+            val centre = TilePyramid.idealZoom(state.camera.zoom).coerceIn(0, MAX_TILE_ZOOM).let { z ->
+                TileId(z, (state.camera.x * (1 shl z)).toInt(), (state.camera.y * (1 shl z)).toInt())
+            }
+            if (offline && !loader.offlineCovers(centre)) {
+                Text(
+                    stringResource(R.string.watch__map__offlineArea),
+                    Modifier.align(Alignment.TopCenter).padding(top = OFFLINE_LABEL_TOP),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (saveArea != null && viewport != null) {
+                val already = saved(saveAreaBounds(state.camera, viewport, marginM = 0.0))
+                FilledTonalIconButton(
+                    onClick = { saveArea(state.camera, viewport) },
+                    enabled = !already,
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
+                ) {
+                    Icon(
+                        if (already) Icons.Filled.DownloadDone else Icons.Filled.DownloadForOffline,
+                        stringResource(if (already) R.string.watch__offline__saved else R.string.watch__offline__saveArea),
+                    )
+                }
+            }
             FilledTonalIconButton(
                 onClick = {
                     state.following = true
@@ -118,5 +154,7 @@ fun MapScreen(
 }
 
 private const val RECENTRE_BELOW = 13.0
+private const val MAX_TILE_ZOOM = 18
+private val OFFLINE_LABEL_TOP = 36.dp
 private val CREDIT_SIZE = 8.sp
 

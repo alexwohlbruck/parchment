@@ -7,6 +7,14 @@ export const RASTER_TEMPLATE = '/tiles/raster/{version}/{variant}/{scale}/{z}/{x
 
 export type RasterFormat = 'webp' | 'png'
 
+const OSM_CREDIT = '© OpenStreetMap contributors'
+const TERRAIN_CREDIT = '© Mapterhorn'
+
+/** The outdoors variants draw contours and relief from Mapterhorn's terrain, which is credited with them. */
+export function rasterAttribution(variants: readonly string[]): string {
+  return variants.some(v => v.startsWith('outdoors-')) ? `${OSM_CREDIT}, ${TERRAIN_CREDIT}` : OSM_CREDIT
+}
+
 export interface RasterTile {
   version: string
   variant: string

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.DirectionsTransit
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Place
@@ -64,6 +65,10 @@ data class HomeExtras(
     val nearestStation: String? = null,
     val leaveBy: Map<String, String> = emptyMap(),
     val images: ImageStore? = null,
+    /** No phone in reach: friends and private places wait for it, and recents are this watch's own. */
+    val phoneAway: Boolean = false,
+    /** The phone's recents haven't reached this watch, so the list is only what was opened here. */
+    val watchRecentsOnly: Boolean = false,
 )
 
 /**
@@ -110,7 +115,7 @@ fun HomeScreen(
                 }
             }
             when {
-                context == null -> message(R.string.watch__companion__needed, spec)
+                context == null -> Unit
                 context.version > WATCH_CONTEXT_VERSION -> message(R.string.watch__companion__update, spec)
                 context.frequents.isEmpty() && context.favourites.isEmpty() -> message(R.string.watch__home__noPlaces, spec)
             }
@@ -125,7 +130,9 @@ fun HomeScreen(
                 item { HomeButton(Icons.Filled.Bookmark, stringResource(R.string.watch__home__saved), spec) { open(HomeDestination.Saved) } }
             }
             val friends = context?.friends.orEmpty()
-            if (friends.isNotEmpty()) {
+            if (friends.isEmpty() && extras.phoneAway) {
+                item { HomeButton(Icons.Filled.Group, stringResource(R.string.friends__title), spec) { open(HomeDestination.Friends) } }
+            } else if (friends.isNotEmpty()) {
                 item {
                     Button(
                         onClick = { open(HomeDestination.Friends) },
@@ -140,7 +147,7 @@ fun HomeScreen(
             }
             val recents = context?.recents.orEmpty().take(HOME_RECENTS)
             if (recents.isNotEmpty()) {
-                item { Header(stringResource(R.string.general__recents), spec) }
+                item { Header(stringResource(if (extras.watchRecentsOnly) R.string.watch__recents__onWatch else R.string.general__recents), spec) }
                 recents.forEach { recent ->
                     item {
                         HomeButton(if (recent.kind == "place") Icons.Filled.Place else Icons.Filled.History, recent.title, spec, detail = recent.subtitle) {
@@ -240,9 +247,9 @@ fun TransformingLazyColumnItemScope.PlaceButton(
     )
 }
 
-/** Saved places (31b): every favourite in the phone's order, each with its time when known. */
+/** Saved places (31b): every plaintext favourite, then those only the phone can open, each with its time when known. */
 @Composable
-fun SavedPlacesScreen(context: WatchContext?, model: HomeViewModel, openPlace: (WatchPlace) -> Unit) {
+fun SavedPlacesScreen(context: WatchContext?, model: HomeViewModel, phoneAway: Boolean, openPlace: (WatchPlace) -> Unit) {
     val times by model.times.collectAsStateWithLifecycle()
     val offline by model.offline.collectAsStateWithLifecycle()
     val favourites = context?.favourites.orEmpty()
@@ -258,6 +265,7 @@ fun SavedPlacesScreen(context: WatchContext?, model: HomeViewModel, openPlace: (
                 val place = favourites[index]
                 PlaceButton(place, times[place.id] ?: TravelTime(null, modeFor(context, place)).takeIf { index >= 6 }, offline, spec) { openPlace(place) }
             }
+            if (phoneAway) message(R.string.watch__companion__private, spec)
         }
     }
 }

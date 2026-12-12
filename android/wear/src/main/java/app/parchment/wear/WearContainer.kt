@@ -19,12 +19,15 @@ import app.parchment.wear.stores.SessionStore
 import app.parchment.wear.stores.WatchStore
 import app.parchment.wear.lib.i18n.translate
 import app.parchment.wear.services.glance.GlanceRefresh
+import app.parchment.wear.services.library.WatchLibraryService
+import app.parchment.wear.services.push.WatchPushService
 import app.parchment.wear.services.ongoing.OngoingSurfaces
 import app.parchment.wear.services.search.WatchSearchService
 import app.parchment.wear.services.transit.WatchTransitService
 import app.parchment.wear.stores.GlanceStore
 import app.parchment.wear.stores.ImageStore
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +45,9 @@ class WearContainer(context: Context) {
     val store = WatchStore(sealed)
 
     private val defaultServer = if (BuildConfig.DEBUG) ServerPreset.Development.url else ServerPreset.Production.url
+    /** Where a signed-out watch signs in: production, unless a debug launch names a test server (`--es server`). */
+    @Volatile var signInServer: String = defaultServer
+    private val prefs = context.getSharedPreferences("watch-install", Context.MODE_PRIVATE)
     val api = ApiClient(defaultServer, "Parchment/${BuildConfig.VERSION_NAME} (Wear OS)", sessions::token)
     val phone = PhoneLink(context, scope)
     val directions = WatchDirectionsService(api)
@@ -57,8 +63,10 @@ class WearContainer(context: Context) {
     val glance = GlanceStore(sealed)
     val ongoing = OngoingSurfaces(context)
     val translate = context.translate()
-    val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, translate)
-    val auth = WatchAuthService(api, sessions, store, phone, defaultServer, BuildConfig.VERSION_NAME) {
+    val library = WatchLibraryService(api, store, translate)
+    val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, library, translate)
+    private val push = WatchPushService(context, api, BuildConfig.VERSION_NAME)
+    val auth = WatchAuthService(api, sessions, store, phone, { signInServer }, BuildConfig.VERSION_NAME, ::installId) {
         images.clear()
         tiles.wipe()
         glance.clear()
@@ -82,7 +90,24 @@ class WearContainer(context: Context) {
                 if (signedIn) phone.send(WatchCommand.RefreshContext)
             }
         }
+        // Signed in by any route: the watch's own data and push token, no phone needed (31j).
+        scope.launch {
+            sessions.session.map { it?.token }.distinctUntilChanged().collect { token ->
+                if (token != null) {
+                    launch { library.refresh() }
+                    registerPush()
+                }
+            }
+        }
     }
+
+    suspend fun registerPush() {
+        val session = sessions.session.value ?: return
+        push.register(session.server, auth.deviceId)
+    }
+
+    /** A random id kept for this install, for a watch whose Data Layer node isn't known. */
+    private fun installId(): String = prefs.getString(INSTALL_ID, null) ?: UUID.randomUUID().toString().also { prefs.edit().putString(INSTALL_ID, it).apply() }
 
     /** A 401: wipe and show signed-out, then try the phone once. */
     private suspend fun unauthorized() {
@@ -92,5 +117,6 @@ class WearContainer(context: Context) {
 
     private companion object {
         const val KEY_ALIAS = "parchment-watch"
+        const val INSTALL_ID = "install-id"
     }
 }

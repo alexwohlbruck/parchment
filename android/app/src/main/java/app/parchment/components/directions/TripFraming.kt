@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import app.parchment.lib.directions.boundsFillView
+import app.parchment.lib.directions.boxFillsView
 import app.parchment.lib.directions.tripsBounds
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.types.Coordinates
@@ -27,6 +27,7 @@ fun FrameTrip(key: Any?, trip: () -> TripOption?, stops: () -> List<Coordinates>
         snapshotFlow { canvas.framingReady }.first { it }
         // Lets the map take the settled padding first: setting padding cancels a camera animation.
         repeat(2) { withFrameNanos {} }
-        if (!boundsFillView(bounds, canvas.visibleBounds())) canvas.fitVisible(bounds, TRIP_FIT_MAX_ZOOM, TRIP_FIT_DURATION_MS)
+        val framed = canvas.screenFraming(bounds)?.let { (box, view) -> boxFillsView(box, view) } ?: false
+        if (!framed) canvas.fitVisible(bounds, TRIP_FIT_MAX_ZOOM, TRIP_FIT_DURATION_MS)
     }
 }

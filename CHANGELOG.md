@@ -64,6 +64,7 @@
 * iPhone: the Dynamic Island shows a long line name like New Haven whole, or as a coloured dot, never cut to one letter.
 * iPhone and Android: the along-route chips line up with the search field.
 * Android: a departure countdown names a long line like New Haven next to where it's headed, since its icon only has room for the train.
+* Android: directions now zoom to show the whole route when you open them from a tilted 3D view.
 
 ## [0.29.0] - 2026-12-11
 

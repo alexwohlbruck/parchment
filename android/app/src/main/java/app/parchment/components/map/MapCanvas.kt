@@ -572,6 +572,19 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         return MapBounds(corners.maxOf { it.latitude }, corners.minOf { it.latitude }, corners.maxOf { it.longitude }, corners.minOf { it.longitude })
     }
 
+    /** Where [bounds] lands on screen and the area the sheet and panel leave visible, both in pixels; null before the map is up. */
+    fun screenFraming(bounds: GeometryBounds): Pair<Rect, Rect>? {
+        val map = map ?: return null
+        val (width, height) = size ?: return null
+        val corners = listOf(bounds.minLat to bounds.minLng, bounds.minLat to bounds.maxLng, bounds.maxLat to bounds.minLng, bounds.maxLat to bounds.maxLng)
+            .map { (lat, lng) -> map.projection.toScreenLocation(LatLng(lat, lng)) }
+        val left = corners.minOf { it.x }.toDouble()
+        val top = corners.minOf { it.y }.toDouble()
+        val box = Rect(left, top, corners.maxOf { it.x } - left, corners.maxOf { it.y } - top)
+        val view = Rect(leftPadding.toDouble(), 0.0, (width - leftPadding - rightPadding).coerceAtLeast(1.0), (height - bottomPadding).coerceAtLeast(1.0))
+        return box to view
+    }
+
     /** Fits [bounds] into the area above the sheet with the place view's padding (`calculateFitPadding`). */
     fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int, flat: Boolean = false, north: Boolean = false) {
         val (width, height) = size ?: return

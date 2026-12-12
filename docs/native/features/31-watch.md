@@ -1,6 +1,8 @@
 # 31 · Apple Watch and Wear OS *(native only)*
 
-Parchment on the wrist: the next turn with a tap on the wrist, when to leave and what's leaving nearby, one tap to get home, a spoken search, and where friends are. Designed the way Apple Maps works on Apple Watch and Google Maps works on Wear OS: the watch is a remote for the phone and a glance at the wrist, not a small copy of the phone app.
+Parchment on the wrist: a map you can pan and zoom with the Crown, the next turn with a tap on the wrist, when to leave and what's leaving nearby, one tap to get home, a spoken search, and where friends are. Designed the way Apple Maps works on Apple Watch and Google Maps works on Wear OS.
+
+**The watch stands alone.** With no phone nearby, on Wi-Fi or LTE, the map, search, place details, directions in every mode, turn-by-turn on the watch with taps and voice, transit, saved places, recents and the glances all work from the watch's own session. The phone is an accelerator (it signs the watch in, hands guidance over, sends what only it can decrypt, warms caches), never a dependency. 31a–31h were first built phone-first; 31i–31o move every path to standalone (*Standalone and companion*).
 
 **Why the web can't:** a web page can't run on a watch. watchOS takes only native SwiftUI apps and WidgetKit extensions; Wear OS takes only native apps, tiles, widgets and notifications.
 
@@ -26,30 +28,63 @@ It clones no web screens. It reuses the apps' ports of:
 | **31f** · Friends | Friends sharing with the user, decrypted on the phone and sent to the watch; a friend's page with Directions | Yes |
 | **31g** · Glances | Complications, Smart Stack widgets and controls (watchOS); complications, tiles and Wear widgets (Wear OS) | After 31b and 31d |
 | **31h** · Live surfaces | The phone's Live Activity on the watch (watchOS), the watch's own ongoing activity or Live Update (Wear OS), deduplication with phone bridging | With 31c |
-| **31i** · Later | Live map, guidance run on the watch alone, sharing location from the watch, offline areas on the watch | Not v1 (*Out of v1*) |
+| **31i** · Live map | A slippy map: Crown and rotary zoom, drag to pan with momentum, double-tap to zoom, recentre; the user dot and heading, route and pins drawn on the watch over our style rendered by the server as raster tiles | Yes. **First and highest priority** |
+| **31j** · Standalone baseline | Every 31a–31h path works without the phone: sign-in on the watch alone, data straight from the server, watch recents, glances that fetch for themselves, push for sign-out; phone snapshots retired | Yes, right after 31i |
+| **31k** · Guidance on the watch | The guidance engine from `ParchmentKit` / `:core` running on the watch: GPS, off-route and rerouting, taps and voice, transit stages, hand-off to and from the phone | After 31j |
+| **31l** · Offline on the watch | Raster tile packs for saved areas and the planned route, synced on the charger; what works with no connection | After 31i |
+| **31m** · Private data without the phone | Friends and encrypted places, recents and collections on a watch away from the phone (*Decisions for the user* 8) | After 31j, once decided |
+| **31n** · Outdoors | A topographic style (contours, hillshade, trails, trailheads, peaks), elevation along routes, marked locations, Backtrack | After 31i and 31k |
+| **31o** · Place and trip depth | Place details, route choices, collections as guides, more categories, Share arrival, Siri, map accessibility polish | After 31j |
 
-**v1 is 31a–31h.** 31a and 31b ship together as the first release; the rest follow in the order above, both platforms in step.
+**v1 was 31a–31h.** 31a and 31b shipped together; the rest followed, both platforms in step. **v2 is 31i–31o**, built in the order above, both platforms in step; 31i and 31j are the bar for calling the watch apps standalone.
 
-**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31c built.
+**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31c built. 31i–31o specified, not started.
 
-### Out of v1, and why
+### Not on the watch, and why
 
-| What | Why not now |
+v1 left out a live map, guidance on the watch and offline areas; 31i, 31k and 31l now cover them. What stays out:
+
+| What | Why not |
 |---|---|
-| **A live, pannable vector map** | MapLibre Native can't run on watchOS at all (*Map rendering*). On Wear OS it can, but costs a GPU surface, ~15 MB of native code and a battery budget a glance doesn't need. Apple Maps and Google Maps lead with the maneuver card on the watch, not the map. v1 shows phone-drawn snapshots instead |
-| **Guidance computed on the watch** (standalone turn-by-turn with the phone left at home) | Needs the guidance engine, rerouting, voice and continuous GPS on the watch: a port of 14e into shared modules on both platforms and a background-location story on watchOS that third parties only get through workout sessions. With the phone in reach, which covers almost every trip, the phone already does this better. Revisit after v1 usage (31i) |
-| **Sharing location from the watch** (the watch as a 20h primary device) | Needs the watch to hold the identity seed and run 20e's broadcaster. The seed stays on the phone in v1 (*Keys*) |
-| **Ask, the Library editor, canvases, timeline, layers, street view, settings beyond sign-out** | Long-form or editing tasks; the phone is the right place, as Apple Maps and Google Maps leave them there |
-| **Offline areas on the watch** | 21's packs are hundreds of MB; watch storage and transfer budgets don't fit. The watch keeps a small cache (*Offline*) |
+| **Our vector engine on the watch** | MapLibre Native can't run on watchOS at all, and on Wear OS it breaks the size and battery budgets (*Map rendering*). Both watches draw the server's raster tiles (31i) |
+| **Routing with no connection** | Planning a new route needs the server. Offline, the watch keeps guiding on a route it already has, and shows the way back to it (31l) |
+| **Sharing location from the watch** (the watch as a 20h primary device) | Needs the identity seed and 20e's broadcaster on the watch. Even 31m's option (b) sends no signing key (*Decisions for the user* 8) |
+| **Ask, the Library editor, canvases, timeline, layers, street view, settings beyond sign-out and the watch's own few** | Long-form or editing tasks; the phone is the right place, as Apple Maps and Google Maps leave them there |
 | **Signing up or setting up an identity on the watch** | Passkeys can't be created on Wear OS and watchOS has no passkey UI for third parties; identity setup needs words and a camera. Sign-in only |
-| **A watch-only install with no phone app** | Supported for sign-in (the code flow) and for everything that doesn't need decryption (search, departures, directions to a search result). Saved places and friends need the phone app (*Standalone and companion*) |
+
+## Against Apple Maps and Google Maps
+
+What the two system map apps do on the watch today (watchOS 26, Google Maps for Wear OS as of December 2026), from Apple's and Google's own pages (*References*). "Observed" marks behaviour the official pages don't describe.
+
+| Capability | Apple Maps (watchOS 26) | Google Maps (Wear OS) | Parchment watch today (31a–31h) | Gap, and the phase that closes it |
+|---|---|---|---|---|
+| **Runs without the phone** | Yes, on a cellular watch or with offline maps synced to the watch | Yes: navigation on LTE (drive, walk, cycle) or with offline maps (driving only) | Sign-in by code, search, departures and directions to a result work; saved places partly, guidance and maps need the phone | Everything core standalone: **31j**, **31k** |
+| **Interactive map** | Pan by dragging; the Crown zooms (observed); walking-radius ring around you | Drag to pan; rotate the crown or bezel to zoom; double-tap then drag to zoom; recentre button | Phone-drawn snapshots only, no panning | **31i** |
+| **Your location and heading** | Blue dot with heading (observed) | Blue dot, compass needle, north-up or heading-up toggle | Baked into snapshots; not live | **31i** (north-up with a heading cone; heading-up is decision 13) |
+| **Search** | Typing, dictation, Scribble; Find Nearby categories; Favourites, Recents, Guides | Keyboard or voice; Assistant or Gemini by voice | Voice and keyboard, four categories, recents | More categories, Siri: **31o** |
+| **Place details** | Place cards with hours and ratings, also offline | Phone number and address | None: a result opens the route overview | **31o** |
+| **Directions, every mode** | Driving, walking, cycling, transit, plus hikes and custom routes | Driving, walking, cycling, transit | All four modes, one plan each | Route choices: **31o** |
+| **Route preview** | Crown scrolls the suggested routes; route details | ETA per mode, step list, route overview while navigating | Duration, arrival, steps, a snapshot | Live map of the route **31i**, choices **31o** |
+| **Share arrival time** | Not described for the watch | Not described | None | **31o** (decision 12) |
+| **Turn-by-turn on the watch** | Yes, standalone on cellular or offline; tick-tock turn sounds and taps, a tap on the last leg and on arrival | Yes, standalone; a vibration for every turn; voice from the watch when *Show on phone* is off; works with the phone locked | Mirrored from the phone; taps, no voice | **31k** |
+| **Hand-off between phone and watch** | Routes started on iPhone continue on the watch | *Auto-launch* per mode: the watch takes over when the phone is left behind | The watch mirrors only | **31k** |
+| **Transit** | Transit directions and real-time transit; no turn taps for transit | Transit directions without turn-by-turn voice or taps | Nearby departures, saved stops, mirrored transit stages with get-off taps | Standalone transit stages: **31k** (ahead of both) |
+| **Offline maps** | Areas and hikes saved on iPhone, synced to the watch; turn-by-turn in every mode, ETA and place cards offline | Offline maps synced from the phone on the charger; driving directions only | A cache of 20 images | Tile packs: **31l**. No routing with no connection (decision 11) |
+| **Hiking** | Topographic maps (US, Japan), national-park hikes, trail search with length and elevation, trailheads, custom routes; Compass waypoints and Backtrack; Waypoint face (Ultra) | None | None | **31n** |
+| **Mark a location** | Touch and hold, *Mark Location* | None | None | **31n** |
+| **Complications, Smart Stack, tiles** | Complications and Smart Stack | Maps tile and widget | Built (31g), some fed by the phone | Self-fetching: **31j** |
+| **Favourites, Home and Work** | Favourites | Home, work and recent places | Built; encrypted collections need the phone | Standalone: **31j**, encrypted: **31m** |
+| **Recents** | Yes | Yes | From the phone | Watch recents **31j**, synced **31m** |
+| **Guides and lists** | Saved Guides | Not on the watch | None | Collections as guides: **31o** |
+| **Friends** | A separate app (Find My) | Not on the watch | From the phone | Away from the phone: **31m** |
+| **Accessibility** | VoiceOver, Dynamic Type, taps | TalkBack, font scale, taps | Lists, guidance and glances covered | The map: **31i**, polish **31o** |
 
 ## Shared rules
 
-- **The phone does the thinking.** Guidance, decryption, map drawing and anything heavy run on the phone. The watch shows, asks and taps. When the phone isn't in reach, the watch calls the API itself for what it can (*Standalone and companion*).
-- **One guidance session.** As 14h: the watch never owns guidance. It mirrors the phone's `GuidanceStore` and sends the same `start` / `stop` / mute commands as the phone's buttons. Start or end on either.
-- **Text from the formatters, on the phone where it can be.** The phone sends display-ready strings for guidance (headline, distance, road, arrival), so the watch, the Live Activity, the notification and the car read the same. The watch formats only what it fetches itself, with the same ported formatters.
-- **The keys stay on the phone.** The identity seed, the Library keys and the friend pins never reach the watch in v1. The phone decrypts and sends the watch only what it shows (*Keys*).
+- **The watch stands alone; the phone accelerates.** Every core feature calls the server with the watch's own session. The phone signs the watch in, hands guidance over, sends what only it can decrypt and pre-warms caches. A screen never waits for the phone when the server can answer (*Standalone and companion*).
+- **One guidance session, one owner.** Guidance runs on exactly one device at a time. The other mirrors it and sends the same `start` / `stop` / mute commands as the owner's buttons. Before 31k the phone always owns; from 31k whichever device started guidance owns it, and ownership moves by hand-off (31k).
+- **Text from the same formatters.** A mirroring device shows the owner's display-ready strings (headline, distance, road, arrival), so the watch, the Live Activity, the notification and the car read the same. When the watch owns guidance it builds them with the same ported `guidance-display` and `phrases`.
+- **The seed stays on the phone.** The identity seed and the signing key never reach the watch. Until 31m is decided, the Library keys and friend pins don't either: the phone decrypts and sends only what the watch shows (*Keys*).
 - **No dialogs.** No explainers, no "open on your phone to continue" sheets for things the watch can do. Permissions are asked by the system prompt alone, at the moment of need (location, the first time the watch needs it for nearby departures or travel times).
 - **Glance first.** Every screen answers one question in the first screenful. A user who raises their wrist for two seconds gets the answer without scrolling or tapping.
 - **Strings** only in `web/src/lib/i18n/{en-US,es-ES}.json`, new ones under `watch.*` unless an existing key already says it, then `bun scripts/export-native-strings.ts` (which learns two new outputs, *Strings*).

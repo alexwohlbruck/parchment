@@ -4,6 +4,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Row
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -126,14 +129,6 @@ fun MapScreen(
                 TileId(z, (state.camera.x * (1 shl z)).toInt(), (state.camera.y * (1 shl z)).toInt())
             }
             val notSaved = offline && !loader.offlineCovers(centre)
-            if (notSaved) {
-                Text(
-                    stringResource(R.string.watch__map__offlineArea),
-                    Modifier.align(Alignment.TopCenter).padding(top = OFFLINE_LABEL_TOP),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             if (saveArea != null && viewport != null) {
                 val already = saved(saveAreaBounds(state.camera, viewport, marginM = 0.0))
                 FilledTonalIconButton(
@@ -169,6 +164,16 @@ fun MapScreen(
             }
             if (!notSaved) MapCreditsButton(manifest?.creditLines.orEmpty())
             Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (notSaved) {
+                    Text(
+                        stringResource(R.string.watch__map__offlineArea),
+                        Modifier.widthIn(max = LocalConfiguration.current.screenWidthDp.dp - SIDE_BUTTONS_WIDTH * 2),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                }
                 if (pin == null) elevation?.let { (spoken, height) ->
                     Row(Modifier.clearAndSetSemantics { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Terrain, null, Modifier.size(14.dp))
@@ -185,7 +190,8 @@ fun MapScreen(
 
 private const val RECENTRE_BELOW = 13.0
 private const val MAX_TILE_ZOOM = 18
-private val OFFLINE_LABEL_TOP = 36.dp
+/** A side button with its edge margin and 4 dp of air. */
+private val SIDE_BUTTONS_WIDTH = 8.dp + IconButtonDefaults.DefaultButtonSize + 4.dp
 /** The face narrows above the middle, so the upper of two stacked buttons sits further in. */
 private val STACKED_INSET = 24.dp
 

@@ -1,7 +1,8 @@
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit, makeUserRateLimit } from '../../middleware/rate-limit.middleware'
 import { optionalAuth, requireAuth } from '../../middleware/auth.middleware'
-import { alongRouteCategories, searchAlongNavRoute } from '../../services/directions/route-search.service'
+import { searchAlongNavRoute } from '../../services/directions/route-search.service'
+import { alongRouteCategories } from '../../services/directions/along-route-categories.service'
 import * as searchService from '../../services/search/search.service'
 import * as brandService from '../../services/search/brand.service'
 import { integrationManager } from '../../services/integrations'
@@ -176,7 +177,8 @@ const searchRouter = new Elysia({ prefix: '/search' })
         description:
           'The categories a traveller is offered while navigating, in display order for each way of travelling. '
           + 'Each is a regular category from `/search/categories` (a preset or a group such as `group/food`), '
-          + 'named in the request language; send its `id` as `categories` to `/search/along-route`.',
+          + 'named in the request language; send its `id` as `categories` to `/search/along-route`. '
+          + '`shortName` is the label to show on a chip; `name` stays the regular category name.',
         responses: { 200: jsonResponse(alongRouteCategoriesResponseSchema, 'Categories by travel mode') },
       },
     },

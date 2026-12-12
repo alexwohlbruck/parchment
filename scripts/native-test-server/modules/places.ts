@@ -3,9 +3,7 @@ import { recordedCategorySearch, recordedPlace, recordedRelated, recordedSearch,
 import { proxy } from '../upstream'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
-import { categoryService } from '../../../server/src/services/search/category.service'
-import { ALONG_ROUTE_CATEGORIES } from '../../../server/src/lib/directions/along-route-categories'
-import type { AlongRouteCategories } from '../../../server/src/types/route-search.types'
+import { alongRouteCategories } from '../../../server/src/services/directions/along-route-categories.service'
 
 const isTimeZone = (parent: { name?: string }) => /\btime ?zone\b/i.test(parent.name ?? '')
 
@@ -129,20 +127,10 @@ function rideDepartures({ query }: Context) {
   return boards.size ? [...boards.values()] : PASS
 }
 
-/** The server's own categories for each way of travelling, in English. */
-function alongRouteCategories(): AlongRouteCategories {
-  const resolve = (ids: string[]) => ids.flatMap((id) => categoryService.getCategoryById(id, 'en') ?? [])
-  return {
-    driving: resolve(ALONG_ROUTE_CATEGORIES.driving),
-    cycling: resolve(ALONG_ROUTE_CATEGORIES.cycling),
-    walking: resolve(ALONG_ROUTE_CATEGORIES.walking),
-  }
-}
-
 export const routes: Route[] = [
   get('/places/details', ({ query }) => (query.get('source') === 'osm' && recordedPlace(query.get('id') ?? '')) || PASS),
   get('/places/widgets/related_places', relatedPlaces),
-  get('/search/along-route/categories', alongRouteCategories),
+  get('/search/along-route/categories', () => alongRouteCategories('en-US')),
   get('/search', search),
   post('/search/category', ({ body }) => recordedCategorySearch(body)),
   post('/directions', directions),

@@ -593,5 +593,15 @@
     "route": "Una ruta en Parchment",
     "collection": "Una colección de lugares en Parchment",
     "canvas": "Un mapa hecho en Parchment"
+  },
+  "alongRoute": {
+    "gas": "Gasolina",
+    "evCharging": "Carga eléctrica",
+    "coffee": "Café",
+    "food": "Comida",
+    "restrooms": "Baños",
+    "parking": "Aparcamiento",
+    "water": "Agua",
+    "bikeRepair": "Taller de bicis"
   }
 }

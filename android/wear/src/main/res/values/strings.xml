@@ -4297,6 +4297,7 @@
     <string name="watch__account__signedInAs">Signed in as {handle}</string>
     <string name="watch__companion__friends">Friends show here when your phone is nearby</string>
     <string name="watch__companion__needed">Open Parchment on your phone to see your places</string>
+    <string name="watch__companion__private">Private places show here when your phone is nearby</string>
     <string name="watch__companion__update">Update Parchment on your phone</string>
     <string name="watch__departure__countDown">Count down</string>
     <string name="watch__departure__counting">Counting down</string>

@@ -3,14 +3,6 @@ import ParchmentKit
 
 /// Where the planner's lines take their curated colours from the pyramid that covers them.
 nonisolated extension PortolanBullets {
-    /// Where a transit segment boards, which picks the pyramid its line is curated in.
-    static func boardingPoint(_ segment: TimelineSegment) -> Coordinates? {
-        guard segment.mode == "transit", let location = segment.transitDetails?["departureStop"]?["location"],
-              let lat = location["lat"]?.numberValue, let lng = location["lng"]?.numberValue
-        else { return nil }
-        return Coordinates(lat: lat, lng: lng)
-    }
-
     /// `withCuratedLineColors`: each line and interchangeable route takes the curated colour where `bullet` knows it;
     /// names stay the feed's own.
     static func curatedColors(_ trip: TripOption,

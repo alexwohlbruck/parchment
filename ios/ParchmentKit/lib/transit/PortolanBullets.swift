@@ -91,4 +91,12 @@ public nonisolated enum PortolanBullets {
         guard let sep = id.firstIndex(of: "_") else { return id }
         return String(id[id.index(after: sep)...])
     }
+
+    /// Where a transit segment boards, which picks the pyramid its line is curated in.
+    public static func boardingPoint(_ segment: TimelineSegment) -> Coordinates? {
+        guard segment.mode == "transit", let location = segment.transitDetails?["departureStop"]?["location"],
+              let lat = location["lat"]?.numberValue, let lng = location["lng"]?.numberValue
+        else { return nil }
+        return Coordinates(lat: lat, lng: lng)
+    }
 }

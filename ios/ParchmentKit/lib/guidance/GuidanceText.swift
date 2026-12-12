@@ -24,6 +24,18 @@ public nonisolated enum GuidanceActivityContent {
             arrival: arrival, remaining: remaining, muted: muted
         )
     }
+
+    /// The transit stage on the card: while `worded`, its headline and detail take the turn's place, and a wait's
+    /// headline is left to the card's own countdown.
+    public static func addTransit(_ content: inout GuidanceActivityAttributes.ContentState, stage: TransitStage,
+                                  segments: [TransitSegmentInput], worded: Bool, nowMs: Double) {
+        let segment = segments.indices.contains(stage.segmentIndex) ? segments[stage.segmentIndex] : nil
+        let afterRide = segments.prefix(stage.segmentIndex).contains { $0.mode == "transit" }
+        content.transit = GuidanceActivityProgress.transit(stage, segment: segment, afterRide: afterRide)
+        guard worded, let headline = TransitStageText.headline(stage, nowMs: nowMs) else { return }
+        content.headline = content.transit?.stage == .waiting ? nil : headline
+        content.road = TransitStageText.detail(stage, segment: segment)
+    }
 }
 
 /// The banner's words for a distance and a road.

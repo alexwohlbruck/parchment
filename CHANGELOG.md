@@ -37,6 +37,7 @@
 * iPhone and Android: Nearby shows live departures again instead of "No stops nearby".
 * Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
 * Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
+* Web: when Photorealistic 3D isn't available, the map stops asking for it and shows regular satellite imagery at every zoom.
 
 ## [0.29.0] - 2026-12-11
 

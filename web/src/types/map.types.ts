@@ -263,6 +263,8 @@ export type MapEvents = {
   indoor: IndoorFocus
   /** Credits the 3D imagery on screen requires, or null while none is drawn. */
   'imagery:credits': string | null
+  /** Google refused the 3D imagery, so it is left out for the rest of the session. */
+  'imagery:refused': void
 }
 
 export enum SourceType {

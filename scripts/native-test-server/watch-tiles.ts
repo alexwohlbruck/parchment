@@ -1,4 +1,6 @@
 import { deflateSync } from 'node:zlib'
+import { rasterAttribution } from '../../server/src/lib/tiles/raster-tile'
+import { OUTDOORS_BACKGROUND, isOutdoors, paintRelief } from './watch-outdoors'
 
 /**
  * 31i's raster tiles, as `ios/scripts/watch-test-tiles.py` draws them: each tile shows its z/x/y on a grid with a red
@@ -6,13 +8,13 @@ import { deflateSync } from 'node:zlib'
  */
 export const MANIFEST = {
   version: 'test-1',
-  variants: ['watch-light', 'watch-dark'],
+  variants: ['watch-light', 'watch-dark', ...Object.keys(OUTDOORS_BACKGROUND)],
   tileSize: 256,
   scales: [1, 2],
   minZoom: 0,
   maxZoom: 18,
   template: '/tiles/raster/{version}/{variant}/{scale}/{z}/{x}/{y}.png',
-  background: { 'watch-light': '#e8e4dc', 'watch-dark': '#1c1c1e' },
+  background: { 'watch-light': '#e8e4dc', 'watch-dark': '#1c1c1e', ...OUTDOORS_BACKGROUND },
   attribution: 'Test tiles',
 }
 
@@ -25,7 +27,7 @@ export async function renderedResponse(path: string, accept: string | null, rend
     const res = await fetch(`${renderer}/manifest`)
     if (!res.ok) return new Response('renderer unavailable', { status: 503, headers: { 'retry-after': '5' } })
     const { version, variants, background } = (await res.json()) as { version: string; variants: string[]; background: Record<string, string> }
-    return Response.json({ ...MANIFEST, version, variants, background, template: MANIFEST.template.replace('.png', '.webp'), attribution: '© OpenStreetMap contributors' })
+    return Response.json({ ...MANIFEST, version, variants, background, template: MANIFEST.template.replace('.png', '.webp'), attribution: rasterAttribution(variants) })
   }
   const format = accept && !/image\/webp|\*\/\*/.test(accept) ? '.png' : '$1'
   const res = await fetch(`${renderer}${path.replace('/tiles/raster/', '/tiles/').replace(/(\.webp|\.png)$/, format)}`)
@@ -39,14 +41,16 @@ const cache = new Map<string, Uint8Array<ArrayBuffer>>()
 export function tileResponse(path: string): Response {
   const m = TILE_PATH.exec(path)
   if (!m) return new Response('not found', { status: 404 })
+  const variant = m[2]
   const [scale, z, x, y] = m.slice(3, 7).map(Number)
-  if (z > MANIFEST.maxZoom || x >= 2 ** z || y >= 2 ** z || !MANIFEST.scales.includes(scale)) {
+  if (z > MANIFEST.maxZoom || x >= 2 ** z || y >= 2 ** z || !MANIFEST.scales.includes(scale) || !MANIFEST.variants.includes(variant)) {
     return new Response('out of range', { status: 404 })
   }
-  const key = `${scale}/${z}/${x}/${y}`
+  const look = isOutdoors(variant) ? variant : 'watch'
+  const key = `${look}/${scale}/${z}/${x}/${y}`
   let png = cache.get(key)
   if (!png) {
-    png = renderTile(z, x, y, scale)
+    png = renderTile(z, x, y, scale, variant)
     cache.set(key, png)
   }
   return new Response(png, {
@@ -66,10 +70,13 @@ const GLYPHS: Record<string, string[]> = {
   '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
   '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
   z: ['00000', '00000', '11111', '00010', '00100', '01000', '11111'],
+  m: ['00000', '00000', '11010', '10101', '10101', '10101', '10101'],
+  f: ['00110', '01001', '01000', '11100', '01000', '01000', '01000'],
+  t: ['01000', '01000', '11100', '01000', '01000', '01001', '00110'],
   '/': ['00001', '00010', '00010', '00100', '01000', '01000', '10000'],
 }
 
-type Rgb = [number, number, number]
+export type Rgb = [number, number, number]
 
 function hslToRgb(h: number, l: number, s: number): Rgb {
   const a = s * Math.min(l, 1 - l)
@@ -80,7 +87,8 @@ function hslToRgb(h: number, l: number, s: number): Rgb {
   return [f(0), f(8), f(4)]
 }
 
-export function renderTile(z: number, x: number, y: number, scale: number): Uint8Array<ArrayBuffer> {
+/** The numbered grid tile; an outdoors variant adds relief and contours under the numbers, and its unit below them. */
+export function renderTile(z: number, x: number, y: number, scale: number, variant = 'watch-light'): Uint8Array<ArrayBuffer> {
   const px = 256 * scale
   const pixels = new Uint8Array(px * px * 3)
   const set = (cx: number, cy: number, [r, g, b]: Rgb) => {
@@ -97,6 +105,7 @@ export function renderTile(z: number, x: number, y: number, scale: number): Uint
   const faint: Rgb = base.map((c) => Math.round(c + (255 - c) * 0.16)) as Rgb
   const white: Rgb = [255, 255, 255]
   fill(0, 0, px, px, base)
+  if (isOutdoors(variant)) paintRelief(variant, z, x, y, px, set)
   const step = px / 8
   for (let i = 1; i < 8; i++) {
     fill(i * step, 0, 1, px, faint)
@@ -124,6 +133,7 @@ export function renderTile(z: number, x: number, y: number, scale: number): Uint
   }
   text(`z${z}`, px / 2 - 30 * scale, 6 * scale)
   text(`${x}/${y}`, px / 2 + 30 * scale, 3 * scale)
+  if (isOutdoors(variant)) text(variant.endsWith('-ft') ? 'ft' : 'm', px / 2 + 60 * scale, 3 * scale)
   return encodePng(px, px, pixels)
 }
 

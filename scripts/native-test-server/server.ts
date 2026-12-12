@@ -2,8 +2,7 @@ import { find, PASS, type Context } from './router'
 import { routes } from './routes'
 import { isPublicRead, proxy } from './upstream'
 import { PACK_PATH, packResponse } from './watch-packs'
-import { OUTDOORS_MANIFEST, OUTDOORS_VARIANTS, outdoorsTile } from './watch-outdoors'
-import { TILE_PATH, renderedResponse, tileResponse } from './watch-tiles'
+import { MANIFEST, TILE_PATH, renderedResponse, tileResponse } from './watch-tiles'
 
 export interface Options {
   /** Answer public reads from fixtures only, with no upstream requests. */
@@ -58,16 +57,11 @@ export async function handle(req: Request, options: Options = {}): Promise<Respo
     return res
   }
   if (path === '/tiles/raster/manifest' || path === '/manifest.json') {
-    const res = Response.json(OUTDOORS_MANIFEST)
+    const res = Response.json(MANIFEST)
     log('watch-tiles', res)
     return res
   }
-  const tile = TILE_PATH.exec(path)
-  if (tile && OUTDOORS_VARIANTS.includes(tile[2])) {
-    const [scale, z, x, y] = tile.slice(3, 7).map(Number)
-    return new Response(outdoorsTile(tile[2], z, x, y, scale), { headers: { 'content-type': 'image/png', 'cache-control': 'private, max-age=2592000, immutable' } })
-  }
-  if (tile) return tileResponse(path)
+  if (TILE_PATH.test(path)) return tileResponse(path)
   if (PACK_PATH.test(path)) {
     const res = await packResponse(req, path)
     log('watch-packs', res)

@@ -425,6 +425,7 @@
     "adblue": "AdBlue"
   },
   "placeGroups": {
+    "trails": "Trails",
     "restrooms": "Restrooms",
     "seating": "Seating",
     "pizza": "Pizza",

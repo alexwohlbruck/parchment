@@ -19976,6 +19976,23 @@
         }
       }
     },
+    "guidance.background.findingRoute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding route…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando ruta…"
+          }
+        }
+      }
+    },
     "guidance.background.locationOff": {
       "extractionState": "manual",
       "localizations": {
@@ -27180,6 +27197,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cámara"
+          }
+        }
+      }
+    },
+    "guidance.settings.liveUpdates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Updates"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizaciones en directo"
+          }
+        }
+      }
+    },
+    "guidance.settings.liveUpdatesOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off · the next turn won't show in the status bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivadas · el siguiente giro no aparecerá en la barra de estado"
+          }
+        }
+      }
+    },
+    "guidance.settings.liveUpdatesTurnOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
           }
         }
       }
@@ -54418,6 +54486,23 @@
         }
       }
     },
+    "platform.chip.getOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja"
+          }
+        }
+      }
+    },
     "platform.chip.stops": {
       "extractionState": "manual",
       "localizations": {
@@ -54431,6 +54516,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "{n} parada | {n} paradas"
+          }
+        }
+      }
+    },
+    "platform.chip.stopsLeft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} left"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} más"
           }
         }
       }

@@ -91,6 +91,8 @@ object NotificationFixture {
             "cycle" -> travel("cycling", listOf(Leg("cycling", 4200.0), Leg("walking", 150.0)), 60, ManeuverKind.SlightRight, "Little Sugar Creek Greenway", 400.0, 720.0)
             "scooter" -> travel("scooter", listOf(Leg("walking", 120.0), Leg("scooter", 2600.0), Leg("walking", 80.0)), 50, ManeuverKind.KeepLeft, "East Boulevard", 250.0, 420.0)
             "drive-metric" -> travel("driving", listOf(Leg("driving", 18000.0)), 70, ManeuverKind.Roundabout, "Boulevard Périphérique Intérieur", 1200.0, 1100.0)
+            "rerouting" -> notifications.statusContent(t("guidance.banner.rerouting"), null, null, false, false, 42, bar(listOf(Leg("driving", 7400.0))), GuidanceProgressStyle.glyph(null, null, "driving", null))
+            "finding" -> notifications.statusContent(null, null, null, true, false, null, null, GuidanceProgressStyle.glyph(null, null, "driving", null))
             "drive-arrive" -> travel("driving", listOf(Leg("driving", 7400.0), Leg("walking", 400.0)), 92, ManeuverKind.Arrive, "Bank of America Stadium", 90.0, 120.0)
             else -> travel("driving", listOf(Leg("driving", 7400.0), Leg("walking", 400.0)), 42, ManeuverKind.Right, "South Tryon Street", 480.0, 840.0)
         }

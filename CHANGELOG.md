@@ -12,6 +12,7 @@
 * Apple Watch: route overviews and directions now show a map, and the turn list is a tap away during directions.
 * iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
 * Wear OS: a map you can drag around and zoom with the crown, showing where you are, your route and your places.
+* Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
 
 ### Changed
 
@@ -25,6 +26,8 @@
 * iPhone, iPad, Mac and Android: switching to dark mode with 3D terrain on no longer leaves patches of the map in the light style.
 * iPhone: Sessions shows your Apple Watch by name, with a watch icon.
 * Wear OS: a route's departure and its steps no longer run off the edge of round watches.
+* Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
+* Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
 
 ## [0.29.0] - 2026-12-11
 

@@ -95,12 +95,19 @@ sealed interface LiveChip {
     data class CountDown(val atMs: Long) : LiveChip
 }
 
+/** Text of this many characters always shows whole in the 96 dp status-bar chip; longer text may be cut or dropped. */
+const val CHIP_WHOLE_CHARS = 6
+
+/** The first of [candidates] the chip shows whole, longest wording first; null leaves the chip as its icon. */
+fun chipText(candidates: List<String?>): String? =
+    candidates.firstOrNull { !it.isNullOrBlank() && it.codePointCount(0, it.length) <= CHIP_WHOLE_CHARS }
+
 /**
  * The chip for a transit stage: stops left while riding, the get-off prompt once it's time, and a count down to the
- * departure while walking to the stop or waiting. Null when the stage has nothing to count.
+ * departure while walking to the stop or waiting. Null when the stage has nothing to count or no wording fits.
  */
-fun transitChip(stage: TransitStage, stops: (Int) -> String, getOff: String): LiveChip? = when (stage) {
-    is TransitStage.Riding -> if (stage.alighting) LiveChip.Text(getOff) else LiveChip.Text(stops(stage.stopsLeft))
+fun transitChip(stage: TransitStage, stops: (Int) -> List<String>, getOff: List<String>): LiveChip? = when (stage) {
+    is TransitStage.Riding -> chipText(if (stage.alighting) getOff else stops(stage.stopsLeft))?.let(LiveChip::Text)
     is TransitStage.ToStop, is TransitStage.Wait -> LiveChip.CountDown((stage as TransitStage.Boarding).departureMs.toLong())
     is TransitStage.MissedVehicle, is TransitStage.MissedStop -> null
 }

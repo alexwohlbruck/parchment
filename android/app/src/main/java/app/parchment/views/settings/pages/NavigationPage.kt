@@ -30,6 +30,7 @@ import app.parchment.components.directions.preferences.modeSection
 import app.parchment.components.directions.preferences.routingRows
 import app.parchment.components.directions.preferences.sliderRow
 import app.parchment.components.guidance.VehiclePickerSheet
+import app.parchment.components.guidance.rememberLiveUpdatesRow
 import app.parchment.components.guidance.VehicleSwatch
 import app.parchment.components.settings.SettingsChevron
 import app.parchment.components.settings.SettingsPage
@@ -88,6 +89,7 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val t = rememberTranslate()
     val target = route.section
+    val liveUpdates = rememberLiveUpdatesRow(t)
     LaunchedEffect(Unit) { container.routingEnginesStore.refresh() }
 
     SettingsPage(t("settings.navigation.title"), onBack, scrollToItem = SECTIONS.indexOf(target).takeIf { it >= 0 }) {
@@ -167,6 +169,7 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
                     if (watches.isNotEmpty()) switchRow(
                         t("watch.settings.haptics"), { LucideIcon("Watch", 20.dp) }, guidance.watchHaptics,
                     ) { on -> store.updateGuidance { it.copy(watchHaptics = on) } } else null,
+                    liveUpdates,
                 ),
             )
         }

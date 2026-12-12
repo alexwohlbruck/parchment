@@ -2332,7 +2332,10 @@
           "downloading": "Downloading natural voices…",
           "failed": "Couldn't download. Tap to try again"
         }
-      }
+      },
+      "liveUpdates": "Live Updates",
+      "liveUpdatesOff": "Off · the next turn won't show in the status bar",
+      "liveUpdatesTurnOn": "Turn on"
     },
     "exitShort": "End",
     "banner": {
@@ -3155,7 +3158,8 @@
       "alertChannel": {
         "name": "Get-off alerts",
         "description": "When to get off while you ride transit"
-      }
+      },
+      "findingRoute": "Finding route…"
     },
     "car": {
       "places": "Places",
@@ -5938,7 +5942,9 @@
       "in": "In {duration}"
     },
     "chip": {
-      "stops": "{n} stop | {n} stops"
+      "stops": "{n} stop | {n} stops",
+      "stopsLeft": "{n} left",
+      "getOff": "Exit"
     },
     "widget": {
       "departures": {

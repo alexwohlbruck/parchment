@@ -46,6 +46,7 @@ import {
   type StyleVariant,
 } from '@/lib/map-style/style-export'
 import { WATCH_BASE, WATCH_VARIANTS, watchBackground, watchStyle } from '@/lib/map-style/watch-style'
+import { OUTDOORS_VARIANTS, outdoorsStyle } from '@/lib/map-style/outdoors-style'
 import { slotAnchors } from '@/lib/map/style/layer-slots'
 import { PREVIEW_PATHS, hexAppearances } from '@/lib/layers/layer-appearances'
 import { overlayConfigurations } from '@/lib/layers/overlay-layers'
@@ -329,13 +330,22 @@ async function exportStyles() {
   }
 
   const watchStyles: Record<string, { style: string; background: string | null }> = {}
+  const watchBases = new Map<FlavorId, [StyleVariant, StyleSpecification]>()
+  const writeWatchStyle = async (key: string, variant: StyleVariant, style: StyleSpecification) => {
+    const data = json(withPlaceholders(style, { tileServerUrl: TILE_SERVER, sprite: sprites[spriteKey(variant)], globeFile: files['globe.pmtiles'] }))
+    const name = `${key}.${hash(data)}.json`
+    await write(name, data)
+    watchStyles[key] = { style: name, background: watchBackground(style) }
+  }
   for (const { key, flavor } of WATCH_VARIANTS) {
     const [variant, style] = [...built].find(([v]) => v.key === variantKey({ basemap: 'standard', flavor, ...WATCH_BASE }))!
     const flat = watchStyle(style, `Parchment ${key}`)
-    const data = json(withPlaceholders(flat, { tileServerUrl: TILE_SERVER, sprite: sprites[spriteKey(variant)], globeFile: files['globe.pmtiles'] }))
-    const name = `${key}.${hash(data)}.json`
-    await write(name, data)
-    watchStyles[key] = { style: name, background: watchBackground(flat) }
+    watchBases.set(flavor, [variant, flat])
+    await writeWatchStyle(key, variant, flat)
+  }
+  for (const { key, flavor, unit } of OUTDOORS_VARIANTS) {
+    const [variant, flat] = watchBases.get(flavor)!
+    await writeWatchStyle(key, variant, outdoorsStyle(flat, { name: `Parchment ${key}`, flavor, unit, tileServerUrl: TILE_SERVER }))
   }
 
   await addFile('layer-groups.json', pretty(layerGroupsFile([...built.values()])))

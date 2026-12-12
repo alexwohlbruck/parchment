@@ -425,6 +425,7 @@
     "adblue": "AdBlue"
   },
   "placeGroups": {
+    "trails": "Senderos",
     "restrooms": "Baños",
     "seating": "Asientos",
     "pizza": "Pizza",

@@ -284,6 +284,43 @@ describe('watch tiles', () => {
   })
 })
 
+describe('outdoors (31n)', () => {
+  const tilePath = (manifest: any, variant: string, z: number, x: number, y: number) =>
+    manifest.template.replace('{version}', manifest.version).replace('{variant}', variant).replace('{scale}', '1').replace('{z}', `${z}`).replace('{x}', `${x}`).replace('{y}', `${y}`)
+
+  test('the manifest lists the outdoors variants with backgrounds, and each draws its own tile', async () => {
+    const manifest = await json('/tiles/raster/manifest')
+    for (const v of ['outdoors-light', 'outdoors-dark', 'outdoors-light-ft', 'outdoors-dark-ft']) {
+      expect(manifest.variants).toContain(v)
+      expect(manifest.background[v]).toMatch(/^#/)
+    }
+    const bytes = async (variant: string) => new Uint8Array(await (await call(tilePath(manifest, variant, 15, 9125, 12965))).arrayBuffer())
+    const [standard, metres, feet] = await Promise.all([bytes('watch-light'), bytes('outdoors-light'), bytes('outdoors-light-ft')])
+    expect(metres).not.toEqual(standard)
+    expect(feet).not.toEqual(metres)
+    expect((await call(tilePath(manifest, 'outdoors-sepia', 15, 9125, 12965))).status).toBe(404)
+  })
+
+  test('directions add an elevation profile beside each trip only when asked', async () => {
+    const plain = await post('/directions', { selectedMode: 'walking' })
+    expect(plain.trips[0].elevationProfile).toBeUndefined()
+    const plan = await post('/directions', { selectedMode: 'walking', elevation: true })
+    const profile = plan.trips[0].elevationProfile
+    expect(profile.distances.length).toBe(profile.elevations.length)
+    expect(profile.distances.length).toBeLessThanOrEqual(200)
+    expect(profile.ascent).toBeGreaterThanOrEqual(0)
+  })
+
+  test('the Trails category gives routes their length and climb, in the server\'s shape', async () => {
+    const trails = await post('/search/category', { presetId: 'group/trails', bounds: { north: 35.3, south: 35.2, east: -80.7, west: -80.9 } })
+    expectShape(categorySearchResponseSchema, trails)
+    const [trailhead, cross, reedy] = trails.results
+    expect(trailhead.trail).toBeUndefined()
+    expect(cross.trail).toEqual({ value: { length: 12800, ascent: 140 } })
+    expect(reedy.trail).toEqual({ value: { length: 6500, ascent: null } })
+  })
+})
+
 describe('watch packs', () => {
   test('a saved area renders, then downloads as a PMTiles archive that resumes with Range', async () => {
     const created = await call('/tiles/raster/packs', {

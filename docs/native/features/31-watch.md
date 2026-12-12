@@ -1003,6 +1003,28 @@ Apple's hiking features on the watch, from our own data: a topographic map, trai
 - **Retrace** (`watch.backtrack.retrace`) reverses the recorded path and guides along it with 31k's engine (off-track alerts, taps at bends over 45°), all on the watch, with no network.
 - **Privacy:** the path never leaves the watch. It's deleted 24 hours after recording stops, or on sign-out.
 
+### Server as built (31n, 2026-12-12)
+
+- **Contours** (Barrelman PR #598, on `dev`, not released): `scripts/build-contours.sh` ("Build Contours" in the console) draws contours from Mapterhorn's z12 terrarium tiles with GDAL, one z10 cell at a time, into `contours.mbtiles`. Martin serves it as the `contours` source once its commented-out `mbtiles` entry is enabled.
+  - **Bands:** 50 m at z10–11, 20 m at z12 and 10 m from z13, with 100, 50 and 25 ft in a second layer. The layers are `contour` and `contour_ft`, with `ele` and `idx` (index lines). Tiles stop at z13 and are overzoomed past it.
+  - **Coverage** is `CONTOUR_COVERAGE` over the areas in `config/contours.json`. A stopped build resumes.
+  - **Measured:** North America and Europe come to about 48 GB (112,056 cells). The six mountain areas come to about 9 GB. The Alps alone run about 2.3 MB and 9 s a cell on vega2. Decision 14 is still open.
+- **Styles:** `outdoors-light`, `outdoors-dark` and their `-ft` copies (`web/src/lib/map-style/outdoors-style.ts`) are the watch style plus:
+  - Mapterhorn hillshade (DEM to z12).
+  - Contour lines, with index lines labelled.
+  - Paths and tracks drawn as trails, dashed by `sac_scale`.
+  - Trailhead dots.
+  - Peaks and saddles with their height in the variant's unit.
+  
+  They're exported in `watchStyles`, so `parchment-render` and `GET /tiles/raster/manifest` list them with no code change. The manifest's `attribution` adds © Mapterhorn when they're present. Adding them changes the style version, so the renderer's cache starts afresh once.
+- **Not in the tiles yet:** `sac_scale`, `trail_visibility`, trailheads and hiking route names. Barrelman imports all four into `geo_places`, but no vector source carries them; the basemap's paths and `mountain_peak` do. The style reads those fields wherever a source provides them. Showing them needs a Barrelman `trails` tile source.
+- **Elevation:** `POST /directions/` with `elevation: true` adds `elevationProfile { distances, elevations, ascent, descent }` beside `trip` in each `trips[]` entry (`server/src/lib/directions/elevation-profile.ts`).
+  - At most 200 samples, taken from the heights GraphHopper already returns.
+  - Ascent and descent are the router's segment totals, as the web's trip detail shows them, not counting driving.
+  - The field is absent for a trip with no heights.
+- **Trails:** the category `group/trails` covers `highway/trailhead`, `type/route/hiking` and `type/route/foot`. A result that is a trail carries `trail { value: { length, ascent } }`: the length comes from its line or its `distance` tag, and `ascent` comes from its `ascent` tag, or is null.
+- **Test server:** the outdoors variants are numbered tiles over shaded relief and contours of two NoDa hills. `elevation: true` and `group/trails` answer through the server's own code.
+
 ### Copy keys (31n)
 
 `watch.map.style.standard` *Standard*, `watch.map.style.outdoors` *Outdoors*, `watch.map.markLocation` *Mark location*, `watch.map.marked` *Marked location*, `watch.route.ascent` *↑ {ascent} ↓ {descent}*, `watch.route.toTop` *{distance} to the top*, `watch.map.elevation` *Elevation {value}*, `watch.backtrack.start` *Record my path*, `watch.backtrack.stop` *Stop recording*, `watch.backtrack.retrace` *Retrace my path*, `search.categories.trails` *Trails* (if 12b lacks it).

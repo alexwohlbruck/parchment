@@ -31,7 +31,7 @@ const createBody = t.Object({
     polyline: t.Array(t.Tuple([t.Number(), t.Number()]), { minItems: 2, maxItems: CORRIDOR_MAX_POINTS, description: 'The route as `[lng, lat]` points.' }),
     bufferMetres: t.Number({ minimum: CORRIDOR_BUFFER_RANGE.min, maximum: CORRIDOR_BUFFER_RANGE.max, description: 'Metres either side of the route.' }),
   })),
-  variant: t.String({ description: 'A manifest variant: `watch-light` or `watch-dark`.' }),
+  variant: t.String({ description: 'A manifest variant, such as `watch-light` or `outdoors-light-ft`.' }),
   scale: t.Optional(t.Number({ description: '1 or 2 (default 2).' })),
   format: t.Optional(t.Union([t.Literal('webp'), t.Literal('png')], { description: 'Tile format inside the archive (default `webp`; the Apple Watch reads `png`).' })),
   minZoom: t.Optional(t.Integer({ minimum: 0, maximum: 18, description: 'Default 10 for an area, 12 for a corridor.' })),

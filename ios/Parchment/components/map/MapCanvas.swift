@@ -52,6 +52,8 @@ struct MapCanvas: UIViewRepresentable {
         view.attributionButtonMargins = MapCanvas.phoneAttributionMargins
         view.attributionButton.removeTarget(nil, action: nil, for: .allEvents)
         view.attributionButton.addAction(UIAction { _ in AboutStore.shared.isOpen = true }, for: .primaryActionTriggered)
+        // The Mac shows it as one of the map's controls instead (`MapControls`).
+        view.attributionButton.isHidden = AppPlatform.isMac
         view.maximumPitch = MapCamera.maxPitch
         // Rotation snapping is the settings' to decide (`RotationSnap`).
         view.toleranceForSnappingToNorth = 0
@@ -703,11 +705,6 @@ struct MapCanvas: UIViewRepresentable {
             let trailing = store.floatingCardTrailing
             let inset = mapView.contentInset
             // MapLibre places ornaments inside the content inset, so take it back out to sit beside the card.
-            if AppPlatform.isMac {
-                let centred = (MapControlMetrics.size - AttributionButton.size) / 2
-                mapView.attributionButtonMargins = CGPoint(x: trailing + 10 - inset.left, y: 10 + centred - inset.bottom)
-                return
-            }
             mapView.attributionButtonMargins = trailing > 0
                 ? CGPoint(x: trailing + 8 - inset.left, y: FloatingSheetMetrics.margin - inset.bottom)
                 : CanvasMapStore.shared.toolbarHeight > 0 ? CGPoint(x: 16, y: CanvasMapStore.shared.toolbarHeight + 4)

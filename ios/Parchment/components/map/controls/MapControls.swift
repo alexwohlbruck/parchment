@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The floating controls over the map, in the web's mobile corners, or its desktop ones on the wide layout.
@@ -55,12 +56,12 @@ struct MapControls: View {
             PitchControl()
             CompassControl()
             Spacer(minLength: 0)
+            MapControlButton(label: t("map.controls.mapInfo"), systemImage: "info") { AboutStore.shared.isOpen = true }
             topLeading
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .overlay(alignment: .bottomLeading) {
-            // Past the engine's attribution disc, which `MapCanvas` keeps at this corner.
-            StreetViewControl().padding(.leading, map.floatingCardTrailing + AttributionButton.size + 8)
+            StreetViewControl().padding(.leading, map.floatingCardTrailing)
         }
         .padding(10)
     }

@@ -21,8 +21,8 @@ struct WatchMapView: View {
 
     var body: some View {
         MapCanvasView(model: model, overlays: target.overlays, selected: $selected)
+            .overlay(alignment: .bottomTrailing) { credits }
             .ignoresSafeArea()
-            .overlay(alignment: .bottom) { credit }
             .overlay(alignment: .top) { notSaved }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -90,17 +90,9 @@ struct WatchMapView: View {
     }
 
     @ViewBuilder
-    private var credit: some View {
-        if let attribution = tiles.attribution, selected == nil {
-            Text(verbatim: attribution)
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 32)
-                .padding(.bottom, 4)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
+    private var credits: some View {
+        if !tiles.credits.isEmpty, selected == nil {
+            MapCreditsButton(credits: tiles.credits)
         }
     }
 }

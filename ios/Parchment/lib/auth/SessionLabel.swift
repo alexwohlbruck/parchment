@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Names a session's device as the web's `SessionList.vue` does: `<OS> · <client>` from its user agent.
 /// The rules follow `ua-parser-js` for the browsers and systems people sign in from.
@@ -6,6 +7,20 @@ nonisolated enum SessionLabel {
     struct Parts: Equatable {
         var os: String?
         var client: String?
+    }
+
+    /// A paired watch's name ("Apple Watch"); nil for any other session.
+    static func watchName(platform: String?) -> String? {
+        switch platform {
+        case "watchos": t("watch.sessions.appleWatch")
+        case "wearos": t("watch.sessions.wearOs")
+        default: nil
+        }
+    }
+
+    /// A paired watch's session, `<watch> · <model>`, as the web's `sessionDeviceLabel`.
+    static func watchLabel(platform: String?, model: String?) -> String? {
+        watchName(platform: platform).map { [$0, model ?? "Parchment"].joined(separator: " · ") }
     }
 
     static func label(_ userAgent: String?) -> String? {

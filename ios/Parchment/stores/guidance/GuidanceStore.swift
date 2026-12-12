@@ -164,6 +164,7 @@ final class GuidanceStore {
             self?.tilt = atan2(up.y, up.z) * 180 / .pi
         }
         stationGuide.onStep = { [weak self] in self?.voice?.announce(.stationStep(text: $0)) }
+        WatchLinkService.shared.alertActivity = { [weak self] in self?.liveActivity.alert($0) }
     }
 
     // MARK: Starting and stopping
@@ -461,6 +462,8 @@ final class GuidanceStore {
         }
         WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
                                                 then: then)
+        WatchLinkService.shared.publishRoute(steps: session.route.steps, stepIndex: puck?.stepIndex ?? 0, line: session.route.points,
+                                             position: puck?.position)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {

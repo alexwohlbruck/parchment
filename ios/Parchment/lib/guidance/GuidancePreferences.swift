@@ -27,6 +27,10 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     var speedDisplay = SpeedDisplay.both
     var adaptiveSpeech = true
     var vehicle = VehicleIndicators.defaultPreferences
+    /// The Apple Watch taps the wrist at turns (31c).
+    var watchHaptics = true
+    /// The Apple Watch reminds the user when Leave by says to go (31d).
+    var watchLeaveBy = false
     /// Stored keys this port doesn't read yet, kept so saving doesn't drop them.
     var unread: [String: JSONValue] = [:]
 
@@ -35,13 +39,16 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     static func merge(_ stored: JSONValue?) -> GuidancePreferences {
         var prefs = GuidancePreferences()
         guard let root = stored?.objectValue else { return prefs }
-        let known: Set<String> = ["cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "vehicle"]
+        let known: Set<String> = ["cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "vehicle",
+                                  "watchHaptics", "watchLeaveBy"]
         if let mode = root["cameraMode"]?.stringValue.flatMap(CameraMode.init(rawValue:)) { prefs.cameraMode = mode }
         if let mode = root["bearingMode"]?.stringValue.flatMap(BearingMode.init(rawValue:)) { prefs.bearingMode = mode }
         if let sound = root["sound"]?.objectValue { prefs.sound = canonicalSound(sound) }
         if let value = root["autoSwitchDocks"]?.boolValue { prefs.autoSwitchDocks = value }
         if let display = root["speedDisplay"]?.stringValue.flatMap(SpeedDisplay.init(rawValue:)) { prefs.speedDisplay = display }
         if let value = root["adaptiveSpeech"]?.boolValue { prefs.adaptiveSpeech = value }
+        if let value = root["watchHaptics"]?.boolValue { prefs.watchHaptics = value }
+        if let value = root["watchLeaveBy"]?.boolValue { prefs.watchLeaveBy = value }
         for (key, value) in root["vehicle"]?.objectValue ?? [:] {
             guard let mode = PuckMode(rawValue: key), let stored = value.objectValue else { continue }
             let indicator = stored["indicator"]?.stringValue.flatMap(VehicleIndicator.init(rawValue:))
@@ -68,6 +75,8 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
             "autoSwitchDocks": .bool(autoSwitchDocks),
             "speedDisplay": .string(speedDisplay.rawValue),
             "adaptiveSpeech": .bool(adaptiveSpeech),
+            "watchHaptics": .bool(watchHaptics),
+            "watchLeaveBy": .bool(watchLeaveBy),
             "vehicle": .object(Dictionary(uniqueKeysWithValues: vehicle.map {
                 ($0.key.rawValue, JSONValue.object(["indicator": .string($0.value.indicator.rawValue), "color": .string($0.value.color)]))
             })),

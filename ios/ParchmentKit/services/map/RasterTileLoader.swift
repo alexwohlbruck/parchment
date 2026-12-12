@@ -67,7 +67,7 @@ public actor RasterTileLoader {
     public func fetch(_ tile: TileID) async throws -> CGImage {
         guard let url = manifest.url(for: tile, variant: variant, scale: scale, base: source.manifestURL) else { throw RasterTileError.status(400) }
         var request = Self.request(url, source: source)
-        request.setValue("image/webp,image/png", forHTTPHeaderField: "Accept")
+        request.setValue(Self.accept, forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         try Self.check(response)
         guard let image = Self.decode(data) else { throw RasterTileError.undecodable }
@@ -94,6 +94,12 @@ public actor RasterTileLoader {
         }
         throw RasterTileError.status(http.statusCode)
     }
+
+    /// watchOS's ImageIO has no WebP decoder, so the watch asks for PNG.
+    static let accept: String = {
+        let types = CGImageSourceCopyTypeIdentifiers() as? [String] ?? []
+        return types.contains("org.webmproject.webp") ? "image/webp,image/png" : "image/png"
+    }()
 
     /// Decodes now rather than on first draw, so drawing never decodes.
     static func decode(_ data: Data) -> CGImage? {

@@ -17,6 +17,7 @@
 * Apple Watch and Wear OS: work with your phone left at home. Sign in with your email, and your places, search, directions and departures load over Wi-Fi or cellular.
 * Search for "food" to find restaurants, fast food and food courts. Searching along your route now uses the same categories as regular search.
 * Apple Watch: places you open and searches you make on the watch show in its recents straight away.
+* Apple Watch and Wear OS: the live map draws Parchment's own map, with larger labels and wider roads that read at a glance, in light and dark.
 
 ### Changed
 
@@ -34,8 +35,11 @@
 * iPhone, iPad, Mac and Android: switching to dark mode with 3D terrain on no longer leaves patches of the map in the light style.
 * iPhone: Sessions shows your Apple Watch by name, with a watch icon.
 * Wear OS: a route's departure and its steps no longer run off the edge of round watches.
+* iPhone and Android: Nearby shows live departures again instead of "No stops nearby".
 * Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
 * Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
+* Web: when Photorealistic 3D isn't available, the map stops asking for it and shows regular satellite imagery at every zoom.
+* iPhone and Android: a Timeline link opened while the app is starting shows your Timeline instead of saying no tracker is set up.
 * Metro-North and LIRR trains show their line instead of a train number, on your phone and watch. On Apple Watch, route times drop the seconds and Start no longer covers the travel modes.
 
 ## [0.29.0] - 2026-12-11

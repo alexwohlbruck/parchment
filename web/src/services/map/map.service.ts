@@ -117,10 +117,14 @@ function mapService() {
   const integrationsStore = useIntegrationsStore()
   const themeStore = useThemeStore()
   const authService = useAuthService()
+  const photorealisticRefused = ref(false)
   const imageryStack = computed(() =>
     resolveImageryStack(
       mapStore.settings.satelliteImagery ?? [],
-      availableImagery(layersStore.layers, authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D)),
+      availableImagery(
+        layersStore.layers,
+        authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D) && !photorealisticRefused.value,
+      ),
     ),
   )
   const { layers } = storeToRefs(layersStore)
@@ -337,6 +341,10 @@ function mapService() {
   }
 
   function bindMapEvents() {
+    bindMapEvent('imagery:refused', () => {
+      photorealisticRefused.value = true
+    })
+
     bindMapEvent('load', async () => {
       onMapLoad()
     })

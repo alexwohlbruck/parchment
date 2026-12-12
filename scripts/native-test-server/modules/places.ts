@@ -1,5 +1,5 @@
 import { get, PASS, post, type Context, type Route } from '../router'
-import { recordedPlace, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
+import { recordedCategorySearch, recordedPlace, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
 import { proxy } from '../upstream'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
@@ -40,6 +40,7 @@ export const routes: Route[] = [
   get('/places/details', ({ query }) => (query.get('source') === 'osm' && recordedPlace(query.get('id') ?? '')) || PASS),
   get('/places/widgets/related_places', relatedPlaces),
   get('/search', search),
+  post('/search/category', ({ body }) => recordedCategorySearch(body)),
   post('/directions', ({ body }) => recordedTrips(body?.selectedMode ?? 'multi')),
   post('/directions/estimates', estimates),
   post('/directions/snapshots', () => ({ id: crypto.randomUUID().slice(0, 10) })),

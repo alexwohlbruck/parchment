@@ -1,11 +1,13 @@
 import { find, PASS, type Context } from './router'
 import { routes } from './routes'
 import { isPublicRead, proxy } from './upstream'
-import { MANIFEST, TILE_PATH, tileResponse } from './watch-tiles'
+import { MANIFEST, TILE_PATH, renderedResponse, tileResponse } from './watch-tiles'
 
 export interface Options {
   /** Answer public reads from fixtures only, with no upstream requests. */
   offline?: boolean
+  /** A `parchment-render` origin to draw the watch map from, instead of the numbered test tiles. */
+  raster?: string
   log?: (line: string) => void
 }
 
@@ -46,6 +48,11 @@ export async function handle(req: Request, options: Options = {}): Promise<Respo
     const file = Bun.file(new URL(path.slice('/assets/'.length), ASSETS))
     const res = (await file.exists()) ? new Response(file) : new Response('not found', { status: 404 })
     log('asset', res)
+    return res
+  }
+  if (options.raster && (path === '/tiles/raster/manifest' || TILE_PATH.test(path))) {
+    const res = await renderedResponse(path, req.headers.get('accept'), options.raster)
+    log('parchment-render', res)
     return res
   }
   if (path === '/tiles/raster/manifest' || path === '/manifest.json') {

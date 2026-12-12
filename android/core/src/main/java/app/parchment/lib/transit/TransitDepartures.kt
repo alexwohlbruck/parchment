@@ -40,8 +40,9 @@ fun parseInstant(text: String?): Instant? = text?.let {
     runCatching { Instant.parse(it) }.getOrNull() ?: runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull()
 }
 
-/** When the run leaves: the server's absolute time, preferred over the bare `HH:mm:ss`. */
-fun departureInstant(dep: TransitDeparture): Instant? = parseInstant(dep.departureAt ?: dep.arrivalAt)
+/** When the run leaves: the server's absolute time, or an ISO instant sent as its time, preferred over a bare `HH:mm:ss`. */
+fun departureInstant(dep: TransitDeparture): Instant? =
+    parseInstant(dep.departureAt ?: dep.arrivalAt ?: (dep.departureTime ?: dep.arrivalTime)?.takeIf { 'T' in it })
 
 /**
  * Minutes from [now] until the run, truncated; negative once past, null when unknown. A bare `HH:mm:ss` from an older

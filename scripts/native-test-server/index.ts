@@ -10,6 +10,7 @@ const { values } = parseArgs({
     port: { type: 'string', default: '8790' },
     host: { type: 'string', default: '::' },
     offline: { type: 'boolean', default: false },
+    raster: { type: 'string' },
     quiet: { type: 'boolean', default: false },
     'google-key-file': { type: 'string' },
     'google-root-limit': { type: 'string', default: '3' },
@@ -32,7 +33,7 @@ Bun.serve({
   fetch(req, server) {
     // The realtime socket opens and stays quiet: no live pushes, and no reconnect loop in the app.
     if (new URL(req.url).pathname === '/realtime' && server.upgrade(req)) return undefined
-    return handle(req, { offline: values.offline, log })
+    return handle(req, { offline: values.offline, raster: values.raster, log })
   },
   websocket: { message() {} },
 })

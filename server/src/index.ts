@@ -15,6 +15,7 @@ import {
   directions as directionsController,
   place as placeController,
   proxy as proxyController,
+  rasterTiles as rasterTilesController,
   transit as transitController,
   offline as offlineController,
   gbfs as gbfsController,
@@ -120,6 +121,7 @@ async function main() {
   app.use(directionsController)
   app.use(placeController)
   app.use(proxyController)
+  app.use(rasterTilesController)
   app.use(transitController)
   app.use(offlineController)
   app.use(gbfsController)

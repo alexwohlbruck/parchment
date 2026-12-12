@@ -51,15 +51,23 @@ function commute() {
   return trip.segments
 }
 
-function day(key: string, zone: string): LocationHistoryEntry[] {
-  const at = (h: number, m: number) => clock(key, h, m, zone)
-  const iso = (d: Date) => d.toISOString()
-  const stop = (id: string, name: string, from: Date, to: Date, coordinate: Coordinate): LocationHistoryEntry => ({
-    type: 'stop', id: `${key}-${id}`, name, address: null, coordinate, startTime: iso(from), endTime: iso(to), duration: (to.getTime() - from.getTime()) / 1000,
-  })
-  const move = (id: string, mode: TravelMode, from: Date, to: Date, distance: number, geometry: Coordinate[], transitLegs?: LocationHistoryTransitLeg[]): LocationHistoryEntry => ({
-    type: 'segment', id: `${key}-${id}`, mode, startTime: iso(from), endTime: iso(to), duration: (to.getTime() - from.getTime()) / 1000, distance, geometry, ...(transitLegs && { transitLegs }),
-  })
+const iso = (d: Date) => d.toISOString()
+
+/** The entry builders for one local day, with ids keyed to it. */
+function entries(key: string, zone: string) {
+  return {
+    at: (h: number, m: number) => clock(key, h, m, zone),
+    stop: (id: string, name: string, from: Date, to: Date, coordinate: Coordinate): LocationHistoryEntry => ({
+      type: 'stop', id: `${key}-${id}`, name, address: null, coordinate, startTime: iso(from), endTime: iso(to), duration: (to.getTime() - from.getTime()) / 1000,
+    }),
+    move: (id: string, mode: TravelMode, from: Date, to: Date, distance: number, geometry: Coordinate[], transitLegs?: LocationHistoryTransitLeg[]): LocationHistoryEntry => ({
+      type: 'segment', id: `${key}-${id}`, mode, startTime: iso(from), endTime: iso(to), duration: (to.getTime() - from.getTime()) / 1000, distance, geometry, ...(transitLegs && { transitLegs }),
+    }),
+  }
+}
+
+function weekday(key: string, zone: string): LocationHistoryEntry[] {
+  const { at, stop, move } = entries(key, zone)
 
   const [walkIn, ride, walkOut] = commute()
   const details = ride.details!.transitDetails!
@@ -93,6 +101,44 @@ function day(key: string, zone: string): LocationHistoryEntry[] {
   ]
 }
 
+/** Stations along the Blue Line from NoDa to uptown. */
+const BLUE_LINE = {
+  from: { name: '36th Street Station', coordinate: { lat: 35.2433, lng: -80.8118 } },
+  to: { name: '7th Street Station', coordinate: { lat: 35.2268, lng: -80.8385 } },
+  shape: [
+    { lat: 35.2433, lng: -80.8118 },
+    { lat: 35.2353, lng: -80.8196 },
+    { lat: 35.2293, lng: -80.8258 },
+    { lat: 35.2285, lng: -80.8335 },
+    { lat: 35.2268, lng: -80.8385 },
+  ],
+}
+
+/** A subway ride uptown to the museum, then a ride home by bike. */
+function sunday(key: string, zone: string): LocationHistoryEntry[] {
+  const { at, stop, move } = entries(key, zone)
+  const museum = center(DISCOVERY_PLACE)
+  const leg: LocationHistoryTransitLeg = {
+    line: { name: 'Blue', color: '0072CE', textColor: 'FFFFFF', routeType: 'subway' },
+    from: BLUE_LINE.from,
+    to: BLUE_LINE.to,
+    startTime: iso(at(10, 57)),
+    endTime: iso(at(11, 9)),
+    geometry: BLUE_LINE.shape,
+  }
+  return [
+    stop('home-am', 'Home', at(9, 0), at(10, 40), HOME),
+    move('walk-station', TravelMode.WALKING, at(10, 40), at(10, 57), 1150, [HOME, BLUE_LINE.from.coordinate]),
+    move('subway', TravelMode.TRANSIT, at(10, 57), at(11, 9), 3300, BLUE_LINE.shape, [leg]),
+    move('walk-museum', TravelMode.WALKING, at(11, 9), at(11, 16), 420, [BLUE_LINE.to.coordinate, museum]),
+    stop('museum', 'Discovery Place Science', at(11, 16), at(14, 30), museum),
+    move('bike-home', TravelMode.CYCLING, at(14, 35), at(14, 58), 5100, [museum, { lat: 35.2382, lng: -80.8237 }, HOME]),
+    stop('home-pm', 'Home', at(14, 58), at(23, 0), HOME),
+  ]
+}
+
+const isSunday = (key: string) => new Date(`${key}T12:00:00Z`).getUTCDay() === 0
+
 function stats(start: Date, end: Date, zone: string): LocationHistoryDailyStats[] {
   return eachDay(start, end, zone).map((date, i) => {
     const weekend = [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay())
@@ -101,15 +147,14 @@ function stats(start: Date, end: Date, zone: string): LocationHistoryDailyStats[
   })
 }
 
-/** Every day but Sunday has the same outing, so any range shows a full timeline. */
+/** Every weekday and Saturday has the same outing, and Sunday a subway ride, so any range shows a full timeline. */
 export function locationHistory(query: URLSearchParams): LocationHistory {
   const zone = query.get('timezone') || 'America/New_York'
   const start = new Date(query.get('start') ?? Date.now() - DAY)
   const end = new Date(query.get('end') ?? Date.now())
   const now = Date.now()
   const entries = eachDay(start, end, zone)
-    .filter((key) => new Date(`${key}T12:00:00Z`).getUTCDay() !== 0)
-    .flatMap((key) => day(key, zone))
+    .flatMap((key) => (isSunday(key) ? sunday(key, zone) : weekday(key, zone)))
     .filter((entry) => Date.parse(entry.startTime) < now && Date.parse(entry.endTime) > start.getTime() && Date.parse(entry.startTime) < end.getTime())
   const statsStart = new Date(query.get('statsStart') ?? start)
   const statsEnd = new Date(query.get('statsEnd') ?? end)

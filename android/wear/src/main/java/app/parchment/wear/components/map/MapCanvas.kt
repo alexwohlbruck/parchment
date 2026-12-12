@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
@@ -126,6 +127,11 @@ fun MapCanvas(
     }
 
     LaunchedEffect(Unit) { loader.loadManifest() }
+    // Hiding the app trims every decoded tile; ask again when the map is back on screen.
+    LifecycleStartEffect(loader) {
+        loader.refresh()
+        onStopOrDispose {}
+    }
     LaunchedEffect(variant, scale) { variant?.let { loader.use(it, scale) } }
     // A crown or bezel zoom asks for a new level only once it has been still for 150 ms (31i *Tile loading* step 4).
     LaunchedEffect(state) { snapshotFlow { state.camera.zoom }.debounce(ZOOM_SETTLE_MS).collect { settledZoom = it } }

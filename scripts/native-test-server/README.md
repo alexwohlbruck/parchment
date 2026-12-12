@@ -33,19 +33,19 @@ Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown
 | Area | Routes | Data |
 |---|---|---|
 | Account | `/auth/sessions/current`, `…/permissions`, `/auth/sessions` (a watch among them), email sign-in (`POST /auth/verify`, then `POST /auth/sessions` with any code), watch device codes (`TST7PQ`, approved on the first poll), `/auth/passkeys`, `/users/me/identity`, `/users/roles`, `/users/permissions` | All permissions, premium, admin; name, handle and avatar |
-| Library | `/library/collections` (+ `/:id`), `/library/bookmarks` (+ `/frequents`), `/library/routes`, `/library/trips`, `/library/canvases`, `/library/layers/*` | 3 collections, Home and Work, 2 routes, 2 sealed trips, a canvas; default layers from the server's own templates |
+| Library | `/library/collections` (+ `/:id`), `/library/bookmarks` (+ `/frequents`), `/library/routes`, `/library/trips`, `/library/canvases`, `/library/layers/*` | 3 collections, Home and Work, a saved route for each mode a route takes (walk, ride, drive), a sealed trip for each mode (transit, drive, walk, ride), a canvas; default layers from the server's own templates |
 | Recents | `/users/me/blobs/recent-places`, `/users/me/blobs/search-history` | Sealed to the fixture seed |
-| Places | `/places/details`, `/places/widgets/related_places`, `/search` | Recorded from production, with hours and photos; "Located in" drops time zones; `autocomplete=true` answers in the slim autocomplete shape, as the server does |
+| Places | `/places/details`, `/places/widgets/related_places`, `/search`, `POST /search/category` | Recorded from production, with hours and photos; "Located in" drops time zones; `autocomplete=true` answers in the slim autocomplete shape, as the server does. Category search answers with the recorded places of that preset (a `group/…` id matches its kind or cuisine), nearest the viewport first, so coffee has results and most other categories come back empty |
 | Directions | `POST /directions` (by `selectedMode`), `/directions/estimates` | Recorded plans for every mode, transit with lines; times moved to leave in a few minutes |
 | Lookout | `/friends`, `/friends/invitations`, `/location/e2ee/*`, `/devices`, `/vehicles` | The apps' `FriendsFixture` people and `DevicesFixture` devices, sealed as the real senders would |
-| Timeline | `/location-history`, `/location-history/place`, `/integrations/configured` | Every day but Sunday: a bakery, a streetcar ride, the museum, lunch; Dawarich credentials sealed for the app |
+| Timeline | `/location-history`, `/location-history/place`, `/integrations/configured` | Monday to Saturday: a bakery, a streetcar ride, the museum, lunch. Sunday: a subway ride uptown to the museum and a bike ride home. Dawarich credentials sealed for the app |
 | Ask | `/ask/access`, `POST /ask` | An allowance, and a streamed answer citing recorded places |
 | Realtime | `/realtime` | A socket that opens and stays quiet |
-| Watch | `/tiles/raster/manifest`, `/tiles/raster/…/{z}/{x}/{y}.png` | `watch-test-tiles.py`'s numbered grid tiles, drawn locally |
+| Watch | `/tiles/raster/manifest`, `/tiles/raster/…/{z}/{x}/{y}.png` | `watch-test-tiles.py`'s numbered grid tiles, drawn locally; with `--raster <parchment-render url>`, the real map from that renderer (for production, tunnel to it: `ssh -L 5002:<container ip>:5002 root@<host>`) |
 
 | Photorealistic 3D | `/proxy/google/3dtiles/*`, `/__test/photorealistic` | The MapLibre fork's Charlotte fixture (`assets/3dtiles/charlotte`), or Google's tiles with `--google-key-file`. See below |
 
-**Writes** (`POST`, `PUT`, `PATCH`, `DELETE`) never leave the machine: they answer with plausible success and change nothing.
+**Writes** (`POST`, `PUT`, `PATCH`, `DELETE`) never leave the machine: they answer with plausible success and change nothing. Reads the server takes as a `POST` (directions, estimates, category search) have fixtures; any other `POST` gets the same local success, never an upstream request.
 
 **Upstream.** A `GET` no fixture claims goes to production (`https://api.parchment.app`) only for public data: map tiles, styles, glyphs and sprites under `/proxy/`, plus places, search, transit, geocoding, weather and offline packages. The app's token and cookies are never forwarded. Other reads answer 404 and are logged as `UNHANDLED`; add a fixture when a screen needs one. Map styles themselves are bundled in the apps.
 

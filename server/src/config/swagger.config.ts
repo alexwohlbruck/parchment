@@ -32,6 +32,7 @@ export default {
           'Map tile proxying — keeps provider keys server-side and sidesteps ' +
           'CORS for tile sources MapLibre fetches directly',
       },
+      { name: 'Tiles', description: "The raster map the watch apps draw, rendered by the server from Parchment's style" },
       { name: 'Transit', description: 'Transit vehicles, routes, and stops' },
       { name: 'Offline', description: 'Region packages for search and directions without a connection' },
       { name: 'GBFS', description: 'Shared mobility docks and availability' },

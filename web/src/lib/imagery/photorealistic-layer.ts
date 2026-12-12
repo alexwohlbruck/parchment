@@ -10,6 +10,7 @@ import {
 import { LngLat, type CustomLayerInterface, type CustomRenderMethodInput, type Map as MaplibreMap } from 'maplibre-gl'
 import { enuToMercator, splitViewProjection } from './photorealistic-camera'
 import { PHOTOREALISTIC_MIN_ZOOM } from './imagery-stack'
+import { PhotorealisticSession, isPhotorealisticRefusal } from './photorealistic-session'
 
 export const PHOTOREALISTIC_LAYER_ID = 'imagery-3d'
 
@@ -32,6 +33,8 @@ export interface PhotorealisticOptions {
   onCredits: (credits: string | null) => void
   /** The user's session, which the proxy needs; read per frame so a new sign-in is picked up. */
   auth: () => RequestInit
+  /** Our proxy or Google refused in a way asking again won't change; no further request is sent. */
+  onRefused: () => void
 }
 
 /**
@@ -69,7 +72,7 @@ export class PhotorealisticLayer implements CustomLayerInterface {
     this.renderer = renderer
 
     const tiles = new TilesRenderer(this.options.url)
-    tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: 'proxy', autoRefreshToken: true }))
+    tiles.registerPlugin(new ProxyAuthPlugin(this.options.onRefused))
     tiles.registerPlugin(new ProxyPathsPlugin(this.options.url))
     tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: dracoLoader() }))
     tiles.registerPlugin(new TileCompressionPlugin())
@@ -188,6 +191,26 @@ function creditsOf(tiles: TilesRenderer): string | null {
     .flatMap(a => (a.type === 'string' && a.value ? [String(a.value)] : []))
     .join('; ')
   return text || null
+}
+
+/** Google's credits and tile settings, with requests sent as they are to our proxy, which holds the key. */
+class ProxyAuthPlugin extends GoogleCloudAuthPlugin {
+  private readonly session = new PhotorealisticSession()
+  private refused = false
+
+  constructor(private readonly onRefused: () => void) {
+    super({ apiToken: 'proxy' })
+  }
+
+  async fetchData(url: string, options?: RequestInit): Promise<Response> {
+    if (this.refused) throw new Error('Photorealistic 3D Tiles were refused')
+    const response = await fetch(this.session.sign(url), options)
+    if (isPhotorealisticRefusal(response.status) && !this.refused) {
+      this.refused = true
+      this.onRefused()
+    }
+    return response
+  }
 }
 
 /**

@@ -4,6 +4,7 @@ import { Value } from '../../server/node_modules/@sinclair/typebox/build/esm/val
 import { permissions } from '../../server/src/constants/permissions'
 import { sessionAccessSchema, sessionUserSchema } from '../../server/src/controllers/auth/auth.schemas'
 import { identitySchema } from '../../server/src/controllers/user/user.schemas'
+import { categorySearchResponseSchema } from '../../server/src/controllers/search/search.schemas'
 import { personalBlobSchema } from '../../server/src/controllers/identity/identity.schemas'
 import { deviceListSchema } from '../../server/src/controllers/devices/devices.schemas'
 import {
@@ -21,7 +22,7 @@ import { decryptEnvelopeString } from '../../web/src/lib/identity/crypto-envelop
 import { derivePersonalKey, deriveAllKeys, PERSONAL_KEY_CONTEXT, importPublicKey } from '../../web/src/lib/identity/key-derivation'
 import { buildRelationshipId, decryptLocationFromFriendV2 } from '../../web/src/lib/identity/friend-encryption'
 import { decryptDeviceInfo } from '../../web/src/lib/identity/device-encryption'
-import { decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
+import { decryptTripBody, decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
 import { HANDLE, USER } from './account'
 import { fixtureSeed } from './identity'
 import { DISCOVERY_PLACE } from './fixtures/locations'
@@ -99,6 +100,14 @@ describe('library', () => {
     expect(types).toEqual(expect.arrayContaining(['home', 'work']))
   })
 
+  test('saved routes and trips cover every mode each one takes', async () => {
+    const routes = await json('/library/routes')
+    expect(routes.map((r: { mode: string }) => r.mode).sort()).toEqual(['cycling', 'driving', 'walking'])
+    const trips = await json('/library/trips')
+    const modes = trips.map((t: { bodyEncrypted: string; id: string }) => decryptTripBody<{ request: { mode: string } }>({ seed: fixtureSeed, userId: USER.id, tripId: t.id, envelope: t.bodyEncrypted }).request.mode)
+    expect(modes.sort()).toEqual(['cycling', 'driving', 'transit', 'walking'])
+  })
+
   test('saved trips open with the fixture seed', async () => {
     const [trip] = await json('/library/trips')
     expect(decryptTripMetadata({ envelope: trip.metadataEncrypted, seed: fixtureSeed, userId: USER.id, tripId: trip.id }).name).toBeTruthy()
@@ -157,6 +166,21 @@ describe('places and trips', () => {
     expect(names.some((n: string) => /time ?zone/i.test(n))).toBe(false)
   })
 
+  test('category search answers with recorded places of that kind, nearest first, without a write or an upstream request', async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch')
+    const bounds = { north: 35.26, south: 35.22, east: -80.80, west: -80.85 }
+    const coffee = await post('/search/category', { presetId: 'group/coffee_shop', bounds })
+    expectShape(categorySearchResponseSchema, coffee)
+    expect(coffee.results.length).toBeGreaterThan(3)
+    expect(coffee.results.every((p: { icon: { presetId: string } }) => p.icon.presetId.startsWith('amenity/cafe'))).toBe(true)
+    expect(await post('/search/category', { presetId: 'group/coffee_shop', bounds })).toMatchObject({ results: coffee.results })
+    const page = await post('/search/category', { presetId: 'amenity/cafe', bounds, maxResults: 2 })
+    expect(page).toMatchObject({ hasMore: true, results: [{}, {}] })
+    expect((await post('/search/category', { presetId: 'shop/supermarket', bounds })).results).toEqual([])
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
   test('trip plans leave in the future, and transit rides a line', async () => {
     const plan = await post('/directions', { selectedMode: 'transit' })
     for (const { trip } of plan.trips) expect(Date.parse(trip.earliestStartTime)).toBeGreaterThan(Date.now())
@@ -172,6 +196,14 @@ describe('timeline and ask', () => {
     const ride = day.entries.find((e: { mode?: string }) => e.mode === 'transit')
     expect(stops.length).toBeGreaterThan(3)
     expect(ride.transitLegs[0].line.name).toBeTruthy()
+  })
+
+  test('Sunday rides the subway uptown', async () => {
+    const day = await json('/location-history?start=2026-12-06T05:00:00Z&end=2026-12-07T05:00:00Z&timezone=America/New_York')
+    const ride = day.entries.find((e: { mode?: string }) => e.mode === 'transit')
+    expect(ride.transitLegs[0].line).toMatchObject({ name: 'Blue', routeType: 'subway' })
+    expect(day.entries.filter((e: { type: string }) => e.type === 'stop').map((e: { name: string }) => e.name)).toContain('Discovery Place Science')
+    expect(await json('/location-history?start=2026-12-06T05:00:00Z&end=2026-12-07T05:00:00Z&timezone=America/New_York')).toEqual(day)
   })
 
   test('Dawarich credentials are sealed for the app to open', async () => {

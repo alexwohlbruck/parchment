@@ -415,3 +415,32 @@ struct PlaceVisitsStoreTests {
         #expect(fake.calls.isEmpty)
     }
 }
+
+/// A Timeline link opened on a cold start, before the integrations arrive.
+@MainActor
+struct TimelineGateTests {
+    @Test func waitsForTheIntegrationsBeforeSayingThereIsNoTracker() {
+        #expect(TimelineGate.of(hasAccess: true, integrationsSettled: false, locationHistoryActive: false) == .waiting)
+        #expect(TimelineGate.of(hasAccess: true, integrationsSettled: true, locationHistoryActive: false) == .noIntegration)
+        #expect(TimelineGate.of(hasAccess: true, integrationsSettled: false, locationHistoryActive: true) == .open)
+    }
+
+    @Test func locksWithoutTheSubscriptionWhateverTheIntegrations() {
+        #expect(TimelineGate.of(hasAccess: false, integrationsSettled: false, locationHistoryActive: true) == .locked)
+    }
+
+    @Test func integrationsSettleOnTheServersAnswerEvenWhenItIsEmpty() {
+        let store = IntegrationsStore(identity: IdentityStore())
+        #expect(!store.isSettled)
+        store.update([])
+        #expect(store.isSettled)
+        store.close()
+        #expect(!store.isSettled)
+    }
+
+    @Test func integrationsSettleWhenTheServerCantBeAsked() {
+        let store = IntegrationsStore(identity: IdentityStore())
+        store.settle()
+        #expect(store.isSettled)
+    }
+}

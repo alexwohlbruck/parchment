@@ -51,6 +51,7 @@
 ### Fixed
 
 * Wear OS: on small round watches, the travel mode buttons and place details no longer run off the edge of the screen as you scroll.
+* Mac: Directions stops, travel modes and trip cards sit on the glass card instead of in solid white boxes.
 * Mac: a large translucent square no longer covers the top-right corner of the map when your account has a profile photo.
 * "Located in" no longer lists time zones, postcodes or statistical areas as places
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.

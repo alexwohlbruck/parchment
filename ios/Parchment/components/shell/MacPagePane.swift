@@ -83,6 +83,7 @@ private struct PaneEnvironment: ViewModifier {
             .environment(\.isNarrowWindow, narrow)
             .environment(\.pageSurface, AnyShapeStyle(.clear))
             .environment(\.groupedPageSurface, AnyShapeStyle(.clear))
+            .environment(\.isOnGlass, true)
             .scrollContentBackground(.hidden)
             .tint(Theme.primary)
             .scrollIndicators(.never, axes: .horizontal)

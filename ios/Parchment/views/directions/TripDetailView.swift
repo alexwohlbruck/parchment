@@ -171,7 +171,7 @@ struct TripDetailView: View {
             .controlSize(.small)
         }
         .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12, style: .continuous))
+        .cardBackground(in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     // MARK: Live transit

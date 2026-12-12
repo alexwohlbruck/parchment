@@ -16,6 +16,21 @@ export const MANIFEST = {
   attribution: 'Test tiles',
 }
 
+/**
+ * The manifest and tiles of a real `parchment-render` (`--raster <url>`), shaped as the API serves them, so the
+ * watches draw production's map without a session on it. Upstream paths drop `/raster`.
+ */
+export async function renderedResponse(path: string, accept: string | null, renderer: string): Promise<Response> {
+  if (path === '/tiles/raster/manifest' || path === '/manifest.json') {
+    const res = await fetch(`${renderer}/manifest`)
+    if (!res.ok) return new Response('renderer unavailable', { status: 503, headers: { 'retry-after': '5' } })
+    const { version, variants, background } = (await res.json()) as { version: string; variants: string[]; background: Record<string, string> }
+    return Response.json({ ...MANIFEST, version, variants, background, template: MANIFEST.template.replace('.png', '.webp'), attribution: '© OpenStreetMap contributors' })
+  }
+  const res = await fetch(`${renderer}${path.replace('/tiles/raster/', '/tiles/')}`, { headers: accept ? { accept } : {} })
+  return new Response(res.body, { status: res.status, headers: res.headers })
+}
+
 export const TILE_PATH = /^\/tiles\/raster\/([^/]+)\/([^/]+)\/(\d)\/(\d+)\/(\d+)\/(\d+)\.(png|webp)$/
 
 const cache = new Map<string, Uint8Array<ArrayBuffer>>()

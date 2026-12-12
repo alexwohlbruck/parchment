@@ -41,7 +41,7 @@ Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown
 | Timeline | `/location-history`, `/location-history/place`, `/integrations/configured` | Every day but Sunday: a bakery, a streetcar ride, the museum, lunch; Dawarich credentials sealed for the app |
 | Ask | `/ask/access`, `POST /ask` | An allowance, and a streamed answer citing recorded places |
 | Realtime | `/realtime` | A socket that opens and stays quiet |
-| Watch | `/tiles/raster/manifest`, `/tiles/raster/…/{z}/{x}/{y}.png` | `watch-test-tiles.py`'s numbered grid tiles, drawn locally |
+| Watch | `/tiles/raster/manifest`, `/tiles/raster/…/{z}/{x}/{y}.png` | `watch-test-tiles.py`'s numbered grid tiles, drawn locally; with `--raster <parchment-render url>`, the real map from that renderer (for production, tunnel to it: `ssh -L 5002:<container ip>:5002 root@<host>`) |
 
 **Writes** (`POST`, `PUT`, `PATCH`, `DELETE`) never leave the machine: they answer with plausible success and change nothing.
 

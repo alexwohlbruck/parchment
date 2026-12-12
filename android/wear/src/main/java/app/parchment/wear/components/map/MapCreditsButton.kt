@@ -26,7 +26,7 @@ import app.parchment.wear.R
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The map's ⓘ, inside the round screen at upper left, opening the credits the tiles need. */
+/** The map's ⓘ, inside the round screen at upper right, opening the credits the tiles need. */
 @Composable
 fun BoxScope.MapCreditsButton(credits: List<String>) {
     if (credits.isEmpty()) return
@@ -37,7 +37,7 @@ fun BoxScope.MapCreditsButton(credits: List<String>) {
         onClick = { showing = true },
         modifier = Modifier
             .align(Alignment.Center)
-            .offset(x = -radius * cos(ABOVE_LEFT), y = -radius * sin(ABOVE_LEFT))
+            .offset(x = radius * cos(ABOVE_RIGHT), y = -radius * sin(ABOVE_RIGHT))
             .size(IconButtonDefaults.ExtraSmallButtonSize),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f),
@@ -59,5 +59,5 @@ fun BoxScope.MapCreditsButton(credits: List<String>) {
 }
 
 private val BEZEL_MARGIN = 6.dp
-/** Between Save-area and the time; below Save-area there's no room beside Search on a small watch. */
-private const val ABOVE_LEFT = (40.0 * Math.PI / 180).toFloat()
+/** Opposite Save-area, between Recentre and the time. */
+private const val ABOVE_RIGHT = (40.0 * Math.PI / 180).toFloat()

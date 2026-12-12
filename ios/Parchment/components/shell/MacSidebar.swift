@@ -54,7 +54,8 @@ struct MacSidebar: View {
         .tint(Color.accentColor)
         // Catalyst keeps iOS's 44 pt minimum; Maps' sidebar rows are 32.
         .environment(\.defaultMinListRowHeight, 32)
-        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+        .safeAreaBar(edge: .bottom, spacing: 0) { footer }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
     }
 
     /// Maps' Terms & Conditions link: ours opens About, with the map's data credits.

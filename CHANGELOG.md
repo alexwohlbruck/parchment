@@ -100,6 +100,9 @@
 * iPad: the navigation card is only as tall as its contents, without empty space under your arrival time.
 * In New York, places and saved map areas name the neighbourhood you're in, like Lower East Side, instead of its community board.
 * Directions opened as the app starts show the route, instead of sometimes staying on the globe.
+* Wear OS: the map's info button and the "Not saved for offline" note no longer sit under the save-area button.
+* Apple Watch: on the Outdoors map, the info button moves above your elevation instead of covering it.
+* Mac: the About link at the bottom of the sidebar sits in its own footer instead of over your recents.
 
 ## [0.29.0] - 2026-12-11
 

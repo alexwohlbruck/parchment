@@ -1471,6 +1471,7 @@ export class MaplibreStrategy extends MapStrategy {
       url,
       groundAt: (lng, lat) => this.groundHeight(lng, lat) ?? 0,
       onCredits: credits => mapEventBus.emit('imagery:credits', credits),
+      onRefused: () => mapEventBus.emit('imagery:refused'),
       auth: apiFetchAuth,
     })
     this.photorealistic = { url, layer }

@@ -1,4 +1,8 @@
 import { searchAlongRoute } from '../search/search.service'
+import { categoryService } from '../search/category.service'
+import { ALONG_ROUTE_CATEGORIES } from '../../lib/directions/along-route-categories'
+import type { Language } from '../../lib/i18n/i18n.types'
+import type { CategoryResult } from '../../types/search.types'
 import { routingService } from './routing.service'
 import { MODE_COSTING } from './reroute.service'
 import { type RerouteMode } from '../../types/reroute.types'
@@ -65,4 +69,15 @@ export async function searchAlongNavRoute(
     }),
   )
   return results.sort((a, b) => a.alongDistance - b.alongDistance)
+}
+
+/** The categories offered for searching ahead, by way of travelling, named in `language`. */
+export function alongRouteCategories(language: Language): Record<RerouteMode, CategoryResult[]> {
+  const resolve = (ids: string[]) =>
+    ids.flatMap(id => categoryService.getCategoryById(id, language) ?? [])
+  return {
+    driving: resolve(ALONG_ROUTE_CATEGORIES.driving),
+    cycling: resolve(ALONG_ROUTE_CATEGORIES.cycling),
+    walking: resolve(ALONG_ROUTE_CATEGORIES.walking),
+  }
 }

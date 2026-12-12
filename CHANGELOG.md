@@ -252,6 +252,7 @@
 * Ask looks up a bar, club or shop you name when the map doesn't have it yet, instead of telling you to search the web.
 * Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.
 * Phones and tablets without a mouse no longer show keyboard shortcut hints like Ctrl K.
+* The lower level of a double-deck highway, like the Brooklyn-Queens Expressway beneath the Brooklyn Bridge approach, now shows at its own height in 3D, and roads run on from their bridges without steps.
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.

@@ -42,8 +42,7 @@ fun rememberStationBullet(route: TransitRoute, at: Coordinates?): ResolvedBullet
     val version by store.version.collectAsStateWithLifecycle()
     LaunchedEffect(at) { store.ensureBulletsAt(at) }
     return remember(route, at, version, t) {
-        val name = route.shortName?.ifEmpty { null } ?: route.longName
-        val curated = store.bullet(route.id, at, route.type?.let(RouteTypeValue::Gtfs), name)
+        val curated = store.bullet(route.id, at, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName))
         resolveBullet(curated, getRouteBulletLabel(route.shortName, route.longName, route.type, t), route.color, route.textColor)
     }
 }

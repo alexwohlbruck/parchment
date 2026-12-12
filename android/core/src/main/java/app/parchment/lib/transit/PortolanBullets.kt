@@ -1,7 +1,9 @@
 package app.parchment.lib.transit
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
+import app.parchment.types.TransitRoute
 import app.parchment.types.TripOption
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
@@ -38,21 +40,21 @@ fun feedsAt(regions: List<PortolanIndexEntry>, lat: Double, lng: Double): List<S
 
 /**
  * The curated bullet for a route in [feeds], or null for the feed's own name and colours. The exact id first, then
- * a group pyramid's `:<id>` suffix narrowed to the route's mode class; across agencies the label must agree with
- * [name], and several candidates without agreement are no answer.
+ * a group pyramid's `:<id>` suffix narrowed to the route's mode class; across agencies the label must agree with one
+ * of [names], and several candidates without agreement are no answer.
  */
-fun bulletFor(routeId: String, feeds: List<String>, indexes: Map<String, RouteIndex?>, routeType: RouteTypeValue? = null, name: String? = null): PortolanBullet? {
+fun bulletFor(routeId: String, feeds: List<String>, indexes: Map<String, RouteIndex?>, routeType: RouteTypeValue? = null, names: List<String?> = emptyList()): PortolanBullet? {
     if (routeId.isEmpty()) return null
     val wanted = portolanClassOf(routeType)
     fun usable(b: PortolanBullet?) = b != null && (wanted == null || b.mode == null || b.mode == wanted)
-    val wantedName = name.orEmpty().trim().lowercase()
+    val wantedNames = names.mapNotNull { it?.trim()?.lowercase()?.ifEmpty { null } }.toSet()
     val suffix = ":$routeId"
     for (feed in feeds) {
         val index = indexes[feed] ?: continue
         index[routeId]?.takeIf(::usable)?.let { return it }
         val candidates = index.filterKeys { it.endsWith(suffix) }.values.filter(::usable)
         if (candidates.isEmpty()) continue
-        candidates.firstOrNull { wantedName.isNotEmpty() && it.label.trim().lowercase() == wantedName }?.let { return it }
+        candidates.firstOrNull { it.label.trim().lowercase() in wantedNames }?.let { return it }
         return candidates.singleOrNull()
     }
     return null
@@ -79,7 +81,7 @@ data class StopRouteRef(
 data class ResolvedBullet(val label: String, val color: String?, val shape: BulletShape, val textColor: String?)
 
 /** Looks up a route's curated bullet at a point; the store's `bullet`. */
-typealias BulletLookup = (routeId: String, at: Coordinates?, type: RouteTypeValue?, name: String?) -> PortolanBullet?
+typealias BulletLookup = (routeId: String, at: Coordinates?, type: RouteTypeValue?, names: List<String?>) -> PortolanBullet?
 
 /** [route]'s bullet, the curated one taking the label, colour and shape, with the luma rule for its glyphs. */
 fun resolveBullet(curated: PortolanBullet?, label: String, color: String?, textColor: String?) = ResolvedBullet(
@@ -89,12 +91,22 @@ fun resolveBullet(curated: PortolanBullet?, label: String, color: String?, textC
     textColor = if (curated?.color.isNullOrEmpty()) textColor else null,
 )
 
+/** The pyramids and the route indexes covering some points, for bullets resolved away from the phone's store. */
+data class BulletIndex(val regions: List<PortolanIndexEntry> = emptyList(), val routes: Map<String, RouteIndex?> = emptyMap()) {
+    /** `StationRouteBullet`: [route]'s curated bullet seen from [at], else its feed's own. */
+    fun bullet(route: TransitRoute, at: Coordinates?, t: Translate): ResolvedBullet {
+        val feeds = at?.let { feedsAt(regions, it.lat, it.lng) } ?: routes.keys.toList()
+        val curated = bulletFor(route.id, feeds, routes, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName))
+        return resolveBullet(curated, getRouteBulletLabel(route.shortName, route.longName, route.type, t), route.color, route.textColor)
+    }
+}
+
 /** A stop's routes as bullets in the order a station header puts them (`stopBulletsFor`). */
 fun stopBullets(routes: List<StopRouteRef>, stop: Coordinates, lookup: BulletLookup): List<Pair<StopRouteRef, ResolvedBullet>> =
     orderBullets(
         routes.map { route ->
             val name = route.shortName?.ifEmpty { null } ?: route.longName
-            route to resolveBullet(lookup(route.routeId, stop, route.type?.let(RouteTypeValue::Gtfs), name), name.orEmpty(), route.color, route.textColor)
+            route to resolveBullet(lookup(route.routeId, stop, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName)), name.orEmpty(), route.color, route.textColor)
         },
     ) { (route, bullet) -> BulletRoute(bullet.label, bullet.color, id = route.routeId) }
 
@@ -122,10 +134,10 @@ fun withCuratedLineColors(trip: TripOption, lookup: BulletLookup): TripOption = 
         val type = seg.routeType?.let(RouteTypeValue::Planner)
         val td = seg.transitDetails ?: return@map seg
         val routeId = (td["route"] as? JsonObject)?.str("id")
-        val own = routeId?.let { lookup(localRouteId(it), at, type, seg.lineName) }?.takeIf { !it.color.isNullOrEmpty() }
+        val own = routeId?.let { lookup(localRouteId(it), at, type, listOf(seg.lineName)) }?.takeIf { !it.color.isNullOrEmpty() }
         val options = (td["routeOptions"] as? JsonArray)?.map { option ->
             val o = option as? JsonObject ?: return@map option
-            val curated = o.str("id")?.let { lookup(localRouteId(it), at, type, o.str("shortName")) }?.takeIf { !it.color.isNullOrEmpty() }
+            val curated = o.str("id")?.let { lookup(localRouteId(it), at, type, listOf(o.str("shortName"))) }?.takeIf { !it.color.isNullOrEmpty() }
             if (curated == null) o
             else JsonObject(o + mapOf("color" to JsonPrimitive(curated.color), "textColor" to JsonNull) + shapeOf(curated))
         }

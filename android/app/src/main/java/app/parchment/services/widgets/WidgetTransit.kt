@@ -27,8 +27,7 @@ internal object WidgetTransit {
 
     /** The route's bullet at [point]: curated where the pyramid knows it, else the feed's own. */
     fun bullet(container: AppContainer, route: TransitRoute, point: Coordinates): WidgetBullet {
-        val name = route.shortName?.ifEmpty { null } ?: route.longName
-        val curated = container.portolanStore.bullet(route.id, point, route.type?.let(RouteTypeValue::Gtfs), name)
+        val curated = container.portolanStore.bullet(route.id, point, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName))
         val resolved = resolveBullet(curated, getRouteBulletLabel(route.shortName, route.longName, route.type, container.strings), route.color, route.textColor)
         return WidgetBullet(resolved.label, resolved.color, resolved.textColor, resolved.shape.id)
     }

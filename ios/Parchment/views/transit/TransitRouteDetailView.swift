@@ -126,7 +126,7 @@ struct TransitRouteDetailView: View {
 
     private func curatedBullet(_ line: TransitRouteDetail) -> PortolanBullet? {
         portolan.bullet(routeId: line.routeId, at: line.stops.first?.point, routeType: RouteType.Value(gtfs: line.routeType),
-                        name: line.routeShortName?.nilIfEmpty ?? line.routeLongName)
+                        names: [line.routeShortName, line.routeLongName])
     }
 
     private func headerBullet(_ line: TransitRouteDetail) -> some View {

@@ -122,7 +122,7 @@ object LeaveByRefresh {
     private fun bullet(container: AppContainer, segment: TimelineSegment): WidgetBullet {
         val routeId = ((segment.transitDetails?.get("route") as? JsonObject)?.get("id") as? JsonPrimitive)?.content
         val curated = routeId?.let {
-            container.portolanStore.bullet(localRouteId(it), boardingPoint(segment), segment.routeType?.let(RouteTypeValue::Planner), segment.lineName)
+            container.portolanStore.bullet(localRouteId(it), boardingPoint(segment), segment.routeType?.let(RouteTypeValue::Planner), listOf(segment.lineName))
         }
         val resolved = resolveBullet(curated, segment.lineName.orEmpty(), segment.lineColor, segment.lineTextColor)
         return WidgetBullet(resolved.label, resolved.color, resolved.textColor, resolved.shape.id)

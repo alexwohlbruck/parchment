@@ -1,7 +1,9 @@
 package app.parchment.lib.transit
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
+import app.parchment.types.TransitRoute
 import app.parchment.types.TripOption
 import java.time.Instant
 import kotlinx.serialization.json.Json
@@ -23,6 +25,7 @@ private val MEXICO = PortolanIndexEntry("mexico", bounds = listOf(-99.4, 19.1, -
 private val REGIONS = listOf(NYC, SUBWAY, MEXICO)
 private val BROOKLYN = Coordinates(40.68, -73.98)
 private val CDMX = Coordinates(19.43, -99.13)
+private val GRAND_CENTRAL = Coordinates(40.7527, -73.9772)
 
 class PortolanBulletsTest {
     private fun at(point: Coordinates) = feedsAt(REGIONS, point.lat, point.lng)
@@ -82,8 +85,20 @@ class PortolanBulletsTest {
             "f1:2" to PortolanBullet("Hempstead Branch", mode = "regional"),
             "f2:2" to PortolanBullet("Harlem", mode = "regional"),
         ))
-        assertEquals("Harlem", bulletFor("2", corridorOnly, railroads, RouteTypeValue.Gtfs(2), "harlem")?.label)
-        assertNull(bulletFor("2", corridorOnly, railroads, RouteTypeValue.Gtfs(2), "Hudson"))
+        assertEquals("Harlem", bulletFor("2", corridorOnly, railroads, RouteTypeValue.Gtfs(2), listOf("harlem"))?.label)
+        assertNull(bulletFor("2", corridorOnly, railroads, RouteTypeValue.Gtfs(2), listOf("Hudson")))
+    }
+
+    @Test
+    fun `a numbered train wears its line's bullet, not its number`() {
+        val index = BulletIndex(listOf(NYC), mapOf("northeast-corridor" to mapOf(
+            "f1:3" to PortolanBullet("Oyster Bay Branch", "00AF3F", mode = "regional"),
+            "f2:3" to PortolanBullet("New Haven", "EE0034", mode = "regional"),
+        )))
+        val t = Translate { key, _, _ -> key }
+        val train = TransitRoute("3", shortName = "6502", longName = "New Haven", color = "EE0034", type = 2)
+        assertEquals("New Haven", index.bullet(train, GRAND_CENTRAL, t).label)
+        assertEquals("6502", BulletIndex().bullet(train, GRAND_CENTRAL, t).label)
     }
 
     @Test
@@ -100,7 +115,7 @@ class PortolanBulletsTest {
     @Test
     fun `stop bullets take the curated glyph and sort as the header does`() {
         val indexes = mapOf("mta-subway" to mapOf("7X" to PortolanBullet("7", "B933AD", "diamond", "metro")))
-        val lookup: BulletLookup = { id, point, type, name -> bulletFor(id, point?.let(::at).orEmpty(), indexes, type, name) }
+        val lookup: BulletLookup = { id, point, type, names -> bulletFor(id, point?.let(::at).orEmpty(), indexes, type, names) }
         val routes = listOf(StopRouteRef("7X", "7X", "Flushing Express", 1, "B933AD"), StopRouteRef("7", "7", "Flushing Local", 1, "B933AD", "FFFFFF"))
         val bullets = stopBullets(routes, BROOKLYN, lookup)
         assertEquals(listOf("7", "7"), bullets.map { it.second.label })
@@ -115,7 +130,7 @@ class CuratedTripColorsTest {
         "501" to PortolanBullet("Blue", "0067B1", mode = "tram"),
         "510" to PortolanBullet("Gold", "CBA052", "rounded", mode = "tram"),
     ))
-    private val lookup: BulletLookup = { id, point, type, name -> bulletFor(id, point?.let { feedsAt(charlotte, it.lat, it.lng) }.orEmpty(), indexes, type, name) }
+    private val lookup: BulletLookup = { id, point, type, names -> bulletFor(id, point?.let { feedsAt(charlotte, it.lat, it.lng) }.orEmpty(), indexes, type, names) }
 
     private fun ride(routeType: String = "tram", lineColor: String? = null, routeId: String = "cats_501", options: String = "") = TimelineSegment(
         id = "s", legIndex = 0, mode = "transit", vehicleType = "tram", startTime = Instant.EPOCH, endTime = Instant.EPOCH,

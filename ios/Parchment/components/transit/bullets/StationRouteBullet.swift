@@ -17,7 +17,7 @@ struct StationRouteBullet: View {
     @State private var portolan = PortolanStore.shared
 
     var body: some View {
-        let curated = portolan.bullet(routeId: routeId, at: at, routeType: routeType, name: shortName?.nilIfEmpty ?? longName)
+        let curated = portolan.bullet(routeId: routeId, at: at, routeType: routeType, names: [shortName, longName])
         RouteBullet(
             label: curated?.label.nilIfEmpty ?? RouteType.bulletLabel(shortName: shortName, longName: longName, type: routeType),
             color: curated?.color ?? color,

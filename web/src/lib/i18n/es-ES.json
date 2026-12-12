@@ -6097,9 +6097,6 @@
     "account": {
       "signedInAs": "Sesión iniciada como {handle}"
     },
-    "route": {
-      "startOnPhone": "Empieza en tu teléfono"
-    },
     "guidance": {
       "phoneAway": "Teléfono fuera de alcance",
       "needsPhone": "Abre Parchment en tu teléfono para empezar",

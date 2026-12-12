@@ -26,6 +26,9 @@ struct RouteOverviewView: View {
             }
             Section {
                 ModePicker(selection: model.mode, select: model.select)
+                    .listRowBackground(Color.clear)
+                start
+                    .listRowBackground(Color.clear)
             }
             Section {
                 MapPreview(.place(model.destination, route: model.path), size: MapPreview.rowSize)
@@ -43,9 +46,6 @@ struct RouteOverviewView: View {
             }
         }
         .navigationTitle(Text(verbatim: model.destination.name))
-        .toolbar {
-            ToolbarItem(placement: .bottomBar) { start }
-        }
         .task {
             model.plan()
             if recent {
@@ -85,7 +85,8 @@ struct RouteOverviewView: View {
             if starting {
                 ProgressView()
             } else {
-                Text(link.isReachable ? t("guidance.start") : t("watch.route.startOnPhone"))
+                Text(link.isReachable ? t("guidance.start") : t("watch.guidance.phoneAway"))
+                    .frame(maxWidth: .infinity)
             }
         }
         .buttonStyle(.glassProminent)
@@ -139,8 +140,10 @@ private struct ModePicker: View {
                     select(mode)
                 } label: {
                     Image(systemName: WatchModes.symbol(mode))
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(mode == selection ? AnyPrimitiveButtonStyle(.glassProminent) : AnyPrimitiveButtonStyle(.glass))
+                .buttonBorderShape(.circle)
                 .accessibilityLabel(t("directions.preferences.modes.\(mode)"))
                 .accessibilityAddTraits(mode == selection ? .isSelected : [])
             }

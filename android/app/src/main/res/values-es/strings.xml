@@ -4326,7 +4326,6 @@
     <string name="watch__offline__search">La búsqueda necesita conexión</string>
     <string name="watch__offline__times">Los tiempos necesitan conexión</string>
     <string name="watch__recents__onWatch">En este reloj</string>
-    <string name="watch__route__startOnPhone">Empieza en tu teléfono</string>
     <string name="watch__sessions__appleWatch">Apple Watch</string>
     <string name="watch__sessions__wearOs">Reloj Wear OS</string>
     <string name="watch__settings__haptics">Tocar mi muñeca antes de girar</string>

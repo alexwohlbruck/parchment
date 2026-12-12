@@ -73543,23 +73543,6 @@
         }
       }
     },
-    "watch.route.startOnPhone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start on your phone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empieza en tu teléfono"
-          }
-        }
-      }
-    },
     "watch.sessions.appleWatch": {
       "extractionState": "manual",
       "localizations": {

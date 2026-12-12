@@ -39,26 +39,30 @@ struct MapControls: View {
         .padding(.bottom, map.bottomInset + FloatingSheetMetrics.margin)
     }
 
-    /// Maps on Mac: your account, map modes, location, zoom and the compass down the top trailing edge; street view at
-    /// the bottom, beside the sidebar and the panel.
+    /// Maps on Mac down the top trailing edge: your account, map modes over location in one capsule, zoom, 3D and the
+    /// compass; weather at the bottom trailing corner and Look Around at the bottom leading one, beside the sidebar.
     private var mac: some View {
-        VStack(alignment: .trailing, spacing: 8) {
+        VStack(alignment: .trailing, spacing: 10) {
             HStack(spacing: 8) {
-                SyncStatusChip(height: 32)
-                AccountMenu(size: 32)
+                SyncStatusChip(height: MapControlMetrics.size)
+                AccountMenu(size: MapControlMetrics.size).buttonStyle(.plain)
             }
-            LayerControl()
-            LocateControl()
+            MapControlGroup {
+                LayerControl(grouped: true)
+                LocateControl(grouped: true)
+            }
             if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
+            PitchControl()
             CompassControl()
             Spacer(minLength: 0)
             topLeading
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .overlay(alignment: .bottomLeading) {
-            StreetViewControl().padding(.leading, map.floatingCardTrailing)
+            // Past the engine's attribution disc, which `MapCanvas` keeps at this corner.
+            StreetViewControl().padding(.leading, map.floatingCardTrailing + AttributionButton.size + 8)
         }
-        .padding(12)
+        .padding(10)
     }
 
     private var phone: some View {

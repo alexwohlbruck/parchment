@@ -2375,6 +2375,7 @@
     <string name="map__contextMenu__measure">Medir</string>
     <string name="map__contextMenu__viewIn">Ver en</string>
     <string name="map__controls__compassNorth">N</string>
+    <string name="map__controls__flatten">Ver en 2D</string>
     <string name="map__controls__locate">Mostrar mi ubicación</string>
     <string name="map__controls__mapInfo">Información del mapa</string>
     <string name="map__controls__panEast">Mover al este</string>
@@ -2382,7 +2383,10 @@
     <string name="map__controls__panSouth">Mover al sur</string>
     <string name="map__controls__panWest">Mover al oeste</string>
     <string name="map__controls__resetNorth">Orientar al norte</string>
+    <string name="map__controls__show2d">2D</string>
+    <string name="map__controls__show3d">3D</string>
     <string name="map__controls__swapViews">Intercambiar vistas</string>
+    <string name="map__controls__tilt3d">Ver en 3D</string>
     <string name="map__controls__zoomIn">Acercar</string>
     <string name="map__controls__zoomOut">Alejar</string>
     <string name="map__features__cluster">{n} lugar | {n} lugares</string>
@@ -3389,6 +3393,7 @@
     <string name="radius__setCenter">Fijar centro</string>
     <string name="radius__setRadius">Fijar radio</string>
     <string name="radius__title">Radio</string>
+    <string name="recents__clear">Borrar recientes</string>
     <string name="recents__empty">Los lugares y búsquedas que abras aparecerán aquí</string>
     <string name="recents__remove">Quitar de recientes</string>
     <string name="recents__untitledPlace">Ubicación</string>

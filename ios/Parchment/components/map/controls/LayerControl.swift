@@ -6,10 +6,11 @@ struct LayerControl: View {
     @Environment(\.layoutMode) private var layout
     @Environment(MapStore.self) private var map
     @Environment(WindowScope.self) private var scope
+    var grouped = false
 
     var body: some View {
         @Bindable var map = map
-        let button = MapControlButton(label: String(localized: "layers.title"), systemImage: "square.3.layers.3d") {
+        let button = MapControlButton(label: String(localized: "layers.title"), systemImage: "square.3.layers.3d", grouped: grouped) {
             map.isLayerSelectorOpen = true
         }
         if layout.usesCard {

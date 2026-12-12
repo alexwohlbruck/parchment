@@ -8,6 +8,8 @@ protocol MapEngine: AnyObject {
     /// Turns the map north up and flat.
     func resetNorth()
     func orient(bearing: Double, pitch: Double)
+    /// Animates to a pitch, keeping the bearing, as the 3D button does.
+    func tilt(to pitch: Double)
     /// Snaps the bearing to north or the city grid, as the end of a rotate gesture does.
     func snapRotation()
     func locate()
@@ -225,6 +227,7 @@ final class MapStore {
 
     func resetNorth() { engine?.resetNorth() }
     func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }
+    func tilt(to pitch: Double) { engine?.tilt(to: pitch) }
     func snapRotation() { engine?.snapRotation() }
     func locate() { engine?.locate() }
     func zoom(by levels: Double) { engine?.zoom(by: levels) }

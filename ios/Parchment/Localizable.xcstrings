@@ -40376,6 +40376,23 @@
         }
       }
     },
+    "map.controls.flatten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in 2D"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver en 2D"
+          }
+        }
+      }
+    },
     "map.controls.locate": {
       "extractionState": "manual",
       "localizations": {
@@ -40495,6 +40512,40 @@
         }
       }
     },
+    "map.controls.show2d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2D"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2D"
+          }
+        }
+      }
+    },
+    "map.controls.show3d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        }
+      }
+    },
     "map.controls.swapViews": {
       "extractionState": "manual",
       "localizations": {
@@ -40508,6 +40559,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Intercambiar vistas"
+          }
+        }
+      }
+    },
+    "map.controls.tilt3d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in 3D"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver en 3D"
           }
         }
       }
@@ -57610,6 +57678,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radio"
+          }
+        }
+      }
+    },
+    "recents.clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear recents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar recientes"
           }
         }
       }

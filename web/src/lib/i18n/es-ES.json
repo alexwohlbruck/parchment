@@ -650,7 +650,11 @@
       "panNorth": "Mover al norte",
       "panSouth": "Mover al sur",
       "panEast": "Mover al este",
-      "panWest": "Mover al oeste"
+      "panWest": "Mover al oeste",
+      "show3d": "3D",
+      "show2d": "2D",
+      "tilt3d": "Ver en 3D",
+      "flatten": "Ver en 2D"
     },
     "contextMenu": {
       "edit": "Editar mapa",
@@ -5777,7 +5781,8 @@
   "recents": {
     "remove": "Quitar de recientes",
     "untitledPlace": "Ubicación",
-    "empty": "Los lugares y búsquedas que abras aparecerán aquí"
+    "empty": "Los lugares y búsquedas que abras aparecerán aquí",
+    "clear": "Borrar recientes"
   },
   "oauthConsent": {
     "title": "{name} quiere usar tu cuenta",

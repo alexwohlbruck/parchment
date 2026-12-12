@@ -650,7 +650,11 @@
       "panNorth": "Move north",
       "panSouth": "Move south",
       "panEast": "Move east",
-      "panWest": "Move west"
+      "panWest": "Move west",
+      "show3d": "3D",
+      "show2d": "2D",
+      "tilt3d": "Show in 3D",
+      "flatten": "Show in 2D"
     },
     "contextMenu": {
       "edit": "Edit map",
@@ -5777,7 +5781,8 @@
   "recents": {
     "remove": "Remove from recents",
     "untitledPlace": "Location",
-    "empty": "Places and searches you open show up here"
+    "empty": "Places and searches you open show up here",
+    "clear": "Clear recents"
   },
   "oauthConsent": {
     "title": "{name} wants to use your account",

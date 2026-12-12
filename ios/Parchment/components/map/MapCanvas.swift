@@ -612,6 +612,13 @@ struct MapCanvas: UIViewRepresentable {
             mapView.setCamera(camera, withDuration: MapMotion.duration(0.4), animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
         }
 
+        func tilt(to pitch: Double) {
+            guard let mapView else { return }
+            let camera = mapView.camera.copy() as! MLNMapCamera
+            camera.pitch = min(max(pitch, 0), MapCamera.maxPitch)
+            mapView.setCamera(camera, withDuration: MapMotion.duration(0.4), animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+        }
+
         func zoom(by levels: Double) {
             guard let mapView else { return }
             let zoom = min(max(mapView.zoomLevel.rounded() + levels, mapView.minimumZoomLevel), mapView.maximumZoomLevel)
@@ -696,6 +703,11 @@ struct MapCanvas: UIViewRepresentable {
             let trailing = store.floatingCardTrailing
             let inset = mapView.contentInset
             // MapLibre places ornaments inside the content inset, so take it back out to sit beside the card.
+            if AppPlatform.isMac {
+                let centred = (MapControlMetrics.size - AttributionButton.size) / 2
+                mapView.attributionButtonMargins = CGPoint(x: trailing + 10 - inset.left, y: 10 + centred - inset.bottom)
+                return
+            }
             mapView.attributionButtonMargins = trailing > 0
                 ? CGPoint(x: trailing + 8 - inset.left, y: FloatingSheetMetrics.margin - inset.bottom)
                 : CanvasMapStore.shared.toolbarHeight > 0 ? CGPoint(x: 16, y: CanvasMapStore.shared.toolbarHeight + 4)

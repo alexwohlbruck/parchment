@@ -2375,6 +2375,7 @@
     <string name="map__contextMenu__measure">Measure</string>
     <string name="map__contextMenu__viewIn">View in</string>
     <string name="map__controls__compassNorth">N</string>
+    <string name="map__controls__flatten">Show in 2D</string>
     <string name="map__controls__locate">Show my location</string>
     <string name="map__controls__mapInfo">Map info</string>
     <string name="map__controls__panEast">Move east</string>
@@ -2382,7 +2383,10 @@
     <string name="map__controls__panSouth">Move south</string>
     <string name="map__controls__panWest">Move west</string>
     <string name="map__controls__resetNorth">Reset to north</string>
+    <string name="map__controls__show2d">2D</string>
+    <string name="map__controls__show3d">3D</string>
     <string name="map__controls__swapViews">Swap views</string>
+    <string name="map__controls__tilt3d">Show in 3D</string>
     <string name="map__controls__zoomIn">Zoom in</string>
     <string name="map__controls__zoomOut">Zoom out</string>
     <string name="map__features__cluster">{n} place | {n} places</string>
@@ -3389,6 +3393,7 @@
     <string name="radius__setCenter">Set center</string>
     <string name="radius__setRadius">Set radius</string>
     <string name="radius__title">Radius</string>
+    <string name="recents__clear">Clear recents</string>
     <string name="recents__empty">Places and searches you open show up here</string>
     <string name="recents__remove">Remove from recents</string>
     <string name="recents__untitledPlace">Location</string>

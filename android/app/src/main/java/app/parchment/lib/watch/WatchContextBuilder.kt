@@ -7,6 +7,7 @@ import app.parchment.lib.recents.RecentSearchKind
 import app.parchment.lib.recents.RecentSearchEntry
 import app.parchment.lib.widgets.LeaveByDestination
 import app.parchment.lib.widgets.WidgetFriend
+import app.parchment.types.OfflineRegion
 import app.parchment.types.User
 
 const val WATCH_CONTEXT_MAX_BYTES = 48 * 1024
@@ -88,3 +89,9 @@ fun watchRecents(places: List<RecentPlaceEntry>, searches: List<RecentSearchEntr
     val searchRows = searches.filter { it.kind != RecentSearchKind.ASK }.map { it.at to WatchRecent("search", it.query, query = it.query) }
     return (placeRows + searchRows).sortedByDescending { it.first }.map { it.second }.take(MAX_RECENTS)
 }
+
+/** The phone's saved areas as the watch makes its own packs of them (31l): name and bounds only. */
+fun watchOfflineAreas(regions: List<OfflineRegion>): List<WatchOfflineArea> =
+    regions.take(MAX_OFFLINE_AREAS).map { WatchOfflineArea(it.id, it.name, it.bounds.west, it.bounds.south, it.bounds.east, it.bounds.north) }
+
+private const val MAX_OFFLINE_AREAS = 20

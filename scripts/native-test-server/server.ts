@@ -1,6 +1,7 @@
 import { find, PASS, type Context } from './router'
 import { routes } from './routes'
 import { isPublicRead, proxy } from './upstream'
+import { PACK_PATH, packResponse } from './watch-packs'
 import { MANIFEST, TILE_PATH, renderedResponse, tileResponse } from './watch-tiles'
 
 export interface Options {
@@ -61,6 +62,11 @@ export async function handle(req: Request, options: Options = {}): Promise<Respo
     return res
   }
   if (TILE_PATH.test(path)) return tileResponse(path)
+  if (PACK_PATH.test(path)) {
+    const res = await packResponse(req, path)
+    log('watch-packs', res)
+    return res
+  }
 
   const body = await readBody(req)
   const hit = find(routes, method, path)

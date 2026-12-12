@@ -232,7 +232,11 @@
     "tiles": {
       "mapBusy": "El mapa está ocupado. Inténtalo de nuevo en un momento",
       "mapUnavailable": "Ahora no se puede dibujar el mapa",
-      "notATile": "Eso no es una tesela del mapa"
+      "notATile": "Eso no es una tesela del mapa",
+      "notAPack": "Ese mapa sin conexión no existe o aún no está listo",
+      "packInvalid": "No se puede guardar esa zona o ruta",
+      "packTooLarge": "Esa zona es demasiado grande. Prueba con una más pequeña",
+      "packStorageFull": "Ahora no se pueden crear mapas sin conexión. Inténtalo más tarde"
     }
   },
   "chips": {

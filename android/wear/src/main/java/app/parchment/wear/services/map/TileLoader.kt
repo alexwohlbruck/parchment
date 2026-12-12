@@ -25,6 +25,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import java.io.File
 
 /** A decoded tile and when it arrived, for the fade-in. */
 class LoadedTile(val image: ImageBitmap, val atMs: Long, val stale: Boolean)
@@ -35,8 +37,16 @@ data class TileWants(val order: List<TileId>, val decode: Set<TileId>, val keep:
 /**
  * Fetches, caches and decodes tiles for whichever map is on screen. Decoded tiles live in a 24-tile memory LRU;
  * the ring beyond the viewport is only fetched to disk. Four requests at once, decoding off the main thread.
+ * Offline packs and the route corridor are read first, and the last manifest is kept so the map opens offline.
  */
-class TileLoader(private val source: TileSource, private val disk: TileDiskCache, private val scope: CoroutineScope) {
+class TileLoader(
+    private val source: TileSource,
+    private val disk: TileDiskCache,
+    private val scope: CoroutineScope,
+    private val offline: OfflineTiles? = null,
+    private val manifestFile: File? = null,
+) {
+    private val manifestJson = Json { ignoreUnknownKeys = true }
     private val _manifest = MutableStateFlow<RasterManifest?>(null)
     val manifest: StateFlow<RasterManifest?> = _manifest
 
@@ -51,7 +61,7 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
     private val manifestLock = Mutex()
     /** The camera's latest ask, replayed when the style is set and when the map is shown again after [trim]. */
     private var lastWants: TileWants? = null
-    private var style: Pair<String, Int>? = null
+    private var current: Pair<String, Int>? = null
     private var sweptAt: MapCamera? = null
     @Volatile private var pausedUntilMs = 0L
 
@@ -60,13 +70,36 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
     fun decoded(id: TileId): Boolean = memory.get(id) != null
 
     suspend fun loadManifest(): RasterManifest? = manifestLock.withLock {
-        _manifest.value ?: runCatching { source.manifest() }.onFailure { Log.i(TAG, "No manifest: ${it.message}") }.getOrNull()?.also { _manifest.value = it }
+        _manifest.value ?: (runCatching { source.manifest() }.onFailure { Log.i(TAG, "No manifest: ${it.message}") }.getOrNull()?.also(::keepManifest) ?: keptManifest())
+            ?.also { _manifest.value = it }
+    }
+
+    /** The style the map draws in now, for saving the area on screen. */
+    val style: Pair<String, Int>? get() = current
+
+    private fun keepManifest(manifest: RasterManifest) {
+        val file = manifestFile ?: return
+        runCatching { file.parentFile?.mkdirs(); file.writeText(manifestJson.encodeToString(RasterManifest.serializer(), manifest)) }
+    }
+
+    private fun keptManifest(): RasterManifest? = manifestFile?.takeIf { it.exists() }?.let { file ->
+        runCatching { manifestJson.decodeFromString(RasterManifest.serializer(), file.readText()) }.getOrNull()
+    }
+
+    /**
+     * Whether the screen's middle draws with no network: a decoded tile or ancestor the map scales up, or the tile or
+     * its parent in a pack or the corridor, which are the levels the map asks for.
+     */
+    fun offlineCovers(tile: TileId): Boolean {
+        val (variant, scale) = current ?: return false
+        val decoded = (0..minOf(TilePyramid.MAX_ANCESTOR_LEVELS, tile.z)).any { memory.get(tile.parent(it)) != null }
+        return decoded || listOfNotNull(tile, tile.takeIf { it.z > 0 }?.parent()).any { offline?.covers(variant, scale, it) == true }
     }
 
     /** Switches variant or scale; decoded tiles of the old style are dropped. */
     fun use(variant: String, scale: Int) {
-        if (style == variant to scale) return
-        style = variant to scale
+        if (current == variant to scale) return
+        current = variant to scale
         inFlight.values.forEach { it.cancel() }
         inFlight.clear()
         failures.clear()
@@ -81,7 +114,7 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
     fun request(wants: TileWants) {
         lastWants = wants
         val manifest = _manifest.value ?: return
-        val (variant, scale) = style ?: return
+        val (variant, scale) = current ?: return
         val swept = sweptAt
         if (swept == null || TilePyramid.movedTiles(swept, wants.camera, wants.z) > CANCEL_AFTER_TILES) {
             sweptAt = wants.camera
@@ -94,7 +127,7 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
             val loaded = memory.get(id)
             if (loaded != null && !loaded.stale) return@forEach
             val key = tileCacheKey(manifest.version, variant, scale, id)
-            if (!decode && disk.has(key)) return@forEach
+            if (!decode && (disk.has(key) || offline?.covers(variant, scale, id) == true)) return@forEach
             inFlight[id] = scope.launch {
                 try {
                     load(manifest, variant, scale, id, key, decode)
@@ -106,7 +139,7 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
     }
 
     private suspend fun load(manifest: RasterManifest, variant: String, scale: Int, id: TileId, key: String, decode: Boolean) {
-        withContext(Dispatchers.IO) { disk.read(key) }?.let { bytes ->
+        withContext(Dispatchers.IO) { offline?.tile(variant, scale, id) ?: disk.read(key) }?.let { bytes ->
             if (decode) show(id, bytes, stale = false)
             return
         }
@@ -159,7 +192,10 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
         inFlight.values.forEach { it.cancel() }
         inFlight.clear()
         _manifest.value = null
-        scope.launch(Dispatchers.IO) { disk.clear() }
+        scope.launch(Dispatchers.IO) {
+            disk.clear()
+            manifestFile?.delete()
+        }
     }
 
     private companion object {

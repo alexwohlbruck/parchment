@@ -102,6 +102,7 @@ fun MapCanvas(
     interactive: Boolean = true,
     selected: String? = null,
     select: (String?) -> Unit = {},
+    offline: Boolean = false,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val manifest by loader.manifest.collectAsState()
@@ -115,6 +116,7 @@ fun MapCanvas(
     val variant = manifest?.variant(dark)
     val scale = manifest?.scaleFor(density.density) ?: 1
     val background = manifest?.background?.get(variant)?.let(::parseCssColor)?.let { Color(it) } ?: MaterialTheme.colorScheme.background
+    val unsaved = MaterialTheme.colorScheme.surfaceContainerHigh
     val accent = MaterialTheme.colorScheme.primary
     val onAccent = MaterialTheme.colorScheme.onPrimary
     var fadeClock by remember { mutableLongStateOf(0L) }
@@ -238,7 +240,7 @@ fun MapCanvas(
             val camera = state.camera
             fadeClock
             updates.value
-            drawRect(background)
+            drawRect(if (offline) unsaved else background)
             drawTiles(camera, viewport, loader::tile, fade = !reduceMotion)
             if (content.route.size > 1) {
                 val walked = fix?.let { f -> content.route.indices.minByOrNull { i -> distanceMeters(Coordinates(f.lat, f.lng), Coordinates(content.route[i][1], content.route[i][0])) } } ?: 0

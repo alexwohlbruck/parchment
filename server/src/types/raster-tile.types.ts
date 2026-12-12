@@ -12,3 +12,16 @@ export interface RasterManifest {
   background: Record<string, string>
   attribution: string
 }
+
+export type RasterPackStatus = 'queued' | 'rendering' | 'ready' | 'failed'
+
+/** `GET /tiles/raster/packs/:packId`: how far an offline pack is (spec 31l). */
+export interface RasterPackInfo {
+  status: RasterPackStatus
+  /** 0–1, tiles rendered of the pack's total. */
+  progress: number
+  /** The archive's size once ready, else null. */
+  bytes: number | null
+  /** The manifest version its tiles were drawn from. */
+  version: string
+}

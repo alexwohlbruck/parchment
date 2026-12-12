@@ -3,6 +3,7 @@ package app.parchment
 import kotlinx.coroutines.flow.StateFlow
 import app.parchment.lib.guidance.FreeMode
 import app.parchment.services.weather.WeatherService
+import app.parchment.services.map.OfflineAreaNamer
 import app.parchment.stores.weather.WeatherStore
 import android.content.Context
 import android.util.Log
@@ -427,6 +428,7 @@ class AppContainer(context: Context) {
         words = { recoveryWords },
     )
     val strings = AppStrings(context)
+    val offlineAreaNamer by lazy { OfflineAreaNamer(api, strings) }
     val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) { watchLink.hasWatch } }
     val historyStore = HistoryStore(scope) { strings.t(it) }
     val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)

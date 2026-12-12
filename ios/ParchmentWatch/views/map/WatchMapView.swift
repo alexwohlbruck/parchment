@@ -83,7 +83,7 @@ struct WatchMapView: View {
         let centre = model.camera.center
         saving = true
         Task {
-            let name = await OfflineAreaNames.name(at: centre, api: WatchSessionStore.shared.api)
+            let name = await OfflineAreaNamer.name(at: centre, api: WatchSessionStore.shared.api, taken: offline.areas.map(\.name))
             offline.add(OfflineArea(id: UUID().uuidString, name: name, bounds: bounds, source: .watch))
             saving = false
         }

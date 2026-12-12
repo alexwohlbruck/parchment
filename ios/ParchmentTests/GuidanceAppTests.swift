@@ -148,6 +148,12 @@ struct GuidancePeekTests {
         #expect(panels.peek == 135)
     }
 
+    @Test func theDashCardHugsTheSameSummary() {
+        let panels = GuidancePanels()
+        panels.fitPeek(summaryHeight: 60.67)
+        #expect(panels.dashPeek == 85)
+    }
+
     @Test func refittingKeepsAnOpenPanelOpen() {
         let panels = GuidancePanels()
         panels.open(.steps)

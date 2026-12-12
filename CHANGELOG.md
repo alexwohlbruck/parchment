@@ -45,6 +45,7 @@
 * Android: directions open at half height with your stops folded into one row, so the map and your first routes show together. Tap the row to edit stops.
 * Android: the desktop list pane opens wider, matching the web, so place names and the directions controls fit.
 * My location shows your street address unless you're inside a place, instead of naming a statue or shop nearby.
+* New offline maps are named after their neighbourhood or suburb when there is one, with the date added if another map already has that name.
 
 ### Fixed
 
@@ -84,6 +85,8 @@
 * iPhone, iPad and Android: Timeline's range control reads Day, Week and Month, so it no longer says Today while showing another day.
 * iPhone: the card under turn-by-turn directions fits its contents, leaving more of the map in view.
 * iPhone and iPad: Settings → Account shows your server's address before you pick a username.
+* Opening a collection moves the map to show all its places, clear of the sheet, unless they're already in view.
+* iPad: the navigation card is only as tall as its contents, without empty space under your arrival time.
 
 ## [0.29.0] - 2026-12-11
 

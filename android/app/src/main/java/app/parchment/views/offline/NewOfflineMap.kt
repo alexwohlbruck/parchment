@@ -87,7 +87,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 private const val NAME_TIMEOUT_MS = 3_000L
 private const val SAMPLE_DEBOUNCE_MS = 500L
@@ -241,10 +240,7 @@ fun NewOfflineMap(route: Route) {
             if (editing != null) {
                 store.edit(editing.id, input)
             } else {
-                val place = withTimeoutOrNull(NAME_TIMEOUT_MS) { runCatching { container.placeService.reverseGeocode(area.center) }.getOrNull() }
-                val address = place?.address?.value
-                val name = listOf(address?.locality, address?.neighborhood, address?.region).firstOrNull { !it.isNullOrBlank() }
-                    ?: container.strings.t("offlineMaps.new.defaultName")
+                val name = container.offlineAreaNamer.name(area.center, store.areas.value.map { it.name }, timeoutMs = NAME_TIMEOUT_MS)
                 store.create(input, name)
             }
             if (navigator.contentStack.dropLast(1).lastOrNull() == Route.OfflineMaps) navigator.back() else navigator.replace(Route.OfflineMaps)

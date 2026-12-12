@@ -223,11 +223,11 @@ struct TripTimelineTests {
     }
 
     @Test func aTripThatAlreadyFillsTheViewStaysPut() {
-        let view = MapBounds(north: 41, south: 40, east: -73, west: -74)
-        #expect(TripBounds.fillsView(PlaceGeometry.Bounds(minLat: 40.2, minLng: -73.9, maxLat: 40.9, maxLng: -73.5), view: view))
-        #expect(!TripBounds.fillsView(PlaceGeometry.Bounds(minLat: 40.2, minLng: -73.9, maxLat: 41.2, maxLng: -73.5), view: view))
-        #expect(!TripBounds.fillsView(PlaceGeometry.Bounds(minLat: 40.5, minLng: -73.6, maxLat: 40.6, maxLng: -73.5), view: view))
-        #expect(!TripBounds.fillsView(PlaceGeometry.Bounds(minLat: 40.2, minLng: -73.9, maxLat: 40.9, maxLng: -73.5), view: nil))
+        let view = CGRect(x: 0, y: 60, width: 400, height: 400)
+        #expect(TripBounds.fillsView(CGRect(x: 40, y: 100, width: 300, height: 200), view: view))
+        #expect(!TripBounds.fillsView(CGRect(x: 40, y: 100, width: 300, height: 400), view: view))
+        #expect(!TripBounds.fillsView(CGRect(x: 40, y: 100, width: 50, height: 50), view: view))
+        #expect(TripBounds.fillsView(CGRect(x: 40, y: 100, width: 50, height: 50), view: view, fill: 0))
     }
 
     @Test func warnsWhenTheDestinationKeepsAnotherClock() {

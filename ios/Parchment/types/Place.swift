@@ -220,3 +220,15 @@ nonisolated struct Place: Codable, Sendable, Equatable {
     }
 }
 
+
+nonisolated extension PlaceGeometry.Bounds {
+    /// The box around `points`; nil when there are none.
+    init?(_ points: [Coordinates]) {
+        guard let first = points.first else { return nil }
+        self.init(minLat: first.lat, minLng: first.lng, maxLat: first.lat, maxLng: first.lng)
+        for point in points.dropFirst() {
+            minLat = min(minLat, point.lat); minLng = min(minLng, point.lng)
+            maxLat = max(maxLat, point.lat); maxLng = max(maxLng, point.lng)
+        }
+    }
+}

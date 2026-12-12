@@ -11,6 +11,7 @@ struct PublicCollectionView: View {
     private enum Phase { case loading, loaded(PublicLinksService.SharedCollection), gone }
 
     @State private var phase = Phase.loading
+    @State private var fitted = false
 
     private let links = PublicLinkStore.shared
 
@@ -40,6 +41,7 @@ struct PublicCollectionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .task(id: token) { await load() }
+        .onChange(of: map.hasCamera) { _, _ in fitOnce() }
         .onDisappear { links.collectionMarkers = [] }
     }
 
@@ -75,6 +77,13 @@ struct PublicCollectionView: View {
         scope.places.open(place, route: route)
     }
 
+    /// Fits the places once the map has a camera, unless they already fill the view.
+    private func fitOnce() {
+        guard !fitted, map.hasCamera, let bounds = PlaceGeometry.Bounds(links.collectionMarkers.compactMap(\.coordinates)) else { return }
+        fitted = true
+        map.frame(bounds, maxZoom: 15, fill: 0.25)
+    }
+
     private func load() async {
         phase = .loading
         links.collectionMarkers = []
@@ -84,8 +93,8 @@ struct PublicCollectionView: View {
             phase = .loaded(shared)
             let markers = places(shared).filter { $0.coordinates != nil }
             links.collectionMarkers = markers
-            let coordinates = markers.compactMap(\.coordinates)
-            if !coordinates.isEmpty { map.fit(coordinates, maxZoom: 15) }
+            fitted = false
+            fitOnce()
         case .gone, .failed:
             phase = .gone
         }

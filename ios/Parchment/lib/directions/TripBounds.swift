@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import ParchmentKit
 
@@ -12,15 +13,12 @@ nonisolated enum TripBounds {
         return PlaceGeometry.Bounds(minLat: lats.min()!, minLng: lngs.min()!, maxLat: lats.max()!, maxLng: lngs.max()!)
     }
 
-    /// The view already frames `bounds`: they sit inside it and span at least `fill` of it one way or the other.
-    static func fillsView(_ bounds: PlaceGeometry.Bounds, view: MapBounds?, fill: Double = 0.5) -> Bool {
-        guard let view else { return false }
-        let inside = bounds.minLat >= view.south && bounds.maxLat <= view.north
-            && bounds.minLng >= view.west && bounds.maxLng <= view.east
-        guard inside else { return false }
-        let viewHeight = view.north - view.south, viewWidth = view.east - view.west
-        let tall = (bounds.maxLat - bounds.minLat) / (viewHeight != 0 ? viewHeight : 1)
-        let wide = (bounds.maxLng - bounds.minLng) / (viewWidth != 0 ? viewWidth : 1)
+    /// The view already frames a box on screen: it sits inside the visible `view` and spans at least `fill` of it one way
+    /// or the other. Both are in screen points, so a globe's or a pitched camera's horizon doesn't count as framing.
+    static func fillsView(_ box: CGRect, view: CGRect, fill: Double = 0.5) -> Bool {
+        guard view.contains(box) else { return false }
+        let tall = box.height / (view.height != 0 ? view.height : 1)
+        let wide = box.width / (view.width != 0 ? view.width : 1)
         return max(tall, wide) >= fill
     }
 }

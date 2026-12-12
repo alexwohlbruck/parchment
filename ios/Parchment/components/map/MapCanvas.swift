@@ -246,6 +246,7 @@ struct MapCanvas: UIViewRepresentable {
             if !hasPlacedCamera, let mapView, mapView.bounds.height > 0 {
                 hasPlacedCamera = true
                 jump(to: store.initialCamera)
+                store.hasCamera = true
                 #if DEBUG
                 if LaunchOptions.pitchCycle { cyclePitch() }
                 if LaunchOptions.terrain == "cycle" { cycleTerrain() }

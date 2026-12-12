@@ -109,6 +109,8 @@ final class MapStore {
     var screenWidth: CGFloat = 0
     /// Bumped each time the camera comes to rest, for what reads the projection then rather than every frame.
     private(set) var restCount = 0
+    /// The engine has placed its first camera, so a fit from now on isn't overwritten by it.
+    var hasCamera = false
 
     var isRotated: Bool { MapCamera.isRotated(bearing: bearing) }
     var isRotatedOrPitched: Bool { MapCamera.isRotatedOrPitched(bearing: bearing, pitch: pitch) }
@@ -216,12 +218,25 @@ final class MapStore {
 
     /// Fits points once, at zoom 15 or wider, against the sheet at its opening height.
     func fit(_ points: [Coordinates], maxZoom: Double, duration: Double = 1) {
-        guard let first = points.first else { return }
-        let box = points.dropFirst().reduce(PlaceGeometry.Bounds(minLat: first.lat, minLng: first.lng, maxLat: first.lat, maxLng: first.lng)) {
-            PlaceGeometry.Bounds(minLat: min($0.minLat, $1.lat), minLng: min($0.minLng, $1.lng),
-                                 maxLat: max($0.maxLat, $1.lat), maxLng: max($0.maxLng, $1.lng))
-        }
+        guard let box = PlaceGeometry.Bounds(points) else { return }
         engine?.frame(.fit(box, maxZoom: maxZoom, duration: duration), sheetCover: framingCover)
+    }
+
+    /// Fits `bounds` above the sheet unless the map already shows them, spanning at least `fill` of it (`showTrips`).
+    func frame(_ bounds: PlaceGeometry.Bounds, maxZoom: Double, fill: Double = 0.5) {
+        let cover = min(contentSheetCover, screenHeight / 2)
+        let view = CGRect(x: visibleArea.minX, y: visibleArea.minY, width: visibleArea.width, height: max(screenHeight - cover - visibleArea.minY, 0))
+        if let box = screenBox(bounds), TripBounds.fillsView(box, view: view, fill: fill) { return }
+        engine?.frame(.fit(bounds, maxZoom: maxZoom, duration: 1), sheetCover: cover)
+    }
+
+    /// Where `bounds` lands on screen; nil when a corner is off the map, as past a globe's edge.
+    private func screenBox(_ bounds: PlaceGeometry.Bounds) -> CGRect? {
+        let corners = [(bounds.minLat, bounds.minLng), (bounds.minLat, bounds.maxLng), (bounds.maxLat, bounds.minLng), (bounds.maxLat, bounds.maxLng)]
+            .compactMap { engine?.screenPoint(of: Coordinates(lat: $0.0, lng: $0.1)) }
+        guard corners.count == 4, corners.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
+        let xs = corners.map(\.x), ys = corners.map(\.y)
+        return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
     }
 
     /// The sheet's opening height on phones, which frames are fitted against rather than wherever it is mid-animation.

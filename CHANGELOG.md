@@ -9,6 +9,7 @@
 * Wear OS: complications and tiles for when to leave, the way home and the next departures nearby.
 * Wear OS: your phone's directions stay on your watch face, with Mute and End.
 * Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
+* Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
 
 ### Changed
 
@@ -19,6 +20,8 @@
 
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
+* Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
+* Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
 
 ## [0.29.0] - 2026-12-11
 

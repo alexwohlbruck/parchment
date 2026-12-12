@@ -7,9 +7,12 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import app.parchment.lib.map.DragMotion
+import app.parchment.lib.map.PointerDrag
+import app.parchment.lib.map.PointerGestures
 import app.parchment.lib.map.ScrollAction
 import app.parchment.lib.map.ScrollInput
-import app.parchment.lib.map.PointerGestures
+import app.parchment.lib.map.dragMotion
 import app.parchment.lib.map.scrollAction
 import app.parchment.lib.map.trackpadZoomLevels
 import app.parchment.lib.map.wheelZoomLevels
@@ -19,7 +22,8 @@ import kotlin.math.hypot
 /**
  * The map view, noting the input that started each gesture (spec 10e's rule: a mouse acts as a pointer, a finger or
  * stylus as touch) and whether it's the second press of a double tap, whose hold is a quick zoom. A mouse's secondary
- * click goes to [onSecondaryClick] and never reaches the map's gestures.
+ * click goes to [onSecondaryClick] and never reaches the map's gestures; in [PointerGestures.Classic] a secondary drag
+ * turns and tilts instead, and the click opens the menu only if the mouse didn't move.
  */
 @SuppressLint("ViewConstructor")
 internal class MapInputView(context: Context) : MapView(context) {
@@ -29,8 +33,9 @@ internal class MapInputView(context: Context) : MapView(context) {
         private set
     var onSecondaryClick: ((x: Float, y: Float) -> Unit)? = null
 
-    /** A mouse drag with Ctrl held turns the map by [dx] pixels' worth; with Shift it tilts by [dy] (24c). */
-    var onModifierDrag: ((kind: ModifierDrag, dx: Float, dy: Float) -> Unit)? = null
+    /** A mouse drag that turns or tilts the map ([dragMotion]), by [dx] and [dy] dp since the last move (24c). */
+    var onPointerDrag: ((motion: DragMotion, dx: Float, dy: Float) -> Unit)? = null
+    var onPointerDragEnd: (() -> Unit)? = null
     var onGestureStart: ((byMouse: Boolean) -> Unit)? = null
 
     var pointerGestures = PointerGestures.Natural
@@ -45,8 +50,12 @@ internal class MapInputView(context: Context) : MapView(context) {
     var touchObserver: ((MotionEvent) -> Unit)? = null
 
     private val doubleTapSlop = ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat()
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private var secondaryClick = false
-    private var modifierDrag: ModifierDrag? = null
+    private var turnDrag: DragMotion? = null
+    private var turning = false
+    private var downX = 0f
+    private var downY = 0f
     private var dragX = 0f
     private var dragY = 0f
     private val density = resources.displayMetrics.density
@@ -81,11 +90,15 @@ internal class MapInputView(context: Context) : MapView(context) {
                 inDoubleTap = event.eventTime - lastUpAt <= ViewConfiguration.getDoubleTapTimeout() &&
                     hypot(event.x - lastUpX, event.y - lastUpY) <= doubleTapSlop
                 secondaryClick = startedByMouse && event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)
-                modifierDrag = if (startedByMouse && !secondaryClick && onModifierDrag != null) modifierDragFor(event.metaState) else null
+                turnDrag = if (startedByMouse && onPointerDrag != null) turnFor(event) else null
+                // A secondary press that may become a turn opens its menu on release, if it didn't move.
+                turning = turnDrag != null && !secondaryClick
+                downX = event.x
+                downY = event.y
                 dragX = event.x
                 dragY = event.y
                 onGestureStart?.invoke(startedByMouse)
-                if (secondaryClick) onSecondaryClick?.invoke(event.x, event.y)
+                if (secondaryClick && turnDrag == null) onSecondaryClick?.invoke(event.x, event.y)
             }
             MotionEvent.ACTION_UP -> {
                 lastUpAt = event.eventTime
@@ -93,13 +106,24 @@ internal class MapInputView(context: Context) : MapView(context) {
                 lastUpY = event.y
             }
         }
-        modifierDrag?.let { kind ->
-            if (event.actionMasked == MotionEvent.ACTION_MOVE) {
-                onModifierDrag?.invoke(kind, event.x - dragX, event.y - dragY)
-                dragX = event.x
-                dragY = event.y
+        turnDrag?.let { motion ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    if (!turning && hypot(event.x - downX, event.y - downY) > touchSlop) turning = true
+                    if (turning) {
+                        onPointerDrag?.invoke(motion, (event.x - dragX) / density, (event.y - dragY) / density)
+                        dragX = event.x
+                        dragY = event.y
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (turning) onPointerDragEnd?.invoke()
+                    else if (secondaryClick && event.actionMasked == MotionEvent.ACTION_UP) onSecondaryClick?.invoke(downX, downY)
+                    turnDrag = null
+                    turning = false
+                    secondaryClick = false
+                }
             }
-            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) modifierDrag = null
             return true
         }
         if (!secondaryClick) return super.dispatchTouchEvent(event)
@@ -135,11 +159,12 @@ private fun MotionEvent.isTwoFingerSwipe() =
 /** ChromeOS sends trackpad scrolls as scroll events from the touchpad, where a wheel's come from a mouse. */
 private fun MotionEvent.isFromTouchpad() = isFromSource(InputDevice.SOURCE_TOUCHPAD) || device?.supportsSource(InputDevice.SOURCE_TOUCHPAD) == true
 
-/** What a mouse drag with a modifier held does to the map, as on desktop maps. */
-enum class ModifierDrag { Rotate, Tilt }
-
-private fun modifierDragFor(metaState: Int): ModifierDrag? = when {
-    metaState and (KeyEvent.META_CTRL_ON or KeyEvent.META_META_ON) != 0 -> ModifierDrag.Rotate
-    metaState and KeyEvent.META_SHIFT_ON != 0 -> ModifierDrag.Tilt
-    else -> null
+/** The turn or tilt a mouse press starts, or null when it pans or only clicks. */
+private fun MapInputView.turnFor(event: MotionEvent): DragMotion? {
+    val drag = PointerDrag(
+        secondary = event.isButtonPressed(MotionEvent.BUTTON_SECONDARY),
+        ctrl = event.metaState and (KeyEvent.META_CTRL_ON or KeyEvent.META_META_ON) != 0,
+        shift = event.metaState and KeyEvent.META_SHIFT_ON != 0,
+    )
+    return dragMotion(drag, pointerGestures).takeUnless { it == DragMotion.Pan }
 }

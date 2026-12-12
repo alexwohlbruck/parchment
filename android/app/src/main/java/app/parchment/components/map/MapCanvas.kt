@@ -89,6 +89,8 @@ import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
 import kotlin.math.roundToInt
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.MapOrientation
+import app.parchment.lib.map.dragOrientation
 import app.parchment.lib.map.mapFrameCap
 import app.parchment.lib.map.TunnelPlan
 import app.parchment.lib.map.deckPlan
@@ -191,9 +193,6 @@ internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
  * engine is ready, so it can come from storage that loads after the first composition.
  */
 private const val ZOOM_STEP_MS = 300
-
-/** Ctrl+drag and Shift+drag: a 500 px drag turns the map 180° or tilts it to the limit. */
-private const val DRAG_DEGREES_PER_PX = 0.36
 
 @Stable
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
@@ -1028,13 +1027,16 @@ fun MapCanvas(
                 state.onGestureStart?.invoke(byMouse)
             }
             mapView.touchObserver = { event -> state.touchObserver?.invoke(event) }
-            mapView.onModifierDrag = { kind, dx, dy ->
+            mapView.onPointerDrag = { motion, dx, dy ->
                 val camera = map.cameraPosition
-                val moved = when (kind) {
-                    ModifierDrag.Rotate -> CameraUpdateFactory.bearingTo(camera.bearing - dx * DRAG_DEGREES_PER_PX)
-                    ModifierDrag.Tilt -> CameraUpdateFactory.tiltTo((camera.tilt - dy * DRAG_DEGREES_PER_PX).coerceIn(0.0, map.maxPitch))
-                }
-                map.moveCamera(moved)
+                val turned = dragOrientation(motion, MapOrientation(camera.bearing, camera.tilt), dx, dy)
+                map.moveCamera(CameraUpdateFactory.newCameraPosition(
+                    CameraPosition.Builder(camera).bearing(turned.bearing).tilt(turned.tilt.coerceIn(0.0, map.maxPitch)).build(),
+                ))
+            }
+            mapView.onPointerDragEnd = {
+                state.rotationEnded()
+                settler.post(settle)
             }
             fun pointerGesture() {
                 state.gestureSinceIdle = true

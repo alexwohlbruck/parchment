@@ -38,7 +38,7 @@ It clones no web screens. It reuses the apps' ports of:
 
 **v1 was 31a–31h.** 31a and 31b shipped together; the rest followed, both platforms in step. **v2 is 31i–31o**, built in the order above, both platforms in step; 31i and 31j are the bar for calling the watch apps standalone.
 
-**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. Android 31i built against a local test tile server (2026-12-11); the server renderer and endpoints aren't built yet. iOS 31a–31h built (2026-12-11; see *iOS as built*); iOS 31i built against local test tiles (2026-12-11), the server renderer and endpoints not yet. 31j–31o specified, not started.
+**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. Android 31i built against a local test tile server (2026-12-11); the server renderer and endpoints aren't built yet. iOS 31a–31h built (2026-12-11; see *iOS as built*); iOS 31i built against local test tiles (2026-12-11), the server renderer and endpoints not yet. Android 31j built (2026-12-12; see *31j on Wear OS*) with the server's 31j pieces. 31k–31o specified, not started.
 
 ### Not on the watch, and why
 
@@ -680,7 +680,7 @@ The signed-out screen gains a third way in, so a watch with no phone, or with a 
 
 1. **Sign in on your phone** (31a, when a phone with Parchment is in reach; hidden otherwise).
 2. **Use a code** (31a's device code, approved on any signed-in device).
-3. **Use email** (`watch.signIn.useEmail`), new: a stock `TextField` (watchOS, the system input with dictation, Scribble and the keyboard) / `RemoteInput` (Wear OS) for the address, then 01's existing email code (`POST /auth/authenticate { email }`, then `POST /auth/verify`) with a six-digit code field. The session it creates is marked as a watch's (`platform`, `model` in the request, as companion sessions are), so it shows in Sessions with the watch glyph. Where 01's verify response sets a cookie, the watch sends `X-Session-Transport: bearer` and gets the token in the body (a small server change, documented in Swagger).
+3. **Use email** (`watch.signIn.useEmail`), new: a stock `TextField` (watchOS, the system input with dictation, Scribble and the keyboard) / `RemoteInput` (Wear OS) for the address, then 01's existing email code (`POST /auth/verify { email }` sends it, `POST /auth/sessions { method: 'otp', email, token }` redeems it) with a code field. The session it creates is marked as a watch's (`platform`, `model` in the request, as companion sessions are), so it shows in Sessions with the watch glyph. `POST /auth/sessions` sets a cookie for clients without `Authorization`, so the watch sends `X-Session-Transport: bearer` and gets the token in the body only (a small server change, documented in Swagger).
 
 Order on the screen: the phone button when a phone is in reach, else **Use email** as the primary (`EdgeButton` / `.glassProminent`), then the other two as secondary buttons. Passkey-only accounts still sign in by email or code; the watch never needs the identity.
 
@@ -693,7 +693,7 @@ Order on the screen: the phone button when a phone is in reach, else **Use email
 | Leave by's saved trips | The phone's context (`upcomingTrips`) | `GET /library/trips` (13e's saved trips), the upcoming ones picked on the watch with 23i's rule |
 | Glances (31g) | Partly from the context | Every glance fetches for itself through the watch's session, within 31g's budgets |
 | Map pictures | The phone's snapshots | 31i's map; `requestSnapshot` and `WatchSnapshotRenderer` are deleted, with their images, keys and tests |
-| Sign-out from elsewhere | The phone's `signOut` message, or the next `401` | Also a push: the watch registers for APNs (watchOS independent apps can) / FCM (Wear OS). Push tokens hang off a device, so the watch registers one (`POST /devices` with `platform: watchos | wearos`, `formFactor: watch`) only to hold them (`POST /devices/current/push-tokens`). A revoked session sends a silent `sessionRevoked` push and the watch wipes at once |
+| Sign-out from elsewhere | The phone's `signOut` message, or the next `401` | Also a push: the watch registers for APNs (watchOS independent apps can) / FCM (Wear OS). Push tokens hang off a device, so the watch registers one (`POST /devices` with `platform: watchos | wearos`, `formFactor: watch`) only to hold them (`PUT /devices/current/push-tokens`). A revoked session sends a silent `sessionRevoked` push and the watch wipes at once, once `GET /auth/sessions/current` confirms its own session is gone (204 or 401): the push may name an older session the watch has just replaced by signing in again |
 | Units, language, appearance | The phone's context | `GET /users/me/preferences` (11b's synced settings), the phone's context only refreshing them sooner |
 
 - **No phone, no waiting.** No screen shows a spinner for the phone. A request to the phone that hasn't answered in 2 s is abandoned for the server path.
@@ -705,13 +705,15 @@ What the phone still adds, and only when it's in reach: signing the watch in wit
 
 ### Copy keys (31j)
 
-`watch.signIn.useEmail` *Use email*, `watch.signIn.emailLabel` *Your email*, `watch.signIn.emailSent` *Enter the code we sent to {email}*, `watch.signIn.codeLabel` *Code*, `watch.signIn.wrongCode` *That code didn't work*, `watch.recents.onWatch` *On this watch* (the section header when the phone's list isn't available).
+`watch.signIn.useEmail` *Use email*, `watch.signIn.emailLabel` *Your email*, `watch.signIn.emailSent` *Enter the code we sent to {email}*, `watch.signIn.codeLabel` *Code*, `watch.signIn.wrongCode` *That code didn't work*, `watch.recents.onWatch` *On this watch* (the section header when the phone's list isn't available), `watch.signIn.noAccount` *No account uses that email*, `watch.companion.friends` *Friends show here when your phone is nearby*, `watch.companion.private` *Private places show here when your phone is nearby*.
 
 ### Server (31j)
 
-- `POST /auth/verify` accepts `X-Session-Transport: bearer` and optional `{ platform, model, deviceId }`; Swagger updated with the header and the body fields.
-- `POST /devices` accepts `platform: watchos | wearos` and `formFactor: watch` (`server/src/types/devices.types.ts` gains both). A watch device can hold push tokens but can't send `POST /devices/current/location` or become primary (`POST /devices/current/primary` answers `409` for `formFactor: watch`). Swagger notes both.
-- Session revocation sends `sessionRevoked` to the session's push tokens.
+Built (2026-12-12), identical on both platforms' branches:
+
+- `POST /auth/sessions` (01's code redemption) accepts `X-Session-Transport: bearer` (no cookie; the token in the body) and optional `{ platform, model, deviceId }`. Such a session is stored with the companion user agent and `deviceId`, has no parent, replaces an earlier session for the same `deviceId`, and lists in Sessions as that watch. A watch's session, paired or not, can't create companion sessions. Swagger documents the header and the fields.
+- `POST /devices` accepts `platform: watchos | wearos` and `formFactor: watch` (`server/src/types/devices.types.ts` gains both). A watch never claims primary; `POST /devices/current/primary` and `POST /devices/current/location` answer `409` for it (`errors.devices.watchNotAllowed`). Swagger notes both.
+- `sessionRevoked` (`lib/push/push-payload.ts`): an APNs background push / an FCM high-priority data message carrying only its type, sent to a watch device's tokens whenever its session ends (sign-out, revocation, *Sign out of every device*, removing the device). The tokens are read before the device row, and with it the tokens, is deleted. Wear OS takes FCM and watchOS APNs; the Apple Watch's APNs topic is `<bundle id>.watchkitapp`, and the relay is told the platform.
 
 ### Acceptance (31j)
 
@@ -1040,8 +1042,8 @@ The rest of the gap table: the things Apple Maps and Google Maps show on the wat
 | `POST /auth/device-codes*` | 31a | New |
 | `DELETE /auth/sessions` (01's sign-out) | 31a | Watch sign-out: ends the calling (watch) session only |
 | `GET /tiles/raster/manifest`, `GET /tiles/raster/…` | 31i | New |
-| `POST /auth/authenticate`, `POST /auth/verify` | 31j | 01's email code, with the bearer transport |
-| `POST /devices`, `POST /devices/current/push-tokens` | 31j | Push tokens only |
+| `POST /auth/verify`, `POST /auth/sessions` | 31j | 01's email code, with the bearer transport |
+| `POST /devices`, `PUT /devices/current/push-tokens` | 31j | Push tokens only |
 | `GET /users/me/preferences`, `GET /library/trips` | 31j | Settings, Leave by's trips |
 | `POST /directions/` with `fields=guidance`, `elevation`, `alternatives` | 31k, 31n, 31o | Reroutes from the watch |
 | `POST /tiles/raster/packs`, `GET …/packs/:id`, `GET …/packs/:id/file` | 31l | New |
@@ -1073,7 +1075,7 @@ v1 needed no new data endpoints. If the directions plan response is too large fo
 | **`parchment-render`**: a new internal service built from the fork's `platform/node` on Linux (EGL, Mesa `llvmpipe`), its Docker image and compose entries (dev and prod), a disk cache, a pre-render job per version | 31i | Internal, not in the public API |
 | `GET /tiles/raster/manifest`, `GET /tiles/raster/:version/:variant/:scale/:z/:x/:y.webp` | 31i | Tag `Tiles`, as 31i |
 | The `watch` profile in `export-map-styles.ts` (`watch-*`, later `outdoors-*` variants) and the data epoch in the version | 31i, 31n | — |
-| `POST /auth/verify` bearer transport and watch fields | 31j | Header and body documented |
+| `POST /auth/sessions` bearer transport and watch fields | 31j | Header and body documented |
 | `POST /devices` watch values; primary and location refused for watches; `sessionRevoked` push | 31j | Documented on each |
 | `POST /tiles/raster/packs`, `GET …/:packId`, `GET …/:packId/file` | 31l | Tag `Tiles`, with limits |
 | `/device-transfer` `scope` | 31m (if b) | Documented |
@@ -1354,6 +1356,21 @@ On `feature/wearos-31i-map` (2026-12-11).
 - **Debug**: `--es tile-server http://10.0.2.2:8090` points tiles at a test server; fixtures `map`, `map-route`, `map-pins` and `guidance-map`.
 - **Checked** on Wear OS 5 large and small round emulators against a local test tile server drawing each tile's z/x/y and a grid: rotary zoom 16 → 18 requesting only z18 and its parent level; drag, fling and coast; a middle drag pans and a left-edge swipe goes back; overzoom shows the scaled parent until z18 arrives (5 s per tile); route, pins, friend avatar, user dot with halo and heading; previews in the route overview, friend page and guidance. Scripted 10 s pan, `dumpsys gfxinfo`: large round 551 frames, 2.7 % janky, p50 18 ms, p95 26 ms; small round 166 frames, 10 % janky, p95 38 ms (a second, warm run under host load was 15 %, p95 150 ms). The emulator's GPU alone takes 15 ms a frame at p50, so *Targets* need a Pixel Watch 2 to judge.
 - **Not built or not run**: the server (`parchment-render`, the endpoints, watch styles), real map tiles, ambient mode, the 150 ms fade on a real device judged by eye, transit stop bullets on the map (the mirrored state has no stop positions), a direction word in TalkBack's pin labels, a Galaxy bezel, a Pixel Watch, and TalkBack driven by hand.
+
+### 31j on Wear OS
+
+On `feature/wearos-31j` (2026-12-12), with the server's 31j pieces (*Server (31j)*), built once and shared with the watchOS branch.
+
+- **Sign-in with no phone.** The signed-out screen leads with **Use email** when no phone is in reach (the phone button only when one is). The address and the code each come from the system input sheet (`RemoteInputIntentHelper`, keyboard and voice); the code is redeemed with `X-Session-Transport: bearer` and the watch's `platform`, `model` and `deviceId`. A wrong code asks again on the same screen; an unknown address says *No account uses that email*. *Use a code* is unchanged. The device id is the Data Layer node's when there is one, else an id kept for the install.
+- **Data from the watch's own session.** `WatchLibraryService` fetches the account (`GET /auth/sessions/current`), `GET /library/bookmarks/frequents`, `GET /library/bookmarks` and `GET /users/me/preferences` on every sign-in, on opening the app (at most once a minute) and from the glance worker every 6 h. `WatchStore` keeps three sealed parts (what the server sent, the phone's last context and the watch's own recents) and every screen reads their merge (`mergeContexts`): the server's frequents, plaintext places, saved stops, units, language and wrist-tap setting lead; the phone adds encrypted places, friends, synced recents, trip memory, upcoming trips and appearance. Directions, estimates, departures, alerts and search were already the watch's own calls.
+- **Recents** are the watch's own: the last 20 places and searches opened, sealed on the watch, listed first and then the phone's (deduplicated). Each is still sent to the phone with `addRecent`. With no phone context the header reads *On this watch*.
+- **Phone away.** Home always offers Friends when the phone isn't in reach and no friends have arrived; the page says *Friends show here when your phone is nearby*. Saved places ends with *Private places show here when your phone is nearby*. Nothing waits on the phone: screens fill from the server.
+- **Push sign-out.** After any sign-in the watch registers a device (`platform: wearos`, `formFactor: watch`) and its FCM token, both only when the build has `google-services.json` (the phone's, as the watch shares its application id). `WatchMessagingService` takes `sessionRevoked` and wipes once `GET /auth/sessions/current` answers 204 or 401, so a push about a session the watch has just replaced by signing in again is ignored.
+- **Snapshots deleted.** `WatchSnapshotRenderer`, `requestSnapshot`, `WatchSnapshotRequest` and its keys are gone, with the guidance map the phone used to redraw; the phone still sends the route's steps and line, and avatars as images. `thinLine` lives on in `lib/watch/RouteLine.kt`.
+- **Moved to `:core`** for the watch: `Frequents.kt` (frequent metadata and `frequentRank`), `isSavedStopIcon`, `savedPlaceId`.
+- **Found on the way:** search results from the server carry a place's point in `metadata.place.geometry`, not `lat`/`lng`, so 31e's search showed no places against a real response. `AutocompleteResult` now carries `metadata` and the watch reads the point from it.
+- **Not changed:** the phone's 2 s cut-off (*No phone, no waiting*) has nothing to apply to yet, since every data path is the server's and the remaining phone commands (sign-in, starting guidance) have no server path until 31k. Leave by's saved trips stay on the phone path: `/library/trips` rows are sealed end to end (31m).
+- **Checked** on Wear OS 5 large and small round emulators with no phone paired, against the native test server: email sign-in, code sign-in, sign-out, home with travel times and Leave by, saved places, Friends away from the phone, search with results and recents, a route overview with the map, nearby departures (live, through the test server's upstream). Unit tests for the merge, the server library, recents, email sign-in and the result point. **Not run:** an FCM push end to end (no `google-services.json` in the build), a paired phone (the merge with a phone context is unit-tested only), LTE, the glance worker's 6 h refresh on a device.
 
 ## Decisions for the user
 

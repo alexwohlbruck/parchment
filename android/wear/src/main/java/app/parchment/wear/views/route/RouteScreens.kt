@@ -49,6 +49,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.units.formatDistance
+import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.lib.watch.thinLine
 import app.parchment.wear.components.LineBullet
@@ -112,7 +113,7 @@ fun RouteOverviewScreen(
             model.place.collection?.let { collection ->
                 item { ListText(collection, spec) }
             }
-            item { ModePicker(ui.mode, model::select, Modifier.transformedHeight(this, spec)) }
+            item { ModePicker(ui.mode, model::select, Modifier.transformedItem(this, spec)) }
             val plan = ui.plan
             when {
                 ui.loading -> item { CircularProgressIndicator(Modifier.size(32.dp).transformedHeight(this, spec)) }
@@ -127,7 +128,7 @@ fun RouteOverviewScreen(
                         item {
                             Text(
                                 duration(plan.durationSeconds),
-                                Modifier.fillMaxWidth().transformedHeight(this, spec),
+                                Modifier.fillMaxWidth().transformedItem(this, spec),
                                 style = MaterialTheme.typography.displaySmall,
                                 textAlign = TextAlign.Center,
                             )

@@ -37,6 +37,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.input.wearableExtender
+import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.CenteredItems
 import app.parchment.wear.components.RoundTextInset
@@ -147,7 +148,7 @@ private fun EmailCodeSent(state: SignInState.EmailCode, enterCode: () -> Unit) {
 
 @Composable
 private fun TransformingLazyColumnItemScope.Line(text: String, spec: TransformationSpec, style: androidx.compose.ui.text.TextStyle) {
-    Text(text, Modifier.fillMaxWidth().transformedHeight(this, spec).padding(horizontal = RoundTextInset), style = style, textAlign = TextAlign.Center)
+    Text(text, Modifier.fillMaxWidth().transformedItem(this, spec).padding(horizontal = RoundTextInset), style = style, textAlign = TextAlign.Center)
 }
 
 @Composable

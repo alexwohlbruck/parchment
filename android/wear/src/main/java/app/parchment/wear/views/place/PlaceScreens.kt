@@ -41,6 +41,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.Header
 import app.parchment.wear.components.ListText
@@ -82,7 +83,7 @@ fun PlaceScreen(model: PlaceViewModel, map: MapSlot, openHours: () -> Unit, open
                 item {
                     Text(
                         status,
-                        Modifier.fillMaxWidth().transformedHeight(this, spec).inset(),
+                        Modifier.fillMaxWidth().transformedItem(this, spec).inset(),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (page.open == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
@@ -128,7 +129,7 @@ fun HoursScreen(week: List<HoursDay>) {
             item { Header(stringResource(R.string.watch__place__hours), spec) }
             week.forEach { day ->
                 item {
-                    Column(Modifier.fillMaxWidth().transformedHeight(this, spec).inset().semantics(mergeDescendants = true) {}) {
+                    Column(Modifier.fillMaxWidth().transformedItem(this, spec).inset().semantics(mergeDescendants = true) {}) {
                         Text(
                             day.day,
                             Modifier.fillMaxWidth(),

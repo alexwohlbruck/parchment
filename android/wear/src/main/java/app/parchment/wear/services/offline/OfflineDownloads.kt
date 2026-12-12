@@ -12,6 +12,8 @@ import app.parchment.wear.services.map.OfflineTiles
 import app.parchment.wear.stores.OfflineStore
 import javax.net.SocketFactory
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** How a run of [OfflineDownloads] ended. */
 enum class DownloadRun { Done, Later }
@@ -29,8 +31,13 @@ class OfflineDownloads(
     private val clock: () -> Long = System::currentTimeMillis,
     private val pollMs: Long = POLL_MS,
 ) {
-    /** Works through every area that needs a pack; [progress] gets the area and its overall percent. */
-    suspend fun run(socketFactory: SocketFactory? = null, progress: (OfflineArea, Int) -> Unit = { _, _ -> }): DownloadRun {
+    private val running = Mutex()
+
+    /** Works through every area that needs a pack, one run at a time; [progress] gets the area and its overall percent. */
+    suspend fun run(socketFactory: SocketFactory? = null, progress: (OfflineArea, Int) -> Unit = { _, _ -> }): DownloadRun =
+        running.withLock { runAll(socketFactory, progress) }
+
+    private suspend fun runAll(socketFactory: SocketFactory?, progress: (OfflineArea, Int) -> Unit): DownloadRun {
         val current = manifest()?.version
         while (true) {
             val next = store.areas.value.firstOrNull { it.phase != AreaPhase.Ready && it.phase != AreaPhase.Failed }

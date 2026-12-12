@@ -87,4 +87,4 @@ fun syncPhoneAreas(current: List<OfflineArea>, phone: List<WatchOfflineArea>, va
 private const val PHONE_PREFIX = "phone-"
 
 /** 1 GB of packs on the watch by default (31l *Downloading*). */
-const val OFFLINE_CAP_BYTES = 1L shl 30
+const val OFFLINE_CAP_BYTES = 1_000_000_000L

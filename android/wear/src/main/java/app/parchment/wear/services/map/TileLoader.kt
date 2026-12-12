@@ -86,10 +86,14 @@ class TileLoader(
         runCatching { manifestJson.decodeFromString(RasterManifest.serializer(), file.readText()) }.getOrNull()
     }
 
-    /** Whether the screen's middle could draw with no network: a pack, the corridor, or a tile already decoded. */
+    /**
+     * Whether the screen's middle draws with no network: a decoded tile or ancestor the map scales up, or the tile or
+     * its parent in a pack or the corridor, which are the levels the map asks for.
+     */
     fun offlineCovers(tile: TileId): Boolean {
         val (variant, scale) = current ?: return false
-        return memory.get(tile)?.stale == false || offline?.covers(variant, scale, tile) == true
+        val decoded = (0..minOf(TilePyramid.MAX_ANCESTOR_LEVELS, tile.z)).any { memory.get(tile.parent(it)) != null }
+        return decoded || listOfNotNull(tile, tile.takeIf { it.z > 0 }?.parent()).any { offline?.covers(variant, scale, it) == true }
     }
 
     /** Switches variant or scale; decoded tiles of the old style are dropped. */

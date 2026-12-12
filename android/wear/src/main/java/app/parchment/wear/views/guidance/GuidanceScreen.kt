@@ -18,12 +18,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +48,9 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TimeText
+import androidx.wear.compose.material3.ProgressIndicatorDefaults
+import androidx.wear.compose.material3.VerticalPageIndicator
 import androidx.wear.compose.material3.VerticalPagerScaffold
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
@@ -69,6 +77,9 @@ import app.parchment.wear.lib.guidance.BackToRoute
 import app.parchment.wear.stores.guidance.WatchGuidanceSession
 
 private const val TICK_MS = 5_000L
+
+/** Each side of the square inscribed in a round screen, so centred text never meets the bezel. */
+private const val ROUND_INSET = 0.146f
 
 /**
  * 31c: guidance on vertical pages, the turn, the trip and the map, from the watch's own session (31k) or the phone's
@@ -102,11 +113,11 @@ fun GuidanceScreen(
     }
     val pager = rememberPagerState(pageCount = { 3 })
     val away = local == null && isPhoneAway(received, now)
-    VerticalPagerScaffold(pagerState = pager) {
+    VerticalPagerScaffold(pagerState = pager, pageIndicator = { VerticalPageIndicator(pager, Modifier.clipToBounds()) }) {
         VerticalPager(state = pager) { page ->
             AnimatedPage(page, pager) {
                 when (page) {
-                    0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local?.backToRoute, headings, metric)
+                    0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local, headings, metric)
                     1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice)
                     else -> MapPage(route, map)
                 }
@@ -116,19 +127,25 @@ fun GuidanceScreen(
 }
 
 @Composable
-private fun TurnPage(state: WatchGuidanceState, away: Boolean, nowMs: Long, back: BackToRoute?, headings: () -> Flow<Float?>, metric: Boolean) {
-    ScreenScaffold(Modifier.background(MaterialTheme.colorScheme.primaryContainer)) { padding ->
+private fun TurnPage(state: WatchGuidanceState, away: Boolean, nowMs: Long, local: WatchGuidanceSession.Local?, headings: () -> Flow<Float?>, metric: Boolean) {
+    ScreenScaffold(
+        Modifier.background(MaterialTheme.colorScheme.primaryContainer),
+        timeText = { TimeText(backgroundColor = Color.Transparent) },
+    ) { padding ->
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
-            if (back != null && !state.rerouting) BackToRouteContent(back, headings, metric, padding) else TurnContent(state, away, nowMs, padding)
+            val inset = Modifier.fillMaxSize().padding(padding).padding(horizontal = (LocalConfiguration.current.screenWidthDp * ROUND_INSET).dp)
+            val back = local?.backToRoute
+            if (back != null && !state.rerouting) BackToRouteContent(back, headings, metric, inset)
+            else TurnContent(state, away, nowMs, local?.scheduled == true, inset)
         }
     }
 }
 
 /** Off route with no connection (31k): an arrow at the route (exception E9), turned by the compass, and how far it is. */
 @Composable
-private fun BackToRouteContent(back: BackToRoute, headings: () -> Flow<Float?>, metric: Boolean, padding: androidx.compose.foundation.layout.PaddingValues) {
+private fun BackToRouteContent(back: BackToRoute, headings: () -> Flow<Float?>, metric: Boolean, modifier: Modifier) {
     val heading by remember(headings) { headings() }.collectAsStateWithLifecycle(null)
-    Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(48.dp).rotate((back.bearingDeg - (heading ?: 0f)).toFloat()))
         Text(formatDistance(back.distanceMeters, metric), style = MaterialTheme.typography.displayMedium, maxLines = 1)
         Text(
@@ -141,22 +158,29 @@ private fun BackToRouteContent(back: BackToRoute, headings: () -> Flow<Float?>, 
 }
 
 @Composable
-private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, padding: androidx.compose.foundation.layout.PaddingValues) {
+private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, scheduled: Boolean, modifier: Modifier) {
     Column(
-        Modifier.fillMaxSize().padding(padding).alpha(if (away) 0.5f else 1f),
+        modifier.alpha(if (away) 0.5f else 1f),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val transit = state.transit
         if (transit != null) {
             transit.line?.let { LineBullet(it.name, it.colour, it.textColour) }
-            Text(state.headline, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            transit.departureAt?.let { at ->
+            val at = transit.departureAt
+            if (at == null) {
+                Text(state.headline, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            } else {
                 val minutes = ((at - nowMs) / 60_000).coerceAtLeast(0)
                 Text(
                     formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes)),
                     style = MaterialTheme.typography.displayMedium,
+                    modifier = Modifier.semantics {
+                        contentDescription = state.headline
+                        liveRegion = LiveRegionMode.Polite
+                    },
                 )
+                if (scheduled) Text(stringResource(R.string.platform__departure__scheduled), style = MaterialTheme.typography.labelMedium)
             }
             state.road?.let { Text(it, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         } else {
@@ -179,7 +203,13 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, p
             }
         }
         state.progress?.let { progress ->
-            LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+            val onTint = MaterialTheme.colorScheme.onPrimaryContainer
+            val fraction by rememberUpdatedState(progress / 100f)
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                colors = ProgressIndicatorDefaults.colors(indicatorColor = onTint, trackColor = onTint.copy(alpha = 0.24f)),
+            )
         }
         if (away) Text(stringResource(R.string.watch__guidance__phoneAway), style = MaterialTheme.typography.labelMedium)
     }

@@ -1,5 +1,6 @@
 package app.parchment.lib.watch
 
+import app.parchment.lib.guidance.TransitStage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -41,6 +42,9 @@ data class WatchTransit(
     val boardStop: String? = null,
     val alightStop: String? = null,
 )
+
+/** A stage's name on the wire: `toStop`, `wait`, `missedVehicle`, `riding` or `missedStop`. */
+fun watchStageId(stage: TransitStage): String = stage::class.simpleName.orEmpty().replaceFirstChar(Char::lowercase)
 
 @Serializable
 data class WatchLine(val name: String, val colour: String? = null, val textColour: String? = null, val mode: String? = null)

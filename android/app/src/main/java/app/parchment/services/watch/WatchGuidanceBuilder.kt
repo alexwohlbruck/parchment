@@ -9,6 +9,7 @@ import app.parchment.lib.watch.WatchCue
 import app.parchment.lib.watch.WatchGuidanceState
 import app.parchment.lib.watch.WatchLine
 import app.parchment.lib.watch.WatchTransit
+import app.parchment.lib.watch.watchStageId
 import app.parchment.services.guidance.GuidanceNotificationContent
 import app.parchment.stores.guidance.GuidanceState
 import app.parchment.stores.guidance.GuidanceStatus
@@ -47,7 +48,7 @@ fun watchGuidanceState(
         progress = content.progress,
         transit = stage?.let { s ->
             WatchTransit(
-                stage = s::class.simpleName.orEmpty().replaceFirstChar(Char::lowercase),
+                stage = watchStageId(s),
                 line = content.line?.let { WatchLine(it.name, it.color, it.textColor, it.routeType) },
                 departureAt = content.countdownAt,
                 stopsLeft = (s as? TransitStage.Riding)?.stopsLeft,

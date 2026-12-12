@@ -15,7 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +40,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconToggleButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -53,6 +59,7 @@ import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.modeIcon
 import app.parchment.wear.components.t
+import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.directions.RouteStep
 import app.parchment.wear.lib.directions.TravelMode
 import java.text.DateFormat
@@ -98,14 +105,9 @@ fun RouteOverviewScreen(
     ) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
             item {
-                Text(
-                    model.place.name,
-                    Modifier.fillMaxWidth().transformedHeight(this, spec),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Text(model.place.name, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
             model.place.collection?.let { collection ->
                 item { ListText(collection, spec) }
@@ -117,15 +119,21 @@ fun RouteOverviewScreen(
                 ui.error == RouteError.Offline -> item { ListText(stringResource(R.string.watch__offline__times), spec) }
                 ui.error != null || plan == null -> item { ListText(stringResource(R.string.directions__noRoutes), spec) }
                 else -> {
-                    item {
-                        Text(
-                            formatDurationLong(plan.durationSeconds, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes)),
-                            Modifier.fillMaxWidth().transformedHeight(this, spec),
-                            style = MaterialTheme.typography.displaySmall,
-                            textAlign = TextAlign.Center,
-                        )
+                    if (ui.plans.size > 1) {
+                        ui.plans.forEachIndexed { index, choice ->
+                            item { RouteChoice(choice, index, ui.plans.size, index == ui.selected, spec) { model.choose(index) } }
+                        }
+                    } else {
+                        item {
+                            Text(
+                                duration(plan.durationSeconds),
+                                Modifier.fillMaxWidth().transformedHeight(this, spec),
+                                style = MaterialTheme.typography.displaySmall,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        plan.arriveAt?.let { at -> item { ListText(t(R.string.guidance__background__eta, "time" to clock(at)), spec) } }
                     }
-                    plan.arriveAt?.let { at -> item { ListText(t(R.string.guidance__background__eta, "time" to clock(at)), spec) } }
                     plan.firstRide?.let { ride ->
                         item {
                             Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
@@ -145,9 +153,8 @@ fun RouteOverviewScreen(
                                 plan.leaveBy?.let { leave ->
                                     val minutes = Duration.between(Instant.now(), leave).toMinutes()
                                     if (minutes in 1..60) {
-                                        val duration = formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes))
                                         Text(
-                                            t(R.string.platform__widget__leaveBy__leaveIn, "duration" to duration),
+                                            t(R.string.platform__widget__leaveBy__leaveIn, "duration" to duration(minutes * 60.0)),
                                             Modifier.fillMaxWidth(),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.primary,
@@ -177,6 +184,45 @@ fun RouteOverviewScreen(
             if (needsPhone) item { ListText(stringResource(R.string.watch__guidance__needsPhone), spec) }
         }
     }
+}
+
+@Composable
+private fun duration(seconds: Double) =
+    formatDurationLong(seconds, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes))
+
+/** One of up to three routes (31o): the time large, then *via Main St* or its lines, and the arrival; TalkBack reads its place in the list. */
+@Composable
+private fun TransformingLazyColumnItemScope.RouteChoice(plan: RoutePlan, index: Int, total: Int, selected: Boolean, spec: TransformationSpec, choose: () -> Unit) {
+    val time = duration(plan.durationSeconds)
+    val via = plan.via?.let { t("guidance.alternatives.via", "street" to it) }
+    val arrive = plan.arriveAt?.let { t(R.string.guidance__background__eta, "time" to clock(it)) }
+    val spoken = listOfNotNull(t(R.string.watch__route__choice, "n" to index + 1, "total" to total), time, via ?: plan.lines.joinToString(", ") { it.name }.ifEmpty { null }, arrive).joinToString(", ")
+    RadioButton(
+        selected = selected,
+        onSelect = choose,
+        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).clearAndSetSemantics {
+            contentDescription = spoken
+            this.selected = selected
+            role = Role.RadioButton
+            onClick { choose(); true }
+        },
+        transformation = SurfaceTransformation(spec),
+        secondaryLabel = {
+            if (plan.lines.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    plan.lines.forEach { LineBullet(it.name, it.colour, it.textColour) }
+                    arrive?.let { Text(it, maxLines = 1) }
+                }
+            } else {
+                Text(listOfNotNull(via, arrive).joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        label = { Text(time) },
+    )
 }
 
 /** Four icon toggles in a stock button group, the selected mode checked; TalkBack reads each mode's name. */

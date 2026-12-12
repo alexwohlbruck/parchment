@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.DirectionsTransit
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
@@ -71,11 +72,13 @@ data class HomeExtras(
     val phoneAway: Boolean = false,
     /** The phone's recents haven't reached this watch, so the list is only what was opened here. */
     val watchRecentsOnly: Boolean = false,
+    /** How many collections the watch can list (31o); the row shows only with one. */
+    val collections: Int = 0,
 )
 
 /**
  * The watch's home list (31a): Search, guidance while the phone guides, the frequents with times, Nearby, saved places,
- * friends, recents and the account.
+ * collections, friends, recents and the account.
  */
 @Composable
 fun HomeScreen(
@@ -130,6 +133,9 @@ fun HomeScreen(
             }
             if (!context?.favourites.isNullOrEmpty()) {
                 item { HomeButton(Icons.Filled.Bookmark, stringResource(R.string.watch__home__saved), spec) { open(HomeDestination.Saved) } }
+            }
+            if (extras.collections > 0) {
+                item { HomeButton(Icons.Filled.CollectionsBookmark, stringResource(R.string.watch__home__collections), spec) { open(HomeDestination.Collections) } }
             }
             val friends = context?.friends.orEmpty()
             if (friends.isEmpty() && extras.phoneAway) {
@@ -186,6 +192,7 @@ sealed interface HomeDestination {
     data object Friends : HomeDestination
     data object Account : HomeDestination
     data object Offline : HomeDestination
+    data object Collections : HomeDestination
     data class Place(val place: WatchPlace) : HomeDestination
     data class Recent(val recent: WatchRecent) : HomeDestination
 }

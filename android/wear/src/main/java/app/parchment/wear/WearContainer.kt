@@ -31,6 +31,7 @@ import app.parchment.wear.services.glance.GlanceRefresh
 import app.parchment.wear.services.library.WatchLibraryService
 import app.parchment.wear.services.push.WatchPushService
 import app.parchment.wear.services.ongoing.OngoingSurfaces
+import app.parchment.wear.services.place.WatchPlaceService
 import app.parchment.wear.services.search.WatchSearchService
 import app.parchment.wear.services.transit.WatchTransitService
 import app.parchment.wear.stores.GlanceStore
@@ -71,6 +72,7 @@ class WearContainer(context: Context) {
     val directions = WatchDirectionsService(api)
     val transit = WatchTransitService(api)
     val search = WatchSearchService(api)
+    val places = WatchPlaceService(api)
     val location = WatchLocation(context)
     val haptics = HapticPlayer(context)
     val images = ImageStore(File(context.filesDir, "images"))

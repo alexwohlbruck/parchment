@@ -11,6 +11,8 @@ import app.parchment.lib.watch.WatchRecent
 import app.parchment.lib.watch.WatchSettings
 import app.parchment.lib.watch.WatchStop
 import app.parchment.types.Bookmark
+import app.parchment.types.Collection
+import app.parchment.types.CollectionRole
 import kotlinx.serialization.Serializable
 
 const val WATCH_RECENTS_MAX = 20
@@ -23,7 +25,19 @@ data class ServerLibrary(
     val frequents: List<WatchPlace> = emptyList(),
     val favourites: List<WatchPlace> = emptyList(),
     val savedStops: List<WatchStop> = emptyList(),
+    val collections: List<WatchCollection> = emptyList(),
     val fetchedAt: Long = 0,
+)
+
+/** A collection as the watch lists it (31o): the user's own, then those friends share, plaintext only. */
+@Serializable
+data class WatchCollection(
+    val id: String,
+    val name: String,
+    val places: List<WatchPlace>,
+    /** The friend who shared it; null for the user's own. */
+    val sharedBy: String? = null,
+    val writable: Boolean = true,
 )
 
 /** `GET /users/me/preferences`, as far as the watch reads it. */
@@ -44,6 +58,7 @@ fun serverLibrary(
     preferences: SyncedPreferences?,
     label: (String) -> String,
     nowMs: Long,
+    collections: List<WatchCollection> = emptyList(),
 ): ServerLibrary {
     val saved = bookmarks.filter { it.frequentType.isNullOrEmpty() }
     return ServerLibrary(
@@ -58,8 +73,28 @@ fun serverLibrary(
         },
         favourites = saved.filterNot { isSavedStopIcon(it.icon) }.map { it.toWatchPlace(it.name, null) },
         savedStops = saved.filter { isSavedStopIcon(it.icon) }.map { WatchStop(it.id, it.name, lat = it.lat, lng = it.lng) },
+        collections = collections,
         fetchedAt = nowMs,
     )
+}
+
+/**
+ * [owned] filled from [bookmarks] (each lists its `collectionIds`), then [shared] with the places `GET /library/collections/:id`
+ * gave each in [sharedPlaces]. Private and archived collections are left to the phone (31m), as are any without a name.
+ */
+fun watchCollections(owned: List<Collection>, shared: List<Collection>, bookmarks: List<Bookmark>, sharedPlaces: Map<String, List<Bookmark>>): List<WatchCollection> {
+    fun Collection.readable() = !isPrivate && archivedAt == null && !name.isNullOrBlank()
+    val mine = owned.filter { it.readable() }.map { collection ->
+        WatchCollection(collection.id, collection.name!!, bookmarks.filter { collection.id in it.collectionIds.orEmpty() }.map { it.toWatchPlace(it.name, it.frequentType) })
+    }
+    val theirs = shared.filter { it.readable() }.map { collection ->
+        WatchCollection(
+            collection.id, collection.name!!, sharedPlaces[collection.id].orEmpty().map { it.toWatchPlace(it.name, null) },
+            sharedBy = collection.senderHandle?.substringBefore('@'),
+            writable = collection.role == CollectionRole.EDITOR,
+        )
+    }
+    return (mine + theirs).filter { it.places.isNotEmpty() }
 }
 
 private fun Bookmark.toWatchPlace(name: String, kind: String?) =

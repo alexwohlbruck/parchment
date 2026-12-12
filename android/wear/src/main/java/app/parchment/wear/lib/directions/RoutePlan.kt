@@ -1,12 +1,15 @@
 package app.parchment.wear.lib.directions
 
 import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.directions.mapCandidate
 import app.parchment.lib.directions.maneuverKind
+import app.parchment.lib.directions.viaStreet
 import app.parchment.lib.guidance.NavSegmentInput
 import app.parchment.lib.guidance.legSegments
 import app.parchment.lib.guidance.navSegmentInput
 import app.parchment.types.TimelineSegment
+import app.parchment.types.TripOption
 import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -35,7 +38,10 @@ data class FirstRide(val line: RouteLine, val departAt: Instant, val stop: Strin
 
 data class RouteStep(val kind: ManeuverKind, val text: String, val distanceMeters: Double?, val exit: Int? = null)
 
-/** The fastest trip in one mode, reduced to what the route overview and its steps show (31b). */
+/** The route overview's choices (31o), as Apple Maps on the watch offers. */
+const val MAX_ROUTE_CHOICES = 3
+
+/** One trip in one mode, reduced to what the route overview and its steps show (31b). */
 data class RoutePlan(
     val durationSeconds: Double,
     val arriveAt: Instant?,
@@ -50,13 +56,27 @@ data class RoutePlan(
     val guide: List<NavSegmentInput> = emptyList(),
     /** The leg's planner segments, for transit stages (31k). */
     val legSegments: List<TimelineSegment> = emptyList(),
+    /** The street it spends longest on, for a trip with no ride (31o). */
+    val via: String? = null,
 )
 
 /** The first trip of a `POST /directions/` answer, or null when it found none. */
-fun parseRoutePlan(response: JsonObject): RoutePlan? {
-    val candidate = (response["trips"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return null
+fun parseRoutePlan(response: JsonObject): RoutePlan? = parseRoutePlans(response).firstOrNull()
+
+/**
+ * Up to three trips of a `POST /directions/` answer in the planner's order: those that travel in [mode] when any do,
+ * so a drive isn't offered a walk as its second route.
+ */
+fun parseRoutePlans(response: JsonObject, mode: TravelMode? = null): List<RoutePlan> {
+    val candidates = (response["trips"] as? JsonArray).orEmpty().mapIndexedNotNull { index, element ->
+        (element as? JsonObject)?.let { it to mapCandidate(it, index) }
+    }
+    val wanted = mode?.let { m -> candidates.filter { (_, option) -> option.travels(m.id) } }
+    return wanted.orEmpty().ifEmpty { candidates }.mapNotNull { (candidate, option) -> routePlan(candidate, option, mode) }.take(MAX_ROUTE_CHOICES)
+}
+
+private fun routePlan(candidate: JsonObject, option: TripOption, mode: TravelMode?): RoutePlan? {
     val trip = candidate["trip"] as? JsonObject ?: return null
-    val option = mapCandidate(candidate, 0)
     val segments = (trip["segments"] as? JsonArray).orEmpty().map { it.jsonObject }
     val rides = segments.filter { it.string("mode") == "transit" }.mapNotNull { segment -> transitLine(segment)?.let { segment to it } }
     val stats = trip["tripStats"] as? JsonObject
@@ -78,8 +98,11 @@ fun parseRoutePlan(response: JsonObject): RoutePlan? {
         planId = option.id,
         guide = leg.map(::navSegmentInput),
         legSegments = leg,
+        via = if (rides.isEmpty()) viaStreet(option, mode?.id?.takeIf(option::travels) ?: option.mode) else null,
     )
 }
+
+private fun TripOption.travels(mode: String) = segments.any { canonicalMode(it.mode) == canonicalMode(mode) }
 
 /** A segment from `POST /directions/reroute`, read by the same parser as a plan's. */
 fun rerouteInputs(segment: JsonObject): List<NavSegmentInput> =

@@ -183,7 +183,7 @@ class RouteViewModelTest {
     @Test
     fun plansInTheInitialModeAndReplansOnAnother() = runTest {
         val modes = mutableListOf<TravelMode>()
-        val model = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, mode -> modes += mode; plan }, { _, _ -> null })
+        val model = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, mode -> modes += mode; listOf(plan) }, { _, _ -> null })
         advanceUntilIdle()
         assertEquals(plan, model.ui.value.plan)
         model.select(TravelMode.Transit)
@@ -197,7 +197,7 @@ class RouteViewModelTest {
 
     @Test
     fun noRouteAndNoConnectionAreTold() = runTest {
-        val none = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> null }, { _, _ -> null })
+        val none = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> emptyList() }, { _, _ -> null })
         val offline = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> throw NetworkException(NetworkErrorKind.entries.first()) }, { _, _ -> null })
         advanceUntilIdle()
         assertEquals(RouteError.NoRoute, none.ui.value.error)
@@ -207,17 +207,35 @@ class RouteViewModelTest {
     @Test
     fun startSendsTheDestinationAndModeToThePhone() = runTest {
         var sent: Pair<WatchDestination, String>? = null
-        val model = RouteViewModel(this, place, TravelMode.Biking, { Here(1.0, 2.0) }, { _, _, _, _ -> plan }, { d, m -> sent = d to m; WatchReply(true) })
+        val model = RouteViewModel(this, place, TravelMode.Biking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan) }, { d, m -> sent = d to m; WatchReply(true) })
         advanceUntilIdle()
         assertEquals(StartOutcome.Started, model.start())
         assertEquals(WatchDestination("Home", 40.0, -73.0, "h") to "biking", sent)
     }
 
     @Test
+    fun startGuidesTheChosenRoute() = runTest {
+        val slower = plan.copy(durationSeconds = 1_020.0, via = "Tryon St")
+        var started: RoutePlan? = null
+        val model = RouteViewModel(
+            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan, slower) }, { _, _ -> null },
+            guidesHere = { true }, startHere = { p, _ -> started = p; true },
+        )
+        advanceUntilIdle()
+        model.choose(1)
+        model.choose(5)
+        assertEquals(StartOutcome.Started, model.start())
+        assertEquals(slower, started)
+        model.select(TravelMode.Driving)
+        advanceUntilIdle()
+        assertEquals(0, model.ui.value.selected)
+    }
+
+    @Test
     fun aPhoneThatCantStartOrIsntThereNeedsThePhone() = runTest {
-        val refused = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> plan }, { _, _ -> WatchReply(false, WatchError.needsPhone) })
-        val away = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> plan }, { _, _ -> null })
-        val failed = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> plan }, { _, _ -> WatchReply(false, WatchError.failed) })
+        val refused = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> listOf(plan) }, { _, _ -> WatchReply(false, WatchError.needsPhone) })
+        val away = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> listOf(plan) }, { _, _ -> null })
+        val failed = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> listOf(plan) }, { _, _ -> WatchReply(false, WatchError.failed) })
         assertEquals(StartOutcome.NeedsPhone, refused.start())
         assertEquals(StartOutcome.NeedsPhone, away.start())
         assertEquals(StartOutcome.Failed, failed.start())
@@ -233,7 +251,7 @@ class RouteStartHereTest {
         var started: Pair<RoutePlan, String>? = null
         var asked = false
         val model = RouteViewModel(
-            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> plan }, { _, _ -> asked = true; null },
+            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan) }, { _, _ -> asked = true; null },
             guidesHere = { it == "walking" },
             startHere = { p, name -> started = p to name; true },
         )
@@ -246,7 +264,7 @@ class RouteStartHereTest {
     @Test
     fun startOnTheWatchWaitsForPreciseLocation() = runTest {
         val model = RouteViewModel(
-            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> plan }, { _, _ -> null },
+            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan) }, { _, _ -> null },
             guidesHere = { true }, startHere = { _, _ -> true }, preciseLocation = { false },
         )
         advanceUntilIdle()

@@ -151,6 +151,7 @@ object WatchFixtures {
             RouteStep(ManeuverKind.Arrive, "Arrive at Work", 0.0),
         ),
         geometry = walkLine,
+        via = "Madison Ave",
     )
     private val six = RouteLine("6", "00933C", "FFFFFF", "1")
     private val transit = RoutePlan(
@@ -174,7 +175,8 @@ object WatchFixtures {
         override fun mapLocationGranted() = true
         override suspend fun estimate(from: Here, to: Here, mode: TravelMode) =
             times.entries.firstOrNull { (id) -> (listOf(homePlace, workPlace) + favourites).first { it.id == id }.let { it.lat == to.lat && it.lng == to.lng } }?.value
-        override suspend fun plan(from: Here, to: Here, name: String, mode: TravelMode) = if (mode == TravelMode.Transit) transit else walk
+        override suspend fun plans(from: Here, to: Here, name: String, mode: TravelMode) =
+            if (mode == TravelMode.Transit) listOf(transit) else listOf(walk, walk.copy(durationSeconds = 960.0, arriveAt = Instant.now().plusSeconds(960), via = "5th Ave"))
         override suspend fun start(destination: WatchDestination, mode: String) = startReply
         override suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long) = if (empty) emptyList() else boards.take(if (radiusM < 100) 1 else 2)
         override suspend fun alerts(query: AlertQuery) = alerts

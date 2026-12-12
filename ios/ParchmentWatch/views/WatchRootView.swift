@@ -15,8 +15,11 @@ enum WatchPage: Hashable {
     case line(station: NearbyStation, line: NearbyStation.Line)
     case search
     case results(WatchSearchQuery)
-    /// A search result's route; opening it adds the place to the phone's recents.
+    /// A search result's place page; opening it adds the place to the recents.
     case result(WatchSearchResult)
+    case place(WatchPlaceRef)
+    case collections
+    case collection(String)
     case friends
     case friend(String)
     case map(WatchMapTarget)

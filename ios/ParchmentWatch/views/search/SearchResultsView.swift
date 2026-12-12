@@ -1,7 +1,7 @@
 import ParchmentKit
 import SwiftUI
 
-/// Up to 8 places for a search (31e): name, then distance and what it is; each opens its route.
+/// Up to 8 places for a search (31e): name, then distance and what it is; each opens its page.
 struct SearchResultsView: View {
     @State private var model: SearchModel
     @State private var contexts = WatchContextStore.shared

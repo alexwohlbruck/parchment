@@ -31,13 +31,27 @@ public enum LeavePlanService {
 
     /// The response's plans with their lines lettered as the stop page letters them.
     static func lettered(_ response: LeavePlan.Response, mode: String, api: ApiClient) async -> [LeavePlan] {
+        let index = await bulletIndex(response, mode: mode, api: api)
+        return LeavePlan.plans(response, requested: mode, bullet: bullet(index))
+    }
+
+    /// Each trip's own plan, in the response's order, lettered with one index load.
+    static func letteredEach(_ response: LeavePlan.Response, mode: String, api: ApiClient) async -> [LeavePlan?] {
+        let index = await bulletIndex(response, mode: mode, api: api)
+        return response.trips.map { LeavePlan.plans(LeavePlan.Response(trips: [$0]), requested: mode, bullet: bullet(index)).first }
+    }
+
+    private static func bulletIndex(_ response: LeavePlan.Response, mode: String, api: ApiClient) async -> BulletIndex {
         var boarding: [Coordinates] = []
         _ = LeavePlan.plans(response, requested: mode) { _, _, at in
             if let at { boarding.append(at) }
             return LineBullet(label: "")
         }
-        let index = boarding.isEmpty ? BulletIndex() : await BulletIndexService.load(at: boarding, api: api)
-        return LeavePlan.plans(response, requested: mode) { routeId, line, at in
+        return boarding.isEmpty ? BulletIndex() : await BulletIndexService.load(at: boarding, api: api)
+    }
+
+    private static func bullet(_ index: BulletIndex) -> (String?, LeavePlan.Response.Line, Coordinates?) -> LineBullet {
+        { routeId, line, at in
             index.bullet(routeId: routeId.map(PortolanBullets.localId) ?? "", shortName: line.shortName, longName: line.longName,
                          color: line.color, textColor: line.textColor, type: RouteType.Value(planner: line.type), at: at)
         }

@@ -1,7 +1,7 @@
 import ParchmentKit
 import SwiftUI
 
-/// Search (31e): the system's input sheet (dictation, Scribble, keyboard) over the recents and four quick categories.
+/// Search (31e): the system's input sheet (dictation, Scribble, keyboard) over the recents and eight quick categories.
 struct SearchView: View {
     @State private var contexts = WatchContextStore.shared
     @State private var router = WatchRouter.shared

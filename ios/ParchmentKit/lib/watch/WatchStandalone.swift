@@ -20,16 +20,38 @@ public nonisolated enum WatchStandalone {
                                       path: path(bookmark, point))
         }
         let saved = bookmarks.filter { $0.frequentType == nil && !frequentIds.contains($0.id) }
-        let favourites = saved.compactMap { bookmark -> WatchContext.Place? in
-            guard let point = coordinates(bookmark) else { return nil }
-            return WatchContext.Place(id: bookmark.id, kind: .saved, name: bookmark.name, subtitle: bookmark.address, coordinates: point,
-                                      path: path(bookmark, point))
-        }
+        let favourites = saved.compactMap(place)
         let stops = saved.compactMap { bookmark -> WatchContext.Stop? in
             guard let icon = bookmark.icon, stopIcons.contains(icon), let point = coordinates(bookmark) else { return nil }
             return WatchContext.Stop(id: bookmark.id, name: bookmark.name, coordinates: point)
         }
         return (frequentPlaces, favourites, stops)
+    }
+
+    /// The user's own collections filled from `bookmarks` (each lists its `collectionIds`), then friends' shared ones
+    /// with the places their own page gave in `sharedPlaces`. Private, archived, unnamed and empty ones are left out.
+    public static func collections(owned: [WatchCollectionRow], shared: [WatchCollectionRow], bookmarks: [WatchBookmark],
+                                   sharedPlaces: [String: [WatchBookmark]]) -> [WatchCollection] {
+        func readable(_ row: WatchCollectionRow) -> String? {
+            row.isPrivate || row.archivedAt != nil ? nil : row.name?.nilIfEmpty
+        }
+        let mine = owned.compactMap { row -> WatchCollection? in
+            guard let name = readable(row) else { return nil }
+            return WatchCollection(id: row.id, name: name, places: bookmarks.filter { $0.collectionIds?.contains(row.id) == true }.compactMap(place))
+        }
+        let theirs = shared.compactMap { row -> WatchCollection? in
+            guard let name = readable(row) else { return nil }
+            let handle = row.senderHandle.map { String($0.split(separator: "@").first ?? Substring($0)) }
+            return WatchCollection(id: row.id, name: name, places: (sharedPlaces[row.id] ?? []).compactMap(place), sharedBy: handle,
+                                   writable: row.role == "editor")
+        }
+        return (mine + theirs).filter { !$0.places.isEmpty }
+    }
+
+    private static func place(_ bookmark: WatchBookmark) -> WatchContext.Place? {
+        guard let point = coordinates(bookmark) else { return nil }
+        return WatchContext.Place(id: bookmark.id, kind: .saved, name: bookmark.name, subtitle: bookmark.address, coordinates: point,
+                                  path: path(bookmark, point))
     }
 
     /// The server's rows always; the phone adds what only it can decrypt (friends, encrypted places, synced recents,

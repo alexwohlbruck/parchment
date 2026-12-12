@@ -89,8 +89,18 @@ public nonisolated enum WatchFixture {
         destination == home ? now.addingTimeInterval(6 * 60) : nil
     }
 
-    public static func route(to destination: WatchDestination, mode: String, now: Date = .now) -> WatchRoute {
-        let seconds = estimate(to: destination.coordinates)
+    /// Three choices, the second and third a few minutes slower by other streets.
+    public static func routes(to destination: WatchDestination, mode: String, now: Date = .now) -> [WatchRoute] {
+        let streets = ["Park Ave", "Madison Ave", "Lexington Ave"]
+        return streets.enumerated().map { index, street in
+            var route = route(to: destination, mode: mode, now: now, slower: TimeInterval(index * 3 * 60))
+            route.via = street
+            return route
+        }
+    }
+
+    public static func route(to destination: WatchDestination, mode: String, now: Date = .now, slower: TimeInterval = 0) -> WatchRoute {
+        let seconds = estimate(to: destination.coordinates) + slower
         let rides: [LeavePlan.Ride] = mode == "transit"
             ? [.init(bullet: LineBullet(label: "4", color: "00933C"), departs: now.addingTimeInterval(9 * 60), from: "Grand Central – 42 St")]
             : []
@@ -106,6 +116,32 @@ public nonisolated enum WatchFixture {
             path: path(to: destination.coordinates)
         )
     }
+
+    /// A café's page: open daily 7–7, rated, with a phone number.
+    public static func placeDetails(_ ref: WatchPlaceRef) -> WatchPlaceDetails {
+        let week = (0..<7).map { OpeningTime(day: $0, open: "07:00", close: $0 == 0 ? "15:00" : "19:00") }
+        return WatchPlaceDetails(
+            id: ref.id, externalIds: ["osm": "node/42"], name: ref.name, placeType: "cafe", center: ref.coordinates,
+            address: Address(street1: "120 E 42nd St", locality: "New York"), phone: "+1 212 555 0142",
+            openingHours: OpeningHours(regularHours: week),
+            ratings: PlaceRatings(rating: AttributedValue(value: 0.9, sourceId: "fixture"), reviewCount: AttributedValue(value: 120, sourceId: "fixture")),
+            timezone: "America/New_York"
+        )
+    }
+
+    /// Two collections, the second shared by a friend.
+    public static let collections: [WatchCollection] = [
+        WatchCollection(id: "coffee", name: "Coffee to try", places: [
+            .init(id: "c1", kind: .saved, name: "Joe Coffee", subtitle: "Grand Central", coordinates: Coordinates(lat: 40.7527, lng: -73.9772),
+                  path: "/place/osm/node/1"),
+            .init(id: "c2", kind: .saved, name: "Bluestone Lane", subtitle: "E 45th St", coordinates: Coordinates(lat: 40.7546, lng: -73.9760),
+                  path: "/place/osm/node/2"),
+        ]),
+        WatchCollection(id: "lunch", name: "Lunch near uptown", places: [
+            .init(id: "l1", kind: .saved, name: "Los Tacos No. 1", subtitle: "Times Square", coordinates: Coordinates(lat: 40.7577, lng: -73.9876),
+                  path: "/place/osm/node/3"),
+        ], sharedBy: "maya", writable: false),
+    ]
 
     /// A street-grid line from Grand Central, for the map's route overlay.
     static func path(to destination: Coordinates) -> [Coordinates] {

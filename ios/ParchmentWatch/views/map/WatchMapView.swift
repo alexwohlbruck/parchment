@@ -29,10 +29,13 @@ struct WatchMapView: View {
                     }
                     .accessibilityLabel(t("map.controls.locate"))
                     .disabled(location.fix == nil)
+                    .handGestureShortcut(.primaryAction)
                 }
                 if let pin = target.overlays.pins.first(where: { $0.id == selected }) {
                     ToolbarItem(placement: .bottomBar) {
-                        NavigationLink(value: WatchPage.route(WatchDestination(name: pin.name, coordinates: pin.coordinates), subtitle: nil)) {
+                        NavigationLink(value: pin.isFriend
+                            ? WatchPage.route(WatchDestination(name: pin.name, coordinates: pin.coordinates), subtitle: nil)
+                            : WatchPage.place(pin.place)) {
                             Text(verbatim: pin.name)
                                 .lineLimit(1)
                         }

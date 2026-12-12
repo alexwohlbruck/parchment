@@ -1,13 +1,14 @@
 import ParchmentKit
 import SwiftUI
 
-/// A saved place or a frequent: its icon in its colour, its name, and its travel time under it.
+/// A saved place or a frequent: its icon in its colour, its name, and its travel time under it. A frequent opens its
+/// route in one tap (31b); a saved place opens its page (31o).
 struct PlaceRow: View {
     let place: WatchContext.Place
     let time: WatchTravelTime
 
     var body: some View {
-        NavigationLink(value: WatchPage.route(WatchDestination(name: place.name, coordinates: place.coordinates), subtitle: place.subtitle)) {
+        NavigationLink(value: page) {
             Label {
                 VStack(alignment: .leading) {
                     Text(verbatim: place.name)
@@ -26,6 +27,12 @@ struct PlaceRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(time == .loading ? place.name : time.spoken(name: place.name))
+    }
+
+    private var page: WatchPage {
+        place.kind == .saved
+            ? .place(WatchPlaceRef(place))
+            : .route(WatchDestination(name: place.name, coordinates: place.coordinates), subtitle: place.subtitle)
     }
 
     static func symbol(_ kind: WatchContext.Place.Kind) -> String {

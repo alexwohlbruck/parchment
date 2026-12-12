@@ -40,6 +40,9 @@ final class WatchContextStore {
         rebuild()
     }
 
+    /// The collections the watch can open (31o), kept for offline.
+    var collections: [WatchCollection] { server?.collections ?? [] }
+
     /// Whether the recents include the phone's synced list, or only this watch's.
     var hasPhoneRecents: Bool { !(phone?.recents.isEmpty ?? true) }
 
@@ -64,7 +67,7 @@ final class WatchContextStore {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
-        guard let data = await WatchServerSync.fetch(api: api, now: now), WatchSessionStore.shared.isSignedIn else { return }
+        guard let data = await WatchServerSync.fetch(api: api, previous: server?.collections, now: now), WatchSessionStore.shared.isSignedIn else { return }
         server = data
         try? AppGroup.write(encoder.encode(data), to: Self.serverFile)
         rebuild()
@@ -109,6 +112,7 @@ final class WatchContextStore {
     func useFixture(_ name: String) {
         context = WatchFixture.context(name)
         phone = context
+        server = WatchServerData(collections: WatchFixture.collections, fetchedAt: .now)
         guard let context, let home = context.frequents.first(where: { $0.kind == .home }) else { return }
         GlanceService.update(.directionsHome) { glances in
             glances.server = context.account.server

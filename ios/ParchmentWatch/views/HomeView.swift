@@ -71,7 +71,10 @@ struct HomeView: View {
                 case .line(let station, let line): LineDeparturesView(station: station, line: line)
                 case .search: SearchView()
                 case .results(let query): SearchResultsView(query: query)
-                case .result(let result): RouteOverviewView(destination: result.destination, subtitle: result.detail, recent: true)
+                case .result(let result): PlaceView(place: WatchPlaceRef(result), recent: true)
+                case .place(let place): PlaceView(place: place)
+                case .collections: CollectionsView()
+                case .collection(let id): CollectionView(id: id)
                 case .friends: FriendsView()
                 case .friend(let handle): FriendView(handle: handle)
                 case .map(let target): WatchMapView(target: target)
@@ -107,6 +110,16 @@ struct HomeView: View {
                 } icon: {
                     Image(systemName: "star.fill")
                         .foregroundStyle(.yellow)
+                }
+            }
+        }
+        if !contexts.collections.isEmpty {
+            NavigationLink(value: WatchPage.collections) {
+                Label {
+                    Text(t("watch.home.collections"))
+                } icon: {
+                    Image(systemName: "folder.fill")
+                        .foregroundStyle(.cyan)
                 }
             }
         }

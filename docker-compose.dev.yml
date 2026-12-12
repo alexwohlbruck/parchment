@@ -66,6 +66,7 @@ services:
       APP_TESTER_EMAIL: ${APP_TESTER_EMAIL:-}
       APP_TESTER_CODE: ${APP_TESTER_CODE:-}
       OUTBOUND_ALLOW_PRIVATE: ${OUTBOUND_ALLOW_PRIVATE:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       # Crypto keys — two INDEPENDENT base64 32-byte values, REQUIRED.
       # The server refuses to start without these (no ephemeral fallback).
       # Generate each with: openssl rand -base64 32

@@ -65,7 +65,7 @@ fun FriendsScreen(friends: List<WatchFriend>, here: Coordinates?, metric: Boolea
                         colors = ButtonDefaults.filledTonalButtonColors(),
                         transformation = SurfaceTransformation(spec),
                         secondaryLabel = { Text(friendLine(friend, meters, now, { formatDistance(it, metric) }, translate), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                        label = { Text(friend.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(friend.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }

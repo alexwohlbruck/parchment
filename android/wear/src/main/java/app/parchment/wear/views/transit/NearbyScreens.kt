@@ -196,7 +196,7 @@ private fun TransformingLazyColumnItemScope.LineButton(line: NearbyLine, now: Lo
         colors = ButtonDefaults.filledTonalButtonColors(),
         transformation = SurfaceTransformation(spec),
         secondaryLabel = { RunsLabel(runs, line.realtime, line.alert) },
-        label = { Text(line.headsign, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = { Text(line.headsign, maxLines = 2, overflow = TextOverflow.Ellipsis) },
     )
 }
 

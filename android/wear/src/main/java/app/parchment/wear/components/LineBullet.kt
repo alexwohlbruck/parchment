@@ -42,10 +42,11 @@ fun LineBullet(name: String, colour: String?, textColour: String?, modifier: Mod
     val compact = isCompactBullet(name)
     val style = MaterialTheme.typography.labelMedium
     val nudge = rememberLabelNudge(name, style)
+    val side = maxOf(MIN_SIDE, with(LocalDensity.current) { (style.fontSize * SIDE_PER_TEXT).toDp() })
     Box(
         modifier
             .semantics { contentDescription = description }
-            .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+            .defaultMinSize(minWidth = side, minHeight = side)
             .background(fill, if (compact) CircleShape else RoundedCornerShape(6.dp))
             .padding(horizontal = if (compact) 0.dp else 6.dp),
         contentAlignment = Alignment.Center,
@@ -53,6 +54,10 @@ fun LineBullet(name: String, colour: String?, textColour: String?, modifier: Mod
         Text(name, Modifier.inkCentred(nudge), color = ink, style = style, maxLines = 1)
     }
 }
+
+/** The bullet's height follows its label at any font scale: 22 dp at the default size. */
+private val MIN_SIDE = 22.dp
+private const val SIDE_PER_TEXT = 1.7f
 
 @Composable
 private fun rememberLabelNudge(label: String, style: TextStyle): LabelNudge {

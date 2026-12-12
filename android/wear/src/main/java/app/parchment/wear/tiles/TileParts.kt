@@ -10,7 +10,12 @@ import androidx.wear.protolayout.expression.DynamicBuilders.DynamicString
 import androidx.wear.protolayout.modifiers.clickable
 import androidx.wear.protolayout.types.LayoutString
 import androidx.wear.protolayout.TypeBuilders.StringLayoutConstraint
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.wear.protolayout.material3.ColorScheme
+import androidx.wear.protolayout.types.argb
 import app.parchment.wear.MainActivity
+import app.parchment.wear.theme.parchmentColorScheme
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 
@@ -47,4 +52,24 @@ fun bitmapResource(bitmap: Bitmap): ResourceBuilders.ImageResource {
         ResourceBuilders.InlineImageResource.Builder().setData(png).setWidthPx(bitmap.width).setHeightPx(bitmap.height)
             .setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED).build(),
     ).build()
+}
+
+/** The app's Parchment scheme for tiles when the watch has no dynamic colour (before Wear OS 6). */
+val parchmentTileScheme: ColorScheme by lazy {
+    val c = parchmentColorScheme(light = false)
+    fun Color.layout() = toArgb().argb
+    ColorScheme(
+        primary = c.primary.layout(), primaryDim = c.primaryDim.layout(), primaryContainer = c.primaryContainer.layout(),
+        onPrimary = c.onPrimary.layout(), onPrimaryContainer = c.onPrimaryContainer.layout(),
+        secondary = c.secondary.layout(), secondaryDim = c.secondaryDim.layout(), secondaryContainer = c.secondaryContainer.layout(),
+        onSecondary = c.onSecondary.layout(), onSecondaryContainer = c.onSecondaryContainer.layout(),
+        tertiary = c.tertiary.layout(), tertiaryDim = c.tertiaryDim.layout(), tertiaryContainer = c.tertiaryContainer.layout(),
+        onTertiary = c.onTertiary.layout(), onTertiaryContainer = c.onTertiaryContainer.layout(),
+        surfaceContainerLow = c.surfaceContainerLow.layout(), surfaceContainer = c.surfaceContainer.layout(), surfaceContainerHigh = c.surfaceContainerHigh.layout(),
+        onSurface = c.onSurface.layout(), onSurfaceVariant = c.onSurfaceVariant.layout(),
+        outline = c.outline.layout(), outlineVariant = c.outlineVariant.layout(),
+        background = c.background.layout(), onBackground = c.onBackground.layout(),
+        error = c.error.layout(), errorDim = c.errorDim.layout(), errorContainer = c.errorContainer.layout(),
+        onError = c.onError.layout(), onErrorContainer = c.onErrorContainer.layout(),
+    )
 }

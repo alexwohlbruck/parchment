@@ -37,7 +37,7 @@ class PlacesTileService : TileService() {
         val context = container.store.context.value
         val times = container.glance.data.value.times
         val places = context?.frequents.orEmpty().take(MAX_PLACES)
-        val layout = materialScope(this@PlacesTileService, request.deviceConfiguration) {
+        val layout = materialScope(this@PlacesTileService, request.deviceConfiguration, defaultColorScheme = parchmentTileScheme) {
             primaryLayout(
                 titleSlot = { text(t("watch.store.name").layoutString) },
                 mainSlot = {
@@ -49,6 +49,8 @@ class PlacesTileService : TileService() {
                                 buttonGroupItem {
                                     val time = times[place.id]?.let { formatDurationLong(it.seconds, t("directions.duration.hoursLong"), t("directions.duration.minutes")) }
                                     LayoutElementBuilders.Column.Builder()
+                                        .setWidth(androidx.wear.protolayout.DimensionBuilders.expand())
+                                        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                                         .addContent(
                                             iconButton(
                                                 onClick = openApp(this@PlacesTileService, "${MainActivity.OPEN_ROUTE}/${place.id}"),

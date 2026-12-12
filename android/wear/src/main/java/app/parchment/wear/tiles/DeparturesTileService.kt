@@ -39,7 +39,7 @@ class DeparturesTileService : TileService() {
         val now = System.currentTimeMillis()
         val station = container.glance.data.value.nearby?.let { nearbyAt(now, it.stations) }?.firstOrNull()
         val rows = station?.lines.orEmpty().take(MAX_ROWS)
-        val layout = materialScope(this@DeparturesTileService, request.deviceConfiguration) {
+        val layout = materialScope(this@DeparturesTileService, request.deviceConfiguration, defaultColorScheme = parchmentTileScheme) {
             primaryLayout(
                 titleSlot = { text((station?.name ?: t("platform.widget.nearby.title")).layoutString, maxLines = 1) },
                 mainSlot = {
@@ -98,7 +98,7 @@ class DeparturesTileService : TileService() {
     }
 
     private companion object {
-        const val MAX_ROWS = 3
+        const val MAX_ROWS = 2
         const val REFRESH = "refresh"
         const val BULLET_H = 22f
         const val BULLET_W = 40f

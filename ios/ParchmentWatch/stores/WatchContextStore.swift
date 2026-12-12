@@ -57,6 +57,9 @@ final class WatchContextStore {
 
     /// Fetches the server's rows unless they're fresher than `maxAge`.
     func refresh(api: ApiClient, maxAge: TimeInterval = 0, now: Date = .now) async {
+        #if DEBUG
+        if LaunchFixture.name != nil { return }
+        #endif
         if let server, now.timeIntervalSince(server.fetchedAt) < maxAge { return }
         guard !refreshing else { return }
         refreshing = true

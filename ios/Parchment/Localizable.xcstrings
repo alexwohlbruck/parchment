@@ -72302,6 +72302,23 @@
         }
       }
     },
+    "timeline.flight.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flew from {from} to {to}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelo de {from} a {to}"
+          }
+        }
+      }
+    },
     "timeline.lessThanMinute": {
       "extractionState": "manual",
       "localizations": {
@@ -72366,6 +72383,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Condujiste {distance}"
+          }
+        }
+      }
+    },
+    "timeline.modes.flight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelo"
           }
         }
       }

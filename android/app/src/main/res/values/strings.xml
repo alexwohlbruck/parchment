@@ -4253,10 +4253,12 @@
     <string name="taglines__long">Explore the world with beautiful, detailed maps crafted by the community</string>
     <string name="taglines__short">The next generation of digital maps</string>
     <string name="timeline__checkIntegration">Check your location history integration in Settings</string>
+    <string name="timeline__flight__label">Flew from {from} to {to}</string>
     <string name="timeline__lessThanMinute">&lt;1m</string>
     <string name="timeline__loadFailed">Couldn\'t load timeline</string>
     <string name="timeline__modes__cycling">Cycled {distance}</string>
     <string name="timeline__modes__driving">Drove {distance}</string>
+    <string name="timeline__modes__flight">Flight</string>
     <string name="timeline__modes__transit">Rode transit {distance}</string>
     <string name="timeline__modes__walking">Walked {distance}</string>
     <string name="timeline__next">Next</string>

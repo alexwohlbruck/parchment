@@ -16,6 +16,7 @@ import {
   TrainFrontTunnelIcon,
   ShuffleIcon,
   TrainIcon,
+  PlaneIcon,
   type LucideIcon,
 } from 'lucide-vue-next'
 
@@ -60,6 +61,7 @@ const modeIcons: Record<string, LucideIcon> = {
   motorcycle: CarFrontIcon,
   truck: TruckIcon,
   rideshare: CarTaxiFrontIcon,
+  flight: PlaneIcon,
 }
 
 /**

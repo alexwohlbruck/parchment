@@ -16,6 +16,7 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
 
     /// Degrees per point dragged, as the compass's drag.
     private static let dragGain = 0.5
+    private static let anchorPasses = 4
 
     /// Call before adding the app's own recognizers: the engine's pan is the only one-finger pan there then.
     init(mapView: MLNMapView, map: MapStore) {
@@ -70,15 +71,31 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
         guard zoom != mapView.zoomLevel else { return }
         map.isFollowingUser = false
         let anchor = recognizer.location(in: mapView)
+        let drift = Self.zoom(mapView, to: zoom, keeping: anchor)
+        #if DEBUG
+        if LaunchOptions.scrollLog, let drift { NSLog("ParchmentScroll drift=%.1f,%.1f", drift.dx, drift.dy) }
+        #endif
+    }
+
+    /// Sets [zoom] and pans so the map point under [anchor] stays there; returns how far it ended up from the anchor.
+    /// Measured from the camera's own centre on screen, since content insets and padding move it off the view's middle.
+    @discardableResult
+    static func zoom(_ mapView: MLNMapView, to zoom: Double, keeping anchor: CGPoint) -> CGVector? {
         let target = mapView.convert(anchor, toCoordinateFrom: mapView)
         mapView.setZoomLevel(zoom, animated: false)
         // Off the globe or above the horizon there's no point to hold, so the zoom stays about the centre.
-        guard CLLocationCoordinate2DIsValid(target), abs(target.latitude) < 85 else { return }
-        let moved = mapView.convert(target, toPointTo: mapView)
-        guard moved.x.isFinite, moved.y.isFinite else { return }
-        let frame = mapView.bounds.inset(by: mapView.contentInset)
-        let center = CGPoint(x: frame.midX + moved.x - anchor.x, y: frame.midY + moved.y - anchor.y)
-        mapView.setCenter(mapView.convert(center, toCoordinateFrom: mapView), animated: false)
+        guard CLLocationCoordinate2DIsValid(target), abs(target.latitude) < 85 else { return nil }
+        // Panning is a translation on the map whatever the tilt, so shift the centre by the map distance between the
+        // place now under the pointer and the one that should be; a tilted view needs a pass or two more to settle.
+        for _ in 0..<Self.anchorPasses {
+            let under = mapView.convert(anchor, toCoordinateFrom: mapView)
+            guard CLLocationCoordinate2DIsValid(under) else { return nil }
+            let shift = MercatorShift(from: under, to: target)
+            if shift.isNegligible { break }
+            mapView.setCenter(shift.applied(to: mapView.centerCoordinate), animated: false)
+        }
+        let after = mapView.convert(target, toPointTo: mapView)
+        return CGVector(dx: after.x - anchor.x, dy: after.y - anchor.y)
     }
 
     @objc private func dragged(_ recognizer: UIPanGestureRecognizer) {
@@ -102,4 +119,29 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
             map.snapRotation()
         }
     }
+}
+
+/// The difference between two coordinates in Web Mercator, so a pan can be applied at any latitude.
+private struct MercatorShift {
+    let dx: Double
+    let dy: Double
+
+    init(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D) {
+        dx = Self.x(to.longitude) - Self.x(from.longitude)
+        dy = Self.y(to.latitude) - Self.y(from.latitude)
+    }
+
+    var isNegligible: Bool { abs(dx) < 1e-9 && abs(dy) < 1e-9 }
+
+    func applied(to center: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: Self.latitude(Self.y(center.latitude) + dy), longitude: Self.longitude(Self.x(center.longitude) + dx))
+    }
+
+    private static func x(_ longitude: Double) -> Double { (longitude + 180) / 360 }
+    private static func y(_ latitude: Double) -> Double {
+        let sinLat = sin(latitude * .pi / 180)
+        return 0.5 - log((1 + sinLat) / (1 - sinLat)) / (4 * .pi)
+    }
+    private static func longitude(_ x: Double) -> Double { x * 360 - 180 }
+    private static func latitude(_ y: Double) -> Double { atan(sinh(.pi * (1 - 2 * y))) * 180 / .pi }
 }

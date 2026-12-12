@@ -99,12 +99,33 @@ class LiveProgressTest {
 
     @Test
     fun `the chip counts stops while riding, says get off at the stop, and counts down to a departure`() {
-        val stops = { n: Int -> "$n stops" }
+        val stops = { n: Int -> listOf("$n stops", "$n left") }
+        val getOff = listOf("Get off", "Exit")
         val riding = TransitStage.Riding(1, stopsLeft = 3, passed = 2, nextStop = "B", alight = "D", arrivalMs = null, remaining = 900.0, alighting = false)
-        assertEquals(LiveChip.Text("3 stops"), transitChip(riding, stops, "Get off"))
-        assertEquals(LiveChip.Text("Get off"), transitChip(riding.copy(alighting = true), stops, "Get off"))
-        assertEquals(LiveChip.CountDown(60_000), transitChip(TransitStage.Wait(1, "A", 60_000.0), stops, "Get off"))
-        assertEquals(LiveChip.CountDown(90_000), transitChip(TransitStage.ToStop(1, "A", 90_000.0), stops, "Get off"))
-        assertNull(transitChip(TransitStage.MissedStop(1, "D"), stops, "Get off"))
+        assertEquals(LiveChip.Text("3 left"), transitChip(riding, stops, getOff))
+        assertEquals(LiveChip.Text("Exit"), transitChip(riding.copy(alighting = true), stops, getOff))
+        assertEquals(LiveChip.CountDown(60_000), transitChip(TransitStage.Wait(1, "A", 60_000.0), stops, getOff))
+        assertEquals(LiveChip.CountDown(90_000), transitChip(TransitStage.ToStop(1, "A", 90_000.0), stops, getOff))
+        assertNull(transitChip(TransitStage.MissedStop(1, "D"), stops, getOff))
+    }
+
+    @Test
+    fun `a ride with too many stops to say in the chip leaves it as its icon`() {
+        val riding = TransitStage.Riding(1, stopsLeft = 12, passed = 2, nextStop = "B", alight = "D", arrivalMs = null, remaining = 900.0, alighting = false)
+        assertNull(transitChip(riding, { n -> listOf("$n stops", "$n left") }, listOf("Get off")))
+    }
+
+    @Test
+    fun `chip text takes the first wording of 6 characters or fewer`() {
+        assertEquals("0.3 mi", chipText(listOf("0.3 mi", "0.3mi")))
+        assertEquals("1000ft", chipText(listOf("1000 ft", "1000ft")))
+        assertEquals("Baja", chipText(listOf(null, "", "Baja")))
+        assertNull(chipText(listOf("Rerouting…")))
+        assertNull(chipText(emptyList()))
+    }
+
+    @Test
+    fun `chip text counts characters, not UTF-16 units`() {
+        assertEquals("🚌 3 km", chipText(listOf("🚌 3 km")))
     }
 }

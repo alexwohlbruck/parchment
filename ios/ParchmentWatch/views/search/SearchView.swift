@@ -16,7 +16,7 @@ struct SearchView: View {
             }
             .handGestureShortcut(.primaryAction)
             if let recents = contexts.context?.recents, !recents.isEmpty {
-                Section(t("general.recents")) {
+                Section(contexts.hasPhoneRecents ? t("general.recents") : t("watch.recents.onWatch")) {
                     ForEach(Array(recents.prefix(WatchContextTrim.maxRecents).enumerated()), id: \.offset) { _, recent in
                         RecentRow(recent: recent)
                     }

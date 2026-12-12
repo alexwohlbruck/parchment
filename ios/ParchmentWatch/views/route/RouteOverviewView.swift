@@ -49,8 +49,8 @@ struct RouteOverviewView: View {
         .task {
             model.plan()
             if recent {
-                _ = await PhoneLink.shared.send(.addRecent(.init(kind: .place, title: model.destination.name, subtitle: model.subtitle,
-                                                                 coordinates: model.destination.coordinates)))
+                WatchContextStore.shared.addRecent(.init(kind: .place, title: model.destination.name, subtitle: model.subtitle,
+                                                         coordinates: model.destination.coordinates))
             }
         }
     }

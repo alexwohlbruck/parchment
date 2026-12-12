@@ -6,7 +6,7 @@ import SwiftUI
 /// `-watch-fixture <name>`: the watch loads `WatchFixture`'s data with no phone or server, for screenshots.
 enum LaunchFixture {
     static var name: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
-    /// `-watch-screen <name>` opens one screen at launch, as named in `path`, or `code` for the code sign-in.
+    /// `-watch-screen <name>` opens one screen at launch, as named in `path`, or `code` / `email` for sign-in.
     static var screen: String? { UserDefaults.standard.string(forKey: "watch-screen") }
 
     /// The home stack for `screen`, opened on the fixture's first place.

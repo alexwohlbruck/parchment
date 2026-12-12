@@ -1,9 +1,11 @@
 import ParchmentKit
 import SwiftUI
 
-/// Friends sharing with the user (31f), nearest first, as the phone last decrypted them.
+/// Friends sharing with the user (31f), nearest first, as the phone last decrypted them. Away from the phone it says so
+/// rather than looking empty, until 31m decides whether the watch may decrypt them itself.
 struct FriendsView: View {
     @State private var contexts = WatchContextStore.shared
+    @State private var link = PhoneLink.shared
     @State private var here: Coordinates?
 
     var body: some View {
@@ -11,7 +13,7 @@ struct FriendsView: View {
             List {
                 if let context = contexts.context {
                     let rows = WatchFriends.rows(context.friends, here: here ?? context.phoneLocation, now: timeline.date)
-                    if rows.isEmpty {
+                    if rows.isEmpty, link.isReachable {
                         Text(t("platform.widget.friends.none"))
                             .foregroundStyle(.secondary)
                     }
@@ -32,8 +34,9 @@ struct FriendsView: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                } else {
-                    Text(t("watch.companion.needed"))
+                }
+                if !link.isReachable {
+                    Text(t("watch.companion.friends"))
                         .foregroundStyle(.secondary)
                 }
             }

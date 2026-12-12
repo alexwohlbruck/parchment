@@ -3,13 +3,19 @@ import Observation
 import ParchmentKit
 import WatchConnectivity
 
-/// The watch's half of the phone link (31a): the session, context and guidance in, commands out.
+/// The watch's half of the phone link (31a): the session, context and guidance in, commands out. The phone is an
+/// accelerator (31j): nothing waits on it for long.
 @Observable
 final class PhoneLink: NSObject {
     static let shared = PhoneLink()
 
-    /// The phone app is running and in reach, so commands can go now.
+    /// The phone is in reach, so commands can go now.
     private(set) var isReachable = false
+    /// The paired phone has Parchment installed.
+    private(set) var hasPhoneApp = false
+
+    /// A command the phone hasn't answered by then is given up, so the screen takes the server path.
+    static let replyTimeout: Duration = .seconds(2)
 
     @ObservationIgnored private let session: WCSession? = WCSession.isSupported() ? .default : nil
 
@@ -19,14 +25,24 @@ final class PhoneLink: NSObject {
         session.activate()
     }
 
-    /// Sends a command and waits for the phone's answer; nil when the phone isn't in reach.
-    func send(_ command: WatchCommand) async -> WatchReply? {
+    /// Sends a command and waits for the phone's answer; nil when the phone isn't in reach or doesn't answer in time.
+    func send(_ command: WatchCommand, timeout: Duration = replyTimeout) async -> WatchReply? {
         guard let session, session.activationState == .activated, session.isReachable,
               let message = try? WatchMessage.command(command).encoded() else { return nil }
         return await withCheckedContinuation { continuation in
             let once = Once(continuation)
             session.sendMessage(message, replyHandler: once.reply, errorHandler: once.failed)
+            Task {
+                try? await Task.sleep(for: timeout)
+                once(nil)
+            }
         }
+    }
+
+    private func update(reachable: Bool, hasPhoneApp: Bool) {
+        isReachable = reachable
+        self.hasPhoneApp = hasPhoneApp
+        if reachable { Task { await WatchRecentsStore.shared.flush() } }
     }
 
     /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and learns its screen size.
@@ -68,10 +84,11 @@ final class PhoneLink: NSObject {
 extension PhoneLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         let reachable = session.isReachable
+        let installed = session.isCompanionAppInstalled
         let context = session.receivedApplicationContext
         let payload = SendablePayload(context)
         Task { @MainActor in
-            self.isReachable = reachable
+            self.update(reachable: reachable, hasPhoneApp: installed)
             self.receiveApplicationContext(payload.value)
             self.sayHello()
         }
@@ -79,7 +96,14 @@ extension PhoneLink: WCSessionDelegate {
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         let reachable = session.isReachable
-        Task { @MainActor in self.isReachable = reachable }
+        let installed = session.isCompanionAppInstalled
+        Task { @MainActor in self.update(reachable: reachable, hasPhoneApp: installed) }
+    }
+
+    nonisolated func sessionCompanionAppInstalledDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        let installed = session.isCompanionAppInstalled
+        Task { @MainActor in self.update(reachable: reachable, hasPhoneApp: installed) }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {

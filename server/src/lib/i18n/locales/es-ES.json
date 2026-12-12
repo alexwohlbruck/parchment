@@ -604,5 +604,10 @@
     "parking": "Aparcamiento",
     "water": "Agua",
     "bikeRepair": "Taller de bicis"
+  },
+  "frequentPlaces": {
+    "home": "Casa",
+    "work": "Trabajo",
+    "school": "Escuela"
   }
 }

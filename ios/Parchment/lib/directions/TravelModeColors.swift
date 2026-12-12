@@ -20,6 +20,7 @@ enum TravelModeColors {
         "transit": ramp(.parchment),
         "motorcycle": ramp(.coral),
         "truck": ramp(.compass),
+        "flight": ramp(.sky),
     ]
 
     private static let defaultColors = ramp(.parchment)

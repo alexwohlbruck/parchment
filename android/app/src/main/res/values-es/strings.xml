@@ -4259,10 +4259,12 @@
     <string name="taglines__long">Explora el mundo con mapas hermosos y detallados creados por la comunidad</string>
     <string name="taglines__short">La próxima generación de mapas digitales</string>
     <string name="timeline__checkIntegration">Revisa tu integración de historial de ubicaciones en Ajustes</string>
+    <string name="timeline__flight__label">Vuelo de {from} a {to}</string>
     <string name="timeline__lessThanMinute">&lt;1min</string>
     <string name="timeline__loadFailed">No se pudo cargar la cronología</string>
     <string name="timeline__modes__cycling">Pedaleaste {distance}</string>
     <string name="timeline__modes__driving">Condujiste {distance}</string>
+    <string name="timeline__modes__flight">Vuelo</string>
     <string name="timeline__modes__transit">Viajaste en transporte {distance}</string>
     <string name="timeline__modes__walking">Caminaste {distance}</string>
     <string name="timeline__next">Siguiente</string>

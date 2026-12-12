@@ -18,6 +18,8 @@ data class LocationHistoryStop(
     val endTime: String,
     val duration: Double,
     val category: String? = null,
+    /** The user's saved place the stay was at. */
+    val bookmarkId: String? = null,
 )
 
 @Serializable
@@ -33,7 +35,20 @@ data class LocationHistorySegment(
     val toStopId: String? = null,
     /** Decoded by [LocationHistory.decode], one leg at a time. */
     @Transient val transitLegs: List<LocationHistoryTransitLeg> = emptyList(),
+    /** Where a `flight` took off and landed. Decoded by [LocationHistory.decode]. */
+    @Transient val flight: LocationHistoryFlight? = null,
 )
+
+/** An airport, or the city when no airport is near. */
+@Serializable
+data class LocationHistoryFlightEnd(
+    val name: String,
+    /** IATA code, else ICAO; null for a city. */
+    val code: String? = null,
+)
+
+@Serializable
+data class LocationHistoryFlight(val from: LocationHistoryFlightEnd? = null, val to: LocationHistoryFlightEnd? = null)
 
 @Serializable
 data class LocationHistoryTransitLine(
@@ -104,12 +119,15 @@ data class LocationHistory(val entries: List<LocationHistoryEntry>, val dailySta
             return LocationHistory(entries, stats)
         }
 
-        /** A leg that doesn't read is dropped; the trip keeps the rest. */
+        /** A leg or flight that doesn't read is dropped; the trip keeps the rest. */
         private fun segment(element: JsonObject): LocationHistorySegment {
             val legs = (element["transitLegs"] as? JsonArray).orEmpty().mapNotNull {
                 runCatching { json.decodeFromJsonElement(LocationHistoryTransitLeg.serializer(), it) }.getOrNull()
             }
-            return json.decodeFromJsonElement(LocationHistorySegment.serializer(), element).copy(transitLegs = legs)
+            val flight = element["flight"]?.let {
+                runCatching { json.decodeFromJsonElement(LocationHistoryFlight.serializer(), it) }.getOrNull()
+            }
+            return json.decodeFromJsonElement(LocationHistorySegment.serializer(), element).copy(transitLegs = legs, flight = flight)
         }
     }
 }

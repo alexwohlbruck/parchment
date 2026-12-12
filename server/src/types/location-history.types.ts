@@ -26,6 +26,8 @@ export interface LocationHistoryStop {
   duration: number // seconds
   /** Optional category/classification when the source provides one. */
   category?: string | null
+  /** The user's saved place the stay was at, when it was at one. */
+  bookmarkId?: string
 }
 
 export interface LocationHistorySegment {
@@ -42,6 +44,20 @@ export interface LocationHistorySegment {
   toStopId?: string
   /** The lines ridden, when the trip was matched to a scheduled transit ride. */
   transitLegs?: LocationHistoryTransitLeg[]
+  /** Set when `mode` is `flight`: where it took off and landed. */
+  flight?: LocationHistoryFlight
+}
+
+/** An airport ("LGA", "LaGuardia Airport"), or the city when no airport is near. */
+export interface LocationHistoryFlightEnd {
+  name: string
+  /** IATA code, else ICAO; null for a city. */
+  code: string | null
+}
+
+export interface LocationHistoryFlight {
+  from: LocationHistoryFlightEnd | null
+  to: LocationHistoryFlightEnd | null
 }
 
 export interface LocationHistoryTransitLine {
@@ -103,6 +119,8 @@ export interface LocationTracePoint {
   lat: number
   lng: number
   time?: number
+  /** Metres above sea level, when the tracker recorded it. */
+  altitude?: number
 }
 
 export interface LocationHistoryRequest {

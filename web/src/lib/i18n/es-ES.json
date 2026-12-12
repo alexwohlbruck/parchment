@@ -1957,11 +1957,15 @@
       "driving": "Condujiste {distance}",
       "cycling": "Pedaleaste {distance}",
       "walking": "Caminaste {distance}",
-      "transit": "Viajaste en transporte {distance}"
+      "transit": "Viajaste en transporte {distance}",
+      "flight": "Vuelo"
     },
     "ride": {
       "stations": "{from} → {to}",
       "label": "Viajaste en la {lines} de {from} a {to}"
+    },
+    "flight": {
+      "label": "Vuelo de {from} a {to}"
     },
     "lessThanMinute": "<1min",
     "visits": {

@@ -36,6 +36,7 @@ nonisolated enum TravelModeIcons {
         "motorcycle": "CarFront",
         "truck": "Truck",
         "rideshare": "CarTaxiFront",
+        "flight": "Plane",
     ]
 
     static func modeIcon(_ mode: String) -> String {

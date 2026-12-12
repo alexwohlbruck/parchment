@@ -22,6 +22,7 @@ private val TRAVEL_MODE_COLORS = mapOf(
     "transit" to ramp(PaletteHue.Parchment),
     "motorcycle" to ramp(PaletteHue.Coral),
     "truck" to ramp(PaletteHue.Compass),
+    "flight" to ramp(PaletteHue.Sky),
 )
 
 private val DEFAULT_COLORS = ramp(PaletteHue.Parchment)

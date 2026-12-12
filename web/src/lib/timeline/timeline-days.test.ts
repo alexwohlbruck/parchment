@@ -4,7 +4,7 @@ import type {
   LocationHistorySegment,
 } from '@server/types/location-history.types'
 import { TravelMode } from '@server/types/unified-routing.types'
-import { formatRangeLabel, groupEntriesByDay } from './timeline-days'
+import { formatRangeLabel, groupEntriesByDay, segmentModeKey } from './timeline-days'
 
 const stop = (id: string, startTime: string): LocationHistoryStop => ({
   type: 'stop',
@@ -73,5 +73,12 @@ describe('formatRangeLabel', () => {
 
   it('adds the year outside the current one', () => {
     expect(formatRangeLabel(d('2025-06-08'), d('2025-06-08'), now)).toBe('Sun, Jun 8, 2025')
+  })
+})
+
+describe('segmentModeKey', () => {
+  it('reads a flight as a flight, not transit', () => {
+    expect(segmentModeKey(TravelMode.FLIGHT)).toBe('flight')
+    expect(segmentModeKey(TravelMode.TRANSIT)).toBe('transit')
   })
 })

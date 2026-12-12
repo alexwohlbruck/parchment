@@ -39,6 +39,7 @@
 * Apple Watch: browse your collections and the ones friends share with you, as a list and on the map.
 * Apple Watch: search has 8 quick categories, and Siri can start directions home, to a saved place, or show what's leaving nearby.
 * Apple Watch: save map areas for no connection, from the watch's map or your iPhone's offline maps. They download on Wi-Fi while charging, and the map along your route is kept for the trip.
+* Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
 
 ### Changed
 
@@ -52,6 +53,7 @@
 * My location shows your street address unless you're inside a place, instead of naming a statue or shop nearby.
 * New offline maps are named after their neighbourhood or suburb when there is one, with the date added if another map already has that name.
 * Apple Watch and Wear OS: the map's credits are tucked behind a small ⓘ button instead of sitting across the map.
+* Timeline: a stay is named by where you were, like "Home" or "139 Rogers Avenue", instead of the nearest place next door.
 
 ### Fixed
 

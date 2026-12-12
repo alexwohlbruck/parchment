@@ -283,7 +283,8 @@ export class DawarichAdapter {
       const seconds = toNumber(r.timestamp)
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(seconds)) continue
       if (Math.abs(lat) > 90 || Math.abs(lng) > 180) continue
-      out.push({ lat, lng, time: seconds * 1000 })
+      const altitude = toNumber(r.altitude)
+      out.push({ lat, lng, time: seconds * 1000, ...(Number.isFinite(altitude) ? { altitude } : {}) })
     }
     return out
   }
@@ -475,10 +476,11 @@ export class DawarichAdapter {
       case 'transit':
       case 'boat':
       case 'ferry':
+        return TravelMode.TRANSIT
       case 'flying':
       case 'plane':
       case 'airplane':
-        return TravelMode.TRANSIT
+        return TravelMode.FLIGHT
       default:
         return TravelMode.WALKING
     }

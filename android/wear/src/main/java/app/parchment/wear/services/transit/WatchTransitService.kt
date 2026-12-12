@@ -6,7 +6,10 @@ import app.parchment.lib.transit.BulletIndex
 import app.parchment.lib.transit.PortolanBullet
 import app.parchment.lib.transit.PortolanIndexEntry
 import app.parchment.lib.transit.RouteIndex
+import app.parchment.lib.transit.BOARD_FETCH_COUNT
 import app.parchment.lib.transit.feedsAt
+import app.parchment.lib.transit.nearbyDepartures
+import app.parchment.types.NearbyDeparture
 import app.parchment.lib.widgets.NearbyBoard
 import app.parchment.lib.widgets.nearbyBoards
 import app.parchment.types.Coordinates
@@ -30,6 +33,13 @@ class WatchTransitService(private val api: ApiClient) {
         val query = listOf("lat" to at.lat, "lng" to at.lng, "radius" to radiusM, "n" to RUNS, "windowMinutes" to WINDOW_MINUTES, "time" to Instant.ofEpochMilli(nowMs))
             .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8)}" }
         return nearbyBoards(api.get<JsonElement>("/transit/departures?$query", timeoutMs = TIMEOUT_MS))
+    }
+
+    /** `GET /transit/departures` within 50 m of a ride's stop from [fromMs], as the phone's departure board asks. */
+    suspend fun departures(at: Coordinates, fromMs: Double): List<NearbyDeparture> {
+        val query = listOf("lat" to at.lat, "lng" to at.lng, "radius" to STOP_RADIUS_M, "n" to BOARD_FETCH_COUNT, "time" to Instant.ofEpochMilli(fromMs.toLong()))
+            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8)}" }
+        return nearbyDepartures(api.get<JsonElement>("/transit/departures?$query", timeoutMs = TIMEOUT_MS))
     }
 
     /** `GET /transit/alerts` for one feed's lines. */

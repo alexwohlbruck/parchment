@@ -31,6 +31,8 @@ import app.parchment.lib.watch.routeGeometry
 import app.parchment.lib.watch.thinLine
 import app.parchment.lib.watch.watchCue
 import app.parchment.types.Coordinates
+import app.parchment.types.NearbyDeparture
+import app.parchment.types.TimelineSegment
 import app.parchment.wear.lib.guidance.BackToRoute
 import app.parchment.wear.lib.guidance.BatteryLevel
 import app.parchment.wear.lib.guidance.LocalTick
@@ -59,14 +61,21 @@ interface GuideDevice {
     fun tap(cue: WatchCue)
     /** The leg from [from] to [to] in [mode]; null with no route, [IOException] with no connection. */
     suspend fun reroute(from: Coordinates, heading: Double?, to: Coordinates, mode: String): List<NavSegmentInput>?
+
+    /** `/transit/departures` within 50 m of [at] from [fromMs]; throws with no connection. */
+    suspend fun departures(at: Coordinates, fromMs: Double): List<NearbyDeparture>
 }
 
-/** A trip to guide: the leg's segments, from the watch's own plan or a route the phone handed over. */
+/**
+ * A trip to guide: the leg's segments, from the watch's own plan or a route the phone handed over. [segments] are the
+ * plan's own, which transit stages need; a handed-over route has none.
+ */
 data class GuideTrip(
     val inputs: List<NavSegmentInput>,
     val destinationName: String?,
     val planId: String?,
     val startedAt: Long,
+    val segments: List<TimelineSegment> = emptyList(),
 )
 
 /**
@@ -88,6 +97,8 @@ class WatchGuidanceSession(
         val backToRoute: BackToRoute?,
         val route: WatchRouteSteps,
         val tookOver: Boolean,
+        /** A ride's times are the timetable's: no live departures answered. */
+        val scheduled: Boolean = false,
     )
 
     private val _state = MutableStateFlow<Local?>(null)
@@ -113,6 +124,7 @@ class WatchGuidanceSession(
     private var cueCount = 0
     private var tookOver = false
     private var shared: WatchRouteSteps? = null
+    private val transit = WatchTransitStages(scope, device, now)
 
     private val nowSec get() = now() / 1000.0
 
@@ -127,6 +139,7 @@ class WatchGuidanceSession(
         this.tookOver = tookOver
         arrived = false
         follow(next.inputs)
+        route?.let { transit.start(it, next.segments) }
         intervalMs = 0
         applyInterval(settle = true)
         ticker = scope.launch {
@@ -194,6 +207,7 @@ class WatchGuidanceSession(
         endTimer = null
         device.stopLocation()
         device.stopSpeech()
+        transit.stop()
         trip = null
         route = null
         engine = null
@@ -212,6 +226,7 @@ class WatchGuidanceSession(
         engine?.setRoute(built) ?: run { engine = GuidanceEngine(built) }
         announcer?.setRoute(built) ?: run { announcer = Announcer(built, inputs.lastOrNull()?.geometry?.lastOrNull()) }
         cadence.reset()
+        transit.place(built)
         shared = sharedRoute(built, inputs)
         if (!arrived) announcer?.start()?.let { announce(it) }
     }
@@ -244,12 +259,13 @@ class WatchGuidanceSession(
         val summary = summarizeProgress(route, puck, trip?.inputs.orEmpty().map { it.duration ?: 0.0 })
         cadence.update(CadenceInput(nowSec, puck.snapped && !rerouting, travelModeAt(route, puck.s), puck.speed, summary.distanceToNext, null))
         applyInterval(settle = false)
+        transit.track(puck)?.let(::announce)
         if (puck.snapped) {
             offline = false
-            announcer?.update(puck)?.forEach(::announce)
+            if (!transit.holdsTurns) announcer?.update(puck)?.forEach(::announce)
         }
         if (hasArrived(route, puck, engine.diagnostics.lastFix, nowSec)) return arrive(puck)
-        if (!puck.snapped && !attempting) scope.launch { reroute(route, puck) }
+        if (!puck.snapped && !attempting && !transit.holdsTurns) scope.launch { reroute(route, puck) }
         publish(puck)
     }
 
@@ -278,6 +294,7 @@ class WatchGuidanceSession(
             offline = false
             if (fresh != null && route === from) {
                 device.stopSpeech()
+                transit.rerouted(index, fresh)
                 follow(fresh + inputs.drop(index + 1))
             }
         } catch (e: CancellationException) {
@@ -305,11 +322,11 @@ class WatchGuidanceSession(
         val trip = trip ?: return
         val summary = puck?.let { summarizeProgress(route, it, trip.inputs.map { input -> input.duration ?: 0.0 }) }
         val state = localGuidanceState(
-            LocalTick(route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now()),
+            LocalTick(route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride),
             t, clock,
         )
         val back = if (offline && puck != null && !puck.snapped) engine?.diagnostics?.lastFix?.let { backToRoute(route, it.position, puck.s) } else null
-        _state.value = Local(state, voice, battery != BatteryLevel.Normal, back, shared ?: return, tookOver)
+        _state.value = Local(state, voice, battery != BatteryLevel.Normal, back, shared ?: return, tookOver, transit.stage != null && transit.live == false)
     }
 
     private companion object {

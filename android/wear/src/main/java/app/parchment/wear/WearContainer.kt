@@ -76,7 +76,7 @@ class WearContainer(context: Context) {
         context, scope,
         WatchGuidanceSession(
             scope,
-            WatchGuideDevice(GuidanceLocation(context), speech, haptics, directions) { store.context.value?.settings?.haptics ?: true },
+            WatchGuideDevice(GuidanceLocation(context), speech, haptics, directions, transit) { store.context.value?.settings?.haptics ?: true },
             translate,
             metric = { store.context.value?.settings?.metric ?: true },
             clock = { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) },

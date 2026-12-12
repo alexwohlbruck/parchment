@@ -68,7 +68,7 @@ class WatchGuide(
 
     fun startHere(plan: RoutePlan, destinationName: String): Boolean {
         if (plan.guide.isEmpty()) return false
-        begin(GuideTrip(plan.guide, destinationName, plan.planId, now()), tookOver = false)
+        begin(GuideTrip(plan.guide, destinationName, plan.planId, now(), plan.legSegments), tookOver = false)
         return true
     }
 

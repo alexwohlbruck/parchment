@@ -18,7 +18,7 @@ struct GuidanceReturnBar: View {
                 Button(action: returnToGuidance) { capsule(active) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("guidance.resume"))
-            } else if watch.watchGuiding {
+            } else if watch.showsBanner {
                 watchGuiding
             } else if let resumable {
                 Button { resume(resumable) } label: {
@@ -70,29 +70,37 @@ struct GuidanceReturnBar: View {
         }
     }
 
-    /// *Guiding on your watch*, with *Continue here* as the one action and End beside it.
+    /// *Guiding on your watch* on glass, as Maps shows a trip on another device: *Continue here* is the one action, and the
+    /// close button or a swipe up puts it away for this trip. Ending the trip is in its menu.
     private var watchGuiding: some View {
         HStack(spacing: 12) {
-            Image(systemName: "applewatch").font(.title3)
-            Text(verbatim: t("watch.guidance.onWatch")).font(.subheadline.weight(.semibold)).lineLimit(2)
+            Image(systemName: "applewatch")
+                .font(.title2)
+                .foregroundStyle(.tint)
+                .frame(width: 32)
+            Text(verbatim: t("watch.guidance.onWatch"))
+                .font(.headline)
+                .lineLimit(2)
             Spacer(minLength: 0)
             Button(t("watch.guidance.continueOnPhone"), action: watch.continueHere)
                 .buttonStyle(.glassProminent)
-                .controlSize(.small)
                 .fixedSize()
-            Button(action: watch.end) {
-                Image(systemName: "xmark")
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .accessibilityLabel(Text(verbatim: t("guidance.exitShort")))
+            Button(role: .close) { withAnimation(.smooth) { watch.dismissBanner() } }
+                .buttonStyle(.glass)
+                .labelStyle(.iconOnly)
+                .tint(.primary)
         }
-        .foregroundStyle(.white)
-        .padding(.leading, 18)
-        .padding(.trailing, 8)
-        .frame(height: 56)
-        .background(ManeuverBanner.fill, in: .capsule)
-        .glassEffect(.clear, in: .capsule)
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .contextMenu {
+            Button(t("guidance.exitShort"), systemImage: "xmark", role: .destructive, action: watch.end)
+        }
+        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+            if value.translation.height < -30 { withAnimation(.smooth) { watch.dismissBanner() } }
+        })
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     private func capsule(_ content: some View) -> some View {

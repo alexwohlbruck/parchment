@@ -59,6 +59,9 @@ struct AccountMenu: View {
                 }
         }
         .menuOrder(.fixed)
+        // A Mac button-style menu hands its label to AppKit as an image at the photo's own size (a 256 px photo drew a
+        // 280 pt square over the map); a plain button keeps SwiftUI drawing it at `size`.
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("settings.account.title"))
         .accessibilityValue(identity.isReminderDue ? Text("settings.identity.recoveryKey.hint.title") : Text(verbatim: ""))
         .signOutConfirmation(isPresented: $confirmingSignOut)

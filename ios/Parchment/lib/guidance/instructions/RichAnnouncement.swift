@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 nonisolated struct RichSource {
     var route: NavRoute

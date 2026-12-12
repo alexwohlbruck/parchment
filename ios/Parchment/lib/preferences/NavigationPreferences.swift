@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/preferences/navigation-preferences.ts. Routing keys left undefined there are left out here.
 

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Works out which run the rider actually boarded, retargets the ride to it, and asks when it can't tell
 /// (`useVehicleSwitch.ts`). Before boarding it says where the booked vehicle is and retimes the wait to it.

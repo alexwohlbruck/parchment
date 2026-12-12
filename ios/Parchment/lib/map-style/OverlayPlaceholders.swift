@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Fills the server placeholders in an overlay's configuration, as the server's `resolveProxyUrls` does.
 nonisolated enum OverlayPlaceholders {

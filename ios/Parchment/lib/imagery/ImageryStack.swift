@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// One source in the satellite basemap's stack: a raster, or 3D tiles drawn by the engine's `mesh-3d` layer.
 nonisolated struct ImagerySource: Equatable, Sendable {

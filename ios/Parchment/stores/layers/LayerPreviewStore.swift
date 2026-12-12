@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `useLayerPreview`: the layer editor's draft as the map should draw it, and what the engine said when it couldn't.
 @Observable

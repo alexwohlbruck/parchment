@@ -4,16 +4,6 @@ import ParchmentKit
 // The web's `lib/guidance/guidance-preferences.ts` and the speech half of `lib/preferences/navigation-preferences.ts`.
 // Stored values overlay the defaults key by key, so keys added since the account last saved take their default.
 
-nonisolated enum SoundMode: String, CaseIterable, Equatable, Sendable {
-    case all, alerts, silent
-
-    /// The mode the sound button moves to next.
-    var next: SoundMode {
-        let all = Self.allCases
-        return all[(all.firstIndex(of: self)! + 1) % all.count]
-    }
-}
-
 nonisolated enum SpeedDisplay: String, CaseIterable, Equatable, Sendable {
     case both, limit, speedometer, none
 }
@@ -98,26 +88,21 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     }
 }
 
-nonisolated struct SpeechPreferences: Equatable, Sendable {
-    var rate = 1.0
-    /// Voice id per locale; absent or empty picks automatically.
-    var voices: [String: String] = [:]
-
-    static let defaults = SpeechPreferences()
-
-    static func merge(_ stored: JSONValue?) -> SpeechPreferences {
-        var prefs = SpeechPreferences()
-        guard let root = stored?.objectValue else { return prefs }
-        if let rate = root["rate"]?.numberValue { prefs.rate = rate }
-        if let voices = root["voices"]?.objectValue { prefs.voices = voices.compactMapValues(\.stringValue) }
-        return prefs
-    }
-
-    var json: JSONValue {
-        .object(["rate": .number(rate), "voices": .object(voices.mapValues { .string($0) })])
-    }
-
-    func voice(for locale: String) -> String? {
-        voices[locale]?.nilIfEmpty
+nonisolated extension SpeechDelivery {
+    /// What to say for an announcement due now, or nil when the sound mode for `travelMode` keeps it quiet.
+    static func utterance(
+        _ announcement: Announcement,
+        text: String,
+        travelMode: String,
+        steps: [NavStep],
+        s: Double,
+        speed: Double,
+        preferences: GuidancePreferences,
+        speech: SpeechPreferences
+    ) -> Utterance? {
+        guard isSpoken(preferences.soundMode(for: travelMode), announcement) else { return nil }
+        let available = windowSec(announcement, steps: steps, s: s, speed: speed, adaptive: preferences.adaptiveSpeech)
+        let (rate, maxAgeSec) = delivery(text, baseRate: speech.rate, availableSec: available)
+        return Utterance(text: text, rate: rate, maxAgeSec: maxAgeSec, urgent: isUrgent(announcement), isAlert: announcement.isAlert)
     }
 }

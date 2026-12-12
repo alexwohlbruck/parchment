@@ -1,5 +1,6 @@
 import CoreMotion
 import Foundation
+import ParchmentKit
 
 /// The accelerometer, gyro and barometer for guidance (`position-source.ts`'s `devicemotion`), in the web's frame:
 /// acceleration including gravity points up at rest, in m/s², and rotation rates are in deg/s.

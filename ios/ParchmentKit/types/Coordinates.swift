@@ -21,4 +21,12 @@ public nonisolated struct Coordinates: Codable, Sendable, Hashable {
         let a = sin(dLat / 2) * sin(dLat / 2) + cos(lat * rad) * cos(other.lat * rad) * sin(dLng / 2) * sin(dLng / 2)
         return 6_371_000 * 2 * atan2(sqrt(a), sqrt(1 - a))
     }
+
+    /// The planner's `[{ lat, lng }]` line; points missing either are dropped.
+    public static func list(_ value: JSONValue?) -> [Coordinates] {
+        (value?.arrayValue ?? []).compactMap { point in
+            guard let lat = point["lat"]?.numberValue, let lng = point["lng"]?.numberValue else { return nil }
+            return Coordinates(lat: lat, lng: lng)
+        }
+    }
 }

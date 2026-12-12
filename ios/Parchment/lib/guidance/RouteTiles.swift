@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/guidance/route-tiles.ts`: the tiles along a stretch of route.
 nonisolated enum RouteTiles {

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import ParchmentKit
 
 /// Port of `signing.ts`. CryptoKit's Ed25519 signatures are randomized: they verify everywhere, but don't
 /// match the web's bytes for the same input.

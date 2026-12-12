@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `controls.json`'s `shading` and `shadowModes`: each flavor's engine shading (`edgeWidth` in CSS pixels), each map
 /// style's overrides, the style light's intensity, and each shadow mode's visibility settings.

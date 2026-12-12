@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of the server's `canonical-json.ts` (RFC 8785 as the web implements it). Swift strings can't hold
 /// lone surrogates, so that rejection can't arise here.

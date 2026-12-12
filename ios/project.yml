@@ -342,7 +342,6 @@ targets:
       - path: Parchment/lib/identity/FriendShare.swift
       - path: Parchment/lib/identity/FriendEncryption.swift
       - path: Parchment/lib/json/JSONText.swift
-      - path: Parchment/lib/json/JSONValue.swift
       - path: Parchment/lib/friends/LocationData.swift
       - path: Parchment/lib/devices/RequestFix.swift
       - path: Parchment/services/devices/RequestLedger.swift
@@ -390,7 +389,6 @@ targets:
       - path: Parchment/services/devices/LocationPushCache.swift
       - path: Parchment/Localizable.xcstrings
       - path: Parchment/lib/json/JSONText.swift
-      - path: Parchment/lib/json/JSONValue.swift
     dependencies:
       - target: ParchmentKit
         embed: false
@@ -538,7 +536,7 @@ targets:
   ParchmentTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [ParchmentTests]
+    sources: [ParchmentTests, ParchmentKitTests]
     dependencies:
       - target: Parchment
     settings:
@@ -547,6 +545,21 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.tests
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Parchment.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Parchment
+
+  # 31k: the shared guidance engine's tests, run on watchOS against ParchmentKitWatch.
+  ParchmentKitWatchTests:
+    type: bundle.unit-test
+    platform: watchOS
+    sources: [ParchmentKitTests]
+    dependencies:
+      - target: ParchmentWatch
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.watchkitapp.kittests
+        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/ParchmentWatch.app/ParchmentWatch
 
   # 31i: drives the watch map against a local test tile server.
   ParchmentWatchUITests:
@@ -587,8 +600,9 @@ schemes:
     build:
       targets:
         ParchmentWatch: all
+        ParchmentKitWatchTests: [test]
         ParchmentWatchUITests: [test]
     test:
-      targets: [ParchmentWatchUITests]
+      targets: [ParchmentKitWatchTests, ParchmentWatchUITests]
     run:
       config: Debug

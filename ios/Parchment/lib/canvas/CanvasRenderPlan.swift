@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The style JSON a canvas draws as (`useCanvasRendering`'s planning, `render/*`): sources and layers per stack item,
 /// bottom first, plus the images they name. Pure, so the renderer only reconciles.

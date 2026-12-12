@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Your vehicles on a transit trip (`trip-focus.store.ts`): each leg's lines polled by feed while the trip page or
 /// guidance shows, and only the run each leg rides drawn, in its leg's colour.

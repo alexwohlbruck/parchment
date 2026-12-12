@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/hazard-callouts.ts`: how hazards ahead show on the map. Lights, stops and rail crossings are
 // plain signs on the route, the other alertable kinds bubbles, both clear of the next turn's.

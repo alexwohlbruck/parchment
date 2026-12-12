@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Parchment
+import ParchmentKit
 
 /// The web's `building-shade.test.ts` and `shadow-mode.test.ts`, and the shading controls.
 struct BuildingShadeTests {

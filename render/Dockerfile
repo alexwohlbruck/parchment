@@ -8,7 +8,11 @@ ENV NODE_ENV=production \
     CACHE_DIR=/cache
 WORKDIR /render
 COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force \
+# npm prunes packages package.json doesn't list, so the base image's mbgl module waits outside node_modules.
+RUN mv node_modules/@maplibre /tmp/maplibre \
+    && npm install --omit=dev --no-audit --no-fund && npm cache clean --force \
+    && mv /tmp/maplibre node_modules/@maplibre \
+    && node -e "require('@maplibre/maplibre-gl-native'); require('sharp')" \
     && useradd --system --uid 10002 --home-dir /render render \
     && mkdir -p /cache && chown render /cache
 COPY src/ ./src/

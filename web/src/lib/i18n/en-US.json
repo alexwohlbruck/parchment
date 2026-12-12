@@ -6135,11 +6135,23 @@
       },
       "recentre": "Show my location",
       "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out"
+      "zoomOut": "Zoom out",
+      "offlineArea": "Not saved for offline"
     },
     "offline": {
       "times": "Times need a connection",
-      "search": "Search needs a connection"
+      "search": "Search needs a connection",
+      "title": "Offline maps",
+      "saveArea": "Save this area",
+      "saved": "Saved for offline",
+      "syncToWatch": "Save on my watch too",
+      "ready": "Ready",
+      "waitingWifi": "Waiting for Wi-Fi",
+      "waitingCharge": "Waiting to charge",
+      "downloading": "Downloading {percent}",
+      "failed": "Couldn't save",
+      "storage": "Storage used: {used} of {total}",
+      "none": "Save an area from the map to use it with no connection"
     },
     "settings": {
       "haptics": "Tap my wrist before turns",

@@ -6135,11 +6135,23 @@
       },
       "recentre": "Mostrar mi ubicación",
       "zoomIn": "Acercar",
-      "zoomOut": "Alejar"
+      "zoomOut": "Alejar",
+      "offlineArea": "No guardado sin conexión"
     },
     "offline": {
       "times": "Los tiempos necesitan conexión",
-      "search": "La búsqueda necesita conexión"
+      "search": "La búsqueda necesita conexión",
+      "title": "Mapas sin conexión",
+      "saveArea": "Guardar esta zona",
+      "saved": "Guardada sin conexión",
+      "syncToWatch": "Guardar también en mi reloj",
+      "ready": "Listo",
+      "waitingWifi": "Esperando wifi",
+      "waitingCharge": "Esperando a cargar",
+      "downloading": "Descargando {percent}",
+      "failed": "No se pudo guardar",
+      "storage": "Almacenamiento usado: {used} de {total}",
+      "none": "Guarda una zona desde el mapa para usarla sin conexión"
     },
     "settings": {
       "haptics": "Tocar mi muñeca antes de girar",

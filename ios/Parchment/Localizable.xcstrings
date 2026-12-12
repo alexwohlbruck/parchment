@@ -9572,6 +9572,23 @@
         }
       }
     },
+    "directions.fromPlace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From {place}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde {place}"
+          }
+        }
+      }
+    },
     "directions.goTo": {
       "extractionState": "manual",
       "localizations": {

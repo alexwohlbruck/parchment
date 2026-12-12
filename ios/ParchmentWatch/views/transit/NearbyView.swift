@@ -46,7 +46,7 @@ struct NearbyView: View {
                 }
             }
         }
-        .navigationTitle(t("platform.widget.nearby.title"))
+        .navigationTitle(t("place.transit.nearby"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {

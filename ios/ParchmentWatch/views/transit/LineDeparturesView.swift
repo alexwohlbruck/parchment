@@ -34,10 +34,9 @@ struct LineDeparturesView: View {
                         .disabled(counting.contains(departs))
                     }
                 } header: {
-                    Label {
-                        Text(verbatim: line.headsign)
-                    } icon: {
+                    HStack {
                         LineBadge(bullet: line.bullet, alert: line.alert)
+                        Text(verbatim: line.headsign)
                     }
                 } footer: {
                     Text(verbatim: station.name)

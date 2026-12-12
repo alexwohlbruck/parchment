@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import MapLibre
+import os
 import ParchmentKit
 import UIKit
 
@@ -11,9 +12,13 @@ enum WatchSnapshotRenderer {
     /// A friend or the guidance view sits at this zoom; a route fits its whole line.
     static let closeZoom = 15.5
     static let maxBytes = 120 * 1024
+    private static let log = Logger(subsystem: "app.parchment", category: "watch")
 
     static func draw(_ request: WatchSnapshotRequest, here: Coordinates?, avatar: UIImage? = nil) async -> URL? {
-        guard let style = SnapshotStyle.file(dark: true, name: "watch") else { return nil }
+        guard let style = SnapshotStyle.file(dark: true, name: "watch") else {
+            log.error("watch map not drawn: no basemap style")
+            return nil
+        }
         let size = CGSize(width: request.size.width, height: request.size.height)
         let options = MLNMapSnapshotOptions(styleURL: style.url, camera: MLNMapCamera(), size: size)
         options.scale = request.screen.scale
@@ -27,7 +32,10 @@ enum WatchSnapshotRenderer {
             options.zoomLevel = closeZoom
         }
         guard let image = await SnapshotStyle.take(options, render: { overlay($0, request: request, here: here, avatar: avatar, attribution: style.attribution) })
-        else { return nil }
+        else {
+            log.error("watch map not drawn: the snapshotter failed")
+            return nil
+        }
         return write(image, key: request.key)
     }
 

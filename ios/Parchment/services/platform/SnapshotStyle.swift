@@ -1,4 +1,5 @@
 import Foundation
+import os
 @preconcurrency import MapLibre
 import ParchmentKit
 import UIKit
@@ -24,8 +25,9 @@ enum SnapshotStyle {
         options.showsAttribution = false
         let snapshotter = MLNMapSnapshotter(options: options)
         return await withCheckedContinuation { continuation in
-            snapshotter.start { snapshot, _ in
+            snapshotter.start { snapshot, error in
                 _ = snapshotter
+                if let error { Logger(subsystem: "app.parchment", category: "snapshot").error("snapshot failed: \(error.localizedDescription, privacy: .public)") }
                 continuation.resume(returning: snapshot.map { snapshot in MainActor.assumeIsolated { render(snapshot) } })
             }
         }

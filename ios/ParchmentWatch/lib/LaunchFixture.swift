@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import ParchmentKit
+import SwiftUI
 
 /// `-watch-fixture <name>`: the watch loads `WatchFixture`'s data with no phone or server, for screenshots.
 enum LaunchFixture {
@@ -9,6 +10,9 @@ enum LaunchFixture {
     static var screen: String? { UserDefaults.standard.string(forKey: "watch-screen") }
 
     /// The home stack for `screen`, opened on the fixture's first place.
+    /// `-watch-text ax3` sets the largest accessibility text size, which the watch simulator can't set itself.
+    static var textSize: DynamicTypeSize? { UserDefaults.standard.string(forKey: "watch-text") == "ax3" ? .accessibility3 : nil }
+
     private static var station: NearbyStation { WatchFixture.stations(now: .now)[0] }
 
     static var path: [WatchPage] {

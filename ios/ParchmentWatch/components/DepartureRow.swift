@@ -9,15 +9,14 @@ struct DepartureRow: View {
 
     var body: some View {
         NavigationLink(value: WatchPage.line(station: station, line: line)) {
-            Label {
-                VStack(alignment: .leading) {
+            VStack(alignment: .leading) {
+                HStack {
+                    LineBadge(bullet: line.bullet, alert: line.alert)
                     Text(verbatim: line.headsign)
                         .lineLimit(1)
-                    DepartureTimes(departures: Array(line.departures.prefix(2)), realtime: line.realtime, now: now)
-                        .font(.footnote)
                 }
-            } icon: {
-                LineBadge(bullet: line.bullet, alert: line.alert)
+                DepartureTimes(departures: Array(line.departures.prefix(2)), realtime: line.realtime, now: now)
+                    .font(.footnote)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -46,13 +45,15 @@ struct DepartureTimes: View {
     }
 }
 
-/// A line's bullet (E2), with the alert glyph when an alert is in effect.
+/// A line's bullet (E2), at its own width beside the headsign since rail lines carry whole names, with the alert
+/// glyph when an alert is in effect.
 struct LineBadge: View {
     let bullet: LineBullet
     var alert = false
 
     var body: some View {
         RouteBullet(bullet)
+            .fixedSize()
             .overlay(alignment: .topTrailing) {
                 if alert {
                     Image(systemName: "exclamationmark.triangle.fill")

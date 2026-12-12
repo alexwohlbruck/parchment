@@ -22,6 +22,8 @@ struct ParchmentWatchApp: App {
             WatchContextStore.shared.useFixture(fixture)
             GuidanceMirrorStore.shared.useFixture(fixture)
             WatchRouter.shared.path = LaunchFixture.path
+            // `-watch-link YES` keeps the phone link up, so a fixture screen gets the paired phone's maps.
+            if UserDefaults.standard.bool(forKey: "watch-link") { PhoneLink.shared.start() }
             return
         }
         #endif
@@ -30,7 +32,15 @@ struct ParchmentWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if let size = LaunchFixture.textSize {
+                WatchRootView().dynamicTypeSize(size)
+            } else {
+                WatchRootView()
+            }
+            #else
             WatchRootView()
+            #endif
         }
         .onChange(of: scenePhase) { _, phase in
             Task { _ = await PhoneLink.shared.send(.watchActive(phase == .active)) }

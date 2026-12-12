@@ -49,6 +49,27 @@ nonisolated final class WatchGuidanceUITests: XCTestCase {
         run(app)
     }
 
+    /// *Guide on* from the account page, on a watch already signed in.
+    @MainActor func testGuideOnSettings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-watch-server", server]
+        app.launch()
+        let account = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Signed in'")).firstMatch
+        for _ in 0..<12 where !account.isHittable {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.5, velocity: 1)
+            sleep(1)
+        }
+        account.tap()
+        let guideOn = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Guide on'")).firstMatch
+        XCTAssertTrue(guideOn.waitForExistence(timeout: 5))
+        guideOn.tap()
+        sleep(2)
+        shot("31k-guide-on")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 1, velocity: 1)
+        sleep(1)
+        shot("31k-guide-on-lower")
+    }
+
     /// Carries out the host's commands in order until it says done.
     @MainActor private func run(_ app: XCUIApplication) {
         let files = FileManager.default

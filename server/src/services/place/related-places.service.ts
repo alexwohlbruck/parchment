@@ -19,7 +19,7 @@ import { matchTags } from '../../lib/osm/osm-presets'
 import { buildPlaceIcon } from '../../lib/place/place-icon'
 import { logError, logger } from '../../lib/logger'
 import { scoreAndRankChildren } from '../../lib/place/related-children'
-import { isContainingPlace } from '../../lib/place/containing-area'
+import { containingPlaces } from '../../lib/place/containing-area'
 import { getPlaceOsmTags } from '../../lib/place/place-tags'
 
 function getBarrelmanInstance(): BarrelmanIntegration | null {
@@ -176,7 +176,7 @@ async function fetchParentPlaces(
         const containers = await barrelman.getContainingAreas(lat, lng, osmId)
         if (containers.length) {
           // Filter self-references: c.id is "osm/way/123", osmId is "way/123"
-          const places = containers.filter((c) => isContainingPlace(getPlaceOsmTags(c)))
+          const places = containingPlaces(containers, getPlaceOsmTags)
           const nonSelf = osmId
             ? places.filter((c) => {
                 const cOsmId = c.externalIds?.[SOURCE.OSM] || ''
@@ -208,10 +208,9 @@ async function fetchParentPlaces(
         const containers = await overpass.findContainingAreas(lat, lng)
         if (containers.length) {
           // Filter out self-reference and building parts
-          const nonSelf = containers.filter((c) => {
+          const nonSelf = containingPlaces(containers, (c) => c.tags || {}).filter((c) => {
             if (c.id === osmId || c.id === `osm/${osmId}`) return false
-            if (c.tags?.['building:part']) return false
-            return isContainingPlace(c.tags || {})
+            return !c.tags?.['building:part']
           })
           logger.debug(`[Widget/Parent] Found ${nonSelf.length} containers via is_in (${containers.length - nonSelf.length} self-refs removed)`)
           if (nonSelf.length) {

@@ -54,16 +54,22 @@ import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.maneuverKindOf
 import app.parchment.wear.stores.WatchStore
+import app.parchment.wear.stores.ImageStore
+import app.parchment.wear.components.MapSnapshot
+import app.parchment.lib.watch.WatchSnapshotKeys
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 
 private const val TICK_MS = 5_000L
 
 /**
- * 31c: the phone's guidance mirrored on two vertical pages, the turn and then the trip. Page 1 sits on the scheme's
- * primary container (exception E6).
+ * 31c: the phone's guidance mirrored on vertical pages: the turn, the trip, and the phone's map when it has sent one.
+ * Page 1 sits on the scheme's primary container (exception E6).
  */
 @Composable
-fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, done: () -> Unit) {
+fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, images: ImageStore, hasSteps: Boolean, openSteps: () -> Unit, done: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -76,14 +82,17 @@ fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, don
         LaunchedEffect(Unit) { done() }
         return
     }
-    val pager = rememberPagerState(pageCount = { 2 })
+    images.versions.collectAsStateWithLifecycle().value
+    val hasMap = images.has(WatchSnapshotKeys.GUIDANCE)
+    val pager = rememberPagerState(pageCount = { if (hasMap) 3 else 2 })
     val away = isPhoneAway(received, now)
     VerticalPagerScaffold(pagerState = pager) {
         VerticalPager(state = pager) { page ->
             AnimatedPage(page, pager) {
                 when (page) {
                     0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now)
-                    else -> TripPage(state, model)
+                    1 -> TripPage(state, model, hasSteps, openSteps)
+                    else -> MapPage(images)
                 }
             }
         }
@@ -143,7 +152,7 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, p
 }
 
 @Composable
-private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel) {
+private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit) {
     val list = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = list) { padding ->
@@ -167,6 +176,18 @@ private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel) {
                     label = { Text(stringResource(if (state.muted) R.string.guidance__background__unmute else R.string.guidance__background__mute)) },
                 )
             }
+            if (hasSteps) {
+                item {
+                    Button(
+                        onClick = openSteps,
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        transformation = SurfaceTransformation(spec),
+                        label = { Text(stringResource(R.string.guidance__menu__steps)) },
+                    )
+                }
+            }
             item {
                 Button(
                     onClick = model::end,
@@ -176,6 +197,16 @@ private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel) {
                     label = { Text(stringResource(R.string.guidance__exitShort)) },
                 )
             }
+        }
+    }
+}
+
+/** Page 3: the phone's latest map of the route around the current position (exception E1). */
+@Composable
+private fun MapPage(images: ImageStore) {
+    ScreenScaffold { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            MapSnapshot(images, WatchSnapshotKeys.GUIDANCE, null)
         }
     }
 }

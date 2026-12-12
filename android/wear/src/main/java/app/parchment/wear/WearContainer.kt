@@ -14,6 +14,14 @@ import app.parchment.wear.services.link.PhoneLink
 import app.parchment.wear.services.location.WatchLocation
 import app.parchment.wear.stores.SessionStore
 import app.parchment.wear.stores.WatchStore
+import app.parchment.wear.lib.i18n.translate
+import app.parchment.wear.services.glance.GlanceRefresh
+import app.parchment.wear.services.ongoing.OngoingSurfaces
+import app.parchment.wear.services.search.WatchSearchService
+import app.parchment.wear.services.transit.WatchTransitService
+import app.parchment.wear.stores.GlanceStore
+import app.parchment.wear.stores.ImageStore
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,10 +41,22 @@ class WearContainer(context: Context) {
     private val defaultServer = if (BuildConfig.DEBUG) ServerPreset.Development.url else ServerPreset.Production.url
     val api = ApiClient(defaultServer, "Parchment/${BuildConfig.VERSION_NAME} (Wear OS)", sessions::token)
     val phone = PhoneLink(context, scope)
-    val auth = WatchAuthService(api, sessions, store, phone, defaultServer, BuildConfig.VERSION_NAME)
     val directions = WatchDirectionsService(api)
+    val transit = WatchTransitService(api)
+    val search = WatchSearchService(api)
     val location = WatchLocation(context)
     val haptics = HapticPlayer(context)
+    val images = ImageStore(File(context.filesDir, "images"))
+    val glance = GlanceStore(sealed)
+    val ongoing = OngoingSurfaces(context)
+    val translate = context.translate()
+    val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, translate)
+    val auth = WatchAuthService(api, sessions, store, phone, defaultServer, BuildConfig.VERSION_NAME) {
+        images.clear()
+        glance.clear()
+        ongoing.guidance(null)
+        ongoing.stopCountdown()
+    }
 
     init {
         sessions.session.value?.let { api.baseUrl = it.server }

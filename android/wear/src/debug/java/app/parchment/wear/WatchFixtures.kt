@@ -1,6 +1,36 @@
 package app.parchment.wear
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.transit.AlertQuery
+import app.parchment.lib.watch.WatchFriend
+import app.parchment.lib.watch.WatchRecent
+import app.parchment.lib.watch.WatchRouteSteps
+import app.parchment.lib.watch.WatchStep
+import app.parchment.lib.watch.WatchStop
+import app.parchment.lib.widgets.LeaveByCache
+import app.parchment.lib.widgets.LeaveByDestination
+import app.parchment.lib.widgets.LeaveByKind
+import app.parchment.lib.widgets.LeavePlan
+import app.parchment.lib.widgets.LeaveRide
+import app.parchment.lib.widgets.NearbyBoard
+import app.parchment.lib.widgets.NearbyCache
+import app.parchment.lib.widgets.WidgetBullet
+import app.parchment.lib.widgets.nearbyStations
+import app.parchment.types.Coordinates
+import app.parchment.types.ServiceAlert
+import app.parchment.types.TransitDeparture
+import app.parchment.types.TransitRoute
+import app.parchment.types.TransitTrip
+import app.parchment.types.AlertActivePeriod
+import app.parchment.types.InformedEntity
+import app.parchment.wear.lib.search.SearchRow
+import app.parchment.wear.lib.transit.routeBullet
+import app.parchment.wear.stores.GlanceTime
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.launch
 import app.parchment.lib.watch.CueKind
 import app.parchment.lib.watch.CueTurn
 import app.parchment.lib.watch.WatchAccount
@@ -39,13 +69,64 @@ object WatchFixtures {
         WatchPlace("moma", "The Museum of Modern Art", 40.7614, -73.9776, collection = "Museums"),
         WatchPlace("katz", "Katz's Delicatessen", 40.7223, -73.9874, collection = "Food"),
     )
+    private val now = System.currentTimeMillis()
+    private val friends = listOf(
+        WatchFriend("grace", "Grace Hopper", 40.7580, -73.9855, updatedAt = now - 4 * 60_000, avatarKey = "grace", place = "Midtown", battery = 72),
+        WatchFriend("alan", "Alan Turing", 40.7411, -73.9897, updatedAt = now - 12 * 60_000, avatarKey = "alan", place = "Flatiron"),
+        WatchFriend("katherine", "Katherine Johnson", 40.7061, -74.0087, updatedAt = now - 50 * 60_000, avatarKey = "katherine", place = "Financial District"),
+    )
+    private val savedStops = listOf(
+        WatchStop("stop-gct", "Grand Central–42 St", lat = 40.7527, lng = -73.9772),
+        WatchStop("stop-union", "14 St–Union Sq", lat = 40.7347, lng = -73.9904),
+    )
+    private val recents = listOf(
+        WatchRecent("place", "Blue Bottle Coffee", "Bryant Park", 40.7537, -73.9846, path = "/place/blue-bottle"),
+        WatchRecent("search", "pharmacy", query = "pharmacy"),
+        WatchRecent("place", "The Morgan Library", "Madison Ave", 40.7492, -73.9814, path = "/place/morgan"),
+        WatchRecent("place", "Whitney Museum", "Meatpacking", 40.7396, -74.0089, path = "/place/whitney"),
+    )
     private val context = WatchContext(
         account = WatchAccount("ada", "Ada Lovelace"),
         settings = WatchSettings(units = "imperial"),
         frequents = listOf(homePlace, workPlace),
         favourites = favourites,
+        savedStops = savedStops,
+        recents = recents,
+        friends = friends,
         lastModes = mapOf("home" to "transit", "work" to "walking"),
-        sentAt = System.currentTimeMillis(),
+        sentAt = now,
+    )
+
+    private val lex = TransitRoute("MTA:6", "6", "Lexington Av Local", "00933C", "FFFFFF", type = 1)
+    private val four = TransitRoute("MTA:4", "4", "Lexington Av Express", "00933C", "FFFFFF", type = 1)
+    private val seven = TransitRoute("MTA:7", "7", "Flushing Local", "B933AD", "FFFFFF", type = 1)
+    private val shuttle = TransitRoute("MTA:GS", "S", "42 St Shuttle", "808183", "FFFFFF", type = 1)
+    private fun run(route: TransitRoute, headsign: String, minutes: Int, live: Boolean, direction: Int = 0) = TransitDeparture(
+        departureAt = java.time.Instant.ofEpochMilli(now + minutes * 60_000L + 20_000).toString(),
+        realTime = live,
+        headsign = headsign,
+        trip = TransitTrip(headsign = headsign, directionId = direction, routeId = route.id),
+        route = route,
+    )
+    private val boards = listOf(
+        NearbyBoard("Grand Central–42 St", 40.7527, -73.9772, "MTA", 60.0, listOf(
+            run(lex, "Brooklyn Bridge", 2, true), run(lex, "Brooklyn Bridge", 9, true), run(lex, "Brooklyn Bridge", 17, false),
+            run(lex, "Pelham Bay Park", 4, true, 1), run(lex, "Pelham Bay Park", 12, false, 1),
+            run(four, "Crown Hts–Utica Av", 6, true), run(four, "Crown Hts–Utica Av", 14, true),
+            run(seven, "34 St–Hudson Yards", 3, false), run(seven, "34 St–Hudson Yards", 8, false),
+            run(shuttle, "Times Sq–42 St", 1, true), run(shuttle, "Times Sq–42 St", 5, true),
+        )),
+        NearbyBoard("5 Av", 40.7536, -73.9818, "MTA", 320.0, listOf(run(seven, "Flushing–Main St", 5, true, 1), run(seven, "Flushing–Main St", 11, false, 1))),
+    )
+    private val alerts = listOf(
+        ServiceAlert("a1", "MTA", effect = "SIGNIFICANT_DELAYS", header = "4 trains are running with delays after a signal problem at Bowling Green.",
+            informedEntities = listOf(InformedEntity(routeId = "MTA:4"))),
+    )
+    private val results = listOf(
+        SearchRow("bb", "Blue Bottle Coffee", "Coffee shop", 40.7537, -73.9846),
+        SearchRow("joe", "Joe Coffee", "Coffee shop", 40.7507, -73.9785),
+        SearchRow("ralph", "Ralph's Coffee", "Café", 40.7559, -73.9749),
+        SearchRow("starbucks", "Starbucks", "Coffee shop", 40.7542, -73.9779),
     )
     private val times = mapOf("home" to 1_380.0, "work" to 840.0, "gct" to 120.0, "bryant" to 420.0, "moma" to 660.0, "katz" to 1_500.0)
 
@@ -77,13 +158,17 @@ object WatchFixtures {
         ),
     )
 
-    private class Deps(override val phoneInReach: Boolean = true, private val startReply: WatchReply = WatchReply(true)) : WatchDeps {
+    private class Deps(override val phoneInReach: Boolean = true, private val startReply: WatchReply = WatchReply(true), private val empty: Boolean = false) : WatchDeps {
         override val locationGranted = true
         override suspend fun here() = here
         override suspend fun estimate(from: Here, to: Here, mode: TravelMode) =
             times.entries.firstOrNull { (id) -> (listOf(homePlace, workPlace) + favourites).first { it.id == id }.let { it.lat == to.lat && it.lng == to.lng } }?.value
         override suspend fun plan(from: Here, to: Here, name: String, mode: TravelMode) = if (mode == TravelMode.Transit) transit else walk
         override suspend fun start(destination: WatchDestination, mode: String) = startReply
+        override suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long) = if (empty) emptyList() else boards.take(if (radiusM < 100) 1 else 2)
+        override suspend fun alerts(query: AlertQuery) = alerts
+        override suspend fun autocomplete(query: String, at: Coordinates) = results
+        override suspend fun category(presetId: String, at: Coordinates) = results
     }
 
     private fun guidance(
@@ -113,11 +198,39 @@ object WatchFixtures {
         sentAt = System.currentTimeMillis(),
     )
 
+    /** A stand-in picture for a friend: their initial on a colour, as the phone would send a photo. */
+    private fun avatar(friend: WatchFriend, colour: Int): ByteArray {
+        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(colour)
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = 48f; textAlign = Paint.Align.CENTER }
+        canvas.drawText(friend.name.take(1), 48f, 64f, ink)
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    private fun glance(container: WearContainer) {
+        val t = container.translate
+        val home = LeaveByDestination("home", LeaveByKind.Home, "Home", homePlace.lat, homePlace.lng)
+        val ride = LeaveRide(WidgetBullet("6", "00933C", "FFFFFF"), now + 9 * 60_000, "Grand Central–42 St")
+        container.glance.update {
+            it.copy(
+                nearby = NearbyCache(now, nearbyStations(boards, Coordinates(here.lat, here.lng), now, "", runs = 3) { route, _ -> routeBullet(route, t) }),
+                leaveBy = LeaveByCache(now, listOf(home), "home", "transit", listOf(LeavePlan(now + 6 * 60_000 + 30_000, now + 23 * 60_000, "transit", listOf(ride)))),
+                times = mapOf("home" to GlanceTime(1_380.0, "transit", now), "work" to GlanceTime(840.0, "walking", now)),
+            )
+        }
+        val colours = listOf(0xFF6750A4.toInt(), 0xFF00796B.toInt(), 0xFFB3261E.toInt())
+        friends.forEachIndexed { i, friend ->
+            container.scope.launch { container.images.save(friend.avatarImage!!, avatar(friend, colours[i])) }
+        }
+    }
+
     fun apply(name: String, container: WearContainer): Fixture {
         val session = WatchSession(container.api.baseUrl, "fixture", "2027-01-10T00:00:00.000Z", "fixture", "ada")
         fun signedIn(store: WatchContext? = context) {
             container.sessions.adopt(session)
             if (store != null) container.store.setContext(store) else container.store.clear()
+            glance(container)
         }
         fun signedOut() = container.auth.wipe()
         fun mirror(state: WatchGuidanceState, ageMs: Long = 0) {
@@ -155,6 +268,16 @@ object WatchFixtures {
             }
             "arrived" -> Fixture(Deps(), start = "guidance").also { mirror(guidance(arrived = true)) }
             "phone-away" -> Fixture(Deps(), start = "guidance").also { mirror(guidance(), ageMs = 120_000) }
+            "guidance-steps" -> Fixture(Deps(), start = "guidance").also {
+                mirror(guidance())
+                container.store.setSteps(WatchRouteSteps("fixture", walk.steps.map { WatchStep(it.kind.id, it.text, it.distanceMeters) }))
+            }
+            "light" -> Fixture(Deps()).also { signedIn(context.copy(settings = context.settings.copy(appearance = "light"))) }
+            "nearby" -> Fixture(Deps(), start = "nearby").also { signedIn() }
+            "nearby-empty" -> Fixture(Deps(empty = true), start = "nearby").also { signedIn(context.copy(savedStops = emptyList())) }
+            "search" -> Fixture(Deps(), start = "search").also { signedIn() }
+            "friends" -> Fixture(Deps(), start = "friends").also { signedIn() }
+            "friends-empty" -> Fixture(Deps(), start = "friends").also { signedIn(context.copy(friends = emptyList())) }
             else -> Fixture(Deps()).also { signedIn() }
         }
     }

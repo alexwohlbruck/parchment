@@ -1,11 +1,41 @@
 package app.parchment.wear.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 
 /** The list's stock 4 dp spacing, centred: short screens (a code, a message) sit in the middle of the round face. */
 val CenteredItems = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
 
 /** The list's own default arrangement, for screens that switch between the two. */
 val TopItems = Arrangement.spacedBy(4.dp, Alignment.Top)
+
+/** A line of centred body text in a list: a message, a caption, an empty state. */
+@Composable
+fun TransformingLazyColumnItemScope.ListText(text: String, spec: TransformationSpec, small: Boolean = false) {
+    Text(
+        text,
+        Modifier.fillMaxWidth().transformedHeight(this, spec),
+        style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** A stock list header with one title. */
+@Composable
+fun TransformingLazyColumnItemScope.Header(text: String, spec: TransformationSpec) {
+    ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+        Text(text, textAlign = TextAlign.Center)
+    }
+}

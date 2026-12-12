@@ -20,6 +20,7 @@ class WatchAuthService(
     private val defaultServer: String,
     private val appVersion: String,
     private val fallbackDeviceId: () -> String = { UUID.randomUUID().toString() },
+    private val onWipe: () -> Unit = {},
 ) {
     val deviceCodes = DeviceCodeService(api) { defaultServer }
 
@@ -38,8 +39,10 @@ class WatchAuthService(
         wipe()
     }
 
+    /** Sign-out on either device: the session, the context, pictures, glances and ongoing surfaces all go. */
     fun wipe() {
         sessions.clear()
         store.clear()
+        onWipe()
     }
 }

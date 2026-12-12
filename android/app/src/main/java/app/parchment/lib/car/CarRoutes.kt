@@ -1,7 +1,7 @@
 package app.parchment.lib.car
 
 import app.parchment.lib.directions.canonicalMode
-import app.parchment.lib.directions.legDetail
+import app.parchment.lib.directions.viaStreet
 import app.parchment.lib.i18n.Translate
 import app.parchment.types.Coordinates
 import app.parchment.types.TripOption
@@ -17,18 +17,6 @@ data class CarRouteChoice(
 
 /** Android Auto's route list and CarPlay's trip preview both stop at three. */
 const val CAR_MAX_ROUTES = 3
-
-/** The road the route spends longest on, by distance, from its driving steps' street names. */
-fun carViaStreet(trip: TripOption): String? {
-    val meters = linkedMapOf<String, Double>()
-    trip.segments.filter { canonicalMode(it.mode) == "driving" }.forEach { segment ->
-        legDetail(segment).instructions.forEach { step ->
-            val name = (step.streetName ?: step.streetRef)?.trim()?.takeIf { it.isNotEmpty() } ?: return@forEach
-            meters[name] = (meters[name] ?: 0.0) + step.distance
-        }
-    }
-    return meters.maxByOrNull { it.value }?.key
-}
 
 /** A drive, perhaps with a walk to or from the car; transit and cycling stay on the phone. */
 fun isCarDrive(trip: TripOption): Boolean {
@@ -48,7 +36,7 @@ fun carRouteChoices(trips: List<TripOption>, t: Translate, duration: (Double) ->
         val slower = trip.totalDuration - fastest
         CarRouteChoice(
             trip = trip,
-            via = carViaStreet(trip)?.let { t("guidance.alternatives.via", mapOf("street" to it)) },
+            via = viaStreet(trip, "driving")?.let { t("guidance.alternatives.via", mapOf("street" to it)) },
             comparison = if (index == 0 || slower < 60) t("guidance.car.preview.fastest")
             else t("guidance.alternatives.slower", mapOf("duration" to duration(slower))),
         )

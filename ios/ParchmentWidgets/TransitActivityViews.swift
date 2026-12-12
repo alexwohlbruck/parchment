@@ -10,7 +10,8 @@ struct ActivityBullet: View {
     @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
-        RouteBullet(label: line.name, color: dimmed ? "#8E8E93" : line.color, textColor: dimmed ? "#FFFFFF" : line.textColor, size: size)
+        RouteBullet(label: line.name, color: dimmed ? "#8E8E93" : line.color, textColor: dimmed ? "#FFFFFF" : line.textColor,
+                    shape: line.shape, size: size)
     }
 }
 

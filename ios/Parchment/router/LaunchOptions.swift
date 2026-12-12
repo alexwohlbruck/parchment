@@ -89,7 +89,7 @@ enum LaunchOptions {
     static var platformFixture: Bool { UserDefaults.standard.bool(forKey: "platform-fixture") }
     /// Sends the Apple Watch a fixed context and guidance state, e.g. `home` or `guidance-walk` (31).
     static var watchFixture: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
-    /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-riding` or `departure` (23b).
+    /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-riding`, `departure` or `departure-rail` (23b).
     static var activityPreview: String? { UserDefaults.standard.string(forKey: "activity-preview") }
     /// The dashboard's frequents row shows the first n of `FrequentsFixture`, with no account.
     static var frequentsFixture: Int? { UserDefaults.standard.object(forKey: "frequents-fixture").map { _ in UserDefaults.standard.integer(forKey: "frequents-fixture") } }

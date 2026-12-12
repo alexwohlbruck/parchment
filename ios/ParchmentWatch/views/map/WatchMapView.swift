@@ -55,8 +55,8 @@ struct WatchMapView: View {
                                 .lineLimit(1)
                         }
                         .buttonStyle(.glass)
-                    } else if outdoors.style == .outdoors, let elevation = outdoors.elevation {
-                        Text(t("watch.map.elevation", ["value": DistanceFormat.elevation(elevation, metric: !imperial)]))
+                    } else if let elevation = elevationText {
+                        Text(elevation)
                             .font(.caption2)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -82,6 +82,11 @@ struct WatchMapView: View {
     }
 
     private var imperial: Bool { contexts.context?.settings.units == .imperial }
+
+    private var elevationText: String? {
+        guard outdoors.style == .outdoors, let elevation = outdoors.elevation else { return nil }
+        return t("watch.map.elevation", ["value": DistanceFormat.elevation(elevation, metric: !imperial)])
+    }
 
     private func page(for pin: MapPin) -> WatchPage {
         if let id = pin.markedId { return .marked(id) }
@@ -135,7 +140,7 @@ struct WatchMapView: View {
     @ViewBuilder
     private var credits: some View {
         if !tiles.credits.isEmpty, selected == nil {
-            MapCreditsButton(credits: tiles.credits)
+            MapCreditsButton(credits: tiles.credits, aboveBottomBar: elevationText != nil)
         }
     }
 }

@@ -24,6 +24,13 @@ struct MapPin: Hashable, Identifiable {
 
     var isFriend: Bool { avatar != nil || id.hasPrefix("friend-") }
 
+    /// A location marked on the watch (31n), whose page is its own.
+    var markedId: String? { id.hasPrefix("marked-") ? String(id.dropFirst("marked-".count)) : nil }
+
+    static func marked(_ location: MarkedLocation) -> MapPin {
+        MapPin(id: "marked-\(location.id)", name: t("watch.map.marked"), coordinates: location.coordinates, symbol: "flag.fill", color: "#F43F5E")
+    }
+
     var place: WatchPlaceRef { WatchPlaceRef(id: id, name: name, coordinates: coordinates, path: path) }
 
     static func friend(_ friend: WatchContext.Friend) -> MapPin {
@@ -36,6 +43,8 @@ struct MapPin: Hashable, Identifiable {
 struct MapOverlays: Hashable {
     var pins: [MapPin] = []
     var route: [Coordinates] = []
+    /// Backtrack's recorded path (31n), dashed.
+    var trail: [Coordinates] = []
 }
 
 /// Draws the tiles and overlays into the map's `Canvas`. Screen-space overlays stay crisp at any zoom.
@@ -47,6 +56,8 @@ enum MapCanvasRenderer {
     static let coneLength = 34.0
     static let routeWidth = 5.0
     static let casingWidth = 1.5
+    static let trailWidth = 3.0
+    static let trailDash = 6.0
     /// Where nothing saved can draw with no connection (31l).
     static let offlineFill = Color(white: 0.22)
 
@@ -66,6 +77,7 @@ enum MapCanvasRenderer {
         context.fill(Path(bounds), with: .color(tiles.isOffline ? offlineFill : tiles.background))
         drawTiles(context, frame: frame, tiles: tiles)
         drawRoute(context, frame: frame, route: overlays.route, casing: tiles.background)
+        drawTrail(context, frame: frame, trail: overlays.trail)
         for pin in overlays.pins { drawPin(context, frame: frame, pin: pin) }
         if let fix = frame.fix { drawDot(context, frame: frame, fix: fix) }
     }
@@ -94,6 +106,14 @@ enum MapCanvasRenderer {
         }
         context.stroke(path, with: .color(casing), style: StrokeStyle(lineWidth: routeWidth + casingWidth * 2, lineCap: .round, lineJoin: .round))
         context.stroke(path, with: .color(frame.accent), style: style)
+    }
+
+    private static func drawTrail(_ context: GraphicsContext, frame: Frame, trail: [Coordinates]) {
+        guard trail.count > 1 else { return }
+        var path = Path()
+        path.addLines(trail.map { frame.camera.point(for: $0, in: frame.size) })
+        context.stroke(path, with: .color(frame.accent), style: StrokeStyle(lineWidth: frame.dimmed ? 1 : trailWidth, lineCap: .round, lineJoin: .round,
+                                                                              dash: [trailDash, trailDash]))
     }
 
     private static func drawPin(_ context: GraphicsContext, frame: Frame, pin: MapPin) {

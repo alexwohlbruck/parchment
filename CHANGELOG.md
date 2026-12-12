@@ -28,6 +28,11 @@
 * Wear OS 7: during directions, the watch's status chip shows the distance to your next turn or counts down to your bus, with the trip's progress bar.
 * Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
 * Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
+* Apple Watch and Wear OS: an Outdoors map with contours and relief, and your elevation while you look at it.
+* Apple Watch and Wear OS: walking and cycling routes show how much you'll climb and descend, and during the trip, how far to the top.
+* Apple Watch and Wear OS: touch and hold the map to mark where you are. Marks sync to a private Marked locations collection through your phone.
+* Apple Watch and Wear OS: record the path you walk and retrace it back to the start, even with no signal.
+* Apple Watch and Wear OS: find trails and trailheads nearby, with each trail's length and climb.
 * Apple Watch: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
 * Apple Watch: open any place from search, your saved places, a collection or the map to see whether it's open, its hours, address and rating, call it, save it, or get directions.
 * Apple Watch: pick from up to 3 routes before you start, each with its time, the street it takes or its lines, and when you'd arrive.

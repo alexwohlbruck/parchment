@@ -21,6 +21,15 @@ struct RouteOverviewView: View {
                     Text(verbatim: subtitle).lineLimit(1)
                 }
             }
+            if let profile = model.route?.profile {
+                Section {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: ClimbText.text(profile, metric: metric))
+                            .font(.footnote)
+                        ElevationChart(profile: profile, metric: metric)
+                    }
+                }
+            }
             Section {
                 ModePicker(selection: model.mode, select: model.select)
                     .listRowBackground(Color.clear)
@@ -46,6 +55,11 @@ struct RouteOverviewView: View {
         .task {
             model.plan()
         }
+        #if DEBUG
+        .onChange(of: model.route?.plan.duration) { _, duration in
+            if duration != nil, LaunchFixture.once("watch-start") { startHere() }
+        }
+        #endif
         .onChange(of: model.path) { _, path in
             if !WatchGuidanceSession.shared.isActive { RouteCorridor.shared.prefetch(path, guiding: false) }
         }
@@ -75,13 +89,18 @@ struct RouteOverviewView: View {
         }
     }
 
+    private func startHere() {
+        guard let route, !route.guidedSegments.isEmpty else { return }
+        WatchGuide.shared.start(.init(segments: route.guidedSegments, destination: model.destination.name, planId: route.trip?.id,
+                                      startedAt: .now, profile: route.profile))
+        WatchRouter.shared.showGuidance()
+    }
+
     /// Guides on the watch with no phone in reach or when *Guide on* says so; otherwise the phone guides.
     private var start: some View {
         Button {
             if WatchGuide.shared.guidesHere(model.mode), let route, !route.guidedSegments.isEmpty {
-                WatchGuide.shared.start(.init(segments: route.guidedSegments, destination: model.destination.name, planId: route.trip?.id,
-                                              startedAt: .now))
-                return WatchRouter.shared.showGuidance()
+                return startHere()
             }
             starting = true
             Task {
@@ -102,6 +121,8 @@ struct RouteOverviewView: View {
     }
 
     private var route: WatchRoute? { model.route }
+
+    private var metric: Bool { WatchContextStore.shared.context?.settings.units != .imperial }
 }
 
 /// The plan in a glance: how long in the big text, when it arrives, and for transit the first ride.

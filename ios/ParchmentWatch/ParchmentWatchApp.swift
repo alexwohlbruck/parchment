@@ -22,6 +22,8 @@ struct ParchmentWatchApp: App {
             MapTileStore.shared.wipe()
             RouteCorridor.shared.clear()
             OfflineAreasStore.shared.wipe()
+            MarkedLocationsStore.shared.wipe()
+            BacktrackStore.shared.wipe()
         }
         #if DEBUG
         if let fixture = LaunchFixture.name {
@@ -33,6 +35,7 @@ struct ParchmentWatchApp: App {
             if UserDefaults.standard.bool(forKey: "watch-link") { PhoneLink.shared.start() }
             return
         }
+        if LaunchFixture.screen != nil { WatchRouter.shared.path = LaunchFixture.path }
         #endif
         PhoneLink.shared.start()
     }
@@ -52,6 +55,7 @@ struct ParchmentWatchApp: App {
         .onChange(of: scenePhase) { _, phase in
             Task { _ = await PhoneLink.shared.send(.watchActive(phase == .active)) }
             guard phase == .active else { return }
+            BacktrackStore.shared.expire()
             Self.refresh()
             WatchPush.register()
         }

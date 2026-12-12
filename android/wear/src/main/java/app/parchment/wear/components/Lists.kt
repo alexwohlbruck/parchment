@@ -11,7 +11,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -62,4 +65,24 @@ fun Modifier.headerPadding(scope: TransformingLazyColumnItemScope): Modifier = w
 @Composable
 fun Modifier.buttonPadding(scope: TransformingLazyColumnItemScope): Modifier = with(scope) {
     minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
+}
+
+/** A tonal button row with an icon, a label and an optional second line. */
+@Composable
+fun TransformingLazyColumnItemScope.ActionRow(
+    icon: ImageVector,
+    label: String,
+    detail: String?,
+    spec: TransformationSpec,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+        icon = { Icon(icon, contentDescription = null) },
+        colors = ButtonDefaults.filledTonalButtonColors(),
+        transformation = SurfaceTransformation(spec),
+        secondaryLabel = detail?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
+        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+    )
 }

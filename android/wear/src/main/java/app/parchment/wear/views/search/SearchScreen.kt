@@ -46,6 +46,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.input.wearableExtender
+import androidx.compose.material.icons.filled.Hiking
 import app.parchment.lib.place.COMMON_CATEGORIES
 import app.parchment.lib.units.formatDistance
 import app.parchment.lib.watch.WatchPlace
@@ -62,6 +63,8 @@ import app.parchment.wear.lib.search.resultDetail
 private const val QUERY = "query"
 /** The first eight of the phone's browse shortcuts (12b, 31o). */
 private const val QUICK_CATEGORIES = 8
+/** Trails (31n), after the phone's first eight. */
+private const val TRAILS_PRESET = "group/trails"
 
 /** Search (31e): the system's voice and keyboard input at once, over the recents and eight quick categories. */
 @Composable
@@ -124,6 +127,17 @@ fun SearchScreen(model: SearchViewModel, recents: List<WatchRecent>, watchRecent
                                     label = { Text(title) },
                                 )
                             }
+                        }
+                        item {
+                            val title = stringResource(R.string.search__categories__trails)
+                            Button(
+                                onClick = { model.category(TRAILS_PRESET, title) },
+                                modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                                icon = { Icon(Icons.Filled.Hiking, contentDescription = null) },
+                                colors = ButtonDefaults.filledTonalButtonColors(),
+                                transformation = SurfaceTransformation(spec),
+                                label = { Text(title) },
+                            )
                         }
                     }
                 }

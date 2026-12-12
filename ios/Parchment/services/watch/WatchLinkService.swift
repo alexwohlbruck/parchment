@@ -376,6 +376,8 @@ final class WatchLinkService: NSObject {
         case .addRecent(let recent):
             addRecent(recent)
             return .ok
+        case .addMarkedLocation(let marked):
+            return await WatchMarkedLocations.save(marked)
         }
     }
 

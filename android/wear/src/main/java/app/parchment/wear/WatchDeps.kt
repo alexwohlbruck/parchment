@@ -59,7 +59,7 @@ class LiveDeps(private val container: WearContainer) : WatchDeps {
     override suspend fun bullets(at: Coordinates) = container.transit.bullets(at)
     override suspend fun autocomplete(query: String, at: Coordinates) = autocompleteRows(container.search.autocomplete(query, at).results)
     override suspend fun category(presetId: String, at: Coordinates) =
-        categoryRows(container.search.category(presetId, boundsAround(at, CATEGORY_HALF_SIDE_M), MAX_RESULTS).results)
+        categoryRows(container.search.category(presetId, boundsAround(at, CATEGORY_HALF_SIDE_M), MAX_RESULTS).results, container.store.context.value?.settings?.metric ?: true)
     override suspend fun details(place: WatchPlace) = container.places.details(place)
 
     private companion object {

@@ -12,6 +12,7 @@ nonisolated final class WatchDepthUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-watch-server", server, "-watch-tile-manifest", "\(server)/tiles/raster/manifest", "-offline-any-network", "YES",
                                "-watch-typed-email", "magellan@parchment.test", "-watch-typed-code", "12345678"]
+            + (ProcessInfo.processInfo.environment["WATCH_ALTITUDE"].map { ["-watch-altitude", $0] } ?? [])
         app.launch()
         let control = WatchControl(app: app, folder: folder, shots: shots)
         let useEmail = app.buttons["Use email"]

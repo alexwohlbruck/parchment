@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -29,6 +30,7 @@ import app.parchment.lib.map.TilePyramid
 import app.parchment.lib.map.Viewport
 import app.parchment.lib.map.metresPerPixel
 import app.parchment.lib.map.worldOf
+import app.parchment.types.Coordinates
 import app.parchment.wear.services.location.MapFix
 import app.parchment.wear.services.map.LoadedTile
 import kotlin.math.roundToInt
@@ -103,6 +105,16 @@ internal fun DrawScope.drawRoute(route: List<List<Double>>, camera: WorldCamera,
 }
 
 private const val WALKED_ALPHA = 0.4f
+
+/** Backtrack's recorded path (31n): a dashed line in the accent. */
+internal fun DrawScope.drawTrail(trail: List<Coordinates>, camera: WorldCamera, viewport: Viewport, accent: Color, outlineOnly: Boolean = false) {
+    if (trail.size < 2) return
+    val path = Path().apply {
+        trail.map { screenOf(it.lat, it.lng, camera, viewport) }.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+    }
+    val dash = 6.dp.toPx()
+    drawPath(path, accent, style = Stroke(if (outlineOnly) 1f else 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
+}
 
 /** Pins in screen space: an icon on a disc in the accent, a friend's picture, the selected one larger. */
 internal fun DrawScope.drawPins(

@@ -45,7 +45,7 @@ final class SearchModel {
         do {
             let results = switch query {
             case .text(let text): try await WatchSearchService.search(text, near: here, api: api)
-            case .category(let category): try await WatchSearchService.category(category, near: here, api: api)
+            case .category(let category): try await WatchSearchService.category(category, near: here, units: WatchContextStore.shared.context?.settings.units ?? .device(), api: api)
             }
             state = .results(results)
         } catch {

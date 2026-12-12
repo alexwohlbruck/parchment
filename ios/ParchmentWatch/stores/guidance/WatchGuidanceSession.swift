@@ -16,6 +16,10 @@ final class WatchGuidanceSession {
         var destination: String
         var planId: String?
         var startedAt: Date
+        /// Backtrack's way back (31n): never rerouted by the server, never handed to the phone.
+        var retrace = false
+        /// Heights along the trip, for the trip page's profile (31n).
+        var profile: RouteElevation?
     }
 
     private(set) var state: WatchGuidanceState?
@@ -33,8 +37,11 @@ final class WatchGuidanceSession {
     private(set) var end: Coordinates?
     /// The steps still ahead, for the trip page's Steps.
     private(set) var steps: [WatchRoute.Step] = []
+    /// Metres along the trip so far, for the profile's position.
+    private(set) var along: Double = 0
 
     var isActive: Bool { trip != nil }
+    var profile: RouteElevation? { trip?.profile }
     var mode: String {
         guard let segments = trip?.segments else { return "walking" }
         return segments.contains { $0.mode == "transit" } ? "transit" : segments.first.map { TravelMode.canonical($0.mode) } ?? "walking"
@@ -84,6 +91,7 @@ final class WatchGuidanceSession {
         self.muted = muted
         arrived = false
         follow(next.segments)
+        if let nav { OutdoorsStore.shared.setTripStyle(WatchMapStyle.forTrip(nav)) }
         updateBattery()
         location.start(mode: mode)
         ticker = Task { [weak self] in
@@ -104,6 +112,7 @@ final class WatchGuidanceSession {
         polling = nil
         guard trip != nil else { return }
         RouteCorridor.shared.clear()
+        OutdoorsStore.shared.setTripStyle(nil)
         location.stop()
         speech.stop()
         trip = nil
@@ -115,6 +124,7 @@ final class WatchGuidanceSession {
         line = []
         end = nil
         steps = []
+        along = 0
         cue = nil
         backToRoute = nil
         rerouting = false
@@ -191,7 +201,8 @@ final class WatchGuidanceSession {
         let summary = GuidanceDisplay.summarize(nav, puck, durations: trip?.segments.map(\.duration) ?? [])
         updateCadence(nav, puck, distanceToManeuver: summary.distanceToNext)
         if GuidanceDisplay.hasArrived(nav, puck, fix: lastFix, nowSec: now.timeIntervalSince1970) { return arrive() }
-        if !holding, engine.isOffRoute, !rerouting, now.timeIntervalSince(lastRerouteAt) >= Self.rerouteGap {
+        if trip?.retrace == true, engine.isOffRoute { offline = true }
+        if !holding, trip?.retrace != true, engine.isOffRoute, !rerouting, now.timeIntervalSince(lastRerouteAt) >= Self.rerouteGap {
             Task { await reroute(nav, puck) }
         }
         if !holding, offline, engine.isOffRoute, let position = lastFix?.position {
@@ -331,8 +342,10 @@ final class WatchGuidanceSession {
             WatchRoute.Step(id: $0.index, maneuver: $0.instruction.kind.rawValue, text: $0.instruction.text, distance: $0.instruction.distance)
         }
         if ahead != steps { steps = ahead }
+        if let s = puck?.s, abs(s - along) >= 5 { along = s }
         state = WatchLocalGuidance.state(.init(route: nav, puck: puck, summary: summary, destination: trip.destination, mode: mode, status: status,
                                                muted: voice == .off, cue: cue, metric: metric, now: .now, transit: stages))
+        if trip.retrace, let next = ahead.first, next.maneuver != ManeuverKind.arrive.rawValue { state?.road = next.text }
         cue = nil
     }
 

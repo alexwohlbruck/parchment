@@ -54,6 +54,8 @@ public nonisolated enum WatchCommand: Codable, Equatable, Sendable {
     case refreshContext
     /// A search or place opened on the watch, for 13d's recents on the phone.
     case addRecent(WatchContext.Recent)
+    /// A place marked on the watch, for the phone's private *Marked locations* collection (31n).
+    case addMarkedLocation(MarkedLocation)
 }
 
 public nonisolated enum WatchReply: Codable, Equatable, Sendable {

@@ -3739,6 +3739,9 @@
       "clear": "Borrar",
       "apply": "Aplicar",
       "notListed": "Horario no indicado"
+    },
+    "categories": {
+      "trails": "Senderos"
     }
   },
   "settings": {
@@ -6143,7 +6146,16 @@
       "recentre": "Mostrar mi ubicación",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
-      "offlineArea": "No guardado sin conexión"
+      "offlineArea": "No guardado sin conexión",
+      "options": "Opciones del mapa",
+      "style": {
+        "standard": "Estándar",
+        "outdoors": "Exterior"
+      },
+      "markLocation": "Marcar ubicación",
+      "marked": "Ubicación marcada",
+      "markedLocations": "Ubicaciones marcadas",
+      "elevation": "Altitud {value}"
     },
     "offline": {
       "times": "Los tiempos necesitan conexión",
@@ -6185,7 +6197,10 @@
       "hours": "Horario"
     },
     "route": {
-      "choice": "Ruta {n} de {total}"
+      "choice": "Ruta {n} de {total}",
+      "ascent": "↑ {ascent} ↓ {descent}",
+      "toTop": "{distance} hasta la cima",
+      "profile": "Altitud"
     },
     "collections": {
       "places": "{count} lugar | {count} lugares"
@@ -6194,6 +6209,13 @@
       "places": {
         "description": "Tus lugares y cuánto se tarda en llegar"
       }
+    },
+    "backtrack": {
+      "start": "Grabar mi recorrido",
+      "stop": "Dejar de grabar",
+      "retrace": "Volver por mi recorrido",
+      "title": "Volver al inicio",
+      "recording": "Grabando tu recorrido"
     }
   },
   "errors": {

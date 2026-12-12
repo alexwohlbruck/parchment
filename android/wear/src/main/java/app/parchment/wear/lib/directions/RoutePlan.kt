@@ -1,5 +1,6 @@
 package app.parchment.wear.lib.directions
 
+import app.parchment.lib.outdoors.RouteElevation
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.directions.mapCandidate
@@ -58,6 +59,8 @@ data class RoutePlan(
     val legSegments: List<TimelineSegment> = emptyList(),
     /** The street it spends longest on, for a trip with no ride (31o). */
     val via: String? = null,
+    /** Heights along a walk or ride (31n). */
+    val profile: RouteElevation? = null,
 )
 
 /** The first trip of a `POST /directions/` answer, or null when it found none. */
@@ -99,6 +102,7 @@ private fun routePlan(candidate: JsonObject, option: TripOption, mode: TravelMod
         guide = leg.map(::navSegmentInput),
         legSegments = leg,
         via = if (rides.isEmpty()) viaStreet(option, mode?.id?.takeIf(option::travels) ?: option.mode) else null,
+        profile = RouteElevation.from(candidate),
     )
 }
 

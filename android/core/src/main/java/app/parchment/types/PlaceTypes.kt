@@ -15,6 +15,14 @@ import kotlinx.serialization.json.JsonObject
 // Mirrors server/src/types/place.types.ts. Fields later phases read stay raw JSON until they do.
 
 @Serializable
+data class TrailSummary(
+    /** Metres. */
+    val length: Double? = null,
+    /** Metres climbed. */
+    val ascent: Double? = null,
+)
+
+@Serializable
 data class AttributedValue<T>(
     val value: T,
     val sourceId: String = "",
@@ -129,6 +137,8 @@ data class Place(
     val description: AttributedValue<String>? = null,
     val placeType: AttributedValue<String>? = null,
     val geometry: AttributedValue<PlaceGeometry>? = null,
+    /** A trail's or trailhead's route, from the Trails category (31n). */
+    val trail: AttributedValue<TrailSummary>? = null,
     val photos: List<AttributedValue<PlacePhoto>> = emptyList(),
     val address: AttributedValue<Address>? = null,
     val contactInfo: ContactInfo = ContactInfo(),

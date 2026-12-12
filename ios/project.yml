@@ -482,6 +482,7 @@ targets:
           - CFBundleURLName: app.parchment.watchkitapp
             CFBundleURLSchemes: [parchment]
         NSLocationWhenInUseUsageDescription: Parchment uses your location for travel times, what's leaving nearby and turn-by-turn directions.
+        NSMotionUsageDescription: Parchment uses the barometer to show your elevation on the Outdoors map.
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:

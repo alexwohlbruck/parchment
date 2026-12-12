@@ -1,5 +1,7 @@
 package app.parchment.wear.services.guidance
 
+import app.parchment.lib.guidance.NavSegmentInput
+import app.parchment.lib.outdoors.RouteElevation
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -59,7 +61,7 @@ class WatchGuide(
         scope.launch { watchForTakeOver() }
         scope.launch { session.state.map { it != null }.distinctUntilChanged().collect(::sessionRunning) }
         scope.launch {
-            phone.phone.map { it != null }.distinctUntilChanged().collect { reachable -> if (reachable && session.isActive) claim() }
+            phone.phone.map { it != null }.distinctUntilChanged().collect { reachable -> if (reachable && session.isActive && !session.isRetrace) claim() }
         }
     }
 
@@ -68,8 +70,13 @@ class WatchGuide(
 
     fun startHere(plan: RoutePlan, destinationName: String): Boolean {
         if (plan.guide.isEmpty()) return false
-        begin(GuideTrip(plan.guide, destinationName, plan.planId, now(), plan.legSegments), tookOver = false)
+        begin(GuideTrip(plan.guide, destinationName, plan.planId, now(), plan.legSegments, profile = plan.profile), tookOver = false)
         return true
+    }
+
+    /** Backtrack's way back (31n): guided here only, with no phone and no server. */
+    fun startRetrace(segment: NavSegmentInput, profile: RouteElevation?, destinationName: String) {
+        begin(GuideTrip(listOf(segment), destinationName, null, now(), retrace = true, profile = profile), tookOver = false)
     }
 
     /** End here; a phone in reach hears it, so its banner goes too. */
@@ -101,7 +108,7 @@ class WatchGuide(
         session.start(trip, voice ?: settings.values.value.voice ?: defaultVoice(speech.headphones), tookOver)
         store.clearGuidance()
         WatchGuidanceService.start(context)
-        if (phone.phone.value != null && !tookOver) scope.launch { claim() }
+        if (phone.phone.value != null && !tookOver && !trip.retrace) scope.launch { claim() }
     }
 
     /** Tells a phone in reach that the watch guides; the phone keeps it if it has moved lately, and the watch mirrors again. */
@@ -126,7 +133,7 @@ class WatchGuide(
 
     private fun setBattery(percent: Int) {
         session.setBattery(percent)
-        if (session.batteryLevel == BatteryLevel.Critical && phone.phone.value != null) scope.launch { handToPhone() }
+        if (session.batteryLevel == BatteryLevel.Critical && phone.phone.value != null && !session.isRetrace) scope.launch { handToPhone() }
     }
 
     private fun sessionRunning(running: Boolean) {

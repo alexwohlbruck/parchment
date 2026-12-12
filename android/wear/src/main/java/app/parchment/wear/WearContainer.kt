@@ -42,6 +42,15 @@ import app.parchment.wear.services.guidance.WatchSpeech
 import app.parchment.wear.services.location.GuidanceLocation
 import app.parchment.wear.stores.guidance.GuidanceSettings
 import app.parchment.wear.stores.guidance.WatchGuidanceSession
+import android.hardware.SensorManager
+import app.parchment.lib.directions.canonicalMode
+import app.parchment.lib.outdoors.WatchMapStyle
+import app.parchment.wear.services.outdoors.BacktrackService
+import app.parchment.wear.stores.outdoors.BacktrackStore
+import app.parchment.wear.stores.outdoors.MarkedLocationsStore
+import app.parchment.wear.stores.outdoors.OutdoorsStore
+import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.tasks.await
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -87,6 +96,11 @@ class WearContainer(context: Context) {
     val tiles = TileLoader(tileSource, tileCache, scope, offlineTiles, File(offlineRoot, "manifest.json"))
     val corridor = RouteCorridor(tiles, tileSource, offlineTiles, tileCache, conditions, scope)
     val offline = OfflineStore(sealed)
+    val outdoors = OutdoorsStore(
+        context.getSharedPreferences("outdoors", Context.MODE_PRIVATE), context.getSystemService(SensorManager::class.java),
+    ) { runCatching { LocationServices.getFusedLocationProviderClient(context).lastLocation.await() }.getOrNull() }
+    val marked = MarkedLocationsStore(sealed, phone)
+    val backtrack = BacktrackStore(context, sealed)
     val glance = GlanceStore(sealed)
     val ongoing = OngoingSurfaces(context)
     val translate = context.translate()
@@ -116,6 +130,8 @@ class WearContainer(context: Context) {
         PackDownloadWorker.cancel(context)
         offline.clear()
         offlineTiles.clear()
+        marked.clear()
+        backtrack.clear()
         glance.clear()
         ongoing.guidance(null)
         ongoing.stopCountdown()
@@ -127,6 +143,17 @@ class WearContainer(context: Context) {
         api.onUnauthorized = { scope.launch { unauthorized() } }
         phone.start()
         guide.start()
+        backtrack.expire()
+        if (backtrack.isRecording) BacktrackService.start(context)
+        scope.launch { phone.phone.map { it != null }.distinctUntilChanged().collect { if (it) marked.flush() } }
+        scope.launch {
+            guide.session.state.map { it != null && !it.retrace }.distinctUntilChanged().collect { guiding ->
+                outdoors.setTripStyle(if (guiding) guide.session.tripStyle else null)
+                if (guiding && canonicalMode(guide.session.mode) == "walking" && outdoors.style.value == WatchMapStyle.outdoors && !backtrack.isRecording) {
+                    startBacktrack(context)
+                }
+            }
+        }
         scope.launch { offline.areas.collect(offlineTiles::use) }
         scope.launch {
             offline.areas.map { it.isNotEmpty() }.distinctUntilChanged().dropWhile { !it }.collect { any -> PackDownloadWorker.keepFresh(context, any) }
@@ -164,6 +191,12 @@ class WearContainer(context: Context) {
                 }
             }
         }
+    }
+
+    /** *Record my path*: the recording and the foreground service that keeps it going. */
+    fun startBacktrack(context: Context) {
+        backtrack.start()
+        BacktrackService.start(context)
     }
 
     suspend fun registerPush() {

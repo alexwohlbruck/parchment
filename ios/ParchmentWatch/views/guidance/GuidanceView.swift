@@ -8,7 +8,8 @@ struct GuidanceView: View {
     @State private var local = WatchGuidanceSession.shared
     @State private var page = {
         #if DEBUG
-        switch LaunchFixture.screen {
+        if UserDefaults.standard.object(forKey: "watch-guidance-page") != nil { return UserDefaults.standard.integer(forKey: "watch-guidance-page") }
+        return switch LaunchFixture.screen {
         case "trip": 1
         case "guidance-map": 2
         default: 0
@@ -182,6 +183,18 @@ private struct TripPage: View {
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
+            if local.isActive, let profile = local.profile {
+                VStack(alignment: .leading) {
+                    ElevationChart(profile: profile, position: local.along, metric: metric)
+                    if let top = profile.toTop(from: local.along) {
+                        Text(t("watch.route.toTop", ["distance": DistanceFormat.format(meters: top, units: metric ? .metric : .imperial)]))
+                            .font(.footnote)
+                    } else {
+                        Text(verbatim: ClimbText.text(profile, metric: metric))
+                            .font(.footnote)
+                    }
+                }
+            }
             if local.isActive, local.tookOver {
                 Label(t("watch.guidance.tookOver"), systemImage: "applewatch")
                     .foregroundStyle(.secondary)
@@ -227,6 +240,8 @@ private struct TripPage: View {
         }
     }
 }
+
+private var metric: Bool { WatchContextStore.shared.context?.settings.units != .imperial }
 
 /// Arrived: where, and Done back to home.
 private struct ArrivedPage: View {

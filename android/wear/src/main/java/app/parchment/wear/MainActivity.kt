@@ -1,5 +1,15 @@
 package app.parchment.wear
 
+import androidx.compose.ui.res.stringResource
+import app.parchment.wear.views.outdoors.MarkedLocationScreen
+import app.parchment.wear.views.outdoors.MapOptionsScreen
+import app.parchment.wear.components.t
+import app.parchment.wear.components.map.MapPin
+import app.parchment.wear.components.map.LocalMapStyle
+import app.parchment.lib.units.formatElevation
+import app.parchment.lib.outdoors.WatchMapStyle
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import android.Manifest
 import android.content.Intent
 import android.os.Bundle
@@ -97,6 +107,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_TILE_SERVER)?.let { container.tileServer = it }
         if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_SERVER)?.let { container.signInServer = it }
         if (BuildConfig.FIXTURES && intent.getBooleanExtra(EXTRA_OFFLINE_ANY_NETWORK, false)) PackDownloadWorker.relaxed = true
+        if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_ALTITUDE)?.toDoubleOrNull()?.let { container.outdoors.fixedElevation = it }
         val fixture = if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_FIXTURE)?.let { WatchFixtures.apply(it, container) } else null
         opened.value = intent.getStringExtra(EXTRA_OPEN)
         setContent {
@@ -126,6 +137,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TILE_SERVER = "tile-server"
         const val EXTRA_SERVER = "server"
         const val EXTRA_OFFLINE_ANY_NETWORK = "offline-any-network"
+        /** A barometer reading for emulators, which have none (31n). */
+        const val EXTRA_ALTITUDE = "altitude"
         private const val REOPEN_REFRESH_MS = 60_000L
         const val EXTRA_OPEN = "open"
         const val OPEN_GUIDANCE = "guidance"
@@ -291,6 +304,10 @@ private fun SignedIn(
     }
     // The map sits above home, so a swipe from its edge goes back rather than closing the app.
     LaunchedEffect(Unit) { if (startRoute == MAP) nav.navigate(MAP) }
+    val mapStyle by container.outdoors.style.collectAsStateWithLifecycle()
+    val markedName = stringResource(R.string.watch__map__marked)
+    var marked by remember { mutableStateOf<String?>(null) }
+    CompositionLocalProvider(LocalMapStyle provides mapStyle) {
     SwipeDismissableNavHost(nav, startDestination = if (startRoute == MAP) HOME else startRoute, state = rememberSwipeDismissableNavHostState(swipe)) {
         composable(HOME) {
             val now = System.currentTimeMillis()
@@ -334,8 +351,16 @@ private fun SignedIn(
         composable(MAP) {
             val online by container.conditions.online.collectAsStateWithLifecycle()
             val areas by container.offline.areas.collectAsStateWithLifecycle()
+            val markedLocations by container.marked.locations.collectAsStateWithLifecycle()
+            val recorded by container.backtrack.path.collectAsStateWithLifecycle()
+            val elevation by container.outdoors.elevation.collectAsStateWithLifecycle()
+            DisposableEffect(Unit) {
+                scope.launch { container.outdoors.startElevation() }
+                onDispose { container.outdoors.stopElevation() }
+            }
+            val content = mapContent.copy(pins = mapContent.pins + markedLocations.map { MapPin.marked(it, markedName) }, trail = recorded?.line.orEmpty())
             MapScreen(
-                mapContent, container.tiles, deps::fixes, deps::mapLocationGranted, fix, container.images, metric, swipe,
+                content, container.tiles, deps::fixes, deps::mapLocationGranted, fix, container.images, metric, swipe,
                 search = { nav.navigate(SEARCH) },
                 offline = !online,
                 saved = { screen -> areas.any { it.phase != AreaPhase.Failed && it.bounds.encloses(screen) } },
@@ -344,9 +369,58 @@ private fun SignedIn(
                         container.scope.launch { container.offlineAreas.save(saveAreaBounds(camera, viewport), variant, scale) }
                     }
                 },
+                openOptions = { nav.navigate(MAP_OPTIONS) },
+                markHere = { here -> MapPin.marked(container.marked.mark(here.lat, here.lng, elevation), markedName).id.also { scope.launch { container.marked.flush() } } },
+                elevation = elevation?.takeIf { mapStyle == WatchMapStyle.outdoors }?.let { formatElevation(it, metric) }?.let { t(R.string.watch__map__elevation, "value" to it) to it },
             ) { pin ->
+                pin.markedId?.let { id ->
+                    marked = id
+                    return@MapScreen nav.navigate(MARKED)
+                }
                 val place = WatchPlace(pin.id, pin.name, pin.lat, pin.lng, kind = pin.kind, colour = pin.colour)
                 if (pin.avatarKey != null) openRoute(place, TravelMode.Walking) else openPlace(place)
+            }
+        }
+        composable(MAP_OPTIONS) {
+            val chosen by container.outdoors.chosen.collectAsStateWithLifecycle()
+            val recorded by container.backtrack.path.collectAsStateWithLifecycle()
+            val live by remember { if (deps.mapLocationGranted()) deps.fixes() else emptyFlow() }.collectAsStateWithLifecycle(null)
+            MapOptionsScreen(
+                style = chosen,
+                choose = container.outdoors::choose,
+                canMark = live != null,
+                mark = {
+                    live?.let { here -> container.marked.mark(here.lat, here.lng, container.outdoors.elevation.value) }
+                    scope.launch { container.marked.flush() }
+                    nav.popBackStack()
+                },
+                recording = recorded?.isRecording == true,
+                record = {
+                    container.startBacktrack(androidContext)
+                    nav.popBackStack()
+                },
+                stop = container.backtrack::stop,
+                canRetrace = recorded?.canRetrace == true && !container.guide.session.isActive,
+                retrace = {
+                    container.backtrack.retrace { translate("guidance.voice.maneuvers.$it") }?.let { (segment, profile) ->
+                        container.guide.startRetrace(segment, profile, translate("watch.backtrack.title"))
+                        nav.navigate(GUIDANCE)
+                    }
+                },
+            )
+        }
+        composable(MARKED) {
+            val live by remember { if (deps.mapLocationGranted()) deps.fixes() else emptyFlow() }.collectAsStateWithLifecycle(null)
+            val markedLocations by container.marked.locations.collectAsStateWithLifecycle()
+            markedLocations.firstOrNull { it.id == marked }?.let { location ->
+                MarkedLocationScreen(
+                    location, live, metric,
+                    directions = { openRoute(WatchPlace("marked-${location.id}", markedName, location.lat, location.lng, kind = "flag")) },
+                    delete = {
+                        container.marked.delete(location.id)
+                        nav.popBackStack()
+                    },
+                )
             }
         }
         composable(OFFLINE) {
@@ -410,6 +484,7 @@ private fun SignedIn(
                         askPrecise.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                     },
                     started = { if (nav.currentDestination?.route != GUIDANCE) nav.navigate(GUIDANCE) },
+                    metric = metric,
                 )
             }
         }
@@ -484,9 +559,12 @@ private fun SignedIn(
             }
         }
     }
+    }
 }
 
 private const val HOME = "home"
+private const val MAP_OPTIONS = "map-options"
+private const val MARKED = "marked"
 private const val OFFLINE = MainActivity.OPEN_OFFLINE
 private const val CORRIDOR_FROM_M = 1_000.0
 private const val SAVED = "saved"

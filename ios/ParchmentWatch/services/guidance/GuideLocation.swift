@@ -6,6 +6,8 @@ import ParchmentKit
 final class GuideLocation: NSObject, CLLocationManagerDelegate {
     var onFix: ((Fix) -> Void)?
     var onHeading: ((Double) -> Void)?
+    /// The whole reading, height included, for Backtrack (31n).
+    var onLocation: ((CLLocation) -> Void)?
 
     private let manager = CLLocationManager()
     private var session: CLBackgroundActivitySession?
@@ -54,6 +56,7 @@ final class GuideLocation: NSObject, CLLocationManagerDelegate {
     }
 
     private func receive(_ location: CLLocation) {
+        onLocation?(location)
         onFix?(Fix(t: location.timestamp.timeIntervalSince1970, position: Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude),
                    accuracy: location.horizontalAccuracy, speed: location.speed >= 0 ? location.speed : nil,
                    heading: location.course >= 0 ? location.course : nil))

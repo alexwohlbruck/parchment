@@ -82,6 +82,7 @@ struct HomeView: View {
                 case .friends: FriendsView()
                 case .friend(let handle): FriendView(handle: handle)
                 case .map(let target): WatchMapView(target: target)
+                case .marked(let id): MarkedLocationView(id: id)
                 }
             }
         }

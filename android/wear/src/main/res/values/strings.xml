@@ -1139,14 +1139,6 @@
     <string name="guidance__ahead__add">Add stop</string>
     <string name="guidance__ahead__addFailed">Could not add that stop</string>
     <string name="guidance__ahead__ahead">{distance} ahead</string>
-    <string name="guidance__ahead__categories__bikeRepair">Bike repair</string>
-    <string name="guidance__ahead__categories__charging">EV charging</string>
-    <string name="guidance__ahead__categories__coffee">Coffee</string>
-    <string name="guidance__ahead__categories__food">Food</string>
-    <string name="guidance__ahead__categories__fuel">Gas</string>
-    <string name="guidance__ahead__categories__parking">Parking</string>
-    <string name="guidance__ahead__categories__restrooms">Restrooms</string>
-    <string name="guidance__ahead__categories__water">Water</string>
     <string name="guidance__ahead__detour">+{duration}</string>
     <string name="guidance__ahead__empty">Nothing found along the route</string>
     <string name="guidance__ahead__failed">Search is unavailable right now</string>

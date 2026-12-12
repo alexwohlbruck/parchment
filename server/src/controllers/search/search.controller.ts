@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit, makeUserRateLimit } from '../../middleware/rate-limit.middleware'
 import { optionalAuth, requireAuth } from '../../middleware/auth.middleware'
-import { searchAlongNavRoute } from '../../services/directions/route-search.service'
+import { alongRouteCategories, searchAlongNavRoute } from '../../services/directions/route-search.service'
 import * as searchService from '../../services/search/search.service'
 import * as brandService from '../../services/search/brand.service'
 import { integrationManager } from '../../services/integrations'
@@ -16,6 +16,7 @@ import { getPresetById, getPresetFields } from '../../lib/osm/osm-presets'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import {
+  alongRouteCategoriesResponseSchema,
   alongRouteResponseSchema,
   brandSearchResponseSchema,
   categoriesResponseSchema,
@@ -158,8 +159,25 @@ const searchRouter = new Elysia({ prefix: '/search' })
           + '2 km driving), ordered by distance along it. Each result carries `alongDistance` in metres '
           + 'and `detourSeconds`: the extra time stopping there adds over staying on the route, or null '
           + 'when the detour could not be routed. Send the remaining route from the current position, '
-          + 'simplified to at most 500 points.',
+          + 'simplified to at most 500 points. `categories` takes any category id, groups included '
+          + '(see `/search/along-route/categories`).',
         responses: { 200: jsonResponse(alongRouteResponseSchema, 'Places ahead, ordered by distance along the route') },
+      },
+    },
+  )
+
+  .get(
+    '/along-route/categories',
+    ({ language }) => alongRouteCategories(language),
+    {
+      detail: {
+        tags: ['Search'],
+        summary: 'Get the categories to search ahead on a route',
+        description:
+          'The categories a traveller is offered while navigating, in display order for each way of travelling. '
+          + 'Each is a regular category from `/search/categories` (a preset or a group such as `group/food`), '
+          + 'named in the request language; send its `id` as `categories` to `/search/along-route`.',
+        responses: { 200: jsonResponse(alongRouteCategoriesResponseSchema, 'Categories by travel mode') },
       },
     },
   )

@@ -1,33 +1,17 @@
 import Foundation
 
-// The web's `lib/guidance/along-route-categories.ts`: what people look for mid-trip, per way of travelling, as search
-// presets. Labels come from `guidance.ahead.categories.<key>`.
+/// The categories offered for searching ahead (`GET /search/along-route/categories`), in display order for each
+/// way of travelling. Each is a regular search category, a preset or a group such as `group/food`.
+nonisolated struct AlongRouteCategories: Decodable, Sendable, Equatable {
+    var driving: [CategoryResult]
+    var cycling: [CategoryResult]
+    var walking: [CategoryResult]
 
-nonisolated enum AheadCategoryKey: String, CaseIterable, Equatable, Sendable {
-    case fuel, charging, coffee, food, restrooms, parking, water, bikeRepair
-
-    var presetIds: [String] {
-        switch self {
-        case .fuel: ["amenity/fuel"]
-        case .charging: ["amenity/charging_station"]
-        case .coffee: ["amenity/cafe"]
-        case .food: ["amenity/fast_food", "amenity/restaurant"]
-        case .restrooms: ["amenity/toilets"]
-        case .parking: ["amenity/parking"]
-        case .water: ["amenity/drinking_water"]
-        case .bikeRepair: ["shop/bicycle", "amenity/bicycle_repair_station"]
+    func categories(for mode: String) -> [CategoryResult] {
+        switch TravelMode.canonical(mode) {
+        case "cycling": cycling
+        case "walking": walking
+        default: driving
         }
-    }
-}
-
-nonisolated enum AlongRouteCategories {
-    private static let byMode: [String: [AheadCategoryKey]] = [
-        "driving": [.fuel, .charging, .coffee, .food, .restrooms, .parking],
-        "cycling": [.coffee, .water, .bikeRepair, .food, .restrooms],
-        "walking": [.coffee, .food, .restrooms, .water],
-    ]
-
-    static func aheadCategories(for mode: String) -> [AheadCategoryKey] {
-        byMode[TravelMode.canonical(mode)] ?? byMode["driving"]!
     }
 }

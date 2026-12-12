@@ -2,6 +2,7 @@ package app.parchment.services.guidance
 
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.geo.boundsAround
+import app.parchment.lib.guidance.AlongRouteCategories
 import app.parchment.services.search.CategorySearchBody
 import app.parchment.services.search.SearchService
 import app.parchment.types.Coordinates
@@ -38,6 +39,12 @@ class RouteSearchService(private val api: ApiClient, private val search: SearchS
         val results = api.post<JsonObject?>("/search/along-route", body.toString())?.get("results") as? JsonArray
         return results.orEmpty().mapNotNull { runCatching { json.decodeFromJsonElement(AheadResult.serializer(), it) }.getOrNull() }
     }
+
+    @Volatile private var alongRouteCategories: AlongRouteCategories? = null
+
+    /** `GET /search/along-route/categories`, once per launch. */
+    suspend fun categories(): AlongRouteCategories =
+        alongRouteCategories ?: api.get<AlongRouteCategories>("/search/along-route/categories").also { alongRouteCategories = it }
 
     /** Places of [presetId] within [radiusMeters] of [center], nearest first. */
     suspend fun near(presetId: String, center: Coordinates, radiusMeters: Double): List<Place> =

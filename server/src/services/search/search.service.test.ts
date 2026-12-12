@@ -47,7 +47,7 @@ mock.module('./brand.service', () => ({
 }))
 
 // ── Import under test (after mocks) ──────────────────────────────────────────
-import { presetBrowseFilters, search, searchByCategory } from './search.service'
+import { presetBrowseFilters, search, searchAlongRoute, searchByCategory } from './search.service'
 import { PLACE_GROUPS } from '../../lib/category/place-groups'
 
 // ── Test fixtures ─────────────────────────────────────────────────────────────
@@ -645,6 +645,14 @@ describe('search service', () => {
         expect(browses(cap)).toEqual([[['cuisine/pizza'], undefined]])
       })
 
+      test('food browses restaurants, fast food and food courts together', async () => {
+        const cap = setupCapability()
+        await searchByCategory('group/food', { bounds })
+        expect(browses(cap)).toEqual([
+          [['amenity/restaurant', 'amenity/fast_food', 'amenity/food_court'], undefined],
+        ])
+      })
+
       test.each(PLACE_GROUPS.map((g) => g.id))('%s fans out to at most 3 browses', (id) => {
         expect(presetBrowseFilters(id).length).toBeLessThanOrEqual(3)
       })
@@ -692,6 +700,67 @@ describe('search service', () => {
 
     test('returns empty array when presetId is empty', async () => {
       expect(await searchByCategory('', { bounds })).toEqual([])
+    })
+  })
+
+  describe('searchAlongRoute', () => {
+    const presets = require('@openstreetmap/id-tagging-schema/dist/presets.min.json')
+    const route = { type: 'LineString' as const, coordinates: [[0, 0], [0.02, 0]] }
+
+    const setupCapability = () => {
+      const capability = { searchAlongRoute: mock((_route: any, _options: any) => Promise.resolve([] as any[])) }
+      mockGetConfiguredIntegrations.mockReturnValue([{ id: 'test-integration' }])
+      mockGetCachedIntegration.mockReturnValue({
+        integrationId: 'barrelman',
+        capabilities: { searchAlongRoute: capability },
+      })
+      return capability
+    }
+    const requests = (cap: ReturnType<typeof setupCapability>) =>
+      cap.searchAlongRoute.mock.calls.map((c) => [c[1].categories, c[1].tags])
+
+    beforeEach(() => {
+      mockGetCategoryById.mockImplementation((id: string) => presets[id] ?? null)
+    })
+
+    test('a preset is one corridor search on its category', async () => {
+      const cap = setupCapability()
+      await searchAlongRoute(route, { categories: ['amenity/fuel'], buffer: 2000 })
+      expect(requests(cap)).toEqual([[['amenity/fuel'], undefined]])
+      expect(cap.searchAlongRoute.mock.calls[0][1]).toMatchObject({ buffer: 2000 })
+    })
+
+    test('a group searches each of its members', async () => {
+      const cap = setupCapability()
+      await searchAlongRoute(route, { categories: ['group/food'] })
+      expect(requests(cap)).toEqual([
+        [['amenity/restaurant', 'amenity/fast_food', 'amenity/food_court'], undefined],
+      ])
+    })
+
+    test('a group with raw tag sets searches them on tags alone and merges', async () => {
+      const cap = setupCapability()
+      cap.searchAlongRoute
+        .mockResolvedValueOnce([makePlace({ id: 'toilets', tags: { amenity: 'toilets' } })])
+        .mockResolvedValueOnce([
+          makePlace({ id: 'cafe', tags: { amenity: 'cafe', toilets: 'yes' } }),
+          makePlace({ id: 'path', tags: { highway: 'footway', toilets: 'yes' } }),
+          makePlace({ id: 'toilets', tags: { amenity: 'toilets', toilets: 'yes' } }),
+        ])
+
+      const places = await searchAlongRoute(route, { categories: ['group/restrooms'], limit: 10 })
+
+      expect(requests(cap)).toEqual([
+        [['amenity/toilets'], undefined],
+        [undefined, { toilets: 'yes' }],
+      ])
+      expect(places.map((p) => p.id)).toEqual(['toilets', 'cafe'])
+    })
+
+    test('a free-text search passes straight through', async () => {
+      const cap = setupCapability()
+      await searchAlongRoute(route, { query: 'tacos' })
+      expect(cap.searchAlongRoute.mock.calls[0][1]).toMatchObject({ query: 'tacos', categories: undefined })
     })
   })
 })

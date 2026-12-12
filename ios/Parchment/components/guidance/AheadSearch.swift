@@ -9,7 +9,8 @@ struct AheadSearch: View {
     let onDone: () -> Void
 
     @State private var query = ""
-    @State private var active: AheadCategoryKey?
+    @State private var categories: AlongRouteCategories?
+    @State private var active: String?
     @State private var results: [AheadResult] = []
     @State private var phase = Phase.idle
     @State private var adding: String?
@@ -38,16 +39,18 @@ struct AheadSearch: View {
             Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(AlongRouteCategories.aheadCategories(for: mode), id: \.self) { key in
-                            Button { pick(key) } label: {
-                                Label(t("guidance.ahead.categories.\(key.rawValue)"), systemImage: key.symbol)
-                                    .font(.subheadline.weight(.medium))
-                                    .padding(.horizontal, 4)
-                                    .frame(minHeight: 32)
+                        ForEach(categories?.categories(for: mode) ?? [], id: \.id) { category in
+                            Button { pick(category) } label: {
+                                HStack(spacing: 8) {
+                                    CategoryGlyph(icon: category.iconName, iconPack: category.iconPack, iconCategory: category.iconCategory)
+                                    Text(verbatim: category.name)
+                                }
+                                .font(.subheadline.weight(.medium))
+                                .frame(minHeight: 32)
                             }
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
-                            .tint(active == key ? Theme.primary : .secondary)
+                            .tint(active == category.id ? Theme.primary : .secondary)
                         }
                     }
                     .padding(.horizontal, 20)
@@ -65,14 +68,16 @@ struct AheadSearch: View {
             task?.cancel()
             markers.clear()
         }
-        #if DEBUG
         .task {
+            if categories == nil { categories = try? await RouteSearchService.shared.categories() }
+            #if DEBUG
             try? await Task.sleep(for: .seconds(1.5))
             for part in (LaunchOptions.expand ?? "").split(separator: ",") where part.hasPrefix("ahead:") {
-                if let key = AheadCategoryKey(rawValue: String(part.dropFirst(6))) { pick(key) } else { query = String(part.dropFirst(6)); submit() }
+                let value = String(part.dropFirst(6))
+                if let category = categories?.categories(for: mode).first(where: { $0.id == value }) { pick(category) } else { query = value; submit() }
             }
+            #endif
         }
-        #endif
     }
 
     @ViewBuilder
@@ -123,10 +128,10 @@ struct AheadSearch: View {
         return parts.joined(separator: " · ")
     }
 
-    private func pick(_ key: AheadCategoryKey) {
-        active = key
+    private func pick(_ category: CategoryResult) {
+        active = category.id
         query = ""
-        run(categories: key.presetIds)
+        run(categories: [category.id])
     }
 
     private func submit() {
@@ -168,21 +173,6 @@ struct AheadSearch: View {
             let added = free ? await store.headTo(stop, placeId: result.place.id) : await store.addStop(stop)
             adding = nil
             if added { onDone() } else { BannerStore.shared.error(t(free ? "guidance.free.goFailed" : "guidance.ahead.addFailed")) }
-        }
-    }
-}
-
-private extension AheadCategoryKey {
-    var symbol: String {
-        switch self {
-        case .fuel: "fuelpump.fill"
-        case .charging: "bolt.car.fill"
-        case .coffee: "cup.and.saucer.fill"
-        case .food: "fork.knife"
-        case .restrooms: "toilet.fill"
-        case .parking: "parkingsign"
-        case .water: "drop.fill"
-        case .bikeRepair: "wrench.and.screwdriver.fill"
         }
     }
 }

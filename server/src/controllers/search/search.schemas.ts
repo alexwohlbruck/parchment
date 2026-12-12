@@ -181,6 +181,12 @@ export const categorySchema = t.Object({
   aliases: t.Optional(t.Array(t.String())),
 })
 
+export const alongRouteCategoriesResponseSchema = t.Object({
+  driving: t.Array(categorySchema),
+  cycling: t.Array(categorySchema),
+  walking: t.Array(categorySchema),
+})
+
 export const categoriesResponseSchema = t.Object({
   categories: t.Array(categorySchema),
   totalCount: t.Number(),

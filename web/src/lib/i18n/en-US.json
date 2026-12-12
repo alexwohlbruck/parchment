@@ -2960,16 +2960,6 @@
     "ahead": {
       "title": "Along the route",
       "placeholder": "Search along the route",
-      "categories": {
-        "fuel": "Gas",
-        "charging": "EV charging",
-        "coffee": "Coffee",
-        "food": "Food",
-        "restrooms": "Restrooms",
-        "parking": "Parking",
-        "water": "Water",
-        "bikeRepair": "Bike repair"
-      },
       "detour": "+{duration}",
       "onTheWay": "On the way",
       "ahead": "{distance} ahead",

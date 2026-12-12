@@ -416,10 +416,22 @@ struct VehicleIndicatorTests {
 }
 
 struct AlongRouteCategoriesTests {
+    private let categories = AlongRouteCategories(
+        driving: [CategoryResult(id: "amenity/fuel", name: "Gas Station")],
+        cycling: [CategoryResult(id: "group/bike_repair", name: "Bike repair")],
+        walking: [CategoryResult(id: "group/food", name: "Food")]
+    )
+
     @Test func picksCategoriesPerModeAndDrivesForTheRest() {
-        #expect(AlongRouteCategories.aheadCategories(for: "biking").contains(.bikeRepair))
-        #expect(AlongRouteCategories.aheadCategories(for: "walking") == [.coffee, .food, .restrooms, .water])
-        #expect(AlongRouteCategories.aheadCategories(for: "transit") == AlongRouteCategories.aheadCategories(for: "driving"))
+        #expect(categories.categories(for: "biking").map(\.id) == ["group/bike_repair"])
+        #expect(categories.categories(for: "walking").map(\.id) == ["group/food"])
+        #expect(categories.categories(for: "transit") == categories.driving)
+    }
+
+    @Test func decodesTheServerList() throws {
+        let json = #"{"driving":[{"id":"group/food","name":"Food","iconName":"Utensils","iconPack":"lucide","iconCategory":"food_and_drink","tags":{}}],"cycling":[],"walking":[]}"#
+        let decoded = try JSONDecoder().decode(AlongRouteCategories.self, from: Data(json.utf8))
+        #expect(decoded.driving == [CategoryResult(id: "group/food", name: "Food", iconName: "Utensils", iconPack: "lucide", iconCategory: "food_and_drink")])
     }
 }
 

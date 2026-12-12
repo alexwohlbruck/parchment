@@ -94,3 +94,16 @@ export function mergeNearest(lists: Place[][], bounds: MapBounds): Place[] {
     (a, b) => distanceToCenter(a, bounds) - distanceToCenter(b, bounds),
   )
 }
+
+/** Each list's places in turn, each place once, so every list is represented near the top. */
+export function interleaveUnique(lists: Place[][]): Place[] {
+  const byId = new Map<string, Place>()
+  const longest = Math.max(0, ...lists.map((list) => list.length))
+  for (let i = 0; i < longest; i++) {
+    for (const list of lists) {
+      const place = list[i]
+      if (place && !byId.has(place.id)) byId.set(place.id, place)
+    }
+  }
+  return [...byId.values()]
+}

@@ -3,13 +3,14 @@ import SwiftUI
 
 /// While guidance runs behind another screen (`GuidanceReturnBar.vue`): a glass capsule with the next turn, its
 /// distance and road, or the status headline; tapping goes back to guidance. After the app was cut short mid-leg it
-/// offers to continue instead, swiped away to discard.
+/// offers to continue instead, swiped away to discard. While the watch guides (31k), it says so, with *Continue here*.
 struct GuidanceReturnBar: View {
     @Environment(WindowScope.self) private var scope
     private let store = GuidanceStore.shared
     @Environment(Router.self) private var router
     private let app = AppStore.shared
     @State private var resumable = GuidanceSnapshot.resumable()
+    private let watch = WatchOwnershipStore.shared
 
     var body: some View {
         Group {
@@ -17,6 +18,8 @@ struct GuidanceReturnBar: View {
                 Button(action: returnToGuidance) { capsule(active) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("guidance.resume"))
+            } else if watch.watchGuiding {
+                watchGuiding
             } else if let resumable {
                 Button { resume(resumable) } label: {
                     capsule(HStack(spacing: 12) {
@@ -65,6 +68,29 @@ struct GuidanceReturnBar: View {
                     .font(.headline)
             }
         }
+    }
+
+    /// *Guiding on your watch*, with *Continue here* as the one action and End beside it.
+    private var watchGuiding: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "applewatch").font(.title3)
+            Text(verbatim: t("watch.guidance.onWatch")).font(.headline).lineLimit(1)
+            Spacer(minLength: 0)
+            Button(t("watch.guidance.continueOnPhone"), action: watch.continueHere)
+                .buttonStyle(.glassProminent)
+            Button(action: watch.end) {
+                Image(systemName: "xmark")
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .accessibilityLabel(Text(verbatim: t("guidance.exitShort")))
+        }
+        .foregroundStyle(.white)
+        .padding(.leading, 18)
+        .padding(.trailing, 8)
+        .frame(height: 56)
+        .background(ManeuverBanner.fill, in: .capsule)
+        .glassEffect(.clear, in: .capsule)
     }
 
     private func capsule(_ content: some View) -> some View {

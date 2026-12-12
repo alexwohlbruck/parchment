@@ -30,6 +30,10 @@ final class WatchLinkService: NSObject {
     private var sentSteps: [WatchRoute.Step] = []
     private var lineSource: [Coordinates] = []
     private var sentLine: [Coordinates] = []
+    private var sentRoute: WatchGuideRoute?
+    private var routeCount = 0
+    /// Where the phone has been in the last 2 minutes, to tell whether it was left behind (31k).
+    private var track: [(at: Date, position: Coordinates)] = []
     private var friendsTask: Task<Void, Never>?
     /// Fires the guidance Live Activity's alert, which taps the wrist while the watch app is in the background (31h).
     var alertActivity: ((String) -> Void)?
@@ -152,6 +156,7 @@ final class WatchLinkService: NSObject {
         if let guidance, let message = try? WatchMessage.guidance(guidance).encoded() { payload["guidance"] = message }
         if guidance?.active == true, let message = try? WatchMessage.steps(sentSteps).encoded() { payload["steps"] = message }
         if guidance?.active == true, let message = try? WatchMessage.routeLine(sentLine).encoded() { payload["routeLine"] = message }
+        if guidance?.active == true, let sentRoute, let message = try? WatchMessage.route(sentRoute).encoded() { payload["route"] = message }
         do {
             try session.updateApplicationContext(payload)
         } catch {
@@ -226,23 +231,76 @@ final class WatchLinkService: NSObject {
         sentSteps = []
         lineSource = []
         sentLine = []
+        sentRoute = nil
         guard guidance?.active == true else { return }
         send(.ended(at: .now))
     }
 
-    /// The route's steps still ahead, sent when they change, and its thinned line, sent once per route for the watch's map.
-    func publishRoute(steps: [NavStep], stepIndex: Int, line: [Coordinates]) {
+    /// The route's steps still ahead, sent when they change; its thinned line for the watch's map, and the leg with its
+    /// geometry for a take-over (31k), sent once per route.
+    func publishRoute(_ guided: GuidanceStore.Session, stepIndex: Int) {
         guard hasWatch, let session else { return }
-        let ahead = WatchGuidanceSync.steps(steps, after: stepIndex)
+        let ahead = WatchGuidanceSync.steps(guided.route.steps, after: stepIndex)
         if ahead != sentSteps, let message = try? WatchMessage.steps(ahead).encoded() {
             sentSteps = ahead
             sendNow(message, over: session)
         }
+        let line = guided.route.points
         if line != lineSource {
             lineSource = line
             sentLine = RouteThinning.thin(line)
+            routeCount += 1
+            sentRoute = WatchGuideRoutes.make(guided.segments, route: guided.route,
+                                              routeId: "phone-\(Int(guided.startedAt.timeIntervalSince1970))-\(routeCount)", planId: guided.trip.id)
             if let message = try? WatchMessage.routeLine(sentLine).encoded() { sendNow(message, over: session) }
+            if let sentRoute, let message = try? WatchMessage.route(sentRoute).encoded() { sendNow(message, over: session) }
         }
+    }
+
+    /// A fix while guiding, kept for 2 minutes.
+    func trackPhone(_ position: Coordinates, at date: Date = .now) {
+        track.append((date, position))
+        track.removeAll { date.timeIntervalSince($0.at) > WatchGuidancePolicy.yieldWindow }
+    }
+
+    /// A message to the watch that wants an answer; nil when it's out of reach or doesn't answer.
+    func ask(_ message: WatchMessage) async -> WatchReply? {
+        guard hasWatch, let session, session.isReachable, let encoded = try? message.encoded() else { return nil }
+        let box = SendablePayload(encoded)
+        return await withCheckedContinuation { continuation in
+            let once = ReplyOnce(continuation)
+            session.sendMessage(box.value, replyHandler: once.reply, errorHandler: once.failed)
+        }
+    }
+
+    // MARK: Ownership (31k)
+
+    /// The watch is guiding: it started there, or took over and came back. The phone yields if it was left behind.
+    private func ownership(_ ownership: WatchOwnership) -> WatchReply {
+        switch ownership.owner {
+        case .watch:
+            if GuidanceStore.shared.isActive {
+                guard WatchGuidancePolicy.phoneYields(track, now: .now) else { return .error(.refused) }
+                GuidanceStore.shared.stop(silently: true)
+            }
+            WatchOwnershipStore.shared.set(watchGuiding: true)
+        case .none, .phone:
+            WatchOwnershipStore.shared.set(watchGuiding: false)
+        }
+        return .ok
+    }
+
+    /// The watch's trip moves here: planned afresh from where the phone is to the same end, in the same mode.
+    private func handoff(_ handoff: WatchHandoff) async -> WatchReply {
+        guard let end = handoff.route.geometry?.last?.points.last ?? handoff.route.route.last, end.count >= 2 else { return .error(.refused) }
+        let mode = handoff.route.geometry?.first?.mode ?? "walking"
+        let destination = WatchDestination(name: t("guidance.arrival.destination"), coordinates: Coordinates(lat: end[1], lng: end[0]))
+        guard await WatchGuidanceStarter.start(destination, mode: mode) == .ok else { return .error(.refused) }
+        WatchOwnershipStore.shared.set(watchGuiding: false)
+        if let travelMode = GuidanceStore.shared.travelMode, GuidanceVoiceController.shared.isMuted(travelMode) != handoff.muted {
+            GuidanceSettingsStore.shared.toggleMute(travelMode)
+        }
+        return .ok
     }
 
     private func sendNow(_ message: [String: Any], over session: WCSession) {
@@ -403,9 +461,43 @@ extension WatchLinkService: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         let reply = ReplyHandler(replyHandler)
-        guard case .command(let command) = WatchMessage(message) else { return reply(.error(.failed)) }
-        Task { @MainActor in reply(await self.handle(command)) }
+        switch WatchMessage(message) {
+        case .command(let command): Task { @MainActor in reply(await self.handle(command)) }
+        case .handoff(let handoff): Task { @MainActor in reply(await self.handoff(handoff)) }
+        case .ownership(let ownership): Task { @MainActor in reply(self.ownership(ownership)) }
+        default: reply(.error(.failed))
+        }
     }
+}
+
+/// WatchConnectivity's dictionaries hold only property-list values, which are safe to hand across actors.
+private nonisolated struct SendablePayload: @unchecked Sendable {
+    let value: [String: Any]
+    init(_ value: [String: Any]) { self.value = value }
+}
+
+/// Resumes an answer's continuation once, whichever of WatchConnectivity's handlers fires.
+private nonisolated final class ReplyOnce: @unchecked Sendable {
+    private var continuation: CheckedContinuation<WatchReply?, Never>?
+    private let lock = NSLock()
+
+    init(_ continuation: CheckedContinuation<WatchReply?, Never>) { self.continuation = continuation }
+
+    private func resume(_ reply: WatchReply?) {
+        lock.withLock {
+            continuation?.resume(returning: reply)
+            continuation = nil
+        }
+    }
+
+    var reply: @Sendable ([String: Any]) -> Void {
+        { message in
+            guard case .reply(let answer) = WatchMessage(message) else { return self.resume(nil) }
+            self.resume(answer)
+        }
+    }
+
+    var failed: @Sendable (Error) -> Void { { _ in self.resume(nil) } }
 }
 
 /// Carries WatchConnectivity's reply block, which may be called from any thread, to the main actor.

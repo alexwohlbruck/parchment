@@ -287,6 +287,7 @@ final class GuidanceStore {
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
         lastFix = fix
+        WatchLinkService.shared.trackPhone(fix.position)
         guard let engine else { return extendHorizon() }
         if !joined { join(fix) }
         engine.pushFix(fix, now: clock)
@@ -462,7 +463,7 @@ final class GuidanceStore {
         }
         WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
                                                 then: then)
-        WatchLinkService.shared.publishRoute(steps: session.route.steps, stepIndex: puck?.stepIndex ?? 0, line: session.route.points)
+        WatchLinkService.shared.publishRoute(session, stepIndex: puck?.stepIndex ?? 0)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {

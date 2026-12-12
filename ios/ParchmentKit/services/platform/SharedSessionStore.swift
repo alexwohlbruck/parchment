@@ -53,10 +53,15 @@ public nonisolated struct SharedSessionStore: Sendable {
 public nonisolated enum SharedApi {
     @MainActor
     public static func client(_ snapshot: PlatformSnapshot? = PlatformSnapshotFile.read()) -> ApiClient? {
-        guard let snapshot else { return nil }
+        client(server: snapshot?.server)
+    }
+
+    @MainActor
+    public static func client(server: URL?) -> ApiClient? {
+        guard let server else { return nil }
         let api = ApiClient(timeout: 10)
-        api.baseURL = snapshot.server
-        api.setSessionToken(SharedSessionStore().token(for: snapshot.server), for: snapshot.server)
+        api.baseURL = server
+        api.setSessionToken(SharedSessionStore().token(for: server), for: server)
         return api
     }
 }

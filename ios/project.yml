@@ -450,6 +450,8 @@ targets:
       - path: ParchmentWatch
         excludes:
           - Info.plist
+      # The complications' views, for the debug gallery that shoots them.
+      - path: ParchmentWatchWidgets/ComplicationViews.swift
       - path: Parchment/Localizable.xcstrings
     dependencies:
       - target: ParchmentKitWatch
@@ -473,6 +475,10 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: app.parchment
         WKRunsIndependentlyOfCompanionApp: true
+        WKSupportsLiveActivityLaunchAttributeTypes: [GuidanceActivityAttributes, DepartureActivityAttributes]
+        CFBundleURLTypes:
+          - CFBundleURLName: app.parchment.watchkitapp
+            CFBundleURLSchemes: [parchment]
         NSLocationWhenInUseUsageDescription: Parchment uses your location for travel times and what's leaving nearby.
         NSAppTransportSecurity:
           NSExceptionDomains:

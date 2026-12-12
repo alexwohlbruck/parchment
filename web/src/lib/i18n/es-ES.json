@@ -6096,10 +6096,12 @@
       "then": "Luego {road}"
     },
     "nearby": {
-      "savedStops": "Paradas guardadas"
+      "savedStops": "Paradas guardadas",
+      "walk": "{duration} a pie"
     },
     "departure": {
-      "countDown": "Cuenta atrás"
+      "countDown": "Cuenta atrás",
+      "counting": "Cuenta atrás activada"
     },
     "leaveBy": {
       "notify": "Sal ya hacia {place} · {plan}"

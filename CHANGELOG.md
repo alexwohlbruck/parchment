@@ -3,12 +3,14 @@
 ### Added
 
 * Mac, iPad and Android with a mouse: choose how the map handles your mouse and trackpad, like Apple or Google Maps or like the web, where right-click and drag turns and tilts the map.
-* Wear OS: see what's leaving the stops near you, with live times and alerts, and count down to a departure on your watch face.
-* Wear OS: search by voice or keyboard, or tap Food, Coffee, Gas or Groceries, and get directions to any result.
-* Wear OS: see where friends sharing with you are, and get directions to them.
-* Wear OS: complications and tiles for when to leave, the way home and the next departures nearby.
-* Wear OS: your phone's directions stay on your watch face, with Mute and End.
+* Apple Watch and Wear OS: see what's leaving the stops near you with live countdowns, check your saved stops, and get a reminder before your train.
+* Apple Watch and Wear OS: search by voice or keyboard, or tap a category like Coffee or Groceries, then get directions to any result.
+* Apple Watch and Wear OS: see where friends sharing with you are, and get directions to them.
+* Apple Watch and Wear OS: complications, Smart Stack widgets and tiles for when to leave, the way home and the next departures nearby.
+* Apple Watch and Wear OS: your phone's directions stay on your wrist, with a tap before each turn and Mute and End at hand.
 * Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
+* Apple Watch: route overviews and directions now show a map, and the turn list is a tap away during directions.
+* iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
 
 ### Changed
 
@@ -20,6 +22,7 @@
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
 * iPhone, iPad, Mac and Android: switching to dark mode with 3D terrain on no longer leaves patches of the map in the light style.
+* iPhone: Sessions shows your Apple Watch by name, with a watch icon.
 
 ## [0.29.0] - 2026-12-11
 

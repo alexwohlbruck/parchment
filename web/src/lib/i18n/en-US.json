@@ -6096,10 +6096,12 @@
       "then": "Then {road}"
     },
     "nearby": {
-      "savedStops": "Saved stops"
+      "savedStops": "Saved stops",
+      "walk": "{duration} walk"
     },
     "departure": {
-      "countDown": "Count down"
+      "countDown": "Count down",
+      "counting": "Counting down"
     },
     "leaveBy": {
       "notify": "Leave now for {place} · {plan}"

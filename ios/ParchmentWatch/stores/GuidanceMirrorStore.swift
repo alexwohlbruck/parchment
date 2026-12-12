@@ -11,6 +11,8 @@ final class GuidanceMirrorStore {
 
     private(set) var state: WatchGuidanceState?
     private(set) var receivedAt = Date.distantPast
+    /// The route's steps still ahead, sent by the phone as they change.
+    var steps: [WatchRoute.Step] = []
     /// The phone couldn't start guidance on its own.
     var needsPhone = false
 
@@ -33,6 +35,7 @@ final class GuidanceMirrorStore {
 
     func clear() {
         state = nil
+        steps = []
     }
 
     func setMuted(_ muted: Bool) async {
@@ -64,6 +67,7 @@ final class GuidanceMirrorStore {
         if name != "guidance-stale" { state.sentAt = .now }
         self.state = state
         receivedAt = state.sentAt
+        steps = WatchFixture.guidanceSteps
     }
     #endif
 }

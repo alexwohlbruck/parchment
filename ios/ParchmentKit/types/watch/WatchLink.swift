@@ -5,12 +5,30 @@ public nonisolated struct WatchHello: Codable, Equatable, Sendable {
     public var deviceId: String
     public var model: String
     public var appVersion: String
+    /// The screen in points and its scale, so the phone draws snapshots at the watch's own size.
+    public var screen: WatchScreen?
 
-    public init(deviceId: String, model: String, appVersion: String) {
+    public init(deviceId: String, model: String, appVersion: String, screen: WatchScreen? = nil) {
         self.deviceId = deviceId
         self.model = model
         self.appVersion = appVersion
+        self.screen = screen
     }
+}
+
+public nonisolated struct WatchScreen: Codable, Equatable, Sendable {
+    public var width: Double
+    public var height: Double
+    public var scale: Double
+
+    public init(width: Double, height: Double, scale: Double) {
+        self.width = width
+        self.height = height
+        self.scale = scale
+    }
+
+    /// A 46 mm watch, for a phone that hasn't heard from its watch yet.
+    public static let fallback = WatchScreen(width: 208, height: 248, scale: 2)
 }
 
 /// The watch's own session, made by the phone (`POST /auth/sessions/companion`) or by a device code.
@@ -52,6 +70,10 @@ public nonisolated enum WatchCommand: Codable, Equatable, Sendable {
     case setMuted(Bool)
     case watchActive(Bool)
     case refreshContext
+    /// A map drawn by the phone; it arrives later as a file (`WatchImage`).
+    case requestSnapshot(WatchSnapshotRequest)
+    /// A search or place opened on the watch, for 13d's recents on the phone.
+    case addRecent(WatchContext.Recent)
 }
 
 public nonisolated enum WatchReply: Codable, Equatable, Sendable {
@@ -72,11 +94,13 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
     case guidance(WatchGuidanceState)
     case command(WatchCommand)
     case reply(WatchReply)
+    /// The guidance route's steps still ahead, sent when they change rather than with every state.
+    case steps([WatchRoute.Step])
 
     static let kindKey = "kind"
     static let payloadKey = "payload"
 
-    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply }
+    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -99,6 +123,7 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .guidance(let state): (.guidance, try Self.encoder.encode(state))
         case .command(let command): (.command, try Self.encoder.encode(command))
         case .reply(let reply): (.reply, try Self.encoder.encode(reply))
+        case .steps(let steps): (.steps, try Self.encoder.encode(steps))
         }
         var message: [String: Any] = [Self.kindKey: kind.rawValue]
         if let payload { message[Self.payloadKey] = payload }
@@ -118,6 +143,7 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .guidance: guard let value = decode(WatchGuidanceState.self) else { return nil }; self = .guidance(value)
         case .command: guard let value = decode(WatchCommand.self) else { return nil }; self = .command(value)
         case .reply: guard let value = decode(WatchReply.self) else { return nil }; self = .reply(value)
+        case .steps: guard let value = decode([WatchRoute.Step].self) else { return nil }; self = .steps(value)
         }
     }
 

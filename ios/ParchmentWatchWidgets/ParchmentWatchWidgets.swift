@@ -1,3 +1,4 @@
+import AppIntents
 import ParchmentKit
 import SwiftUI
 import WidgetKit
@@ -5,35 +6,21 @@ import WidgetKit
 @main
 struct ParchmentWatchWidgets: WidgetBundle {
     var body: some Widget {
+        LeaveByComplication()
+        NearbyComplication()
         DirectionsHomeComplication()
+        DirectionsHomeControl()
     }
 }
 
-/// Home's glyph on a watch face, opening the app (31g adds the travel time and the route).
-struct DirectionsHomeComplication: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "app.parchment.watch.directionsHome", provider: Provider()) { _ in
-            ZStack {
-                AccessoryWidgetBackground()
-                Image(systemName: "house.fill")
-                    .widgetAccentable()
+/// Directions home in Control Center and on the Action Button, opening the route to Home in the watch app.
+struct DirectionsHomeControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "app.parchment.watch.directionsHomeControl") {
+            ControlWidgetButton(action: OpenURLIntent(WatchDeepLink.home.url)) {
+                Label(t("platform.shortcuts.directionsHome"), systemImage: "house.fill")
             }
-            .accessibilityLabel(t("platform.shortcuts.directionsHome"))
-            .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName(t("platform.shortcuts.directionsHome"))
-        .supportedFamilies([.accessoryCircular, .accessoryCorner])
-    }
-
-    struct Provider: TimelineProvider {
-        func placeholder(in context: Context) -> SimpleEntry { SimpleEntry(date: .now) }
-        func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> Void) { completion(SimpleEntry(date: .now)) }
-        func getTimeline(in context: Context, completion: @escaping (Timeline<SimpleEntry>) -> Void) {
-            completion(Timeline(entries: [SimpleEntry(date: .now)], policy: .never))
-        }
-    }
-
-    struct SimpleEntry: TimelineEntry {
-        var date: Date
+        .displayName(LocalizedStringResource(stringLiteral: t("platform.shortcuts.directionsHome")))
     }
 }

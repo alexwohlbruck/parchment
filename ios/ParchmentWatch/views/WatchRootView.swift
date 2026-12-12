@@ -1,5 +1,6 @@
 import ParchmentKit
 import SwiftUI
+import WidgetKit
 
 /// The pages the home list opens.
 enum WatchPage: Hashable {
@@ -8,6 +9,15 @@ enum WatchPage: Hashable {
     case steps([WatchRoute.Step])
     case guidance
     case account
+    case nearby
+    case stop(WatchContext.Stop)
+    case line(station: NearbyStation, line: NearbyStation.Line)
+    case search
+    case results(WatchSearchQuery)
+    /// A search result's route; opening it adds the place to the phone's recents.
+    case result(WatchSearchResult)
+    case friends
+    case friend(String)
 }
 
 /// The home stack's path, so Start can open guidance and guidance's end can return home.
@@ -24,12 +34,54 @@ final class WatchRouter {
     func home() {
         path = []
     }
+
+    /// A complication, control or Live Activity opened the app.
+    func open(_ link: WatchDeepLink) {
+        switch link {
+        case .nearby:
+            path = [.nearby]
+        case .guidance:
+            path = GuidanceMirrorStore.shared.isGuiding ? [.guidance] : []
+        case .home:
+            guard let home = WatchContextStore.shared.context?.frequents.first(where: { $0.kind == .home }) else { return path = [] }
+            path = [.route(WatchDestination(name: home.name, coordinates: home.coordinates), subtitle: nil)]
+        case .leaveBy:
+            guard let leave = LeaveByStore.shared.leave else { return path = [] }
+            path = [.route(WatchDestination(name: leave.destination.name, coordinates: leave.destination.coordinates), subtitle: nil)]
+        }
+    }
+
+    /// The phone's Live Activity, tapped in the Smart Stack: guidance if it's running, else the departure's stop.
+    func openLiveActivity() {
+        open(GuidanceMirrorStore.shared.isGuiding ? .guidance : .nearby)
+    }
 }
 
 struct WatchRootView: View {
     @State private var session = WatchSessionStore.shared
 
     var body: some View {
+        Group {
+            #if DEBUG
+            if let page = LaunchFixture.screen, ["complications", "complications-small", "smart-stack"].contains(page) {
+                ComplicationGallery(page: page)
+            } else {
+                screen
+            }
+            #else
+            screen
+            #endif
+        }
+        .onOpenURL { url in
+            if let link = WatchDeepLink(url) { WatchRouter.shared.open(link) }
+        }
+        .onContinueUserActivity(NSUserActivityTypeLiveActivity) { _ in
+            WatchRouter.shared.openLiveActivity()
+        }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         switch session.state {
         case .signedOut: SignedOutView()
         case .waitingForPhone: SignInProgressView(text: t("watch.signIn.finishOnPhone"), cancel: session.cancelWaiting)

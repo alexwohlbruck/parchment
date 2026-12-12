@@ -4292,6 +4292,7 @@
     <string name="watch__companion__needed">Abre Parchment en tu teléfono para ver tus lugares</string>
     <string name="watch__companion__update">Actualiza Parchment en tu teléfono</string>
     <string name="watch__departure__countDown">Cuenta atrás</string>
+    <string name="watch__departure__counting">Cuenta atrás activada</string>
     <string name="watch__guidance__needsPhone">Abre Parchment en tu teléfono para empezar</string>
     <string name="watch__guidance__phoneAway">Teléfono fuera de alcance</string>
     <string name="watch__guidance__then">Luego {road}</string>
@@ -4307,6 +4308,7 @@
     <string name="watch__link__title">Iniciar sesión en un reloj</string>
     <string name="watch__link__tooMany">Demasiados intentos. Espera un minuto e inténtalo de nuevo</string>
     <string name="watch__nearby__savedStops">Paradas guardadas</string>
+    <string name="watch__nearby__walk">{duration} a pie</string>
     <string name="watch__offline__search">La búsqueda necesita conexión</string>
     <string name="watch__offline__times">Los tiempos necesitan conexión</string>
     <string name="watch__route__startOnPhone">Empieza en tu teléfono</string>

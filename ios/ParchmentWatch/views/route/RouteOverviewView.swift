@@ -7,9 +7,12 @@ struct RouteOverviewView: View {
     @State private var link = PhoneLink.shared
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var starting = false
+    private let recent: Bool
 
-    init(destination: WatchDestination, subtitle: String?) {
+    /// `recent` adds the place to the phone's recents, for one opened from search.
+    init(destination: WatchDestination, subtitle: String?, recent: Bool = false) {
         _model = State(initialValue: RouteOverviewModel(destination: destination, subtitle: subtitle, context: WatchContextStore.shared.context))
+        self.recent = recent
     }
 
     var body: some View {
@@ -25,6 +28,11 @@ struct RouteOverviewView: View {
                 ModePicker(selection: model.mode, select: model.select)
             }
             if case .route(let route) = model.state {
+                if !route.line.isEmpty {
+                    SnapshotImage(request: WatchSnapshotRequest(kind: .route, key: WatchSnapshotRequest.routeKey(route.line, mode: model.mode),
+                                                                line: WatchPolyline.simplified(route.line), pin: model.destination.coordinates,
+                                                                screen: WatchDevice.screen))
+                }
                 NavigationLink(value: WatchPage.steps(route.steps)) {
                     Label(t("guidance.menu.steps"), systemImage: "list.bullet")
                 }
@@ -38,7 +46,13 @@ struct RouteOverviewView: View {
         .toolbar {
             ToolbarItem(placement: .bottomBar) { start }
         }
-        .task { model.plan() }
+        .task {
+            model.plan()
+            if recent {
+                _ = await PhoneLink.shared.send(.addRecent(.init(kind: .place, title: model.destination.name, subtitle: model.subtitle,
+                                                                 coordinates: model.destination.coordinates)))
+            }
+        }
     }
 
     /// The plan in the first glance: how long, or why there's no time.

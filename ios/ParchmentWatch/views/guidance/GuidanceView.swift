@@ -4,9 +4,10 @@ import SwiftUI
 /// The phone's guidance on the wrist (31c): the turn, then the trip, a page each, turned with the Digital Crown.
 struct GuidanceView: View {
     @State private var mirror = GuidanceMirrorStore.shared
+    @State private var images = ImageStore.shared
     @State private var page = {
         #if DEBUG
-        LaunchFixture.screen == "trip" ? 1 : 0
+        LaunchFixture.screen == "trip" ? 1 : LaunchFixture.screen == "map" ? 2 : 0
         #else
         0
         #endif
@@ -25,6 +26,10 @@ struct GuidanceView: View {
                             .tag(0)
                         TripPage(state: state)
                             .tag(1)
+                        if images.has(WatchSnapshotRequest.guidanceKey) {
+                            MapPage()
+                                .tag(2)
+                        }
                     }
                     .tabViewStyle(.verticalPage)
                 }
@@ -33,10 +38,12 @@ struct GuidanceView: View {
     }
 }
 
-/// Page 1: the next turn, its distance, the road and the route's progress (E3 glyph, E6 tint).
+/// Page 1: the next turn, its distance, the road and the route's progress (E3 glyph, E6 tint). Always On drops the
+/// progress bar.
 private struct TurnPage: View {
     let state: WatchGuidanceState
     let stale: Bool
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -68,7 +75,7 @@ private struct TurnPage: View {
             if stale {
                 Label(t("watch.guidance.phoneAway"), systemImage: "iphone.slash")
                     .font(.footnote)
-            } else if let progress = state.progress {
+            } else if let progress = state.progress, !isLuminanceReduced {
                 ProgressView(value: progress)
             }
         }
@@ -138,11 +145,31 @@ private struct TripPage: View {
                       systemImage: state.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
             }
             .handGestureShortcut(.primaryAction)
+            if !mirror.steps.isEmpty {
+                NavigationLink(value: WatchPage.steps(mirror.steps)) {
+                    Label(t("guidance.menu.steps"), systemImage: "list.bullet")
+                }
+            }
             Button(role: .destructive) {
                 Task { await mirror.end() }
             } label: {
                 Label(t("guidance.exitShort"), systemImage: "xmark")
             }
+        }
+    }
+}
+
+/// Page 3: the phone's map around the current position, redrawn as guidance moves on.
+private struct MapPage: View {
+    @State private var images = ImageStore.shared
+
+    var body: some View {
+        if let image = images.image(WatchSnapshotRequest.guidanceKey) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+                .accessibilityLabel(t("map.title"))
         }
     }
 }

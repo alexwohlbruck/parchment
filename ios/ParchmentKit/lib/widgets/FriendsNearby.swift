@@ -47,10 +47,26 @@ public nonisolated enum FriendsNearby {
 
     /// Nearest first when there's a fix, else the freshest first; positions older than a day left out.
     public static func rows(_ friends: [WidgetFriend], here: Coordinates?, now: Date) -> [FriendRow] {
-        let rows = friends.filter { now.timeIntervalSince($0.updatedAt) < forgetAfter }
-            .map { FriendRow(friend: $0, meters: here.map($0.coordinates.meters(to:))) }
-        guard here != nil else { return rows.sorted { $0.friend.updatedAt > $1.friend.updatedAt } }
-        return rows.sorted { ($0.meters ?? .infinity) < ($1.meters ?? .infinity) }
+        ordered(friends, here: here, now: now, at: \.coordinates, seen: \.updatedAt).map { FriendRow(friend: $0.0, meters: $0.1) }
+    }
+
+    /// `rows`' order for any friend type, each with its distance from `here`.
+    public static func ordered<Friend>(_ friends: [Friend], here: Coordinates?, now: Date, at coordinates: KeyPath<Friend, Coordinates>,
+                                       seen updatedAt: KeyPath<Friend, Date>) -> [(Friend, Double?)] {
+        let rows = friends.filter { now.timeIntervalSince($0[keyPath: updatedAt]) < forgetAfter }
+            .map { ($0, here.map($0[keyPath: coordinates].meters(to:))) }
+        guard here != nil else { return rows.sorted { $0.0[keyPath: updatedAt] > $1.0[keyPath: updatedAt] } }
+        return rows.sorted { ($0.1 ?? .infinity) < ($1.1 ?? .infinity) }
+    }
+
+    /// "Downtown · 2 mi · 5m ago", leaving out what isn't known.
+    public static func line(place: String?, meters: Double?, updatedAt: Date, units: UnitSystem, now: Date) -> String {
+        let distance = meters.map { DistanceFormat.format(meters: $0, units: units) }
+        let ago = ago(updatedAt, now: now)
+        if let place, let distance {
+            return t("platform.widget.friends.fresh", ["place": place, "distance": distance, "ago": ago])
+        }
+        return [place, distance, ago].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// Roughly how long to reach them: a walk when close, a trip across town otherwise.

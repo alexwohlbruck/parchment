@@ -1,14 +1,20 @@
 #if DEBUG
 import Foundation
 import ParchmentKit
+import SwiftUI
 
 /// `-watch-fixture <name>`: the watch loads `WatchFixture`'s data with no phone or server, for screenshots.
 enum LaunchFixture {
     static var name: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
-    /// `-watch-screen <name>` opens one screen at launch: `saved`, `route`, `steps`, `guidance`, `trip`, `account` or `code`.
+    /// `-watch-screen <name>` opens one screen at launch, as named in `path`, or `code` for the code sign-in.
     static var screen: String? { UserDefaults.standard.string(forKey: "watch-screen") }
 
     /// The home stack for `screen`, opened on the fixture's first place.
+    /// `-watch-text ax3` sets the largest accessibility text size, which the watch simulator can't set itself.
+    static var textSize: DynamicTypeSize? { UserDefaults.standard.string(forKey: "watch-text") == "ax3" ? .accessibility3 : nil }
+
+    private static var station: NearbyStation { WatchFixture.stations(now: .now)[0] }
+
     static var path: [WatchPage] {
         let work = WatchDestination(name: "Work", coordinates: Coordinates(lat: 40.7484, lng: -73.9857))
         return switch screen {
@@ -16,8 +22,15 @@ enum LaunchFixture {
         case "route": [.route(work, subtitle: "350 5th Ave")]
         case "route-transit": [.route(WatchDestination(name: "Home", coordinates: Coordinates(lat: 40.6782, lng: -73.9442)), subtitle: "Crown Heights")]
         case "steps": [.route(work, subtitle: "350 5th Ave"), .steps(WatchFixture.route(to: work, mode: "walking").steps)]
-        case "guidance", "trip": [.guidance]
+        case "guidance", "trip", "map": [.guidance]
         case "account": [.account]
+        case "nearby": [.nearby]
+        case "line": [.nearby, .line(station: station, line: station.lines[2])]
+        case "stop": [.nearby, .stop(.init(id: "gct", name: "Grand Central", coordinates: WatchFixture.here))]
+        case "search": [.search]
+        case "results": [.search, .results(.text("coffee"))]
+        case "friends": [.friends]
+        case "friend": [.friends, .friend("sam")]
         default: []
         }
     }

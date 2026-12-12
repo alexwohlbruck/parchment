@@ -20,11 +20,16 @@ public nonisolated enum WatchTravelTime: Equatable, Sendable {
     public var text: String? {
         switch self {
         case .loading: DurationFormat.short(600)
-        case .duration(let seconds, _): DurationFormat.short(seconds)
-        case .leaveIn(let seconds, _): t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(seconds)])
+        case .duration(let seconds, _): DurationFormat.short(Self.minutes(seconds))
+        case .leaveIn(let seconds, _): t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(Self.minutes(seconds, up: true))])
         case .offline: t("watch.offline.times")
         case .none: nil
         }
+    }
+
+    /// Whole minutes: a row never counts seconds. Time to leave rounds up, so it never says to go early.
+    static func minutes(_ seconds: TimeInterval, up: Bool = false) -> TimeInterval {
+        max(60, (seconds / 60).rounded(up ? .up : .toNearestOrAwayFromZero) * 60)
     }
 
     /// The row read in full, e.g. "Home, 12 min".

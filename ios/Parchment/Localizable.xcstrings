@@ -72965,6 +72965,23 @@
         }
       }
     },
+    "watch.departure.counting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counting down"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta atrás activada"
+          }
+        }
+      }
+    },
     "watch.guidance.needsPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -73216,6 +73233,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paradas guardadas"
+          }
+        }
+      }
+    },
+    "watch.nearby.walk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{duration} walk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{duration} a pie"
           }
         }
       }

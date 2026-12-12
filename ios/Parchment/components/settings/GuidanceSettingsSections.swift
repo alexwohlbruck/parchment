@@ -46,6 +46,19 @@ struct GuidanceSettingsSections: View {
             }
         }
 
+        if WatchLinkService.shared.hasWatch {
+            SettingsSection("watch.sessions.appleWatch", id: "watch") {
+                Toggle(isOn: $settings.guidance.watchHaptics) {
+                    SettingsItem(title: "watch.settings.haptics", systemImage: "applewatch.radiowaves.left.and.right")
+                }
+                Toggle(isOn: $settings.guidance.watchLeaveBy) {
+                    SettingsItem(title: "watch.settings.leaveBy", systemImage: "figure.walk.departure")
+                }
+            }
+            .onChange(of: settings.guidance.watchHaptics) { WatchLinkService.shared.republish() }
+            .onChange(of: settings.guidance.watchLeaveBy) { WatchLinkService.shared.republish() }
+        }
+
         SettingsSection("guidance.vehicle.title", id: "location-marker") {
             ForEach(VehicleIndicators.puckModes, id: \.self) { mode in
                 NavigationLink {

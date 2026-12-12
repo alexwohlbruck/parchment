@@ -27,12 +27,24 @@ final class WatchLinkService: NSObject {
     private var trip = UUID().uuidString
     private var watchActive = false
     private var handingOff = false
+    private var sentSteps: [WatchRoute.Step] = []
+    private var mapStep: Int?
+    private var mapAt = Date.distantPast
+    private var drawingMap = false
+    private var friendsTask: Task<Void, Never>?
+    /// Fires the guidance Live Activity's alert, which taps the wrist while the watch app is in the background (31h).
+    var alertActivity: ((String) -> Void)?
 
     private static let deviceIdKey = "watch.deviceId"
     private static let handedKey = "watch.handedSession"
+    private static let screenKey = "watch.screen"
+    private static let avatarsKey = "watch.sentAvatars"
+    /// Friends' positions reach the watch this often while its app is in front, and this often otherwise.
+    static let friendsActiveGap: TimeInterval = 30
+    static let friendsIdleGap: TimeInterval = 5 * 60
 
     /// Whether a watch with Parchment is there to talk to.
-    private var hasWatch: Bool {
+    var hasWatch: Bool {
         guard let session, session.activationState == .activated else { return false }
         return session.isPaired && session.isWatchAppInstalled
     }
@@ -54,21 +66,82 @@ final class WatchLinkService: NSObject {
         #if DEBUG
         if LaunchOptions.watchFixture != nil { return }
         #endif
+        let feed = WidgetFeedFile.read()
+        let guidance = GuidanceSettingsStore.shared.guidance
+        let friends = FriendLocationsStore.shared.locations.values.map { entry in
+            WatchContextBuilder.FriendInput(handle: entry.friendHandle, name: entry.displayName,
+                                            coordinates: Coordinates(lat: entry.location.lat, lng: entry.location.lng),
+                                            accuracy: entry.location.accuracy, updatedAt: entry.updatedAt, battery: entry.location.battery)
+        }
         let inputs = WatchContextBuilder.Inputs(
             snapshot: snapshot, handle: IdentityStore.shared.handle ?? AuthStore.shared.me?.email ?? "",
             displayName: AuthStore.shared.me?.name, language: AppLanguage.current.rawValue,
-            recents: RecentsStore.shared.places.newestFirst, tripMemory: TripMemoryFile.read(), phoneLocation: LocationService.shared.coordinates
+            recents: RecentsStore.shared.places.newestFirst, tripMemory: TripMemoryFile.read(), phoneLocation: LocationService.shared.coordinates,
+            haptics: guidance.watchHaptics, leaveBy: guidance.watchLeaveBy, friends: friends, known: feed.friends, trips: feed.trips
         )
+        let previous = context
         context = WatchContextBuilder.make(inputs)
         sendApplicationContext()
+        if previous?.frequents != context?.frequents { sendComplicationContext() }
+        sendAvatars(feed.friends)
         handOffIfNeeded()
+        watchFriends()
+    }
+
+    /// Republishes from the last snapshot, after a setting the watch reads changes.
+    func republish() {
+        if let snapshot = PlatformSnapshotFile.read() { publish(snapshot) }
+    }
+
+    /// Frequents changed: on watchOS 26 this is how the phone reloads the watch's complications, within its daily budget.
+    private func sendComplicationContext() {
+        guard hasWatch, let session, session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0,
+              let context, let message = try? WatchMessage.context(context).encoded() else { return }
+        session.transferCurrentComplicationUserInfo(message)
+    }
+
+    /// Each friend's picture goes once, until it changes.
+    private func sendAvatars(_ friends: [WidgetFriend]) {
+        guard hasWatch, let session, let shared = context?.friends.map(\.handle) else { return }
+        var sent = defaults.dictionary(forKey: Self.avatarsKey) as? [String: String] ?? [:]
+        for friend in friends where shared.contains(friend.handle) {
+            guard let file = friend.avatar, let url = AppGroup.container?.appending(path: file),
+                  let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { continue }
+            let stamp = String(modified.timeIntervalSince1970)
+            guard sent[friend.handle] != stamp else { continue }
+            session.transferFile(url, metadata: WatchImage(key: WatchImage.avatarKey(friend.handle), kind: .avatar).metadata)
+            sent[friend.handle] = stamp
+        }
+        defaults.set(sent, forKey: Self.avatarsKey)
+    }
+
+    /// Friends' positions arrive over realtime; the watch gets them coalesced, sooner while its app is in front.
+    private func watchFriends() {
+        withObservationTracking {
+            _ = FriendLocationsStore.shared.locations
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.friendsChanged() }
+        }
+    }
+
+    private func friendsChanged() {
+        watchFriends()
+        guard hasWatch, friendsTask == nil else { return }
+        friendsTask = Task {
+            try? await Task.sleep(for: .seconds(watchActive ? Self.friendsActiveGap : Self.friendsIdleGap))
+            friendsTask = nil
+            republish()
+        }
     }
 
     /// The account closed here: the watch wipes its session, context and images.
     func accountClosed() {
         context = nil
         guidance = nil
+        friendsTask?.cancel()
+        friendsTask = nil
         defaults.removeObject(forKey: Self.handedKey)
+        defaults.removeObject(forKey: Self.avatarsKey)
         guard hasWatch, let session, let message = try? WatchMessage.signOut.encoded() else { return }
         session.transferUserInfo(message)
         try? session.updateApplicationContext([:])
@@ -79,6 +152,7 @@ final class WatchLinkService: NSObject {
         var payload: [String: Any] = [:]
         if let context, let message = try? WatchMessage.context(context).encoded() { payload["context"] = message }
         if let guidance, let message = try? WatchMessage.guidance(guidance).encoded() { payload["guidance"] = message }
+        if guidance?.active == true, let message = try? WatchMessage.steps(sentSteps).encoded() { payload["steps"] = message }
         do {
             try session.updateApplicationContext(payload)
         } catch {
@@ -150,17 +224,52 @@ final class WatchLinkService: NSObject {
 
     func guidanceEnded() {
         trip = UUID().uuidString
+        sentSteps = []
+        mapStep = nil
+        mapAt = .distantPast
         guard guidance?.active == true else { return }
         send(.ended(at: .now))
     }
 
+    /// The route's steps still ahead, sent when they change, and the map around the position, redrawn on a new step
+    /// or every 30 seconds.
+    func publishRoute(steps: [NavStep], stepIndex: Int, line: [Coordinates], position: Coordinates?) {
+        guard hasWatch, let session else { return }
+        let ahead = WatchGuidanceSync.steps(steps, after: stepIndex)
+        if ahead != sentSteps, let message = try? WatchMessage.steps(ahead).encoded() {
+            sentSteps = ahead
+            if session.isReachable { session.sendMessage(message, replyHandler: nil) } else { sendApplicationContext() }
+        }
+        guard !drawingMap, WatchGuidanceSync.needsMap(step: stepIndex, lastStep: mapStep, lastAt: mapAt, now: .now) else { return }
+        drawingMap = true
+        mapStep = stepIndex
+        mapAt = .now
+        let request = WatchSnapshotRequest(kind: .guidance, key: WatchSnapshotRequest.guidanceKey, line: WatchPolyline.simplified(line),
+                                           screen: screen)
+        Task {
+            defer { drawingMap = false }
+            guard let url = await WatchSnapshotRenderer.draw(request, here: position) else { return }
+            session.transferFile(url, metadata: WatchImage(key: request.key, kind: .snapshot).metadata)
+        }
+    }
+
+    /// A message the watch didn't take goes by the application context instead. Called on WatchConnectivity's queue.
+    private nonisolated static let fallBack: @Sendable (Error) -> Void = { _ in
+        Task { @MainActor in WatchLinkService.shared.sendApplicationContext() }
+    }
+
     private func send(_ state: WatchGuidanceState) {
+        if let cue = state.cue, let alertActivity,
+           WatchGuidanceSync.alertsWrist(cue, haptics: GuidanceSettingsStore.shared.guidance.watchHaptics, watchActive: watchActive,
+                                         phoneInBackground: UIApplication.shared.applicationState == .background) {
+            alertActivity(cue.kind == .arrive ? t("guidance.banner.arrived") : WatchGuidanceDisplay.spoken(state))
+        }
         guidance = state
         guidanceSentAt = .now
         pendingCue = nil
         guard let session, let message = try? WatchMessage.guidance(state).encoded() else { return }
         if session.isReachable {
-            session.sendMessage(message, replyHandler: nil) { [weak self] _ in Task { @MainActor in self?.sendApplicationContext() } }
+            session.sendMessage(message, replyHandler: nil, errorHandler: Self.fallBack)
         } else {
             sendApplicationContext()
         }
@@ -171,7 +280,7 @@ final class WatchLinkService: NSObject {
     private func handle(_ command: WatchCommand) async -> WatchReply {
         switch command {
         case .requestSession(let hello):
-            defaults.set(hello.deviceId, forKey: Self.deviceIdKey)
+            remember(hello)
             #if DEBUG
             if LaunchOptions.watchFixture != nil { return .session(WatchFixture.session(deviceId: hello.deviceId)) }
             #endif
@@ -193,15 +302,58 @@ final class WatchLinkService: NSObject {
             watchActive = active
             return .ok
         case .refreshContext:
-            if let snapshot = PlatformSnapshotFile.read() { publish(snapshot) }
+            republish()
             return .ok
+        case .requestSnapshot(let request):
+            return await drawSnapshot(request)
+        case .addRecent(let recent):
+            addRecent(recent)
+            return .ok
+        }
+    }
+
+    private func remember(_ hello: WatchHello) {
+        defaults.set(hello.deviceId, forKey: Self.deviceIdKey)
+        if let screen = hello.screen, let data = try? JSONEncoder().encode(screen) { defaults.set(data, forKey: Self.screenKey) }
+    }
+
+    /// The watch's last known screen, for maps the phone draws on its own.
+    private var screen: WatchScreen {
+        defaults.data(forKey: Self.screenKey).flatMap { try? JSONDecoder().decode(WatchScreen.self, from: $0) } ?? .fallback
+    }
+
+    private func drawSnapshot(_ request: WatchSnapshotRequest) async -> WatchReply {
+        guard let session else { return .error(.failed) }
+        var avatar: UIImage?
+        if let handle = request.friend, let file = WidgetFeedFile.read().friends.first(where: { $0.handle == handle })?.avatar {
+            avatar = AppGroup.read(file).flatMap(UIImage.init(data:))
+        }
+        let here = request.kind == .friend ? nil : LocationService.shared.coordinates
+        guard let url = await WatchSnapshotRenderer.draw(request, here: here, avatar: avatar) else { return .error(.failed) }
+        session.transferFile(url, metadata: WatchImage(key: request.key, kind: .snapshot).metadata)
+        return .ok
+    }
+
+    /// A search or place opened on the watch joins 13d's recents here, so it syncs everywhere.
+    private func addRecent(_ recent: WatchContext.Recent) {
+        switch recent.kind {
+        case .search:
+            RecentsStore.shared.recordSearch(recent.query ?? recent.title)
+        case .place:
+            guard let point = recent.coordinates else { return }
+            var row: [String: JSONValue] = [
+                "id": .string(LocalSearch.coordinatePlaceId(point.lat, point.lng)), "title": .string(recent.title),
+                "lat": .number(point.lat), "lng": .number(point.lng), "at": .number((Date.now.timeIntervalSince1970 * 1000).rounded()),
+            ]
+            if let subtitle = recent.subtitle { row["subtitle"] = .string(subtitle) }
+            RecentsStore.shared.record(place: RecentPlaceEntry(row))
         }
     }
 
     private func receive(_ message: WatchMessage) {
         switch message {
         case .hello(let hello):
-            defaults.set(hello.deviceId, forKey: Self.deviceIdKey)
+            remember(hello)
             handOffIfNeeded()
         case .command(let command):
             Task { _ = await handle(command) }
@@ -234,6 +386,14 @@ final class WatchLinkService: NSObject {
                 }
             } else if let state = WatchFixture.guidance(name) {
                 send(state)
+                sentSteps = WatchFixture.guidanceSteps
+                if let message = try? WatchMessage.steps(sentSteps).encoded() { session?.sendMessage(message, replyHandler: nil) }
+                let work = WatchDestination(name: "Work", coordinates: Coordinates(lat: 40.7484, lng: -73.9857))
+                let request = WatchSnapshotRequest(kind: .guidance, key: WatchSnapshotRequest.guidanceKey,
+                                                   line: WatchFixture.route(to: work, mode: "walking").line, screen: screen)
+                if let url = await WatchSnapshotRenderer.draw(request, here: WatchFixture.here) {
+                    session?.transferFile(url, metadata: WatchImage(key: request.key, kind: .snapshot).metadata)
+                }
             }
         }
     }

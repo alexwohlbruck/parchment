@@ -71,7 +71,11 @@ struct SessionList: View {
 
     private func row(for session: SessionSummary) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            label(of: session)
+            if let watch = SessionLabel.watchLabel(platform: session.platform, model: session.model) {
+                Label(watch, systemImage: "applewatch")
+            } else {
+                label(of: session)
+            }
             details(of: session)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -121,6 +125,7 @@ struct SessionList: View {
     }
 
     private func names(of session: SessionSummary) -> (browser: String, os: String) {
+        if let watch = SessionLabel.watchName(platform: session.platform) { return ("Parchment", watch) }
         let parts = SessionLabel.parse(session.userAgent)
         return (parts.client ?? String(localized: "settings.auth.sessions.thisBrowser"),
                 parts.os ?? String(localized: "settings.auth.sessions.thisDeviceFallback"))

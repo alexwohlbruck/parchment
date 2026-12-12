@@ -11,9 +11,8 @@
 * Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
 * Apple Watch: the turn list is a tap away during directions.
 * iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
-* Wear OS: a map you can drag around and zoom with the crown, showing where you are, your route and your places.
 * Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
-* Apple Watch: a live map. Drag to look around, turn the Digital Crown to zoom, and see where you are, your route and your friends.
+* Apple Watch and Wear OS: a live map. Drag to look around, turn the crown to zoom, and see where you are, your route, your places and your friends.
 
 ### Changed
 

@@ -10,7 +10,7 @@ import {
 import { LngLat, type CustomLayerInterface, type CustomRenderMethodInput, type Map as MaplibreMap } from 'maplibre-gl'
 import { enuToMercator, splitViewProjection } from './photorealistic-camera'
 import { PHOTOREALISTIC_MIN_ZOOM } from './imagery-stack'
-import { PhotorealisticSession, isPhotorealisticRefusal } from './photorealistic-session'
+import { PhotorealisticSession, isPhotorealisticRefusal, photorealisticVerdict, sessionOf } from './photorealistic-session'
 
 export const PHOTOREALISTIC_LAYER_ID = 'imagery-3d'
 
@@ -72,7 +72,7 @@ export class PhotorealisticLayer implements CustomLayerInterface {
     this.renderer = renderer
 
     const tiles = new TilesRenderer(this.options.url)
-    tiles.registerPlugin(new ProxyAuthPlugin(this.options.onRefused))
+    tiles.registerPlugin(new ProxyAuthPlugin(this.options.url, this.options.onRefused))
     tiles.registerPlugin(new ProxyPathsPlugin(this.options.url))
     tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: dracoLoader() }))
     tiles.registerPlugin(new TileCompressionPlugin())
@@ -197,19 +197,51 @@ function creditsOf(tiles: TilesRenderer): string | null {
 class ProxyAuthPlugin extends GoogleCloudAuthPlugin {
   private readonly session = new PhotorealisticSession()
   private refused = false
+  private renewal: Promise<void> | null = null
+  private renewedAt: number | null = null
 
-  constructor(private readonly onRefused: () => void) {
+  constructor(
+    private readonly rootUrl: string,
+    private readonly onRefused: () => void,
+  ) {
     super({ apiToken: 'proxy' })
   }
 
   async fetchData(url: string, options?: RequestInit): Promise<Response> {
     if (this.refused) throw new Error('Photorealistic 3D Tiles were refused')
-    const response = await fetch(this.session.sign(url), options)
-    if (isPhotorealisticRefusal(response.status) && !this.refused) {
-      this.refused = true
-      this.onRefused()
+    const signed = this.session.sign(url)
+    const response = await fetch(signed, options)
+    const verdict = photorealisticVerdict({
+      status: response.status,
+      sentSession: new URL(signed).searchParams.get('session'),
+      session: this.session.current,
+      renewing: this.renewal !== null,
+      renewedAt: this.renewedAt,
+      now: Date.now(),
+    })
+    if (verdict === 'refuse') this.refuse()
+    if (verdict === 'renew') this.renewal ??= this.renew(options).finally(() => (this.renewal = null))
+    if (verdict === 'renew' || verdict === 'retry') {
+      await this.renewal
+      if (!this.refused) return fetch(this.session.sign(url), options)
     }
     return response
+  }
+
+  /** Ask for the root again, without the expired session, for a fresh one. */
+  private async renew(options?: RequestInit) {
+    this.renewedAt = Date.now()
+    const response = await fetch(this.rootUrl, options)
+    if (isPhotorealisticRefusal(response.status)) this.refuse()
+    if (!response.ok) return
+    const session = sessionOf(await response.json())
+    if (session) this.session.renew(session)
+  }
+
+  private refuse() {
+    if (this.refused) return
+    this.refused = true
+    this.onRefused()
   }
 }
 

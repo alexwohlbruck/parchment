@@ -1214,13 +1214,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verifying..."
+            "value": "Verifying…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verificando..."
+            "value": "Verificando…"
           }
         }
       }
@@ -1316,13 +1316,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add custom server..."
+            "value": "Add custom server…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir servidor personalizado..."
+            "value": "Añadir servidor personalizado…"
           }
         }
       }
@@ -18486,13 +18486,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading..."
+            "value": "Loading…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cargando..."
+            "value": "Cargando…"
           }
         }
       }
@@ -35418,13 +35418,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search collections..."
+            "value": "Search collections…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar colecciones..."
+            "value": "Buscar colecciones…"
           }
         }
       }
@@ -36574,13 +36574,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading collection..."
+            "value": "Loading collection…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cargando colección..."
+            "value": "Cargando colección…"
           }
         }
       }
@@ -38274,13 +38274,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search bookmarks..."
+            "value": "Search bookmarks…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar marcadores..."
+            "value": "Buscar marcadores…"
           }
         }
       }
@@ -38291,13 +38291,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search collections..."
+            "value": "Search collections…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar colecciones..."
+            "value": "Buscar colecciones…"
           }
         }
       }
@@ -40246,13 +40246,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading address..."
+            "value": "Loading address…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cargando dirección..."
+            "value": "Cargando dirección…"
           }
         }
       }
@@ -41623,13 +41623,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a comment..."
+            "value": "Add a comment…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir un comentario..."
+            "value": "Añadir un comentario…"
           }
         }
       }
@@ -41691,13 +41691,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Describe what needs attention at this location..."
+            "value": "Describe what needs attention at this location…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Describe lo que necesita atención en esta ubicación..."
+            "value": "Describe lo que necesita atención en esta ubicación…"
           }
         }
       }
@@ -48117,13 +48117,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Find an item..."
+            "value": "Find an item…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar un elemento..."
+            "value": "Buscar un elemento…"
           }
         }
       }
@@ -48134,13 +48134,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run command..."
+            "value": "Run command…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejecutar comando..."
+            "value": "Ejecutar comando…"
           }
         }
       }
@@ -48151,13 +48151,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search nearby..."
+            "value": "Search nearby…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar cerca..."
+            "value": "Buscar cerca…"
           }
         }
       }
@@ -62193,13 +62193,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Processing your subscription..."
+            "value": "Processing your subscription…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Procesando tu suscripción..."
+            "value": "Procesando tu suscripción…"
           }
         }
       }
@@ -64777,13 +64777,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Generating..."
+            "value": "Generating…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Generando..."
+            "value": "Generando…"
           }
         }
       }
@@ -67888,13 +67888,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search integrations..."
+            "value": "Search integrations…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar integraciones..."
+            "value": "Buscar integraciones…"
           }
         }
       }

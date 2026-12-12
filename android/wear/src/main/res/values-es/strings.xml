@@ -71,13 +71,13 @@
     <string name="auth__otp__submit">Enviar</string>
     <string name="auth__otp__success">¡Éxito!</string>
     <string name="auth__otp__title">Código de verificación</string>
-    <string name="auth__otp__verifying">Verificando...</string>
+    <string name="auth__otp__verifying">Verificando…</string>
     <string name="auth__passkey__restoreFailed">No se pudieron restaurar tus datos — inténtalo de nuevo desde Configuración → Claves de cifrado.</string>
     <string name="auth__passkey__restoredSuccess">Tus datos están listos.</string>
     <string name="auth__passkey__restoringDescription">Toca tu clave de acceso una vez más para desbloquear tus datos cifrados.</string>
     <string name="auth__passkey__restoringTitle">Restaurando tus datos…</string>
     <string name="auth__passkey__signInFailed">No se pudo iniciar sesión con tu clave de acceso</string>
-    <string name="auth__server__addCustom">Añadir servidor personalizado...</string>
+    <string name="auth__server__addCustom">Añadir servidor personalizado…</string>
     <string name="auth__server__addDescription">Introduce la dirección de tu servidor de Parchment</string>
     <string name="auth__server__addTitle">Añadir un servidor</string>
     <string name="auth__server__cannotDeleteMain">No se puede quitar el servidor principal</string>
@@ -1087,7 +1087,7 @@
     <string name="general__icon">Icono</string>
     <string name="general__lastModified">Última modificación</string>
     <string name="general__lastSeen">Visto por última vez</string>
-    <string name="general__loading">Cargando...</string>
+    <string name="general__loading">Cargando…</string>
     <string name="general__minute">Minuto</string>
     <string name="general__more">Más</string>
     <string name="general__moveDown">Bajar</string>
@@ -2083,7 +2083,7 @@
     <string name="library__actions__removeFromCollection">Eliminar de la colección</string>
     <string name="library__actions__removedFromCollectionSuccess">Eliminado de la colección</string>
     <string name="library__actions__saveToCollection">Guardar en {collection}</string>
-    <string name="library__actions__searchCollections">Buscar colecciones...</string>
+    <string name="library__actions__searchCollections">Buscar colecciones…</string>
     <string name="library__archive__empty">Nada archivado</string>
     <string name="library__archive__title__canvases">Lienzos archivados</string>
     <string name="library__archive__title__collections">Colecciones archivadas</string>
@@ -2151,7 +2151,7 @@
     <string name="library__form__placeholders__collectionName">Introduce el nombre de la colección</string>
     <string name="library__form__placeholders__collectionType">Selecciona un tipo (opcional)</string>
     <string name="library__form__placeholders__customName">Escribe un nombre</string>
-    <string name="library__loading__collection">Cargando colección...</string>
+    <string name="library__loading__collection">Cargando colección…</string>
     <string name="library__privacy__confirm__canvas__server_key__description">Su nombre y sus capas se guardarán de forma que el servidor pueda leerlos, que es lo que permite un enlace público. Puedes revertirlo cuando quieras.</string>
     <string name="library__privacy__confirm__canvas__server_key__title">¿Hacer compartible este lienzo?</string>
     <string name="library__privacy__confirm__canvas__user_e2ee__description">Su nombre y sus capas se cifrarán en este dispositivo. Solo los dispositivos con tus palabras de recuperación podrán abrirlo, y se revocará cualquier enlace público.</string>
@@ -2251,8 +2251,8 @@
     <string name="library__routeInsights__surfaces__unknown">Desconocido</string>
     <string name="library__routeInsights__surfaces__unpaved">Sin asfaltar</string>
     <string name="library__routeInsights__turns">Giros</string>
-    <string name="library__search__bookmarks">Buscar marcadores...</string>
-    <string name="library__search__collections">Buscar colecciones...</string>
+    <string name="library__search__bookmarks">Buscar marcadores…</string>
+    <string name="library__search__collections">Buscar colecciones…</string>
     <string name="library__search__routes">Buscar rutas…</string>
     <string name="library__search__trips">Buscar viajes…</string>
     <string name="library__sort__distance">Distancia</string>
@@ -2367,7 +2367,7 @@
     <string name="map__contextMenu__copyLocation">Copiar ubicación</string>
     <string name="map__contextMenu__dropPin">Colocar un marcador</string>
     <string name="map__contextMenu__edit">Editar mapa</string>
-    <string name="map__contextMenu__loadingAddress">Cargando dirección...</string>
+    <string name="map__contextMenu__loadingAddress">Cargando dirección…</string>
     <string name="map__contextMenu__measure">Medir</string>
     <string name="map__contextMenu__viewIn">Ver en</string>
     <string name="map__controls__compassNorth">N</string>
@@ -2448,11 +2448,11 @@
     <string name="notes__commentAdded">Comentario añadido</string>
     <string name="notes__commentAndResolve">Comentar y resolver</string>
     <string name="notes__commentError">Error al añadir comentario</string>
-    <string name="notes__commentPlaceholder">Añadir un comentario...</string>
+    <string name="notes__commentPlaceholder">Añadir un comentario…</string>
     <string name="notes__createDescription">Arrastra el marcador para ajustar la ubicación. Describe el problema o sugerencia a continuación.</string>
     <string name="notes__createError">Error al crear la nota</string>
     <string name="notes__createNote">Nueva Nota</string>
-    <string name="notes__createPlaceholder">Describe lo que necesita atención en esta ubicación...</string>
+    <string name="notes__createPlaceholder">Describe lo que necesita atención en esta ubicación…</string>
     <string name="notes__noteClosed">Nota resuelta</string>
     <string name="notes__noteCreated">Nota creada</string>
     <string name="notes__noteReopened">Nota reactivada</string>
@@ -2830,9 +2830,9 @@
     <string name="palette__footer__open">Seleccionar</string>
     <string name="palette__footer__openPalette">Abrir paleta</string>
     <string name="palette__noResults">Sin comandos coincidentes</string>
-    <string name="palette__placeholder__argument">Buscar un elemento...</string>
-    <string name="palette__placeholder__command">Ejecutar comando...</string>
-    <string name="palette__placeholder__default">Buscar cerca...</string>
+    <string name="palette__placeholder__argument">Buscar un elemento…</string>
+    <string name="palette__placeholder__command">Ejecutar comando…</string>
+    <string name="palette__placeholder__default">Buscar cerca…</string>
     <string name="palette__suggested">Frecuentes</string>
     <string name="palette__toggleState__hidden">Oculto</string>
     <string name="palette__toggleState__shown">Visible</string>
@@ -3658,7 +3658,7 @@
     <string name="settings__behavior__units__system">Sistema de unidades</string>
     <string name="settings__behavior__units__title">Unidades</string>
     <string name="settings__billing__canceling">Cancelando</string>
-    <string name="settings__billing__checkout__processing">Procesando tu suscripción...</string>
+    <string name="settings__billing__checkout__processing">Procesando tu suscripción…</string>
     <string name="settings__billing__checkout__processingDescription">Puede tardar un momento en activarse. Actualiza para verificar.</string>
     <string name="settings__billing__checkout__subscriptionActive">Tu suscripción ya está activa.</string>
     <string name="settings__billing__checkout__welcomePremium">¡Bienvenido a Premium!</string>
@@ -3810,7 +3810,7 @@
     <string name="settings__identity__recoveryKey__setup__alreadyHasKeys">Tu cuenta ya tiene claves. Restáuralas con tus palabras de recuperación o una clave de acceso.</string>
     <string name="settings__identity__recoveryKey__setup__description">Tus 24 palabras de recuperación son tu último recurso para volver a entrar si pierdes todos los dispositivos. Anótalas o guárdalas en un gestor de contraseñas. En el siguiente paso te ofreceremos configurar una clave de acceso para la recuperación diaria.</string>
     <string name="settings__identity__recoveryKey__setup__failedFallback">Error de configuración</string>
-    <string name="settings__identity__recoveryKey__setup__generating">Generando...</string>
+    <string name="settings__identity__recoveryKey__setup__generating">Generando…</string>
     <string name="settings__identity__recoveryKey__setup__importantDescription">Si pierdes todos tus dispositivos y claves de acceso, estas palabras serán la única forma de restaurar tus datos cifrados.</string>
     <string name="settings__identity__recoveryKey__setup__keyCopiedToast">Palabras de recuperación copiadas. Pégalas en tu gestor de contraseñas.</string>
     <string name="settings__identity__recoveryKey__setup__title">Configurar identidad federada</string>
@@ -3993,7 +3993,7 @@
     <string name="settings__integrations__scheme__endToEnd__formNote">Cifrado de extremo a extremo. Tu URL y token de API se cifran en este dispositivo antes de subirse — el servidor de Parchment nunca los ve.</string>
     <string name="settings__integrations__scheme__setupRequired">Configura tus claves de cifrado antes de configurar esta integración.</string>
     <string name="settings__integrations__scheme__setupRequiredAction">Configurar</string>
-    <string name="settings__integrations__searchPlaceholder">Buscar integraciones...</string>
+    <string name="settings__integrations__searchPlaceholder">Buscar integraciones…</string>
     <string name="settings__integrations__sort__alphabetical">Alfabético</string>
     <string name="settings__integrations__sort__dateModified">Fecha de modificación</string>
     <string name="settings__integrations__sort__label">Ordenar</string>

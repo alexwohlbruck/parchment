@@ -39,8 +39,10 @@ struct MacSidebar: View {
             Section {
                 ForEach(SidebarItem.pages.filter { $0 != .ask || DashboardTileStatus.askOffered }, id: \.self, content: row)
             }
-            Section("dashboard.yourPlaces.title") {
-                FrequentPlacesRow(inSidebar: true)
+            if BookmarksStore.shared.hasLoaded || !BookmarksStore.shared.frequents.isEmpty {
+                Section("dashboard.yourPlaces.title") {
+                    FrequentPlacesRow(inSidebar: true)
+                }
             }
             Section("library.title") {
                 ForEach(SidebarItem.library, id: \.self, content: row)
@@ -48,6 +50,8 @@ struct MacSidebar: View {
             recentsSection
         }
         .listStyle(.sidebar)
+        // The system's selection, as Finder and Maps draw it, rather than the app's accent.
+        .tint(Color.accentColor)
         // Catalyst keeps iOS's 44 pt minimum; Maps' sidebar rows are 32.
         .environment(\.defaultMinListRowHeight, 32)
         .safeAreaInset(edge: .bottom, spacing: 0) { footer }

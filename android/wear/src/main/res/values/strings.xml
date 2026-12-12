@@ -2350,7 +2350,7 @@
     <string name="locationRecording__title">Record location history</string>
     <string name="lookout__tabs__devices">Devices</string>
     <string name="lookout__tabs__friends">Friends</string>
-    <string name="lookout__tabs__invitations">Invitations</string>
+    <string name="lookout__tabs__invitations">Invites</string>
     <string name="lookout__tabs__trackers">Trackers</string>
     <string name="lookout__title">Lookout</string>
     <string name="lookout__trackers__addVehicles">Add vehicles</string>

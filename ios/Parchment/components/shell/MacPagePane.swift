@@ -32,7 +32,7 @@ struct MacPagePane: View {
                 Button("general.back", systemImage: "chevron.backward") { router.back() }
             }
             if let title = router.contentStack.last.flatMap(SidebarItem.init(route:))?.title {
-                Text(title).font(.headline).lineLimit(1)
+                Text(title).font(.title2.bold()).lineLimit(1)
             }
             Spacer(minLength: 0)
             Button(role: .close) { router.home() }

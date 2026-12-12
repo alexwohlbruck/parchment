@@ -40,14 +40,10 @@ struct MapControls: View {
         .padding(.bottom, map.bottomInset + FloatingSheetMetrics.margin)
     }
 
-    /// Maps on Mac down the top trailing edge: your account, map modes over location in one capsule, zoom, 3D and the
-    /// compass; weather at the bottom trailing corner and Look Around at the bottom leading one, beside the sidebar.
+    /// Maps on Mac down the top trailing edge, under the account in the window's toolbar: map modes over location in one
+    /// capsule, zoom, 3D and the compass; weather at the bottom trailing corner and Look Around at the bottom leading one, beside the sidebar.
     private var mac: some View {
         VStack(alignment: .trailing, spacing: 10) {
-            HStack(spacing: 8) {
-                SyncStatusChip(height: MapControlMetrics.size)
-                AccountMenu(size: MapControlMetrics.size).buttonStyle(.plain)
-            }
             MapControlGroup {
                 LayerControl(grouped: true)
                 LocateControl(grouped: true)
@@ -64,6 +60,8 @@ struct MapControls: View {
             StreetViewControl().padding(.leading, map.floatingCardTrailing)
         }
         .padding(10)
+        // Below the window's toolbar and its account button, as Maps' first capsule.
+        .padding(.top, 44)
     }
 
     private var phone: some View {

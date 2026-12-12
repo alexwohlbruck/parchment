@@ -34,6 +34,13 @@ struct MacSidebarLayout<Map: View>: View {
                     }
                 }
                 .animation(.smooth(duration: 0.25), value: router.isContentOpen)
+                // In the window's toolbar, so a page's own actions, which Catalyst hoists there too, sit beside it.
+                .toolbar {
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        SyncStatusChip(height: MapControlMetrics.size)
+                        AccountMenu(size: 28)
+                    }
+                }
         }
         .onChange(of: commands.cardToggleRequest) { withAnimation { sidebarVisible.toggle() } }
         .onChange(of: sidebarVisible, initial: true) { _, visible in commands.isCardRaised = visible }

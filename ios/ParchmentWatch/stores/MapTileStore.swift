@@ -167,7 +167,10 @@ final class MapTileStore {
         } catch {
             guard !Task.isCancelled else { return }
             tasks[tile] = nil
-            if Self.isConnectivity(error) { isOffline = true }
+            if Self.isConnectivity(error) {
+                isOffline = true
+                await loadSavedAncestor(of: tile, with: loader)
+            }
             if case .retryAfter(let seconds) = error as? RasterTileError {
                 queue.failed(tile, now: .now, retryAfter: seconds)
             } else if (error as? URLError)?.code == .cancelled {
@@ -176,6 +179,18 @@ final class MapTileStore {
                 queue.failed(tile, now: .now)
             }
             scheduleRetry(now: .now)
+        }
+    }
+
+    /// Past a pack's deepest zoom, nothing else asks for its tiles: with no connection, the nearest saved ancestor is
+    /// loaded so the map scales it up rather than showing nothing.
+    private func loadSavedAncestor(of tile: TileID, with loader: RasterTileLoader) async {
+        var parent = tile.parent
+        for _ in 0..<pyramid.ancestorDepth {
+            guard let ancestor = parent else { return }
+            if memory.contains(ancestor) { return }
+            if let cached = await loader.cached(ancestor) { return arrived(ancestor, image: cached.image, fade: false) }
+            parent = ancestor.parent
         }
     }
 

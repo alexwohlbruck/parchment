@@ -13,13 +13,16 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.guidance.LiveChip
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.services.guidance.NotificationPalette
 import app.parchment.wear.MainActivity
 import app.parchment.wear.R
 import app.parchment.wear.container
 import app.parchment.wear.components.maneuverKindOf
+import app.parchment.wear.lib.guidance.ongoingChip
 import app.parchment.wear.lib.guidance.ongoingParts
 import app.parchment.wear.lib.guidance.showsOngoing
 import app.parchment.wear.lib.i18n.translate
@@ -32,6 +35,7 @@ import kotlinx.coroutines.launch
 class OngoingSurfaces(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val t: Translate by lazy { context.translate() }
+    private val palette by lazy { NotificationPalette(context) }
 
     fun guidance(state: WatchGuidanceState?) {
         if (!showsOngoing(state) || state == null) {
@@ -62,10 +66,18 @@ class OngoingSurfaces(private val context: Context) {
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_NAVIGATION)
                 .setRequestPromotedOngoing(true)
-                .setShortCriticalText(lead)
                 .addAction(Notification.Action.Builder(null, muteLabel, mute).build())
                 .addAction(Notification.Action.Builder(null, endLabel, end).build())
-                .apply { state.progress?.let { setStyle(Notification.ProgressStyle().setProgress(it).setProgressSegments(listOf(Notification.ProgressStyle.Segment(100)))) } }
+                .apply {
+                    when (val chip = ongoingChip(state, System.currentTimeMillis())) {
+                        is LiveChip.CountDown -> setWhen(chip.atMs).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+                        is LiveChip.Text -> setShortCriticalText(chip.text)
+                        null -> Unit
+                    }
+                    val percent = state.progress
+                    val bar = state.bar?.takeIf { it.total > 0 }
+                    if (percent != null) setStyle(bar?.let { palette.progressStyle(it, percent) } ?: Notification.ProgressStyle().setProgress(percent))
+                }
                 .build()
         } else {
             val builder = NotificationCompat.Builder(context, GUIDANCE_CHANNEL)

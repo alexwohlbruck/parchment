@@ -2,6 +2,8 @@ package app.parchment.wear.lib.guidance
 
 import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.geo.bearingDeg
+import app.parchment.lib.guidance.LiveChip
+import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.MatchWindow
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.ProgressSummary
@@ -11,6 +13,8 @@ import app.parchment.lib.guidance.TransitStage
 import app.parchment.lib.guidance.stageNotice
 import app.parchment.lib.guidance.bannerDistance
 import app.parchment.lib.guidance.bannerRoad
+import app.parchment.lib.guidance.distanceChip
+import app.parchment.lib.guidance.stageChip
 import app.parchment.lib.guidance.matchToRoute
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.i18n.Translate
@@ -79,6 +83,7 @@ data class LocalTick(
     val nowMs: Long,
     val stage: TransitStage? = null,
     val ride: TransitSegmentInput? = null,
+    val bar: LiveProgress? = null,
 )
 
 /** The watch's own guidance in 31c's shape, worded by the same formatters as the phone's banner, so the screens don't change. */
@@ -88,10 +93,9 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
     val next = summary?.next
     val road = next?.let { bannerRoad(it.instruction, it.kind, tick.destinationName, t) }
     val then = summary?.then
-    val distanceText = summary?.distanceToNext?.takeIf { next != null }?.let { metres ->
-        val distance = bannerDistance(metres, tick.metric)
-        "${distance.value} ${t("guidance.units.${distance.unit.id}")}"
-    }
+    val distance = summary?.distanceToNext?.takeIf { next != null }?.let { bannerDistance(it, tick.metric) }
+    val unit = distance?.let { t("guidance.units.${it.unit.id}") }
+    val distanceText = distance?.let { "${it.value} $unit" }
     val remaining = summary?.remainingSeconds
     val stage = tick.stage
     val notice = stage?.let { stageNotice(it, tick.ride?.lineName, tick.nowMs.toDouble(), t) }
@@ -110,6 +114,8 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         remainingText = remaining?.let { formatDurationLong(it, t("directions.duration.hoursLong"), t("directions.duration.minutes")) },
         progress = puck?.let { p -> tick.route.length.takeIf { it > 0 }?.let { ((p.s / it) * 100).toInt().coerceIn(0, 100) } },
         transit = stage?.let { localTransit(it, tick.ride) },
+        bar = tick.bar,
+        chip = if (stage != null) (stageChip(stage, t) as? LiveChip.Text)?.text else distance?.let { distanceChip(it.value, unit!!) },
         muted = tick.voice == VoiceMode.off,
         offRoute = puck != null && !puck.snapped,
         rerouting = tick.rerouting,

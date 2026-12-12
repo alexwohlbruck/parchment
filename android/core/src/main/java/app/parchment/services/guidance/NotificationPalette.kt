@@ -1,8 +1,14 @@
 package app.parchment.services.guidance
 
+import android.app.Notification
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.graphics.ColorUtils
+import app.parchment.lib.guidance.LiveProgress
+import app.parchment.lib.guidance.LiveSegment
+import app.parchment.lib.guidance.LiveSegmentKind
 import app.parchment.lib.color.parseCssColor
 
 /** The live notifications' colours, from the system's dynamic palette in the current light or dark. */
@@ -27,6 +33,28 @@ class NotificationPalette(private val context: Context) {
 
     /** A line's colour on the bar, or the card's ink where the line's own colour would vanish. */
     fun line(hex: String?): Int? = parse(hex)?.let { if (vanishes(it)) ink else it }
+
+    /** A stretch of the bar: walks neutral, rides in their line's colour, the rest the accent. */
+    fun segment(segment: LiveSegment?): Int = when (segment?.kind) {
+        LiveSegmentKind.Walk -> walk
+        LiveSegmentKind.Ride -> line(segment.lineColor) ?: accent
+        else -> accent
+    }
+
+    /** Ink that reads on [segment]'s colour. */
+    fun onSegment(segment: LiveSegment?): Int = when (segment?.kind) {
+        LiveSegmentKind.Walk -> onWalk
+        LiveSegmentKind.Ride -> inkOn(segment(segment))
+        else -> onAccent
+    }
+
+    /** The bar's segments, points and position as a `ProgressStyle`: the same on the phone (23c) and the watch (31h). */
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    fun progressStyle(model: LiveProgress, percent: Int): Notification.ProgressStyle = Notification.ProgressStyle()
+        .setStyledByProgress(true)
+        .setProgressSegments(model.segments.map { Notification.ProgressStyle.Segment(it.length).setColor(segment(it)) })
+        .setProgressPoints(model.points.map { Notification.ProgressStyle.Point(it.position).setColor(line(it.lineColor) ?: accent) })
+        .setProgress(model.atPercent(percent))
 
     /** The outline a bullet needs to stand off the card, if any. */
     fun outline(fill: Int): Int? = if (vanishes(fill)) ColorUtils.setAlphaComponent(ink, OUTLINE_ALPHA) else null

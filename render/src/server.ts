@@ -7,7 +7,7 @@ import { QueueFullError, RenderPool } from './pool.ts'
 import { loadWatchStyles, type WatchStyles } from './style.ts'
 import { TileStore, etagOf, parseTilePath } from './tiles.ts'
 
-const origins = { assets: config.assetsOrigin, tiles: config.tilesOrigin }
+const origins = { assets: config.assetsOrigin, tiles: config.tilesOrigin, stylesDir: config.stylesDir }
 const cache = new DiskCache(config.cacheDir, config.cacheMaxBytes)
 const pool = new RenderPool(fileURLToPath(new URL('./worker.ts', import.meta.url)), config.workers, config.queueMax, config.renderTimeoutMs)
 const store = new TileStore(cache, (job) => pool.render(job), config.metatile)

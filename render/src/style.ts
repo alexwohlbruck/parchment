@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 /** `manifest.json`'s `watchStyles`, written by `web/scripts/export-map-styles.ts`. */
 export type WatchStyleFiles = Record<string, { style: string; background: string | null }>
@@ -13,6 +15,8 @@ export interface Origins {
   assets: string
   /** Where `{{tiles}}` points: Barrelman's `/tiles`. */
   tiles: string
+  /** An export on disk to read the manifest and styles from instead of the web origin. */
+  stylesDir?: string
 }
 
 const STYLE_PATH = '/styles/v1'
@@ -29,6 +33,7 @@ export function withOrigins(text: string, origins: Origins): object {
 
 export async function loadWatchStyles(origins: Origins, dataEpoch: string, fetchImpl: typeof fetch = fetch): Promise<WatchStyles> {
   const get = async (path: string) => {
+    if (origins.stylesDir) return readFile(join(origins.stylesDir, path), 'utf8')
     const res = await fetchImpl(`${origins.assets}${STYLE_PATH}/${path}`)
     if (!res.ok) throw new Error(`${res.status} fetching ${path}`)
     return res.text()

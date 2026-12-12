@@ -31,6 +31,7 @@
 ### Fixed
 
 * Mac: a large translucent square no longer covers the top-right corner of the map when your account has a profile photo.
+* "Located in" no longer lists time zones, postcodes or statistical areas as places
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
 * iPhone and Android: the map's credits list Google's data providers while photorealistic 3D is shown.

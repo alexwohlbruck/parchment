@@ -1,5 +1,8 @@
 package app.parchment.lib.directions
 
+import app.parchment.types.TimelineSegment
+import app.parchment.types.TripOption
+
 // The web's lib/directions/trip-type.ts: a trip's type is the combination of modes, not the longest one.
 
 data class TripTypeSegment(
@@ -57,3 +60,9 @@ fun <T> groupByTripType(trips: List<T>, rank: (T) -> Int, segments: (T) -> List<
     fun order(key: String) = TRIP_TYPE_ORDER.indexOf(key).let { if (it == -1) TRIP_TYPE_ORDER.size else it }
     return groups.map { (key, members) -> TripGroup(key, members) }.sortedBy { order(it.key) }
 }
+
+val TimelineSegment.isShared get() = sharedMobilityDetails != null
+
+fun TimelineSegment.typeSegment() = TripTypeSegment(mode, duration, waitSeconds, routeType, sharedVehicleType, isShared)
+
+fun TripOption.typeSegments() = segments.map { it.typeSegment() }

@@ -26,7 +26,15 @@ import app.parchment.wear.services.search.WatchSearchService
 import app.parchment.wear.services.transit.WatchTransitService
 import app.parchment.wear.stores.GlanceStore
 import app.parchment.wear.stores.ImageStore
+import app.parchment.wear.services.guidance.WatchGuide
+import app.parchment.wear.services.guidance.WatchGuideDevice
+import app.parchment.wear.services.guidance.WatchSpeech
+import app.parchment.wear.services.location.GuidanceLocation
+import app.parchment.wear.stores.guidance.GuidanceSettings
+import app.parchment.wear.stores.guidance.WatchGuidanceSession
 import java.io.File
+import java.text.DateFormat
+import java.util.Date
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,10 +71,24 @@ class WearContainer(context: Context) {
     val glance = GlanceStore(sealed)
     val ongoing = OngoingSurfaces(context)
     val translate = context.translate()
+    private val speech = WatchSpeech(context)
+    val guide = WatchGuide(
+        context, scope,
+        WatchGuidanceSession(
+            scope,
+            WatchGuideDevice(GuidanceLocation(context), speech, haptics, directions) { store.context.value?.settings?.haptics ?: true },
+            translate,
+            metric = { store.context.value?.settings?.metric ?: true },
+            clock = { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) },
+        ),
+        GuidanceSettings(context.getSharedPreferences("guidance", Context.MODE_PRIVATE)),
+        store, phone, speech,
+    )
     val library = WatchLibraryService(api, store, translate)
     val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, library, translate)
     private val push = WatchPushService(context, api, BuildConfig.VERSION_NAME)
     val auth = WatchAuthService(api, sessions, store, phone, { signInServer }, BuildConfig.VERSION_NAME, ::installId) {
+        guide.session.stop()
         images.clear()
         tiles.wipe()
         glance.clear()
@@ -79,6 +101,7 @@ class WearContainer(context: Context) {
         scope.launch { sessions.session.collect { session -> session?.let { api.baseUrl = it.server } } }
         api.onUnauthorized = { scope.launch { unauthorized() } }
         phone.start()
+        guide.start()
         scope.launch {
             // Signed out with a phone in reach: ask it once, so a paired watch signs itself in with no tap.
             phone.phone.map { it != null }.distinctUntilChanged().collect { reachable ->

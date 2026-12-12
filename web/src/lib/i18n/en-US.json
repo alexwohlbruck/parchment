@@ -6100,7 +6100,17 @@
     "guidance": {
       "phoneAway": "Phone out of reach",
       "needsPhone": "Open Parchment on your phone to start",
-      "then": "Then {road}"
+      "then": "Then {road}",
+      "tookOver": "Guiding on your watch",
+      "continueOnPhone": "Continue here",
+      "onWatch": "Guiding on your watch",
+      "backToRoute": "Head back to the route",
+      "lowBattery": "Saving battery: taps only",
+      "voice": {
+        "all": "Voice and taps",
+        "taps": "Taps only",
+        "off": "Silent"
+      }
     },
     "nearby": {
       "savedStops": "Saved stops",
@@ -6133,7 +6143,13 @@
     },
     "settings": {
       "haptics": "Tap my wrist before turns",
-      "leaveBy": "Remind me when to leave"
+      "leaveBy": "Remind me when to leave",
+      "guideOn": {
+        "title": "Guide on",
+        "watch": "This watch",
+        "phone": "My phone"
+      },
+      "continueOnWatch": "Continue on this watch"
     },
     "sessions": {
       "appleWatch": "Apple Watch",

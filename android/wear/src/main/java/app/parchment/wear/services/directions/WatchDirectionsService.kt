@@ -1,6 +1,10 @@
 package app.parchment.wear.services.directions
 
 import app.parchment.lib.api.ApiClient
+import app.parchment.lib.directions.canonicalMode
+import app.parchment.lib.guidance.NavSegmentInput
+import app.parchment.types.Coordinates
+import app.parchment.wear.lib.directions.rerouteInputs
 import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.directions.TravelMode
 import app.parchment.wear.lib.directions.parseRoutePlan
@@ -38,6 +42,19 @@ class WatchDirectionsService(private val api: ApiClient) {
             put("sortPreference", "earliest_arrival")
         }
         return parseRoutePlan(api.decode<JsonObject>(api.send("POST", "/directions/", body.toString(), timeoutMs = PLAN_TIMEOUT_MS)))
+    }
+
+    /** `POST /directions/reroute`: the rest of a segment from where the watch is, as the phone reroutes (31k). */
+    suspend fun reroute(from: Coordinates, heading: Double?, speed: Double?, to: Coordinates, mode: String): List<NavSegmentInput>? {
+        val body = buildJsonObject {
+            putJsonObject("position") { put("lat", from.lat); put("lng", from.lng) }
+            heading?.let { put("heading", it) }
+            speed?.let { put("speed", it.coerceAtLeast(0.0)) }
+            putJsonObject("destination") { put("lat", to.lat); put("lng", to.lng) }
+            put("mode", canonicalMode(mode))
+        }
+        val segment = api.decode<JsonObject>(api.send("POST", "/directions/reroute", body.toString(), timeoutMs = TIMEOUT_MS))["segment"] as? JsonObject
+        return segment?.let(::rerouteInputs)
     }
 
     @Serializable

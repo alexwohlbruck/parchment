@@ -111,6 +111,7 @@ import app.parchment.components.vehicles.VehiclePickBanner
 import app.parchment.components.vehicles.VehiclePickCrosshair
 import app.parchment.components.vehicles.VehiclePickPlaceButton
 import app.parchment.components.guidance.GuidanceResumeOffer
+import app.parchment.components.watch.WatchGuidingBanner
 import androidx.compose.animation.core.animateDpAsState
 import app.parchment.components.guidance.RETURN_BAR_INSET
 import app.parchment.components.guidance.rememberGuidanceResumeOffer
@@ -263,7 +264,8 @@ fun MapScreen(
             return@BoxWithConstraints
         }
         val resumeOffer = rememberGuidanceResumeOffer()
-        val offerInset by animateDpAsState(if (resumeOffer.shown) RETURN_BAR_INSET else 0.dp, label = "resumeOffer")
+        val watchGuiding by LocalAppContainer.current.watchLink.watchGuiding.collectAsStateWithLifecycle()
+        val offerInset by animateDpAsState(if (resumeOffer.shown || watchGuiding) RETURN_BAR_INSET else 0.dp, label = "resumeOffer")
         val topBar = LocalTopBarInset.current
         TrackerMarkers(mapCanvasState)
         DeviceMarkers(mapCanvasState)
@@ -374,6 +376,13 @@ fun MapScreen(
         StatusBarScrim()
         GuidanceResumeOffer(
             resumeOffer,
+            chrome
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 8.dp + topBar, start = 12.dp + mapStart, end = 12.dp)
+                .widthIn(max = 560.dp),
+        )
+        WatchGuidingBanner(
             chrome
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.statusBars)

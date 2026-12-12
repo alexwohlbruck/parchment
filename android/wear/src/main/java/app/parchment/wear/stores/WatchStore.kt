@@ -66,6 +66,11 @@ class WatchStore(private val secure: SecureStore?) {
         _guidance.value = if (state.active || state.arrived) Received(state, nowMs) else null
     }
 
+    /** The watch guides now: the phone's last state is no longer what's happening. */
+    fun clearGuidance() {
+        _guidance.value = null
+    }
+
     fun setSteps(steps: WatchRouteSteps) {
         _steps.value = steps
     }

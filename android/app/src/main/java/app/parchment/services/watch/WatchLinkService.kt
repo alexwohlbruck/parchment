@@ -19,7 +19,19 @@ import app.parchment.lib.watch.WatchContext
 import app.parchment.lib.watch.WatchCue
 import app.parchment.lib.watch.WatchDestination
 import app.parchment.lib.watch.WatchError
+import app.parchment.lib.watch.GuidanceOwner
+import app.parchment.lib.watch.TimedPosition
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.lib.watch.navInputs
+import app.parchment.lib.watch.recentPositions
+import app.parchment.lib.watch.routeGeometry
+import app.parchment.lib.watch.stayedPut
+import app.parchment.lib.watch.watchCue
+import app.parchment.lib.guidance.navSegmentInput
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import app.parchment.lib.watch.WatchPaths
 import app.parchment.lib.watch.WatchReply
 import app.parchment.lib.watch.WatchSession
@@ -89,6 +101,12 @@ class WatchLinkService(private val context: Context, private val container: AppC
     private var cueCount = 0
     private var fixture: WatchContext? = null
     private val sentAvatars = mutableMapOf<String, Long>()
+    private val pending = ConcurrentHashMap<String, CompletableDeferred<WatchReply>>()
+    private var positions = emptyList<TimedPosition>()
+
+    private val _watchGuiding = MutableStateFlow(false)
+    /** The watch owns guidance (31k): the phone shows *Guiding on your watch* with *Continue here*. */
+    val watchGuiding: StateFlow<Boolean> = _watchGuiding
 
     /** A watch with Parchment is connected: the phone's own guidance and countdown notifications stay off it (31h). */
     val hasWatch: Boolean get() = watches.value.isNotEmpty()
@@ -121,6 +139,13 @@ class WatchLinkService(private val context: Context, private val container: AppC
                 .collect { it?.let { context -> putContext(context); sendAvatars(context) } }
         }
         scope.launch { mirrorRoute() }
+        scope.launch {
+            container.guidanceStore.state.collect { state ->
+                val at = state.progress?.puck?.position ?: return@collect
+                positions = recentPositions(positions, TimedPosition(System.currentTimeMillis(), at))
+            }
+        }
+        scope.launch { container.guidanceStore.state.collect { if (it.isActive) _watchGuiding.value = false } }
         container.guidanceStore.onAnnounced = { announcement -> watchCue(announcement, "${System.currentTimeMillis()}-${cueCount++}")?.let { cue.value = it } }
         scope.launch { mirrorGuidance() }
     }
@@ -181,7 +206,9 @@ class WatchLinkService(private val context: Context, private val container: AppC
             if (watches.value.isEmpty() || route === routeSent) return@collect
             routeSent = route
             val steps = route.steps.map { WatchStep(it.kind.id, stepText(it.instruction, container.strings), it.instruction.distance) }
-            runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(WatchRouteSteps("${System.identityHashCode(route)}", steps, thinLine(route.points.map { listOf(it.lng, it.lat) })))).setUrgent()).await() }
+            val base = WatchRouteSteps("${System.identityHashCode(route)}", steps, thinLine(route.points.map { listOf(it.lng, it.lat) }), state.trip?.id)
+            val message = base.copy(geometry = routeGeometry(state.segments.map(::navSegmentInput), { base.copy(geometry = it).let(WatchCodec::steps) }))
+            runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(message)).setUrgent()).await() }
         }
     }
 
@@ -266,6 +293,70 @@ class WatchLinkService(private val context: Context, private val container: AppC
         WatchCommand.RefreshContext -> WatchReply(true).also { refreshContext() }
         is WatchCommand.WatchActive -> WatchReply(true).also { watchActive.value = command.active }
         is WatchCommand.AddRecent -> WatchReply(true).also { addRecent(command.recent) }
+        is WatchCommand.Handoff -> takeOver(command)
+        is WatchCommand.Ownership -> ownership(command.owner)
+    }
+
+    /** The watch hands its trip over: plan to where it was going, in its mode, from here. */
+    private suspend fun takeOver(handoff: WatchCommand.Handoff): WatchReply {
+        val inputs = navInputs(handoff.route.geometry)
+        val end = inputs.lastOrNull()?.geometry?.lastOrNull() ?: return WatchReply(false, WatchError.failed)
+        val mode = inputs.firstOrNull { it.mode != "walking" }?.mode ?: inputs.first().mode
+        val reply = startGuidance(WatchDestination("", end.lat, end.lng), mode)
+        if (reply.ok) {
+            _watchGuiding.value = false
+            if (handoff.muted != container.guidanceStore.isMuted) container.guidanceStore.toggleMute()
+        }
+        return reply
+    }
+
+    /** The watch says who guides now: it keeps a trip the phone was left behind on, and ends with *End* on either. */
+    private fun ownership(owner: GuidanceOwner): WatchReply = when (owner) {
+        GuidanceOwner.watch -> {
+            val guiding = container.guidanceStore.state.value.isActive
+            val yields = !guiding || stayedPut(positions, System.currentTimeMillis())
+            if (yields) {
+                if (guiding) container.guidanceStore.stop()
+                _watchGuiding.value = true
+            }
+            WatchReply(yields)
+        }
+        GuidanceOwner.none -> WatchReply(true).also { _watchGuiding.value = false }
+        GuidanceOwner.phone -> WatchReply(false)
+    }
+
+    /** *Continue here* on the banner: the watch answers with its trip as a hand-off. */
+    fun continueHere() {
+        scope.launch { sendToWatch(WatchCommand.Ownership(GuidanceOwner.phone)) }
+    }
+
+    /** End on the banner: ends on the watch too. */
+    fun endOnWatch() {
+        _watchGuiding.value = false
+        scope.launch { sendToWatch(WatchCommand.Ownership(GuidanceOwner.none)) }
+    }
+
+    private suspend fun sendToWatch(command: WatchCommand): WatchReply? {
+        val node = watches.value.firstOrNull { it.isNearby } ?: watches.value.firstOrNull() ?: return null
+        val id = UUID.randomUUID().toString()
+        val reply = CompletableDeferred<WatchReply>()
+        pending[id] = reply
+        return try {
+            val message = WatchCodec.command(id, command)
+            messages.sendMessage(node.id, message.path, message.bytes).await()
+            withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
+        } catch (e: Exception) {
+            Log.i(TAG, "${command.name} not sent: ${e.message}")
+            null
+        } finally {
+            pending.remove(id)
+        }
+    }
+
+    /** A watch's answer to [sendToWatch], routed here by [WatchCommandService]. */
+    fun deliver(path: String, bytes: ByteArray) {
+        val (id, reply) = WatchCodec.reply(path, bytes) ?: return
+        pending.remove(id)?.complete(reply)
     }
 
     /** A search or place opened on the watch joins 13d's encrypted recents, so it syncs everywhere. */
@@ -311,6 +402,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
     }
 
     private fun labelled(trip: TripOption, title: String): TripOption {
+        if (title.isBlank()) return trip
         val last = trip.segments.lastOrNull() ?: return trip
         if (last.end?.get("label") != null) return trip
         val end = JsonObject((last.end ?: JsonObject(emptyMap())) + ("label" to JsonPrimitive(title)))
@@ -335,5 +427,6 @@ class WatchLinkService(private val context: Context, private val container: AppC
         private const val IDLE_GAP_MS = 60_000L
         private const val FRIENDS_ACTIVE_MS = 30_000L
         private const val FRIENDS_IDLE_MS = 5 * 60_000L
+        private const val REPLY_TIMEOUT_MS = 15_000L
     }
 }

@@ -48,6 +48,10 @@ import app.parchment.wear.views.friends.FriendScreen
 import app.parchment.wear.views.friends.FriendsScreen
 import app.parchment.wear.views.guidance.GuidanceScreen
 import app.parchment.wear.views.guidance.GuidanceViewModel
+import app.parchment.wear.views.guidance.VoiceScreen
+import app.parchment.wear.views.settings.ContinueOnWatchScreen
+import app.parchment.wear.views.settings.GuideOnScreen
+import app.parchment.lib.watch.VoiceMode
 import app.parchment.wear.views.home.HomeDestination
 import app.parchment.wear.views.home.HomeExtras
 import app.parchment.wear.views.home.HomeScreen
@@ -181,7 +185,20 @@ private fun SignedIn(
     val glance by container.glance.data.collectAsStateWithLifecycle()
     val here = suspend { deps.here()?.let { Coordinates(it.lat, it.lng) } }
     val home = remember { HomeViewModel(scope, deps::here, deps::estimate) }
-    val guidance = remember { GuidanceViewModel(scope) { container.phone.send(it) } }
+    val local by container.guide.session.state.collectAsStateWithLifecycle()
+    val guideSettings by container.guide.settings.values.collectAsStateWithLifecycle()
+    val guidance = remember {
+        GuidanceViewModel(scope, { container.phone.send(it) }, object : GuidanceViewModel.LocalControls {
+            override val active get() = container.guide.session.isActive
+            override fun toggleMute() = container.guide.session.toggleMute()
+            override fun end() = container.guide.end()
+            override fun setVoice(voice: VoiceMode) {
+                container.guide.session.setVoice(voice)
+                container.guide.settings.setVoice(voice)
+            }
+        })
+    }
+    val shownGuidance = local?.state ?: received?.state
     val nearby = remember {
         NearbyViewModel(scope, here, deps::boards, deps::alerts, translate, WatchTransitService.NEARBY_RADIUS_M, cached = glance.nearby, saved = { cache -> container.glance.update { it.copy(nearby = cache) } }, bullets = deps::bullets)
     }
@@ -207,7 +224,17 @@ private fun SignedIn(
     }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun routeTo(place: WatchPlace, mode: TravelMode = modeFor(container.store.context.value, place)) =
-        RouteViewModel(scope, place, mode, deps::here, deps::plan, deps::start)
+        RouteViewModel(
+            scope, place, mode, deps::here, deps::plan, deps::start,
+            guidesHere = { container.guide.guidesHere(it, phoneInReach) },
+            startHere = container.guide::startHere,
+            preciseLocation = { container.location.preciseGranted },
+        )
+    var locationGranted by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val askPrecise = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) locationGranted?.invoke()
+        locationGranted = null
+    }
     val startRoute = start.substringBefore('/')
     var route by remember {
         mutableStateOf(if (startRoute == ROUTE || startRoute == STEPS) container.store.place(start.substringAfter('/'))?.let { routeTo(it) } else null)
@@ -220,9 +247,9 @@ private fun SignedIn(
         stop = NearbyViewModel(scope, { Coordinates(saved.lat, saved.lng) }, deps::boards, deps::alerts, translate, WatchTransitService.STOP_RADIUS_M, maxStations = 1, bullets = deps::bullets)
         nav.navigate(STOP)
     }
-    // The phone started guidance: show it, from wherever the user is.
-    LaunchedEffect(received?.state?.active) {
-        if (received?.state?.active == true && nav.currentDestination?.route != GUIDANCE) {
+    // Guidance started, on the phone or here: show it, from wherever the user is.
+    LaunchedEffect(shownGuidance?.active) {
+        if (shownGuidance?.active == true && nav.currentDestination?.route !in setOf(GUIDANCE, GUIDANCE_STEPS, VOICE)) {
             nav.navigate(GUIDANCE)
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -248,7 +275,7 @@ private fun SignedIn(
             }.orEmpty()
             HomeScreen(
                 context = context,
-                guidance = received?.state,
+                guidance = shownGuidance,
                 model = home,
                 extras = HomeExtras(
                     nearestStation = glance.nearby?.stations?.firstOrNull()?.name,
@@ -288,9 +315,13 @@ private fun SignedIn(
         composable(ROUTE) {
             route?.let { model ->
                 RouteOverviewScreen(
-                    model, phoneInReach, mapSlot,
+                    model, mapSlot,
                     openSteps = { nav.navigate(STEPS) },
-                    started = { nav.navigate(GUIDANCE) },
+                    askLocation = { granted ->
+                        locationGranted = granted
+                        askPrecise.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                    },
+                    started = { if (nav.currentDestination?.route != GUIDANCE) nav.navigate(GUIDANCE) },
                 )
             }
         }
@@ -301,16 +332,36 @@ private fun SignedIn(
             }
         }
         composable(GUIDANCE) {
-            GuidanceScreen(received, guidance, routeSteps?.route.orEmpty(), mapSlot, hasSteps = !routeSteps?.steps.isNullOrEmpty(), openSteps = { nav.navigate(GUIDANCE_STEPS) }) {
+            val guided = local?.route ?: routeSteps
+            GuidanceScreen(
+                received, local, guidance, guided?.route.orEmpty(), mapSlot, hasSteps = !guided?.steps.isNullOrEmpty(),
+                headings = container.location::headings, metric = metric,
+                openSteps = { nav.navigate(GUIDANCE_STEPS) },
+                openVoice = { nav.navigate(VOICE) },
+            ) {
                 nav.popBackStack(HOME, inclusive = false)
             }
         }
+        composable(VOICE) {
+            local?.let { session ->
+                VoiceScreen(session.voice) { voice ->
+                    guidance.setVoice(voice)
+                    nav.popBackStack()
+                }
+            }
+        }
+        composable(GUIDE_ON) { GuideOnScreen(guideSettings, container.guide.settings::setGuideOnWatch) }
+        composable(CONTINUE_ON_WATCH) { ContinueOnWatchScreen(guideSettings, container.guide.settings::setContinueOnWatch) }
         composable(GUIDANCE_STEPS) {
-            val steps = routeSteps?.steps.orEmpty().map { RouteStep(maneuverKindOf(it.maneuverIcon) ?: app.parchment.lib.directions.ManeuverKind.Straight, it.text, it.distanceMeters) }
+            val steps = (local?.route ?: routeSteps)?.steps.orEmpty().map { RouteStep(maneuverKindOf(it.maneuverIcon) ?: app.parchment.lib.directions.ManeuverKind.Straight, it.text, it.distanceMeters) }
             StepsScreen(steps, context?.settings?.metric ?: true)
         }
         composable(ACCOUNT) {
-            AccountScreen(context?.account?.handle) { scope.launch { container.auth.signOut() } }
+            AccountScreen(
+                context?.account?.handle,
+                openGuideOn = { nav.navigate(GUIDE_ON) },
+                openContinueOnWatch = { nav.navigate(CONTINUE_ON_WATCH) },
+            ) { scope.launch { container.auth.signOut() } }
         }
         composable(SEARCH) {
             SearchScreen(search, context?.recents.orEmpty(), watchRecentsOnly = phoneContext == null, context?.settings?.metric ?: true) { openRoute(it) }
@@ -354,6 +405,9 @@ private const val ROUTE = MainActivity.OPEN_ROUTE
 private const val STEPS = "steps"
 private const val GUIDANCE = MainActivity.OPEN_GUIDANCE
 private const val GUIDANCE_STEPS = "guidance-steps"
+private const val VOICE = "voice"
+private const val GUIDE_ON = "guide-on"
+private const val CONTINUE_ON_WATCH = "continue-on-watch"
 private const val ACCOUNT = "account"
 private const val SEARCH = MainActivity.OPEN_SEARCH
 private const val NEARBY = MainActivity.OPEN_NEARBY

@@ -68,7 +68,35 @@ sealed interface WatchCommand {
     data class AddRecent(val recent: WatchRecent) : WatchCommand {
         override val name get() = "addRecent"
     }
+
+    /** Guidance moving to the receiver, either way (31k); the reply's `ok` is accepted or refused. */
+    @Serializable
+    data class Handoff(
+        val route: WatchRouteSteps,
+        val planId: String? = null,
+        val progress: WatchProgress,
+        val muted: Boolean = false,
+        val voice: VoiceMode = VoiceMode.taps,
+        val startedAt: Long,
+    ) : WatchCommand {
+        override val name get() = "handoff"
+    }
+
+    @Serializable
+    data class Ownership(val owner: GuidanceOwner, val progress: WatchProgress? = null) : WatchCommand {
+        override val name get() = "ownership"
+    }
 }
+
+@Serializable
+data class WatchProgress(val legIndex: Int = 0, val stepIndex: Int = 0, val distanceAlong: Double = 0.0)
+
+@Serializable
+enum class GuidanceOwner { phone, watch, none }
+
+/** The watch's sound while it guides: voice and taps, taps only, or silent. */
+@Serializable
+enum class VoiceMode { all, taps, off }
 
 @Serializable
 enum class WatchError { needsPhone, signedOut, failed }
@@ -107,6 +135,8 @@ object WatchCodec {
             is WatchCommand.SetMuted -> encode(WatchCommand.SetMuted.serializer(), command)
             is WatchCommand.WatchActive -> encode(WatchCommand.WatchActive.serializer(), command)
             is WatchCommand.AddRecent -> encode(WatchCommand.AddRecent.serializer(), command)
+            is WatchCommand.Handoff -> encode(WatchCommand.Handoff.serializer(), command)
+            is WatchCommand.Ownership -> encode(WatchCommand.Ownership.serializer(), command)
             WatchCommand.EndGuidance, WatchCommand.RefreshContext -> "{}".toByteArray()
         }
         return WatchMessage("${WatchPaths.COMMAND}${command.name}/$id", bytes)
@@ -124,6 +154,8 @@ object WatchCodec {
             "refreshContext" -> WatchCommand.RefreshContext
             "watchActive" -> decode(WatchCommand.WatchActive.serializer(), bytes)
             "addRecent" -> decode(WatchCommand.AddRecent.serializer(), bytes)
+            "handoff" -> decode(WatchCommand.Handoff.serializer(), bytes)
+            "ownership" -> decode(WatchCommand.Ownership.serializer(), bytes)
             else -> null
         } ?: return null
         return id to command

@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 enum class RouteError { NoRoute, Offline }
 
-enum class StartOutcome { Started, NeedsPhone, Failed }
+enum class StartOutcome { Started, NeedsPhone, NeedsLocation, Failed }
 
 data class RouteUi(val mode: TravelMode, val loading: Boolean = true, val plan: RoutePlan? = null, val error: RouteError? = null)
 
@@ -31,6 +31,9 @@ class RouteViewModel(
     private val here: suspend () -> Here?,
     private val plan: suspend (Here, Here, String, TravelMode) -> RoutePlan?,
     private val start: suspend (WatchDestination, String) -> WatchReply?,
+    private val guidesHere: (String) -> Boolean = { false },
+    private val startHere: (RoutePlan, String) -> Boolean = { _, _ -> false },
+    private val preciseLocation: () -> Boolean = { true },
 ) {
     private val _ui = MutableStateFlow(RouteUi(initialMode))
     val ui: StateFlow<RouteUi> = _ui.asStateFlow()
@@ -66,8 +69,14 @@ class RouteViewModel(
         }
     }
 
-    /** Guidance runs on the phone; the watch only asks it to start. */
+    /** On the watch when *Guide on* or a missing phone says so (31k), else on the phone. */
     suspend fun start(): StartOutcome {
+        val mode = _ui.value.mode.id
+        if (guidesHere(mode)) {
+            val plan = _ui.value.plan ?: return StartOutcome.Failed
+            if (!preciseLocation()) return StartOutcome.NeedsLocation
+            return if (startHere(plan, place.name)) StartOutcome.Started else StartOutcome.Failed
+        }
         val reply = start(WatchDestination(place.name, place.lat, place.lng, place.id), _ui.value.mode.id)
         return when {
             reply?.ok == true -> StartOutcome.Started

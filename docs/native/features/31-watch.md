@@ -38,7 +38,7 @@ It clones no web screens. It reuses the apps' ports of:
 
 **v1 was 31a–31h.** 31a and 31b shipped together; the rest followed, both platforms in step. **v2 is 31i–31o**, built in the order above, both platforms in step; 31i and 31j are the bar for calling the watch apps standalone.
 
-**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31h built (2026-12-11; see *iOS as built*). 31i built on both (2026-12-11); the server renderer and endpoints are built and `parchment-render` runs in production (2026-12-12, *Server: raster tiles*), and both watches draw its tiles. iOS 31j built with its server changes (2026-12-12; see *31j* under *iOS as built*). Android 31j built (2026-12-12; see *31j on Wear OS*) with the server's 31j pieces. 31k–31o specified, not started.
+**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31h built (2026-12-11; see *iOS as built*). 31i built on both (2026-12-11); the server renderer and endpoints are built and `parchment-render` runs in production (2026-12-12, *Server: raster tiles*), and both watches draw its tiles. iOS 31j built with its server changes (2026-12-12; see *31j* under *iOS as built*). Android 31j built (2026-12-12; see *31j on Wear OS*) with the server's 31j pieces. Android 31k built (2026-12-12; see *31k on Wear OS*); iOS 31k in progress. 31l–31o specified, not started.
 
 ### Not on the watch, and why
 
@@ -798,6 +798,28 @@ One owner at a time (*Shared rules*). The phone sends the route's geometry and s
 
 Messages (phone link, both directions): `handoff { route, planId, progress { legIndex, stepIndex, distanceAlong }, muted, voice, startedAt }` → `accepted | refused`; `ownership { owner, progress }`. Neither involves the server.
 
+Their fields, exactly (JSON; unknown fields ignored, absent optionals omitted):
+
+```
+/parchment/route  (31c's WatchRouteSteps, two optional fields added)
+  routeId, steps [ { maneuverIcon?, text, distanceMeters? } ], route [[lng, lat]]   // 31c, unchanged
+  planId?                                     // the plan's id; the watch's own plan or the phone's
+  geometry? [ {                               // one entry per segment of the guided leg, in order
+    mode,                                     // walking | cycling | driving | transit …, as the segment's
+    points [[lng, lat]],                      // thinned so the whole message stays ≤ 30 KB
+    instructions [ { type, modifier?, text, at? [lng, lat], distance, duration, street?, exit? } ],
+    duration?                                 // planned seconds, wait included
+  } ]
+
+handoff    { route: <the /parchment/route object above>, planId?, progress { legIndex, stepIndex, distanceAlong },
+             muted, voice: all | taps | off, startedAt }          // startedAt: epoch ms the trip began
+ownership  { owner: phone | watch | none, progress? { legIndex, stepIndex, distanceAlong } }
+```
+
+- **Transport.** Both are commands on the existing command paths, in either direction: `/parchment/cmd/handoff/<id>` and `/parchment/cmd/ownership/<id>`, answered on `/parchment/reply/<id>` with 31a's `WatchReply`. For `handoff`, `ok: true` is *accepted* and `ok: false` *refused*. For `ownership { owner: watch }` sent by the watch on reconnection, `ok: true` means the phone ended its session and the watch keeps guiding; `ok: false` means the phone keeps it and the watch goes back to mirroring.
+- **`owner: phone`** from the phone's *Continue here*: the watch answers by sending `handoff` to the phone and, once accepted, ends its own session and mirrors. **`owner: none`**: End on the phone's banner; the watch ends its session (*Ends on both*).
+- `distanceAlong` is metres along the guided leg; `stepIndex` indexes the leg's maneuvers in `steps`.
+
 ### LTE, Wi-Fi and paired
 
 | | Paired, phone owns | Paired, watch owns | Phone away, LTE or Wi-Fi | No network |
@@ -816,7 +838,7 @@ Messages (phone link, both directions): `handoff { route, planId, progress { leg
 
 ### Copy keys (31k)
 
-`watch.guidance.tookOver` *Guiding on your watch*, `watch.guidance.continueOnPhone` *Continue here*, `watch.guidance.onWatch` *Guiding on your watch* (the phone's banner), `watch.guidance.backToRoute` *Head back to the route*, `watch.guidance.voice.all` *Voice and taps*, `watch.guidance.voice.taps` *Taps only*, `watch.guidance.voice.off` *Silent*, `watch.settings.guideOn` *Guide on*, `watch.settings.guideOn.watch` *This watch*, `watch.settings.guideOn.phone` *My phone*, `watch.settings.continueOnWatch` *Continue on this watch*, `watch.guidance.lowBattery` *Saving battery: taps only*.
+`watch.guidance.tookOver` *Guiding on your watch*, `watch.guidance.continueOnPhone` *Continue here*, `watch.guidance.onWatch` *Guiding on your watch* (the phone's banner), `watch.guidance.backToRoute` *Head back to the route*, `watch.guidance.voice.all` *Voice and taps*, `watch.guidance.voice.taps` *Taps only*, `watch.guidance.voice.off` *Silent*, `watch.settings.guideOn.title` *Guide on* (a key can't be both a string and the parent of `.watch` and `.phone`), `watch.settings.guideOn.watch` *This watch*, `watch.settings.guideOn.phone` *My phone*, `watch.settings.continueOnWatch` *Continue on this watch*, `watch.guidance.lowBattery` *Saving battery: taps only*.
 
 ### Acceptance (31k)
 
@@ -1400,6 +1422,21 @@ On `feature/wearos-31j` (2026-12-12), with the server's 31j pieces (*Server (31j
 - **Found on the way:** search results from the server carry a place's point in `metadata.place.geometry`, not `lat`/`lng`, so 31e's search showed no places against a real response. `AutocompleteResult` now carries `metadata` and the watch reads the point from it.
 - **Not changed:** the phone's 2 s cut-off (*No phone, no waiting*) has nothing to apply to yet, since every data path is the server's and the remaining phone commands (sign-in, starting guidance) have no server path until 31k. Leave by's saved trips stay on the phone path: `/library/trips` rows are sealed end to end (31m).
 - **Checked** on Wear OS 5 large and small round emulators with no phone paired, against the native test server: email sign-in, code sign-in, sign-out, home with travel times and Leave by, saved places, Friends away from the phone, search with results and recents, a route overview with the map, nearby departures (live, through the test server's upstream). Unit tests for the merge, the server library, recents, email sign-in and the result point. **Not run:** an FCM push end to end (no `google-services.json` in the build), a paired phone (the merge with a phone context is unit-tested only), LTE, the glance worker's 6 h refresh on a device.
+
+### 31k on Wear OS
+
+On `feature/wearos-31k` (2026-12-12).
+
+- **The engine in `:core`.** The listed `lib/guidance/` files moved unchanged, with their tests, and so did everything they reach: `AfterRide`, `AlongRouteFilter`, `BetterItinerary`, `CameraFraming` (for `CameraMode`), `DeadReckoning`, `GuidancePreferences`, `Handoff`, `HazardCallouts`, `Hazards`, `Motion`, `Pedometer`, `RampSteps`, `Relocation`, `RideEstimator`, `RouteLine`, `Spring`, `StationGuide`, `StationSteps`, `Vertical`, `VehicleSwitch`, `WalkSteps`, `instructions/Borders`, and from `lib/directions/`, `lib/transit/` and `lib/color/` the trip types they read (`TripLegs`, `TripAdvice`, `TripAdviceStatus`, `TripDisplay`, `TripType`, `TravelMode`, `StartMotion`, `RouteInstructionManeuver`, `StationGuidance`, `TransitReachability`, `Palette`, `ThemeColor`, `ColorTint`). Hazards and camera framing stay phone features; they moved only because the engine's types name them. Small splits instead of moves: `GradientStop` and `shareableWaypointId` have their own files, `typeSegment()` lives with `TripType`, and the planner parser (`mapCandidate`, `tripOptionFromJson`) moved while `tripsResponse` stays in the phone (it names places with the search module). Three `internal` helpers became public to cross the module. The phone imports all of it from `:core`; nothing is copied.
+- **`WatchGuidanceSession`** (`stores/guidance/`) runs `GuidanceEngine`, `Announcer`, `GpsCadence`, `summarizeProgress` and `hasArrived` over the leg's `NavSegmentInput`s, ticks once a second, and publishes 31c's `WatchGuidanceState` worded by `bannerRoad` and `bannerDistance`, so the 31c screens render it unchanged. Not in the watch session: joining a route from far away (the watch plans from where it is), lanes, hazards, turn-around, roam, stops added mid-trip, and **transit stages**: a transit trip guides its walks and arrival, but waiting, boarding, stops left and get-off from the watch's own GPS and departures polling aren't built.
+- **Start.** The route overview's edge button always reads *Start*. It guides on the watch when no phone is in reach or *Guide on* says *This watch* for the mode, asking for precise location first by the system prompt alone; else it asks the phone as before.
+- **Location.** A `location` foreground service (`WatchGuidanceService`) whose notification is 31h's ongoing activity; Mute and End on it act on the watch's session while the watch guides. Fused fixes at `PRIORITY_HIGH_ACCURACY`, `setWaitForAccurateLocation` at start only; the interval is the slower of `GpsCadence` and the mode's floor (walking 2 s, else 1 s).
+- **Taps and voice.** The engine's announcements map to 31c's cues (`watchCue`, now in `:core`) and play the same waveforms. Voice is `TextToSpeech` with `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` and transient focus that ducks other audio, and plays through headphones when connected. The trip page has a row with the current sound that opens a picker of three `RadioButton`s; the choice is kept for later trips, and until one is made the default is *Voice and taps* with headphones, else *Taps only*. Walking routes get no *prepare* tap: the shared announcer has no early prompt on foot.
+- **Rerouting** uses `POST /directions/reroute` (one segment from the fix and heading, as the phone reroutes, lighter than a full plan) with a 10 s timeout and one retry on a dropped connection. With no connection the turn page shows the Material `navigation` icon turned by the compass toward the nearest point of the route ahead (E9), the distance, and *Head back to the route*.
+- **Hand-off** follows *Messages* exactly. The phone sends `planId` and `geometry` on `/parchment/route` and answers `handoff` by planning from where it is to the route's end in its mode (a fresh plan, not the watch's geometry), and `ownership { owner: watch }` by yielding when it moved no more than 50 m in the last 2 minutes. The phone's banner sits where the resume offer does, with *Continue here* and an End button. The watch takes over after 30 s without the phone when *Continue on this watch* is on for the mode (one 250 ms tap, *Guiding on your watch* on the trip page), claims ownership when the phone comes back, and hands to a phone in reach below 10 % battery. Below 20 % voice drops to taps, walking fixes slow to 4 s, and the trip page says *Saving battery: taps only*.
+- **Settings.** *Guide on* (two `RadioButton`s under a `ListSubHeader` per mode) and *Continue on this watch* (a `SwitchButton` per mode but transit) open from the account page; kept on the watch only.
+- **Test server.** `scripts/native-test-server` answers `POST /directions/reroute` with a straight segment to the segment's end. The debug fixture `--es watch-fixture live` signs in to `--es server` with the real services.
+- **Checked** on Wear OS 5 large and small round emulators with no phone paired, against the native test server, with the recorded NoDa-to-uptown walk replayed by `adb emu geo fix` at 3 m/s: Start guides on the watch under a `location` foreground service, the turn page follows the walk, the same *now* taps fire at the same turns on both sizes, voice prompts go to `TextToSpeech` with *Voice and taps*, walking 80 m off the route reroutes within seconds, a server that never answers shows *Rerouting…*, and with the server gone the arrow and *Head back to the route* show; the sound picker, low battery (taps only, the line on the trip page), *Guide on* and *Continue on this watch*. Unit tests for the session (taps, cadence, low battery, back-to-route offline, mute), the local state's wording, the defaults and take-over timing, route geometry round trips and the 30 KB cap, the phone's settled check, and Start on the watch. **Not run:** a paired phone (take-over after 30 s, `ownership`, `handoff` either way, the phone's banner, hand-off at 10 %), headphones and audio ducking heard, wrist-down taps on a real watch, battery over a real walk, and the transit fixture (stages aren't built).
 
 ## Decisions for the user
 

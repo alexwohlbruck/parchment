@@ -1,5 +1,6 @@
 package app.parchment.wear.views.guidance
 
+import app.parchment.lib.watch.VoiceMode
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchReply
 import app.parchment.wear.stores.WatchStore
@@ -12,17 +13,31 @@ const val PHONE_AWAY_MS = 90_000L
 fun isPhoneAway(received: WatchStore.Received?, nowMs: Long): Boolean =
     received != null && received.state.active && !received.state.arrived && nowMs - received.atMs > PHONE_AWAY_MS
 
-/** The guidance mirror's buttons: they send the same commands as the phone's own. */
+/** The guidance screen's buttons: they act on the watch's own session while it guides, else send the phone's commands. */
 class GuidanceViewModel(
     private val scope: CoroutineScope,
     private val send: suspend (WatchCommand) -> WatchReply?,
+    private val local: LocalControls? = null,
 ) {
+    interface LocalControls {
+        val active: Boolean
+        fun toggleMute()
+        fun end()
+        fun setVoice(voice: VoiceMode)
+    }
+
     fun setMuted(muted: Boolean) {
+        if (local?.active == true) return local.toggleMute()
         scope.launch { send(WatchCommand.SetMuted(muted)) }
     }
 
     /** Ends at once, as the lock-screen card does: no confirmation. */
     fun end() {
+        if (local?.active == true) return local.end()
         scope.launch { send(WatchCommand.EndGuidance) }
+    }
+
+    fun setVoice(voice: VoiceMode) {
+        local?.setVoice(voice)
     }
 }

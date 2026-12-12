@@ -5,9 +5,6 @@ import kotlin.math.min
 
 // The web's lib/directions/route-gradient.ts: a coloured leg as `line-gradient` stops over `line-progress`.
 
-/** One `line-progress` stop: a fraction of the line and its colour. */
-data class GradientStop(val fraction: Double, val color: String)
-
 private const val TRANSITION_METERS = 10.0
 private const val MAX_HALF_TRANSITION = 0.004
 

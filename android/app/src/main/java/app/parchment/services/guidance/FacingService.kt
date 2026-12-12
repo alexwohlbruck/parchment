@@ -45,7 +45,8 @@ class FacingService(private val store: GuidanceStore, private val compass: Compa
         }
         compass.setPosition(puck.position.lat, puck.position.lng)
         val fix = store.lastFix()
-        val course = fix?.heading?.takeIf { fix.speed != null && fix.speed >= MIN_COURSE_SPEED && t - fix.t <= COURSE_MAX_AGE_SEC }
+        val speed = fix?.speed
+        val course = fix?.heading?.takeIf { speed != null && speed >= MIN_COURSE_SPEED && t - fix.t <= COURSE_MAX_AGE_SEC }
         last = filter.update(
             FacingInput(
                 routeBearing = puck.bearing.takeIf { headingKnown(puck.snapped, puck.speed) },

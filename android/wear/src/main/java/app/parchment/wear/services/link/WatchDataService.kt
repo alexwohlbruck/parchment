@@ -22,6 +22,17 @@ class WatchDataService : WearableListenerService() {
             event.path == WatchPaths.SESSION -> WatchCodec.session(event.data)?.let(container.sessions::adopt)
             event.path == WatchPaths.SIGN_OUT -> container.auth.wipe()
             event.path.startsWith(WatchPaths.REPLY) -> container.phone.deliver(event.path, event.data)
+            event.path.startsWith(WatchPaths.COMMAND) -> answer(event)
+        }
+    }
+
+    /** The phone's hand-off and ownership commands (31k), answered on the reply path it waits on. */
+    private fun answer(event: MessageEvent) {
+        val (id, command) = WatchCodec.command(event.path, event.data) ?: return
+        container.scope.launch {
+            val reply = container.guide.handle(command)
+            val message = WatchCodec.reply(id, reply)
+            runCatching { Wearable.getMessageClient(this@WatchDataService).sendMessage(event.sourceNodeId, message.path, message.bytes).await() }
         }
     }
 
@@ -42,6 +53,7 @@ class WatchDataService : WearableListenerService() {
             when (path) {
                 WatchPaths.CONTEXT -> WatchCodec.context(bytes)?.let(container.store::setPhoneContext)
                 WatchPaths.GUIDANCE -> WatchCodec.guidance(bytes)?.let { state ->
+                    if (container.guide.session.isActive) return@let
                     container.store.setGuidance(state)
                     container.ongoing.guidance(state)
                     container.haptics.play(state, container.store.context.value?.settings?.haptics ?: true)

@@ -61,7 +61,8 @@ import java.time.Instant
 
 /**
  * Debug launches for screenshots without a phone or server (`adb shell am start … --es watch-fixture home`): Grand
- * Central and the same places as the phone's widget fixture.
+ * Central and the same places as the phone's widget fixture. `live` signs in to the native test server (`--es server`)
+ * with the real services, for guiding on the watch against a replayed walk.
  */
 object WatchFixtures {
     private val here = Here(40.7527, -73.9772)
@@ -296,6 +297,9 @@ object WatchFixtures {
                 container.store.setSteps(WatchRouteSteps("fixture", walk.steps.map { WatchStep(it.kind.id, it.text, it.distanceMeters) }, walkLine))
             }
             "friends-empty" -> Fixture(Deps(), start = "friends").also { signedIn(context.copy(friends = emptyList())) }
+            "live" -> Fixture(LiveDeps(container)).also {
+                container.sessions.adopt(WatchSession(container.signInServer, "native-test-session", "2027-01-10T00:00:00.000Z", "native-test", "magellan"))
+            }
             else -> Fixture(Deps()).also { signedIn() }
         }
     }

@@ -80,6 +80,7 @@ dependencies {
     debugImplementation(libs.wear.compose.ui.tooling)
 
     implementation(libs.play.services.wearable)
+    implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.wear.remote.interactions)

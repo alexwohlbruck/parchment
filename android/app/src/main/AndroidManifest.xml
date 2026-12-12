@@ -325,6 +325,7 @@
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/parchment/cmd/" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/parchment/reply/" />
             </intent-filter>
         </service>
     </application>

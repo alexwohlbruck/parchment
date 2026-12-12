@@ -6100,7 +6100,17 @@
     "guidance": {
       "phoneAway": "Teléfono fuera de alcance",
       "needsPhone": "Abre Parchment en tu teléfono para empezar",
-      "then": "Luego {road}"
+      "then": "Luego {road}",
+      "tookOver": "Guiando en tu reloj",
+      "continueOnPhone": "Seguir aquí",
+      "onWatch": "Guiando en tu reloj",
+      "backToRoute": "Vuelve a la ruta",
+      "lowBattery": "Ahorrando batería: solo toques",
+      "voice": {
+        "all": "Voz y toques",
+        "taps": "Solo toques",
+        "off": "Silencio"
+      }
     },
     "nearby": {
       "savedStops": "Paradas guardadas",
@@ -6133,7 +6143,13 @@
     },
     "settings": {
       "haptics": "Tocar mi muñeca antes de girar",
-      "leaveBy": "Recordarme cuándo salir"
+      "leaveBy": "Recordarme cuándo salir",
+      "guideOn": {
+        "title": "Guiar en",
+        "watch": "Este reloj",
+        "phone": "Mi teléfono"
+      },
+      "continueOnWatch": "Seguir en este reloj"
     },
     "sessions": {
       "appleWatch": "Apple Watch",

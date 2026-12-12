@@ -15,14 +15,14 @@ object WatchPaths {
     const val SIGN_OUT = "/parchment/signOut"
     const val COMMAND = "/parchment/cmd/"
     const val REPLY = "/parchment/reply/"
-    /** Snapshots and avatars, one `DataItem` per key with the PNG as its [IMAGE_ASSET] asset. */
+    /** Friends' avatars, one `DataItem` per key with the PNG as its [IMAGE_ASSET] asset. */
     const val IMAGES = "/parchment/images/"
     const val IMAGE_ASSET = "image"
     /** The guided route's steps, sent once per route. */
     const val ROUTE = "/parchment/route"
 }
 
-/** A session the phone made for its watch with `POST /auth/sessions/companion`. */
+/** The watch's session: made by the phone (`POST /auth/sessions/companion`), a device code, or email sign-in. */
 @Serializable
 data class WatchSession(val server: String, val token: String, val expiresAt: String, val sessionId: String, val handle: String? = null)
 
@@ -68,11 +68,6 @@ sealed interface WatchCommand {
     data class AddRecent(val recent: WatchRecent) : WatchCommand {
         override val name get() = "addRecent"
     }
-
-    @Serializable
-    data class RequestSnapshot(val request: WatchSnapshotRequest) : WatchCommand {
-        override val name get() = "requestSnapshot"
-    }
 }
 
 @Serializable
@@ -112,7 +107,6 @@ object WatchCodec {
             is WatchCommand.SetMuted -> encode(WatchCommand.SetMuted.serializer(), command)
             is WatchCommand.WatchActive -> encode(WatchCommand.WatchActive.serializer(), command)
             is WatchCommand.AddRecent -> encode(WatchCommand.AddRecent.serializer(), command)
-            is WatchCommand.RequestSnapshot -> encode(WatchCommand.RequestSnapshot.serializer(), command)
             WatchCommand.EndGuidance, WatchCommand.RefreshContext -> "{}".toByteArray()
         }
         return WatchMessage("${WatchPaths.COMMAND}${command.name}/$id", bytes)
@@ -130,7 +124,6 @@ object WatchCodec {
             "refreshContext" -> WatchCommand.RefreshContext
             "watchActive" -> decode(WatchCommand.WatchActive.serializer(), bytes)
             "addRecent" -> decode(WatchCommand.AddRecent.serializer(), bytes)
-            "requestSnapshot" -> decode(WatchCommand.RequestSnapshot.serializer(), bytes)
             else -> null
         } ?: return null
         return id to command

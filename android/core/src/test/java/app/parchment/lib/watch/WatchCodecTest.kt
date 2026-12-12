@@ -16,7 +16,6 @@ class WatchCodecTest {
             WatchCommand.RefreshContext,
             WatchCommand.WatchActive(false),
             WatchCommand.AddRecent(WatchRecent("search", "coffee", query = "coffee")),
-            WatchCommand.RequestSnapshot(WatchSnapshotRequest("route-home-walking", 454, 454, true, route = listOf(listOf(-73.98, 40.75), listOf(-73.97, 40.76)))),
         )
         commands.forEach { command ->
             val message = WatchCodec.command("abc", command)

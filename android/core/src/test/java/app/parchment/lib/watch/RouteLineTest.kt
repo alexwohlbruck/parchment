@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-class WatchSnapshotsTest {
+class RouteLineTest {
     private fun line(n: Int) = (0 until n).map { listOf(it.toDouble(), 0.0) }
 
     @Test
@@ -19,7 +19,7 @@ class WatchSnapshotsTest {
         val thinned = thinLine(points)
         assertEquals(points.first(), thinned.first())
         assertEquals(points.last(), thinned.last())
-        assertEquals(true, thinned.size <= SNAPSHOT_MAX_POINTS)
+        assertEquals(true, thinned.size <= ROUTE_LINE_MAX_POINTS)
         assertEquals(thinned.size, thinned.distinct().size)
     }
 

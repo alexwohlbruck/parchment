@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
-/** The phone's snapshots and avatars by key (*Map rendering*): the last [MAX_IMAGES] on disk, decoded once into memory. */
+/** Friends' pictures from the phone, by key: the last [MAX_IMAGES] on disk, decoded once into memory. */
 class ImageStore(private val dir: File) {
     private val decoded = LruCache<String, Bitmap>(MEMORY_IMAGES)
     private val _versions = MutableStateFlow(dir.listFiles().orEmpty().associate { it.nameWithoutExtension to it.lastModified() })

@@ -114,6 +114,12 @@ export const tripPlanResponseSchema = t.Object({
     trip: tripSchema,
     score: t.Object({ overall: t.Number({ description: '0 to 1, higher is better.' }) }, loose),
     rank: t.Number(),
+    elevationProfile: t.Optional(t.Object({
+      distances: t.Array(t.Number(), { description: 'Metres along the trip, at most 200.' }),
+      elevations: t.Array(t.Number(), { description: 'Metres above sea level at each distance.' }),
+      ascent: t.Number({ description: 'Metres climbed, not counting driving.' }),
+      descent: t.Number({ description: 'Metres descended, not counting driving.' }),
+    }, { description: 'Only with `elevation: true`, and only when the trip carries heights.' })),
   })),
   metadata: t.Object({
     totalCandidatesGenerated: t.Number(),

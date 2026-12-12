@@ -28,6 +28,7 @@
 * Wear OS 7: during directions, the watch's status chip shows the distance to your next turn or counts down to your bus, with the trip's progress bar.
 * Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
 * Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
+* Apple Watch: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
 
 ### Changed
 

@@ -18,6 +18,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("boolean", "FIXTURES", "false")
+        firebaseFields().forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
     }
 
     signingConfigs {
@@ -91,10 +92,31 @@ dependencies {
     implementation(libs.wear.protolayout.material3)
     implementation(libs.wear.complications.data.source)
     implementation(libs.androidx.work.runtime)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(testFixtures(project(":core")))
+}
+
+/** FCM from the phone app's `google-services.json`: the watch shares its application id. Empty fields turn push off. */
+fun firebaseFields(): Map<String, String> {
+    val file = rootProject.file("app/google-services.json")
+    val empty = mapOf("FCM_PROJECT_ID" to "", "FCM_APP_ID" to "", "FCM_API_KEY" to "", "FCM_SENDER_ID" to "")
+    if (!file.exists()) return empty
+    @Suppress("UNCHECKED_CAST")
+    val json = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
+    val info = json["project_info"] as Map<String, Any?>
+    val client = (json["client"] as List<Map<String, Any?>>).firstOrNull() ?: return empty
+    val appId = (client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String
+    val apiKey = ((client["api_key"] as List<Map<String, Any?>>).first())["current_key"] as String
+    return mapOf(
+        "FCM_PROJECT_ID" to info["project_id"] as String,
+        "FCM_APP_ID" to appId,
+        "FCM_API_KEY" to apiKey,
+        "FCM_SENDER_ID" to info["project_number"] as String,
+    )
 }

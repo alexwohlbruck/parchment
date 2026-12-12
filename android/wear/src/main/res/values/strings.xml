@@ -4291,6 +4291,7 @@
     <string name="watch__companion__needed">Open Parchment on your phone to see your places</string>
     <string name="watch__companion__update">Update Parchment on your phone</string>
     <string name="watch__departure__countDown">Count down</string>
+    <string name="watch__departure__counting">Counting down</string>
     <string name="watch__guidance__needsPhone">Open Parchment on your phone to start</string>
     <string name="watch__guidance__phoneAway">Phone out of reach</string>
     <string name="watch__guidance__then">Then {road}</string>
@@ -4305,6 +4306,8 @@
     <string name="watch__link__signIn">Sign in</string>
     <string name="watch__link__title">Sign in on a watch</string>
     <string name="watch__link__tooMany">Too many tries. Wait a minute and try again</string>
+    <string name="watch__nearby__savedStops">Saved stops</string>
+    <string name="watch__nearby__walk">{duration} walk</string>
     <string name="watch__offline__search">Search needs a connection</string>
     <string name="watch__offline__times">Times need a connection</string>
     <string name="watch__route__startOnPhone">Start on your phone</string>

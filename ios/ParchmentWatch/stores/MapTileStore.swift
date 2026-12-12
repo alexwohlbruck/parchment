@@ -26,7 +26,7 @@ final class MapTileStore {
     /// True for `fadeDuration` after a tile arrives, so maps animate its fade.
     private(set) var isFading = false
     private(set) var background = Color.black
-    private(set) var attribution: String?
+    private(set) var credits: [String] = []
     /// The last request couldn't reach the server, so places nothing can draw show as not saved for offline (31l).
     private(set) var isOffline = false
 
@@ -77,7 +77,7 @@ final class MapTileStore {
                 scale = manifest.scale(for: WatchDevice.screenScale)
                 pyramid = TilePyramid(minZoom: manifest.minZoom, maxZoom: manifest.maxZoom)
                 background = manifest.background[variant].map { Color(css: $0) } ?? .black
-                attribution = manifest.attribution
+                credits = manifest.creditLines
                 loader = RasterTileLoader(manifest: manifest, variant: variant, scale: scale, source: source, session: session, disk: disk,
                                           offline: OfflineAreasStore.shared.tiles)
                 OfflineAreasStore.packTarget = (variant, scale)

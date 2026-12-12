@@ -13,9 +13,11 @@ public nonisolated struct RasterTileManifest: Codable, Equatable, Sendable {
     /// Hex colour per variant, drawn where no tile is in memory yet.
     public var background: [String: String]
     public var attribution: String
+    /// Every credit the tiles need; older servers send only `attribution`.
+    public var credits: [String]?
 
     public init(version: String, variants: [String], tileSize: Int = 256, scales: [Int] = [1, 2], minZoom: Int = 0, maxZoom: Int = 18,
-                template: String, background: [String: String] = [:], attribution: String) {
+                template: String, background: [String: String] = [:], attribution: String, credits: [String]? = nil) {
         self.version = version
         self.variants = variants
         self.tileSize = tileSize
@@ -25,6 +27,12 @@ public nonisolated struct RasterTileManifest: Codable, Equatable, Sendable {
         self.template = template
         self.background = background
         self.attribution = attribution
+        self.credits = credits
+    }
+
+    /// The credits to list, one per line.
+    public var creditLines: [String] {
+        (credits ?? [attribution]).filter { !$0.isEmpty }
     }
 
     public static let path = "/tiles/raster/manifest"

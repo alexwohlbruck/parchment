@@ -11,6 +11,8 @@ export interface RasterManifest {
   /** Hex colour per variant, drawn where no tile has loaded yet. */
   background: Record<string, string>
   attribution: string
+  /** Each credit the tiles need, one per line on the watch's map data sheet. */
+  credits: string[]
 }
 
 export type RasterPackStatus = 'queued' | 'rendering' | 'ready' | 'failed'

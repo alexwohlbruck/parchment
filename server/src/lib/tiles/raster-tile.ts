@@ -8,11 +8,19 @@ export const RASTER_TEMPLATE = '/tiles/raster/{version}/{variant}/{scale}/{z}/{x
 export type RasterFormat = 'webp' | 'png'
 
 const OSM_CREDIT = '© OpenStreetMap contributors'
+const STYLE_CREDIT = '© MapTiler'
 const TERRAIN_CREDIT = '© Mapterhorn'
+
+const hasOutdoors = (variants: readonly string[]) => variants.some(v => v.startsWith('outdoors-'))
 
 /** The outdoors variants draw contours and relief from Mapterhorn's terrain, which is credited with them. */
 export function rasterAttribution(variants: readonly string[]): string {
-  return variants.some(v => v.startsWith('outdoors-')) ? `${OSM_CREDIT}, ${TERRAIN_CREDIT}` : OSM_CREDIT
+  return hasOutdoors(variants) ? `${OSM_CREDIT}, ${TERRAIN_CREDIT}` : OSM_CREDIT
+}
+
+/** Every credit the watch lists behind its info button: OpenStreetMap's data, MapTiler's cartography, and the terrain. */
+export function rasterCredits(variants: readonly string[]): string[] {
+  return hasOutdoors(variants) ? [OSM_CREDIT, STYLE_CREDIT, TERRAIN_CREDIT] : [OSM_CREDIT, STYLE_CREDIT]
 }
 
 export interface RasterTile {

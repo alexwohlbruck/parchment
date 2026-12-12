@@ -23,7 +23,8 @@ const manifestSchema = t.Object({
   maxZoom: t.Number(),
   template: t.String({ description: 'Tile path with `{version}`, `{variant}`, `{scale}`, `{z}`, `{x}` and `{y}`.' }),
   background: t.Record(t.String(), t.String(), { description: 'Hex colour per variant, drawn where no tile has loaded yet.' }),
-  attribution: t.String(),
+  attribution: t.String({ description: 'The OpenStreetMap credit alone, for older watch apps.' }),
+  credits: t.Array(t.String(), { description: 'Every credit the tiles need, one entry each.' }),
 })
 
 const errors = {

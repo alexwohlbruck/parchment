@@ -140,4 +140,12 @@ nonisolated final class WatchMapUITests: XCTestCase {
         sleep(2)
         shot("31i-map-friend")
     }
+
+    @MainActor func testCredits() {
+        let app = launch("map")
+        app.buttons["Map data"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "OpenStreetMap")).firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("31i-map-credits")
+    }
 }

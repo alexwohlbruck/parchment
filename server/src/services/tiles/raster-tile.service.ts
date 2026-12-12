@@ -10,6 +10,7 @@ import {
   RASTER_TEMPLATE,
   RASTER_TILE_SIZE,
   rasterAttribution,
+  rasterCredits,
   rasterTilePath,
   type RasterFormat,
   type RasterTile,
@@ -58,6 +59,7 @@ export async function getRasterManifest(): Promise<RasterManifest | null> {
     template: RASTER_TEMPLATE,
     background: Object.fromEntries(Object.entries(manifest.background).filter((entry): entry is [string, string] => !!entry[1])),
     attribution: rasterAttribution(manifest.variants),
+    credits: rasterCredits(manifest.variants),
   }
 }
 

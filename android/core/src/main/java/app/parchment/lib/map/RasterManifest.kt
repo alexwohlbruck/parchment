@@ -14,7 +14,12 @@ data class RasterManifest(
     val template: String,
     val background: Map<String, String> = emptyMap(),
     val attribution: String = "",
+    /** Every credit the tiles need; older servers send only [attribution]. */
+    val credits: List<String> = emptyList(),
 ) {
+    /** The credits to list, one per line. */
+    val creditLines: List<String> get() = credits.ifEmpty { listOf(attribution) }.filter { it.isNotEmpty() }
+
     fun path(variant: String, scale: Int, tile: TileId): String = template
         .replace("{version}", version)
         .replace("{variant}", variant)

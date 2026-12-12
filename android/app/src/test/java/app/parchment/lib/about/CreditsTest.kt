@@ -39,4 +39,11 @@ class CreditsTest {
             Credits.parseAttributionHtml(html),
         )
     }
+
+    @Test
+    fun mapAttributionsPutTheMeshCreditsFirst() {
+        val sources = listOf("<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap</a>", "© Esri")
+        val titles = Credits.mapAttributions(listOf("Google", "Airbus"), sources).map { it.title }
+        assertEquals(listOf("Google", "Airbus", "© Esri", "© OpenStreetMap"), titles)
+    }
 }

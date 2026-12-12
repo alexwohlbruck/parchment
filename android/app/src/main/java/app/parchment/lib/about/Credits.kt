@@ -62,6 +62,11 @@ data class Credits(val links: AboutLinks, val contributors: List<Contributor>, v
         private val SEPARATORS = Regex("[|\\n]")
 
         /** A source's attribution HTML as credits: each link, and any plain text between them. */
+        /** The mesh's credits first, in the engine's order, then the sources' alphabetically. */
+        fun mapAttributions(meshCredits: List<String>, sourceAttributions: List<String>): List<MapAttribution> =
+            meshCredits.map { MapAttribution(it, null) } +
+                sourceAttributions.flatMap(::parseAttributionHtml).sortedBy { it.title.trimStart('©', ' ').lowercase() }
+
         fun parseAttributionHtml(html: String): List<MapAttribution> {
             val links = LINK.findAll(html).map { MapAttribution(text(it.groupValues[2]), it.groupValues[1]) }
             val plain = LINK.replace(html, "|").replace(BREAK, "|").split(SEPARATORS).map { MapAttribution(text(it), null) }

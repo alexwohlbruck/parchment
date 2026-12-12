@@ -17,6 +17,7 @@
 
 ### Fixed
 
+* "Located in" no longer lists time zones, postcodes or statistical areas as places
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
 

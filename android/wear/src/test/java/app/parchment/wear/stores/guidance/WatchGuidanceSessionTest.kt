@@ -84,8 +84,11 @@ class WatchGuidanceSessionTest {
         runCurrent()
         walkTo(device, 200.0)
         assertNull(session.state.value?.backToRoute)
-        walkTo(device, 120.0, offsetMetres = 80.0)
-        advanceTimeBy(1_000)
+        for (metres in 10..80 step 10) {
+            device.onFix?.invoke(Fix(testScheduler.currentTime / 1000.0, projectLatLng(walk.geometry[20], metres.toDouble(), 90.0, 1.0), 5.0, 1.4, 90.0))
+            advanceTimeBy(7_000)
+            runCurrent()
+        }
         runCurrent()
         val back = session.state.value?.backToRoute
         assertNotNull(back)

@@ -6150,7 +6150,7 @@
       "waitingCharge": "Esperando a cargar",
       "downloading": "Descargando {percent}",
       "failed": "No se pudo guardar",
-      "storage": "Almacenamiento usado: {used} de {total}",
+      "storage": "{used} de {total} usados",
       "none": "Guarda una zona desde el mapa para usarla sin conexión"
     },
     "settings": {

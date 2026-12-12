@@ -291,6 +291,20 @@ class GuidanceEngineSignalTest {
     }
 
     @Test
+    fun `leaving a walk faster than walking pace goes off route, not to the later leg it nears`() {
+        val line = polyline(0.0 to 600.0, 90.0 to 250.0, 180.0 to 500.0)
+        val route = buildNavRoute(listOf(NavSegmentInput(mode = "walking", geometry = line)))
+        val engine = GuidanceEngine(route)
+        walkTo(engine, route, 200)
+        val from = pointAt(route, walk * 200)
+        for (t in 202..210 step 2) engine.pushFix(Fix(t.toDouble(), projectLatLng(from, 20.0 * (t - 200), 90.0, 1.0), 5.0, null, null))
+        val puck = engine.sample(210.0)!!
+        assertTrue(engine.isOffRoute)
+        assertFalse(puck.snapped)
+        assertTrue(puck.s < 600)
+    }
+
+    @Test
     fun `coasting without sensors stops short of the next maneuver`() {
         val route = buildNavRoute(listOf(cityDrive()))
         val engine = GuidanceEngine(route)

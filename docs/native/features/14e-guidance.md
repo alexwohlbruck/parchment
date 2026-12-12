@@ -208,7 +208,7 @@ The engine and the guidance store live at app scope (the iOS app's store graph, 
 
 - The store asks the engine for progress every 250 ms; drawing samples once per frame.
 - **Matching** (`route-matcher.ts`): a windowed search along route distance, cost `(offset/σ)² + (|course error| × 0.6/σ)²`, σ = max(3, accuracy); course counts only above 3 m/s. Window from the prediction − 50 m − 2 × accuracy to max(prediction, reach) + 2 × accuracy.
-- **Fix gating:** fixes worse than 50 m only nudge; 25 m is trusted; a jump needs a plausible speed (the mode's max, or when driving 1.5 × the posted limit, at least 15 m/s); relocating needs 5 agreeing fixes within 4 s (`relocation.ts`).
+- **Fix gating:** fixes worse than 50 m only nudge; 25 m is trusted; a jump needs a plausible speed (the mode's max, or when driving 1.5 × the posted limit, at least 15 m/s); relocating needs 5 agreeing fixes within 4 s (`relocation.ts`). A trusted jump that lands farther than the off-route radius from every part of the route isn't a glitch along it: it counts toward off route, matched within reach, and breaks the relocation run.
 - **Off route** (`off-route.ts`): radius = max(min radius, accuracy + margin), halved in the maneuver zone; a fix outside adds 2 strikes, a wrong course 1; off route at max(min strikes, round(accuracy / 4)); back on after 2 fixes inside half the radius; a departure grace at the start.
 
   | | Drive | Cycle | Walk |

@@ -4339,7 +4339,7 @@
     <string name="watch__offline__saveArea">Save this area</string>
     <string name="watch__offline__saved">Saved for offline</string>
     <string name="watch__offline__search">Search needs a connection</string>
-    <string name="watch__offline__storage">Storage used: {used} of {total}</string>
+    <string name="watch__offline__storage">{used} of {total} used</string>
     <string name="watch__offline__syncToWatch">Save on my watch too</string>
     <string name="watch__offline__times">Times need a connection</string>
     <string name="watch__offline__title">Offline maps</string>

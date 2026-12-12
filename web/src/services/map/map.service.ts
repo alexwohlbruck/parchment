@@ -1443,10 +1443,11 @@ function mapService() {
     if (!mapStrategy?.setTrips(trips, visibleTripIds)) return
     const bounds = tripsBounds(trips, visibleTripIds)
     // Hovering down the list, the trips between the same two places mostly fit the view already; refitting each one swings the camera.
-    if (bounds && !tripFramed(bounds)) fitBounds(bounds, { duration: 1000 })
+    if (bounds && !isFramed(bounds)) fitBounds(bounds, { duration: 1000 })
   }
 
-  function tripFramed(bounds: LatLngBounds): boolean {
+  /** The visible map already holds `bounds`, spanning at least `fill` of it one way or the other. */
+  function isFramed(bounds: LatLngBounds, fill?: number): boolean {
     const map = mapStrategy?.mapInstance
     const view = visibleContainerArea()
     if (!map?.project || !view) return false
@@ -1458,7 +1459,7 @@ function mapService() {
     const ys = corners.map(p => p.y)
     const x = Math.min(...xs)
     const y = Math.min(...ys)
-    return boxFillsView({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, view)
+    return boxFillsView({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, view, fill)
   }
 
   /**
@@ -1560,6 +1561,7 @@ function mapService() {
     flyTo,
     jumpTo,
     fitBounds,
+    isFramed,
     setMapEngine,
     setMapProjection,
     toggle3dTerrain,

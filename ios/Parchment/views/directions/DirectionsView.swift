@@ -392,9 +392,7 @@ struct DirectionsView: View {
         guard let trip = store.chosenTrip,
               let bounds = TripBounds.bounds(lines: trip.segments.map(\.geometry), stops: store.filledStops.compactMap(\.point))
         else { return }
-        let cover = min(map.contentSheetCover, map.screenHeight / 2)
-        guard !TripBounds.fillsView(bounds, view: map.engine?.visibleBounds(sheetCover: cover)) else { return }
-        map.engine?.frame(.fit(bounds, maxZoom: 19, duration: 1), sheetCover: cover)
+        map.frame(bounds, maxZoom: 19)
     }
 
     /// The peek shows the stops under the sheet's chrome.

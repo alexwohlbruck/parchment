@@ -204,9 +204,7 @@ struct TripDetailView: View {
     /// Fits the trip and its stops above the sheet, unless the map already shows them well (14's framing).
     private func frame(_ trip: TripOption) {
         guard let bounds = TripBounds.bounds(lines: trip.segments.map(\.geometry), stops: store.filledStops.compactMap(\.point)) else { return }
-        let cover = min(map.contentSheetCover, map.screenHeight / 2)
-        guard !TripBounds.fillsView(bounds, view: map.engine?.visibleBounds(sheetCover: cover)) else { return }
-        map.engine?.frame(.fit(bounds, maxZoom: 19, duration: 1), sheetCover: cover)
+        map.frame(bounds, maxZoom: 19)
     }
 
     private func stripSegments(_ trip: TripOption) -> [StripSegment] {

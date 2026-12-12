@@ -1175,6 +1175,7 @@
     <string name="guidance__background__channel__description">El próximo giro mientras navegas</string>
     <string name="guidance__background__channel__name">Indicaciones</string>
     <string name="guidance__background__eta">Llegada {time}</string>
+    <string name="guidance__background__findingRoute">Buscando ruta…</string>
     <string name="guidance__background__locationOff">La ubicación está desactivada</string>
     <string name="guidance__background__locationOffHint">Vuelve a activar la ubicación para continuar</string>
     <string name="guidance__background__mute">Silenciar</string>
@@ -1599,6 +1600,9 @@
     <string name="guidance__settings__autoSwitchDocksDescription">Si la tuya está llena o sin bicis</string>
     <string name="guidance__settings__bearingMode">Dirección de la cámara</string>
     <string name="guidance__settings__cameraMode">Cámara</string>
+    <string name="guidance__settings__liveUpdates">Actualizaciones en directo</string>
+    <string name="guidance__settings__liveUpdatesOff">Desactivadas · el siguiente giro no aparecerá en la barra de estado</string>
+    <string name="guidance__settings__liveUpdatesTurnOn">Activar</string>
     <string name="guidance__settings__speechAutomatic">Automática</string>
     <string name="guidance__settings__speechFallback">Usa la voz del navegador</string>
     <string name="guidance__settings__speechPreview">Escuchar</string>
@@ -3201,7 +3205,9 @@
     <string name="place__unmapped__replacesDescription">Encontrado en {site}. El mapa aún muestra {former} en esta dirección. Actualízalo para que otros encuentren este lugar.</string>
     <string name="place__unmapped__title">Aún no está en el mapa</string>
     <string name="place__unmapped__update">Actualizar mapa</string>
+    <string name="platform__chip__getOff">Baja</string>
     <string name="platform__chip__stops">{n} parada | {n} paradas</string>
+    <string name="platform__chip__stopsLeft">{n} más</string>
     <string name="platform__contacts__choose">Elegir un contacto</string>
     <string name="platform__contacts__notFound">No se encontró la dirección de {name}</string>
     <string name="platform__departure__departed">Ha salido</string>

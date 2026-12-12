@@ -2332,7 +2332,10 @@
           "downloading": "Descargando voces naturales…",
           "failed": "No se pudo descargar. Toca para reintentar"
         }
-      }
+      },
+      "liveUpdates": "Actualizaciones en directo",
+      "liveUpdatesOff": "Desactivadas · el siguiente giro no aparecerá en la barra de estado",
+      "liveUpdatesTurnOn": "Activar"
     },
     "exitShort": "Terminar",
     "banner": {
@@ -3155,7 +3158,8 @@
       "alertChannel": {
         "name": "Avisos para bajarte",
         "description": "Cuándo bajarte mientras viajas en transporte público"
-      }
+      },
+      "findingRoute": "Buscando ruta…"
     },
     "car": {
       "places": "Lugares",
@@ -5938,7 +5942,9 @@
       "in": "En {duration}"
     },
     "chip": {
-      "stops": "{n} parada | {n} paradas"
+      "stops": "{n} parada | {n} paradas",
+      "stopsLeft": "{n} más",
+      "getOff": "Baja"
     },
     "widget": {
       "departures": {

@@ -1175,6 +1175,7 @@
     <string name="guidance__background__channel__description">The next turn while you navigate</string>
     <string name="guidance__background__channel__name">Directions</string>
     <string name="guidance__background__eta">Arrive {time}</string>
+    <string name="guidance__background__findingRoute">Finding route…</string>
     <string name="guidance__background__locationOff">Location is off</string>
     <string name="guidance__background__locationOffHint">Turn location back on to keep going</string>
     <string name="guidance__background__mute">Mute</string>
@@ -1599,6 +1600,9 @@
     <string name="guidance__settings__autoSwitchDocksDescription">When yours is full or out of bikes</string>
     <string name="guidance__settings__bearingMode">Map faces</string>
     <string name="guidance__settings__cameraMode">Map view</string>
+    <string name="guidance__settings__liveUpdates">Live Updates</string>
+    <string name="guidance__settings__liveUpdatesOff">Off · the next turn won\'t show in the status bar</string>
+    <string name="guidance__settings__liveUpdatesTurnOn">Turn on</string>
     <string name="guidance__settings__speechAutomatic">Automatic</string>
     <string name="guidance__settings__speechFallback">Uses your browser\'s voice</string>
     <string name="guidance__settings__speechPreview">Listen</string>
@@ -3201,7 +3205,9 @@
     <string name="place__unmapped__replacesDescription">Found on {site}. The map still shows {former} at this address. Update it so others can find this place.</string>
     <string name="place__unmapped__title">Not on the map yet</string>
     <string name="place__unmapped__update">Update map</string>
+    <string name="platform__chip__getOff">Exit</string>
     <string name="platform__chip__stops">{n} stop | {n} stops</string>
+    <string name="platform__chip__stopsLeft">{n} left</string>
     <string name="platform__contacts__choose">Choose a contact</string>
     <string name="platform__contacts__notFound">Couldn\'t find {name}\'s address</string>
     <string name="platform__departure__departed">Departed</string>

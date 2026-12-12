@@ -36,6 +36,7 @@
 * Wear OS: a route's departure and its steps no longer run off the edge of round watches.
 * Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
 * Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
+* Metro-North and LIRR trains show their line instead of a train number, on your phone and watch. On Apple Watch, route times drop the seconds and Start no longer covers the travel modes.
 
 ## [0.29.0] - 2026-12-11
 

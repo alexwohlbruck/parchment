@@ -4063,9 +4063,10 @@
     <string name="settings__mapSettings__location__startupLocation">Ubicación al iniciar</string>
     <string name="settings__mapSettings__location__startupLocationDescription">Elige qué ubicación se muestra cuando el mapa se carga por primera vez</string>
     <string name="settings__mapSettings__location__title">Ubicación</string>
-    <string name="settings__mapSettings__pointer__classic">Hace zoom en el mapa</string>
-    <string name="settings__mapSettings__pointer__natural">Mueve el mapa</string>
-    <string name="settings__mapSettings__pointer__title">Desplazamiento con trackpad</string>
+    <string name="settings__mapSettings__pointer__classic">Como la web</string>
+    <string name="settings__mapSettings__pointer__natural">Como Apple Maps</string>
+    <string name="settings__mapSettings__pointer__naturalGoogle">Como Google Maps</string>
+    <string name="settings__mapSettings__pointer__title">Ratón y trackpad</string>
     <string name="settings__mapSettings__rotation__gridSnap">Ajustar a la cuadrícula</string>
     <string name="settings__mapSettings__rotation__gridSnapDescription">Ajusta la rotación a la cuadrícula de calles en ciudades como Nueva York</string>
     <string name="settings__mapSettings__rotation__gridSnapModeAll">Todas las rotaciones de 90°</string>

@@ -4296,9 +4296,10 @@
         "gridSnapModeAll": "All 90° rotations"
       },
       "pointer": {
-        "title": "Trackpad scrolling",
-        "natural": "Moves the map",
-        "classic": "Zooms the map"
+        "title": "Mouse and trackpad",
+        "natural": "Like Apple Maps",
+        "naturalGoogle": "Like Google Maps",
+        "classic": "Like the web"
       },
       "style": {
         "title": "Style",

@@ -86,7 +86,7 @@ export enum StartupLocation {
   URL_PARAMS = 'urlParams',
 }
 
-/** What a trackpad's two-finger scroll does over the map; a mouse wheel zooms either way. */
+/** The native apps' mouse and trackpad scheme: Natural is Apple and Google Maps', Classic is MapLibre GL JS's. */
 export enum PointerGestures {
   NATURAL = 'natural',
   CLASSIC = 'classic',

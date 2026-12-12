@@ -69078,13 +69078,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zooms the map"
+            "value": "Like the web"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hace zoom en el mapa"
+            "value": "Como la web"
           }
         }
       }
@@ -69095,13 +69095,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moves the map"
+            "value": "Like Apple Maps"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mueve el mapa"
+            "value": "Como Apple Maps"
+          }
+        }
+      }
+    },
+    "settings.mapSettings.pointer.naturalGoogle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like Google Maps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como Google Maps"
           }
         }
       }
@@ -69112,13 +69129,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trackpad scrolling"
+            "value": "Mouse and trackpad"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desplazamiento con trackpad"
+            "value": "Ratón y trackpad"
           }
         }
       }

@@ -2,7 +2,7 @@ import Foundation
 
 /// The route overview's plan (31b): the fastest trip in one mode, with its rides and its turn list.
 public nonisolated struct WatchRoute: Equatable, Sendable {
-    public struct Step: Hashable, Sendable, Identifiable {
+    public struct Step: Codable, Hashable, Sendable, Identifiable {
         public var id: Int
         /// `ManeuverKind`'s raw value.
         public var maneuver: String
@@ -20,10 +20,13 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
 
     public var plan: LeavePlan
     public var steps: [Step]
+    /// The route's line, for the phone to draw its map.
+    public var line: [Coordinates]
 
-    public init(plan: LeavePlan, steps: [Step]) {
+    public init(plan: LeavePlan, steps: [Step], line: [Coordinates] = []) {
         self.plan = plan
         self.steps = steps
+        self.line = line
     }
 }
 
@@ -35,7 +38,7 @@ public enum WatchRouteService {
         guard let fastest = fastest(response) else { return nil }
         let single = LeavePlan.Response(trips: [fastest])
         guard let plan = await LeavePlanService.lettered(single, mode: mode, api: api).first else { return nil }
-        return WatchRoute(plan: plan, steps: steps(fastest.trip))
+        return WatchRoute(plan: plan, steps: steps(fastest.trip), line: fastest.trip.segments.flatMap { $0.geometry ?? [] })
     }
 
     /// The trip that arrives first.

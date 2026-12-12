@@ -1,0 +1,105 @@
+import Foundation
+
+/// A search result as the watch lists it (31e): a name, a point and a word about what it is.
+public nonisolated struct WatchSearchResult: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var title: String
+    /// The address or category the server sends with it.
+    public var detail: String?
+    public var coordinates: Coordinates
+
+    public init(id: String, title: String, detail: String? = nil, coordinates: Coordinates) {
+        self.id = id
+        self.title = title
+        self.detail = detail
+        self.coordinates = coordinates
+    }
+
+    /// "1.2 km · Café", leaving out what isn't known.
+    public func line(from here: Coordinates?, units: UnitSystem) -> String? {
+        let distance = here.map { DistanceFormat.format(meters: coordinates.meters(to: $0), units: units) }
+        let parts = [distance, detail].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    public var destination: WatchDestination { WatchDestination(name: title, coordinates: coordinates) }
+}
+
+/// The four quick categories under Recents (31e), from 12b's common categories.
+public nonisolated struct WatchCategory: Hashable, Sendable, Identifiable {
+    public var id: String
+    public var labelKey: String
+    public var symbol: String
+
+    public static let quick: [WatchCategory] = [
+        .init(id: "amenity/restaurant", labelKey: "palette.commands.search.commonCategories.restaurants", symbol: "fork.knife"),
+        .init(id: "amenity/cafe", labelKey: "palette.commands.search.commonCategories.coffee", symbol: "cup.and.saucer.fill"),
+        .init(id: "amenity/fuel", labelKey: "palette.commands.search.commonCategories.gas", symbol: "fuelpump.fill"),
+        .init(id: "shop/supermarket", labelKey: "palette.commands.search.commonCategories.groceries", symbol: "cart.fill"),
+    ]
+}
+
+/// The watch's search (31e): `GET /search` as the user types, `POST /search/category` for a category.
+public enum WatchSearchService {
+    public static let maxResults = 8
+    /// Results within about this far of the user.
+    static let radius = 10_000
+    /// A category searches this box around the user.
+    static let categorySpan = 0.03
+
+    private struct Suggestion: Decodable {
+        var id: String
+        var title: String?
+        var description: String?
+        var lat: Double?
+        var lng: Double?
+    }
+
+    private struct Suggestions: Decodable {
+        var results: [LenientElement<Suggestion>]
+    }
+
+    private struct CategoryBody: Encodable {
+        struct Bounds: Encodable { var north, south, east, west: Double }
+        var presetId: String
+        var bounds: Bounds
+        var maxResults: Int
+    }
+
+    private struct CategoryPlace: Decodable {
+        struct Value<T: Decodable>: Decodable { var value: T }
+        struct Geometry: Decodable { var center: Coordinates }
+        var id: String
+        var name: Value<String>?
+        var geometry: Value<Geometry>?
+    }
+
+    private struct CategoryResults: Decodable {
+        var results: [LenientElement<CategoryPlace>]
+    }
+
+    public static func search(_ query: String, near here: Coordinates, api: ApiClient) async throws -> [WatchSearchResult] {
+        let response: Suggestions = try await api.get("/search", query: [
+            "q": query, "lat": String(here.lat), "lng": String(here.lng), "radius": String(radius), "autocomplete": "true",
+        ])
+        let results = response.results.compactMap(\.value).compactMap { item -> WatchSearchResult? in
+            guard let lat = item.lat, let lng = item.lng, let title = item.title?.nilIfEmpty else { return nil }
+            return WatchSearchResult(id: item.id, title: title, detail: item.description?.nilIfEmpty, coordinates: Coordinates(lat: lat, lng: lng))
+        }
+        return Array(results.prefix(maxResults))
+    }
+
+    public static func category(_ category: WatchCategory, near here: Coordinates, api: ApiClient) async throws -> [WatchSearchResult] {
+        let body = CategoryBody(presetId: category.id,
+                                bounds: .init(north: here.lat + categorySpan, south: here.lat - categorySpan,
+                                              east: here.lng + categorySpan, west: here.lng - categorySpan),
+                                maxResults: maxResults)
+        let response: CategoryResults = try await api.post("/search/category", body: body)
+        let label = t(category.labelKey)
+        let results = response.results.compactMap(\.value).compactMap { place -> WatchSearchResult? in
+            guard let name = place.name?.value.nilIfEmpty, let center = place.geometry?.value.center else { return nil }
+            return WatchSearchResult(id: place.id, title: name, detail: label, coordinates: center)
+        }
+        return Array(results.sorted { $0.coordinates.meters(to: here) < $1.coordinates.meters(to: here) }.prefix(maxResults))
+    }
+}

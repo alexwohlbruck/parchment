@@ -4,6 +4,8 @@
 
 ### Changed
 
+* The map loads faster and stays sharper when zoomed in close on dense city blocks.
+
 ### Fixed
 
 ## [0.29.0] - 2026-12-11

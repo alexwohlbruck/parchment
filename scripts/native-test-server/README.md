@@ -60,9 +60,9 @@ Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown
 ```sh
 # Aerial over uptown with the mesh on top of the stack
 xcrun simctl launch <udid> app.parchment -parchment-selected-server http://localhost:8790 -session-token native-test-session \
-  -camera 35.2271,-80.8431,16.5,30,60 -map-basemap aerial -map-satellite-imagery '("default:imagery-google-3d","default:imagery-usgs-naip")'
+  -camera 35.2271,-80.8431,16.5,30,60 -map-basemap satellite -map-satellite-imagery '("default:imagery-google-3d","default:imagery-usgs-naip")'
 adb shell am start -n app.parchment.debug/app.parchment.MainActivity --es server http://10.0.2.2:8790 --es session-token native-test-session \
-  --es camera 35.2271,-80.8431,16.5,30,60 --es basemap aerial --es imagery default:imagery-google-3d,default:imagery-usgs-naip
+  --es camera 35.2271,-80.8431,16.5,30,60 --es basemap satellite --es imagery default:imagery-google-3d,default:imagery-usgs-naip
 ```
 
 ### Live check against Google

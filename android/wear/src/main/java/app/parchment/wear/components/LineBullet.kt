@@ -19,7 +19,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +45,7 @@ fun LineBullet(name: String, colour: String?, textColour: String?, modifier: Mod
     val side = maxOf(MIN_SIDE, with(LocalDensity.current) { (style.fontSize * SIDE_PER_TEXT).toDp() })
     Box(
         modifier
-            .semantics { contentDescription = description }
+            .clearAndSetSemantics { contentDescription = description }
             .defaultMinSize(minWidth = side, minHeight = side)
             .background(fill, if (compact) CircleShape else RoundedCornerShape(6.dp))
             .padding(horizontal = if (compact) 0.dp else 6.dp),

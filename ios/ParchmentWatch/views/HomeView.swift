@@ -8,6 +8,8 @@ struct HomeView: View {
     @State private var times = TravelTimesStore.shared
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var session = WatchSessionStore.shared
+    @State private var nearby = NearbyStore.shared
+    @State private var leaveBy = LeaveByStore.shared
 
     static let recentsShown = 3
 
@@ -38,6 +40,14 @@ struct HomeView: View {
                 }
             }
             .navigationTitle(AppInfo.nameShort)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: WatchPage.search) {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .accessibilityLabel(t("general.search"))
+                }
+            }
             .navigationDestination(for: WatchPage.self) { page in
                 switch page {
                 case .route(let destination, let subtitle): RouteOverviewView(destination: destination, subtitle: subtitle)
@@ -45,11 +55,21 @@ struct HomeView: View {
                 case .steps(let steps): StepsView(steps: steps)
                 case .guidance: GuidanceView()
                 case .account: AccountView()
+                case .nearby: NearbyView()
+                case .stop(let stop): StopBoardView(stop: stop)
+                case .line(let station, let line): LineDeparturesView(station: station, line: line)
+                case .search: SearchView()
+                case .results(let query): SearchResultsView(query: query)
+                case .result(let result): RouteOverviewView(destination: result.destination, subtitle: result.detail, recent: true)
+                case .friends: FriendsView()
+                case .friend(let handle): FriendView(handle: handle)
                 }
             }
         }
         .task(id: contexts.context?.sentAt) {
-            if let context = contexts.context { times.refresh(context, api: session.api) }
+            guard let context = contexts.context else { return }
+            times.refresh(context, api: session.api)
+            leaveBy.refresh(context, api: session.api)
         }
         .onChange(of: mirror.isGuiding) { _, guiding in
             if !guiding, router.path.last == .guidance { router.home() }
@@ -78,29 +98,44 @@ struct HomeView: View {
                 }
             }
         }
-        let recents = context.recents.prefix(Self.recentsShown).compactMap { recent in
-            recent.coordinates.map { (recent, WatchDestination(name: recent.title, coordinates: $0)) }
-        }
-        if !recents.isEmpty {
-            Section(t("general.recents")) {
-                ForEach(recents, id: \.1) { recent, destination in
-                    NavigationLink(value: WatchPage.route(destination, subtitle: recent.subtitle)) {
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text(verbatim: recent.title)
-                                    .lineLimit(2)
-                                if let subtitle = recent.subtitle {
-                                    Text(verbatim: subtitle)
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                }
-                            }
-                        } icon: {
-                            Image(systemName: "clock")
+        Section {
+            NavigationLink(value: WatchPage.nearby) {
+                Label {
+                    VStack(alignment: .leading) {
+                        Text(t("platform.widget.nearby.title"))
+                        if let station = nearby.stations.first {
+                            Text(verbatim: station.name)
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
+                } icon: {
+                    Image(systemName: "tram.fill")
+                        .foregroundStyle(.green)
+                }
+            }
+            if !context.friends.isEmpty {
+                NavigationLink(value: WatchPage.friends) {
+                    Label {
+                        VStack(alignment: .leading) {
+                            Text(t("platform.widget.friends.title"))
+                            Text(verbatim: context.friends.prefix(3).map(\.name).formatted(.list(type: .and)))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    } icon: {
+                        Image(systemName: "person.2.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+            }
+        }
+        if !context.recents.isEmpty {
+            Section(t("general.recents")) {
+                ForEach(Array(context.recents.prefix(Self.recentsShown).enumerated()), id: \.offset) { _, recent in
+                    RecentRow(recent: recent)
                 }
             }
         }

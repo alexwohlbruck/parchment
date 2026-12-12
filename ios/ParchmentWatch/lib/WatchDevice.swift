@@ -19,7 +19,12 @@ enum WatchDevice {
     }
 
     static var hello: WatchHello {
-        WatchHello(deviceId: id, model: AppInfo.modelIdentifier, appVersion: AppInfo.version)
+        WatchHello(deviceId: id, model: AppInfo.modelIdentifier, appVersion: AppInfo.version, screen: screen)
+    }
+
+    static var screen: WatchScreen {
+        let device = WKInterfaceDevice.current()
+        return WatchScreen(width: device.screenBounds.width, height: device.screenBounds.height, scale: device.screenScale)
     }
 
     static func play(_ haptic: WatchHaptic) {

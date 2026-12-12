@@ -32,9 +32,19 @@ final class PhoneLink: NSObject {
         }
     }
 
-    /// Tells a signed-in phone this watch is here, so it can sign it in without a tap.
+    /// Asks the phone to draw a map, unless it's already here or already asked for.
+    func requestSnapshot(_ request: WatchSnapshotRequest, refresh: Bool = false) {
+        guard refresh || !ImageStore.shared.has(request.key), requested.insert(request.key).inserted || refresh else { return }
+        Task {
+            if await send(.requestSnapshot(request)) == nil { requested.remove(request.key) }
+        }
+    }
+
+    @ObservationIgnored private var requested = Set<String>()
+
+    /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and learns its screen size.
     private func sayHello() {
-        guard let session, !WatchSessionStore.shared.isSignedIn, let message = try? WatchMessage.hello(WatchDevice.hello).encoded() else { return }
+        guard let session, let message = try? WatchMessage.hello(WatchDevice.hello).encoded() else { return }
         session.transferUserInfo(message)
     }
 
@@ -44,6 +54,7 @@ final class PhoneLink: NSObject {
         case .signOut: WatchSessionStore.shared.wipe()
         case .context(let context): WatchContextStore.shared.receive(context)
         case .guidance(let state): GuidanceMirrorStore.shared.receive(state)
+        case .steps(let steps): GuidanceMirrorStore.shared.steps = steps
         default: break
         }
     }
@@ -56,6 +67,13 @@ final class PhoneLink: NSObject {
             receive(message)
         }
         if let guidance = (payload["guidance"] as? [String: Any]).flatMap(WatchMessage.init) { receive(guidance) }
+        if let steps = (payload["steps"] as? [String: Any]).flatMap(WatchMessage.init) { receive(steps) }
+    }
+
+    private func receiveFile(_ url: URL, metadata: [String: Any]?) {
+        guard let image = WatchImage(metadata: metadata) else { return }
+        ImageStore.shared.receive(url, key: image.key)
+        requested.remove(image.key)
     }
 }
 
@@ -89,6 +107,17 @@ extension PhoneLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         guard let message = WatchMessage(message) else { return }
         Task { @MainActor in self.receive(message) }
+    }
+
+    /// The file is removed once this returns, so it's copied before leaving the delegate's queue.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        let copy = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        guard (try? FileManager.default.copyItem(at: file.fileURL, to: copy)) != nil else { return }
+        let metadata = SendablePayload(file.metadata ?? [:])
+        Task { @MainActor in
+            self.receiveFile(copy, metadata: metadata.value)
+            try? FileManager.default.removeItem(at: copy)
+        }
     }
 }
 

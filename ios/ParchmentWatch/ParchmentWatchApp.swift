@@ -10,6 +10,11 @@ struct ParchmentWatchApp: App {
             WatchContextStore.shared.wipe()
             TravelTimesStore.shared.wipe()
             GuidanceMirrorStore.shared.clear()
+            NearbyStore.shared.wipe()
+            LeaveByStore.shared.wipe()
+            ImageStore.shared.wipe()
+            WatchNotifications.wipe()
+            GlanceService.wipe()
         }
         #if DEBUG
         if let fixture = LaunchFixture.name {

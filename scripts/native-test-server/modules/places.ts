@@ -1,5 +1,6 @@
 import { get, PASS, post, type Context, type Route } from '../router'
-import { recordedCategorySearch, recordedPlace, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
+import { findRecordedPlace, recordedCategorySearch, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
+import { placeFields, type PlaceFieldSet } from '../../../server/src/lib/place/watch-fields'
 import { proxy } from '../upstream'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
@@ -17,6 +18,14 @@ async function relatedPlaces(ctx: Context) {
   const value = data?.data?.value
   if (Array.isArray(value?.parents)) value.parents = value.parents.filter((parent: { name?: string }) => !isTimeZone(parent))
   return data
+}
+
+/** Any recorded place, by id or by name, in the field set asked for; others go upstream. */
+function details({ query }: Context) {
+  const source = query.get('source')
+  const id = query.get('id')
+  const place = findRecordedPlace({ id: source && id ? `${source}/${id}` : null, name: query.get('name') })
+  return place ? placeFields(place, (query.get('fields') ?? undefined) as PlaceFieldSet | undefined) : PASS
 }
 
 /** The recorded search, slimmed to the autocomplete shape when asked, as the server does. */
@@ -127,7 +136,7 @@ function rideDepartures({ query }: Context) {
 }
 
 export const routes: Route[] = [
-  get('/places/details', ({ query }) => (query.get('source') === 'osm' && recordedPlace(query.get('id') ?? '')) || PASS),
+  get('/places/details', details),
   get('/places/widgets/related_places', relatedPlaces),
   get('/search', search),
   post('/search/category', ({ body }) => recordedCategorySearch(body)),

@@ -13,6 +13,7 @@ import {
   canvasSchema,
   collectionForUserSchema,
   collectionWithBookmarksSchema,
+  sharedCollectionSchema,
   defaultLayerGroupTemplateSchema,
   defaultLayerTemplateSchema,
   routeSchema,
@@ -95,6 +96,16 @@ describe('library', () => {
     }
   })
 
+  test('a friend shares a collection, which opens with their places', async () => {
+    const shared = await json('/library/collections/shared-with-me')
+    expectShape(Type.Array(sharedCollectionSchema), shared)
+    expect(shared.map((c: { name: string }) => c.name)).toEqual(['Lunch near uptown'])
+    const collection = await json(`/library/collections/${shared[0].id}`)
+    expectShape(collectionWithBookmarksSchema, collection)
+    expect(collection.role).toBe('viewer')
+    expect(collection.bookmarks.length).toBe(3)
+  })
+
   test('home and work are frequents', async () => {
     const types = (await json('/library/bookmarks/frequents')).map((b: { frequentType: string }) => b.frequentType)
     expect(types).toEqual(expect.arrayContaining(['home', 'work']))
@@ -157,6 +168,18 @@ describe('places and trips', () => {
     const place = await json(`/places/details?source=osm&id=${DISCOVERY_PLACE}`)
     expect(place.openingHours).toBeTruthy()
     expect(place.photos.length).toBeGreaterThan(0)
+  })
+
+  test('a search result opens by id or name, and fields=watch answers the subset', async () => {
+    const coffee = (await json('/search?q=coffee')).results.find((r: { type: string }) => r.type === 'place').metadata.place
+    const [source, ...id] = coffee.id.split('/')
+    const full = await json(`/places/details?source=${source}&id=${id.join('/')}`)
+    expect(full.id).toBe(coffee.id)
+    const byName = await json(`/places/details?name=${encodeURIComponent(coffee.name.value)}&lat=35.2&lng=-80.8&fields=watch`)
+    expect(byName.id).toBe(coffee.id)
+    expect(byName.photos).toEqual([])
+    expect(byName.tags).toBeUndefined()
+    expect(JSON.stringify(byName).length).toBeLessThan(20_000)
   })
 
   test('"Located in" leaves out time zones', async () => {

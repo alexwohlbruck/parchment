@@ -53,6 +53,14 @@ function recordedPlaces(): Place[] {
   return [...new Map([...fromSearches, ...allPlaces()].map((place) => [place.id, place])).values()]
 }
 
+/** A recorded place by its `source/id`, or by name near a point: the details and every search result. */
+export function findRecordedPlace(query: { id?: string | null; name?: string | null }): Place | undefined {
+  const places = recordedPlaces()
+  if (query.id) return places.find((place) => place.id === query.id)
+  const name = query.name?.toLowerCase()
+  return name ? places.find((place) => place.name.value?.toLowerCase() === name) : undefined
+}
+
 /** A preset holds its own subtypes; a group (`group/coffee_shop`) holds whatever kind or cuisine carries its name. */
 function inPreset(place: Place, presetId: string): boolean {
   const own = place.icon?.presetId ?? ''

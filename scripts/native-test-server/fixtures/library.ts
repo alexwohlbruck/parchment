@@ -1,4 +1,4 @@
-import type { BookmarkWithCollections, CollectionForUser } from '../../../server/src/types/library.types'
+import type { BookmarkWithCollections, CollectionForUser, SharedCollection } from '../../../server/src/types/library.types'
 import type { Route, RouteMode } from '../../../server/src/schema/routes.schema'
 import type { SavedTrip } from '../../../server/src/schema/saved-trips.schema'
 import type { CanvasBody } from '../../../server/src/types/canvas.types'
@@ -12,7 +12,9 @@ import {
   encryptTripMetadata,
 } from '../../../web/src/lib/identity/library-crypto'
 import { USER } from '../account'
-import { fixtureSeed } from '../identity'
+import { encryptionKey, fixtureSeed } from '../identity'
+import { sealCollectionShare } from '../../../web/src/lib/identity/collection-share'
+import { FRIENDS, keysOf } from './social'
 import { AMELIES, DISCOVERY_PLACE, HOME, OPTIMIST_HALL } from './locations'
 import { recordedPlace, recordedSearch, recordedTrips } from './places'
 import { daysAgo, minutesAgo } from './time'
@@ -96,15 +98,40 @@ export const bookmarks: Bookmark[] = [
     .map((place, i) => bookmark(`b0000000-0000-4000-8000-00000000002${i}`, place, [MUSEUMS], { iconColor: 'cobalt' })),
 ]
 
+const SHARED_LUNCH = 'c0ffee00-0000-4000-8000-000000000004'
+const MAYA = FRIENDS[0].handle
+const MAYA_ID = 'user-1'
+
+/** Maya's lunch spots, shared with this account: her own bookmarks, in a server-key collection. */
+const sharedBookmarks: Bookmark[] = [optimist, ...searchPlaces('coffee').slice(4, 6)].map((place, i) =>
+  bookmark(`b0000000-0000-4000-8000-00000000003${i}`, place, [SHARED_LUNCH], { userId: MAYA_ID, iconColor: 'emerald' }),
+)
+
+export function sharedCollections(): Serialized<SharedCollection>[] {
+  const owned = collection(SHARED_LUNCH, 'Lunch near uptown', 'Utensils', 'emerald', 'Where I eat on workdays')
+  return [{
+    ...owned,
+    userId: MAYA_ID,
+    role: 'viewer',
+    shareEnvelope: sealCollectionShare({
+      share: { collectionId: SHARED_LUNCH, scheme: 'server-key' },
+      ownerPrivateKey: keysOf(MAYA).encryption.privateKey,
+      recipientPublicKey: Uint8Array.from(Buffer.from(encryptionKey, 'base64')),
+    }),
+    senderHandle: MAYA,
+  }]
+}
+
 export const frequents = () => bookmarks.filter((b) => b.frequentType).map(({ collectionIds: _, ...rest }) => rest)
 
 export function collectionWithBookmarks(id: string) {
-  const found = collections.find((c) => c.id === id)
+  const shared = sharedCollections().find((c) => c.id === id)
+  const found = shared ?? collections.find((c) => c.id === id)
   if (!found) return null
   return {
     ...found,
-    role: 'owner' as const,
-    bookmarks: bookmarks.filter((b) => b.collectionIds.includes(id)).map(({ collectionIds: _, ...rest }) => rest),
+    role: shared?.role ?? ('owner' as const),
+    bookmarks: [...bookmarks, ...sharedBookmarks].filter((b) => b.collectionIds.includes(id)).map(({ collectionIds: _, ...rest }) => rest),
   }
 }
 

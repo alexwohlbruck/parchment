@@ -2,6 +2,8 @@
 
 ### Added
 
+* Mac, iPad and Android with a mouse: choose how the map handles your mouse and trackpad, like Apple or Google Maps or like the web, where right-click and drag turns and tilts the map.
+
 ### Changed
 
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.

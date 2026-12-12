@@ -6092,7 +6092,8 @@
     "home": {
       "noPlaces": "Guarda lugares en tu teléfono para verlos aquí",
       "saved": "Lugares guardados",
-      "map": "Mapa"
+      "map": "Mapa",
+      "collections": "Colecciones"
     },
     "account": {
       "signedInAs": "Sesión iniciada como {handle}"
@@ -6172,6 +6173,16 @@
     },
     "recents": {
       "onWatch": "En este reloj"
+    },
+    "place": {
+      "call": "Llamar",
+      "hours": "Horario"
+    },
+    "route": {
+      "choice": "Ruta {n} de {total}"
+    },
+    "collections": {
+      "places": "{count} lugar | {count} lugares"
     }
   },
   "errors": {

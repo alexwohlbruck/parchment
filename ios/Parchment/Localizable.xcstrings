@@ -72965,6 +72965,23 @@
         }
       }
     },
+    "watch.collections.places": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} place | {count} places"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} lugar | {count} lugares"
+          }
+        }
+      }
+    },
     "watch.companion.friends": {
       "extractionState": "manual",
       "localizations": {
@@ -73250,6 +73267,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo toques"
+          }
+        }
+      }
+    },
+    "watch.home.collections": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collections"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colecciones"
           }
         }
       }
@@ -73866,6 +73900,40 @@
         }
       }
     },
+    "watch.place.call": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamar"
+          }
+        }
+      }
+    },
+    "watch.place.hours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horario"
+          }
+        }
+      }
+    },
     "watch.recents.onWatch": {
       "extractionState": "manual",
       "localizations": {
@@ -73879,6 +73947,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "En este reloj"
+          }
+        }
+      }
+    },
+    "watch.route.choice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route {n} of {total}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruta {n} de {total}"
           }
         }
       }

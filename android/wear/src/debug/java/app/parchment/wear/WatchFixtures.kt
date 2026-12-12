@@ -236,6 +236,7 @@ object WatchFixtures {
         fun mirror(state: WatchGuidanceState, ageMs: Long = 0) {
             signedIn()
             container.store.setGuidance(state, System.currentTimeMillis() - ageMs)
+            container.ongoing.guidance(state)
         }
         val code = DeviceCode("fixture", "H7KM3Q", "https://map.parchment.app/link", 5, 600)
         val now = System.currentTimeMillis()

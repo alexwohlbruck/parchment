@@ -6,7 +6,7 @@
 * Wear OS: search by voice or keyboard, or tap Food, Coffee, Gas or Groceries, and get directions to any result.
 * Wear OS: see where friends sharing with you are, and get directions to them.
 * Wear OS: complications and tiles for when to leave, the way home and the next departures nearby.
-* Wear OS: directions from your phone stay on your watch face, with Mute and End, while the watch shows them instead of your phone's notification.
+* Wear OS: your phone's directions stay on your watch face, with Mute and End.
 * Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
 
 ### Changed

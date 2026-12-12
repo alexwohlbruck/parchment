@@ -433,9 +433,9 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 
 | Surface | Kind | Shows | Tap |
 |---|---|---|---|
-| **Leave by** complication | `SHORT_TEXT`, `RANGED_VALUE`, `LONG_TEXT` | *6 min* with the bullet; ranged: minutes left out of 60 | Route overview |
+| **Leave by** complication | `SHORT_TEXT`, `RANGED_VALUE`, `LONG_TEXT` | *6 mins* (`SHORT_WORDS_SINGLE_UNIT`) with the transit glyph and the line as the title; ranged: minutes left out of 60 | Route overview |
 | **Directions home** complication | `SMALL_IMAGE`, `SHORT_TEXT` | Home glyph, travel time | Route overview to Home |
-| **Nearby** complication | `LONG_TEXT` | *Blue 4 min · 7th St* | Nearby departures |
+| **Nearby** complication | `LONG_TEXT` | *Blue · 4 mins · 7th St* | Nearby departures |
 | **Places tile** | Tile, M3 3-slot layout | title *Parchment*; main slot: up to 4 frequents as icon buttons with times under them; bottom slot `EdgeButton` *Search* | Each place opens its route overview |
 | **Departures tile** | Tile | title the nearest station; main slot: 3 rows bullet, headsign, next time; bottom *Refresh* | Row opens the stop |
 

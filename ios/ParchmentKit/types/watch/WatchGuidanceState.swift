@@ -38,6 +38,8 @@ public nonisolated struct WatchGuidanceState: Codable, Equatable, Sendable {
     public var remaining: String
     public var progress: Double?
     public var transit: GuidanceActivityAttributes.TransitState?
+    /// The ride's times are the timetable's: no live run answered.
+    public var scheduled: Bool?
     public var muted: Bool
     public var cue: Cue?
     public var sentAt: Date

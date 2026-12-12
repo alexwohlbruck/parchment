@@ -96,9 +96,11 @@ public nonisolated enum WatchLocalGuidance {
         public var cue: WatchGuidanceState.Cue?
         public var metric: Bool
         public var now: Date
+        public var transit: WatchTransitStages?
 
         public init(route: NavRoute, puck: PuckState?, summary: ProgressSummary?, destination: String, mode: String,
-                    status: GuidanceActivityAttributes.Status, muted: Bool, cue: WatchGuidanceState.Cue?, metric: Bool, now: Date) {
+                    status: GuidanceActivityAttributes.Status, muted: Bool, cue: WatchGuidanceState.Cue?, metric: Bool, now: Date,
+                    transit: WatchTransitStages? = nil) {
             self.route = route
             self.puck = puck
             self.summary = summary
@@ -109,6 +111,7 @@ public nonisolated enum WatchLocalGuidance {
             self.cue = cue
             self.metric = metric
             self.now = now
+            self.transit = transit
         }
     }
 
@@ -119,10 +122,17 @@ public nonisolated enum WatchLocalGuidance {
             metric: tick.metric
         )
         if let puck = tick.puck { content.progress = GuidanceActivityProgress.route(travelled: puck.s, length: tick.route.length) }
+        if let transit = tick.transit, let stage = transit.stage {
+            GuidanceActivityContent.addTransit(&content, stage: stage, segments: transit.inputs,
+                                               worded: tick.status != .rerouting, nowMs: tick.now.timeIntervalSince1970 * 1000)
+        }
         let then = tick.summary?.then.map {
             ($0.instruction.kind.rawValue, GuidanceText.nextRoad(tick.route, $0, s: tick.puck?.s ?? 0, destination: tick.destination))
         }
-        return WatchGuidanceState(content, destination: tick.destination, mode: tick.mode, then: then, cue: tick.cue, sentAt: tick.now)
+        var state = WatchGuidanceState(content, destination: tick.destination, mode: tick.mode, then: content.transit == nil ? then : nil,
+                                       cue: tick.cue, sentAt: tick.now)
+        if content.transit != nil, tick.transit?.live == false { state.scheduled = true }
+        return state
     }
 
     /// The status the card shows: rerouting while a request is out, off route while it can't be, else on the way.

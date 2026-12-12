@@ -1,69 +1,8 @@
 import Foundation
 import ParchmentKit
 
-/// The web's `lib/transit/departure-board.ts` and `run-tracking.ts`: a transit leg's runs from its boarding stop, and
-/// what each one means for the rider. Times are epoch milliseconds.
-nonisolated enum DepartureBoard {
-    /// How far back runs are fetched and kept, so recent departures stay as context.
-    static let pastWindowMs = 30 * 60_000.0
-
-    /// One run a rider could board.
-    struct Option: Equatable, Sendable, Identifiable {
-        var ms: Double
-        var realTime: Bool
-        var delaySec: Double?
-        var scheduledMs: Double?
-        var cancelled = false
-        var route: Route?
-        var tripId: String?
-
-        var id: Double { ms }
-    }
-
-    struct Route: Equatable, Sendable {
-        var shortName: String
-        var color: String?
-        var textColor: String?
-        var shape: String?
-    }
-
-    /// What the board needs of a leg: its line names, direction and stop.
-    struct Leg: Equatable, Sendable {
-        var names: [String]
-        var directionId: String?
-        var headsign: String?
-        var stop: Coordinates?
-        var lineName: String?
-        var lineColor: String?
-        var lineTextColor: String?
-        var lineShape: String?
-        var options: [Route]
-
-        init(_ segment: TimelineSegment) {
-            let td = segment.transitDetails
-            options = (td?["routeOptions"]?.arrayValue ?? []).compactMap { option in
-                option["shortName"]?.stringValue.map {
-                    Route(shortName: $0, color: option["color"]?.stringValue, textColor: option["textColor"]?.stringValue,
-                          shape: option["shape"]?.stringValue)
-                }
-            }
-            names = options.isEmpty ? [segment.lineName].compactMap { $0 } : options.map(\.shortName)
-            directionId = td?["directionId"]?.stringValue ?? td?["directionId"]?.numberValue.map { String(Int($0)) }
-            headsign = segment.headsign
-            stop = PortolanBullets.boardingPoint(segment)
-            lineName = segment.lineName
-            lineColor = segment.lineColor
-            lineTextColor = segment.lineTextColor
-            lineShape = segment.lineShape
-        }
-
-        /// A run's line in the leg's own colours, which carry the curation the feed's lack.
-        func route(_ shortName: String) -> Route {
-            options.first { $0.shortName == shortName }
-                ?? Route(shortName: shortName, color: lineColor, textColor: lineTextColor, shape: lineShape)
-        }
-    }
-
+/// The web's `lib/transit/run-tracking.ts`: what each of a leg's runs means for the rider. Times are epoch milliseconds.
+nonisolated extension DepartureBoard {
     /// The first leg boarding transit at a known stop.
     static func boardingIndex(_ segments: [TimelineSegment]) -> Int? {
         segments.firstIndex { $0.mode == "transit" && PortolanBullets.boardingPoint($0) != nil }
@@ -79,39 +18,6 @@ nonisolated enum DepartureBoard {
         guard segments[..<index].contains(where: { $0.mode == "transit" }) else { return requested + (start - tripStart) }
         let prev = segments[index - 1]
         return prev.mode == "walking" ? prev.endTime.timeIntervalSince1970 * 1000 - (prev.waitSeconds ?? 0) * 1000 : start
-    }
-
-    /// The fetched runs that are this leg's line, heading the same way; cancelled runs stay, struck through.
-    static func pool(_ all: [NearbyDeparture], leg: Leg) -> [NearbyDeparture] {
-        let sameLine = all.filter { leg.names.contains($0.route?.shortName ?? "") }
-        if let direction = leg.directionId {
-            let same = sameLine.filter { $0.directionId == direction }
-            return same.isEmpty ? sameLine : same
-        }
-        let same = sameLine.filter { $0.headsign?.lowercased() == leg.headsign?.lowercased() }
-        return same.count >= 2 ? same : sameLine
-    }
-
-    /// One run per departure minute, soonest first: live when any row predicts it, cancelled only when every row says so.
-    static func runs(_ pool: [NearbyDeparture], leg: Leg, from: Double) -> [Option] {
-        var byMs: [Double: Option] = [:]
-        for row in pool {
-            guard let ms = row.ms, ms >= from else { continue }
-            let scheduled = row.scheduledDepartureTime.flatMap(ISODate.parse).map { $0.timeIntervalSince1970 * 1000 }
-            if var run = byMs[ms] {
-                run.realTime = run.realTime || row.realTime
-                run.delaySec = run.delaySec ?? row.delay
-                run.scheduledMs = run.scheduledMs ?? scheduled
-                run.cancelled = run.cancelled && row.cancelled
-                run.route = run.route ?? row.route?.shortName.map(leg.route)
-                run.tripId = run.tripId ?? row.tripId
-                byMs[ms] = run
-            } else {
-                byMs[ms] = Option(ms: ms, realTime: row.realTime, delaySec: row.delay, scheduledMs: scheduled, cancelled: row.cancelled,
-                                  route: row.route?.shortName.map(leg.route), tripId: row.tripId)
-            }
-        }
-        return byMs.values.sorted { $0.ms < $1.ms }
     }
 
     /// The last 8 departed runs, then upcoming ones: at least 12, and through the planned run and the one after.

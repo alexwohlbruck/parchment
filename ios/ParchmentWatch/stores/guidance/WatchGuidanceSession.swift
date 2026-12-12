@@ -35,7 +35,10 @@ final class WatchGuidanceSession {
     private(set) var steps: [WatchRoute.Step] = []
 
     var isActive: Bool { trip != nil }
-    var mode: String { trip?.segments.first.map { TravelMode.canonical($0.mode) } ?? "walking" }
+    var mode: String {
+        guard let segments = trip?.segments else { return "walking" }
+        return segments.contains { $0.mode == "transit" } ? "transit" : segments.first.map { TravelMode.canonical($0.mode) } ?? "walking"
+    }
 
     @ObservationIgnored private(set) var trip: Trip?
     @ObservationIgnored private var nav: NavRoute?
@@ -54,6 +57,9 @@ final class WatchGuidanceSession {
     @ObservationIgnored private var arrived = false
     @ObservationIgnored private var lastFix: Fix?
     @ObservationIgnored private var cadence = GpsCadence()
+    @ObservationIgnored private var stages = WatchTransitStages()
+    @ObservationIgnored private var poller: Task<Void, Never>?
+    @ObservationIgnored private var polling: WatchTransitStages.Poll?
     @ObservationIgnored private let log = Logger(subsystem: "app.parchment.watch", category: "guidance")
 
     /// Off route, a new route is asked for at most this often.
@@ -93,6 +99,9 @@ final class WatchGuidanceSession {
     func stop() {
         ticker?.cancel()
         ticker = nil
+        poller?.cancel()
+        poller = nil
+        polling = nil
         guard trip != nil else { return }
         location.stop()
         speech.stop()
@@ -111,6 +120,7 @@ final class WatchGuidanceSession {
         offline = false
         lastFix = nil
         cadence.reset()
+        stages = WatchTransitStages()
         lastRerouteAt = .distantPast
     }
 
@@ -152,6 +162,7 @@ final class WatchGuidanceSession {
         if let engine { engine.setRoute(built) } else { engine = GuidanceEngine(built) }
         if let announcer { announcer.setRoute(built) } else { announcer = Announcer(built, destination: built.points.last) }
         if let lastFix { engine?.pushFix(lastFix, now: Date.now.timeIntervalSince1970) }
+        stages.start(built, segments: segments)
         routeCount += 1
         route = WatchGuideRoutes.make(segments, route: built, routeId: "watch-\(Int(trip.startedAt.timeIntervalSince1970))-\(routeCount)",
                                       planId: trip.planId)
@@ -167,18 +178,21 @@ final class WatchGuidanceSession {
         updateBattery()
         let now = Date.now
         guard let puck = engine.sample(now.timeIntervalSince1970) else { return publish() }
-        if !engine.isOffRoute {
+        if let prompt = stages.track(puck, nowMs: now.timeIntervalSince1970 * 1000) { announce(prompt) }
+        pollDepartures()
+        let holding = stages.holdsTurns
+        if holding || !engine.isOffRoute {
             offline = false
             backToRoute = nil
-            announcer?.update(puck).forEach(announce)
         }
+        if !holding, !engine.isOffRoute { announcer?.update(puck).forEach(announce) }
         let summary = GuidanceDisplay.summarize(nav, puck, durations: trip?.segments.map(\.duration) ?? [])
         updateCadence(nav, puck, distanceToManeuver: summary.distanceToNext)
         if GuidanceDisplay.hasArrived(nav, puck, fix: lastFix, nowSec: now.timeIntervalSince1970) { return arrive() }
-        if engine.isOffRoute, !rerouting, now.timeIntervalSince(lastRerouteAt) >= Self.rerouteGap {
+        if !holding, engine.isOffRoute, !rerouting, now.timeIntervalSince(lastRerouteAt) >= Self.rerouteGap {
             Task { await reroute(nav, puck) }
         }
-        if offline, engine.isOffRoute, let position = lastFix?.position {
+        if !holding, offline, engine.isOffRoute, let position = lastFix?.position {
             backToRoute = BackToRoute.toward(nav, from: position, s: puck.s)
         }
         publish(puck)
@@ -188,6 +202,31 @@ final class WatchGuidanceSession {
         arrived = true
         location.stop()
         announce(.arrived(side: nav.flatMap { Announcer.destinationSide($0, $0.points.last) }))
+        publish()
+    }
+
+    // MARK: Transit
+
+    /// While a ride is waited for or ridden, its stop's departures every 30 s.
+    private func pollDepartures() {
+        let next = stages.poll
+        guard next != polling else { return }
+        poller?.cancel()
+        polling = next
+        guard let next else { return }
+        poller = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.refreshDepartures(next)
+                try? await Task.sleep(for: .milliseconds(DepartureBoard.refreshMs))
+            }
+        }
+    }
+
+    private func refreshDepartures(_ poll: WatchTransitStages.Poll) async {
+        guard let query = stages.query(poll, nowMs: Date.now.timeIntervalSince1970 * 1000) else { return }
+        let rows = try? await TransitDeparturesService.near(query.at, n: 20, from: query.from, api: WatchSessionStore.shared.api)
+        guard !Task.isCancelled, polling == poll else { return }
+        stages.receive(rows, for: poll)
         publish()
     }
 
@@ -283,14 +322,15 @@ final class WatchGuidanceSession {
         guard let nav, let trip, let engine else { return }
         let puck = puck ?? engine.sample(Date.now.timeIntervalSince1970)
         let summary = puck.map { GuidanceDisplay.summarize(nav, $0, durations: trip.segments.map(\.duration)) }
-        let status = WatchLocalGuidance.status(arrived: arrived, rerouting: rerouting && !offline, offRoute: engine.isOffRoute,
+        let holding = stages.holdsTurns
+        let status = WatchLocalGuidance.status(arrived: arrived, rerouting: rerouting && !offline, offRoute: engine.isOffRoute && !holding,
                                                signalLost: puck?.estimated == true)
         let ahead = nav.steps.filter { $0.index > (puck?.stepIndex ?? -1) }.map {
             WatchRoute.Step(id: $0.index, maneuver: $0.instruction.kind.rawValue, text: $0.instruction.text, distance: $0.instruction.distance)
         }
         if ahead != steps { steps = ahead }
         state = WatchLocalGuidance.state(.init(route: nav, puck: puck, summary: summary, destination: trip.destination, mode: mode, status: status,
-                                               muted: voice == .off, cue: cue, metric: metric, now: .now))
+                                               muted: voice == .off, cue: cue, metric: metric, now: .now, transit: stages))
         cue = nil
     }
 

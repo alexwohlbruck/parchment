@@ -9,9 +9,18 @@ final class WatchOwnershipStore {
     static let shared = WatchOwnershipStore()
 
     private(set) var watchGuiding = false
+    private var dismissed = false
+
+    var showsBanner: Bool { watchGuiding && !dismissed }
 
     func set(watchGuiding: Bool) {
+        if watchGuiding, !self.watchGuiding { dismissed = false }
         self.watchGuiding = watchGuiding
+    }
+
+    /// Put away for this trip; the watch keeps guiding.
+    func dismissBanner() {
+        dismissed = true
     }
 
     /// The watch answers by handing its trip over, which starts guidance here.

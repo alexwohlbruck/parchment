@@ -448,14 +448,8 @@ final class GuidanceStore {
         if let puck { content.progress = GuidanceActivityProgress.route(travelled: puck.s, length: session.route.length) }
         content.stepProgress = GuidanceActivityProgress.step(distanceToNext: summary?.distanceToNext, next: summary?.next, steps: session.route.steps)
         if let transit {
-            let segment = transitInputs.indices.contains(transit.segmentIndex) ? transitInputs[transit.segmentIndex] : nil
-            let afterRide = transitInputs.prefix(transit.segmentIndex).contains { $0.mode == "transit" }
-            content.transit = GuidanceActivityProgress.transit(transit, segment: segment, afterRide: afterRide)
-            if status == .navigating, let headline = TransitStageText.headline(transit, nowMs: Date.now.timeIntervalSince1970 * 1000) {
-                // The card counts a wait down itself, so the headline never costs an update while waiting.
-                content.headline = content.transit?.stage == .waiting ? nil : headline
-                content.road = TransitStageText.detail(transit, segment: segment)
-            }
+            GuidanceActivityContent.addTransit(&content, stage: transit, segments: transitInputs, worded: status == .navigating,
+                                               nowMs: Date.now.timeIntervalSince1970 * 1000)
         }
         liveActivity.update(content)
         let then = summary?.then.map {

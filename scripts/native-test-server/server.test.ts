@@ -187,6 +187,13 @@ describe('places and trips', () => {
     const ride = plan.trips[0].trip.segments.find((s: { mode: string }) => s.mode === 'transit')
     expect(ride.details.transitDetails.route.shortName).toBeTruthy()
   })
+
+  test('a reroute heads straight back to the segment end', async () => {
+    const answer = await post('/directions/reroute', { position: { lat: 35.25, lng: -80.81 }, destination: { lat: 35.2516, lng: -80.8079 }, mode: 'walking' })
+    expect(answer.segment).toMatchObject({ mode: 'walking', instructions: [{ type: 'start' }, { type: 'destination' }] })
+    expect(answer.segment.distance).toBeGreaterThan(200)
+    expect(answer.segment.geometry.at(-1)).toEqual({ lat: 35.2516, lng: -80.8079 })
+  })
 })
 
 describe('timeline and ask', () => {

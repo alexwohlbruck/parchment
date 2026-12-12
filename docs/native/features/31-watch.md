@@ -38,7 +38,7 @@ It clones no web screens. It reuses the apps' ports of:
 
 **v1 was 31a–31h.** 31a and 31b shipped together; the rest followed, both platforms in step. **v2 is 31i–31o**, built in the order above, both platforms in step; 31i and 31j are the bar for calling the watch apps standalone.
 
-**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31c built. 31i–31o specified, not started.
+**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31c built; iOS 31i built against test tiles (2026-12-11; see *iOS as built*), the server renderer and endpoints not yet. 31j–31o and Wear OS 31i specified, not started.
 
 ### Not on the watch, and why
 
@@ -1197,9 +1197,9 @@ Each phase's list above, plus:
 3. VoiceOver and TalkBack walk every screen with no unlabelled element.
 4. A 30-minute guided walk on real hardware (when available) with the phone in a pocket: every turn taps the wrist, no duplicate cues, battery within budget.
 
-## iOS as built (31a–31c)
+## iOS as built (31a–31c, 31i)
 
-**Status:** 31a, 31b and 31c built on `feature/watchos-app`; 31d–31h not started.
+**Status:** 31a, 31b and 31c built on `feature/watchos-app`; 31d–31h not started. 31i built on `feature/watchos-31i-map` against local test tiles (*31i* below).
 
 - **Targets.** `ParchmentWatch` (`app.parchment.watchkitapp`, watchOS 26, `WKRunsIndependentlyOfCompanionApp`) embedded in the iOS app, and `ParchmentWatchWidgets` (`app.parchment.watchkitapp.widgets`) holding only a placeholder *Directions home* complication until 31g. `ParchmentKit` isn't given a second destination: a separate `ParchmentKitWatch` target compiles the same sources for watchOS (module `ParchmentKit`), so the iOS framework's settings stay untouched. UIKit-only code in the kit is behind `os(watchOS)` (`AppInfo`, `TypeScale`, `Color(light:dark:)`, the Live Activity conformances). Watch simulator slices are arm64 only.
 - **Strings.** The watch lists the app's `Localizable.xcstrings` as a resource rather than getting a second file. Two keys beyond the table: `watch.signIn.phoneNotification` (the phone's notification when a signed-out phone is asked) and `watch.guidance.then` (*Then {road}*).
@@ -1209,6 +1209,16 @@ Each phase's list above, plus:
 - **Components.** Two additions to the allowed list: `ScrollView` with a `VStack` for the signed-out and code screens (a `List` would put the glass buttons on platters), and `NavigationLink` for list rows. The mode picker is a row of four `.glass` / `.glassProminent` icon buttons at the top of the list; Start is the `.bottomBar` item. The duration comes before the mode picker so it shows in the first glance.
 - **Estimates.** `POST /directions/estimates` takes one origin and destination per call, so the watch makes one call per place (frequents plus the first 6 favourites) rather than one call for all.
 - **Not yet:** Search and Nearby rows on home (31e, 31d), the map page and snapshots (`WatchSnapshotRenderer`), Live Activity alerts for wrist taps in the background (31h), Steps on the guidance trip page, the phone's *Tap my wrist before turns* switch (the context carries `haptics`, always on), the phone's native `/link` approval screen, Sessions showing the watch's glyph, the AX3 screenshots and the 40/49 mm sizes.
+
+### 31i
+
+- **Code.** The pure parts are in `ParchmentKit/lib/map/`, ready for the Android port: `WebMercator`, `MapCamera` (screen points, pan, zoom about an anchor, fit a route), `TilePyramid` (level, cover, fallback, fetch order, what to keep), `TileFetchQueue` (4 at once, retry once after 2 s then on the next move, `Retry-After`, cancelling), `MapInertia` and `MapAnimation` (coast, eased zoom, move), `CrownZoom`, `LRUCache`, `RouteThinning` and `MapZoomScale`. `RasterTileManifest` is in `types/map/`; `TileDiskCache` and `RasterTileLoader` in `services/map/`. On the watch, `MapTileStore` holds the manifest, the 24 decoded tiles and the requests; `MapCanvasView`, `MapCameraModel` and `MapCanvasRenderer` in `components/map/` draw and take input; `WatchMapView` is the full page; `MapLocationService` gives the dot. 46 unit tests in `WatchMapTests`.
+- **Tile source.** The watch reads `GET /tiles/raster/manifest` from its own server and sends its session only to that host. Neither the renderer nor the endpoints exist yet, so everything was run against `ios/scripts/watch-test-tiles.py`: PNG tiles showing their z/x/y and a grid, loaded with `-watch-tile-manifest http://localhost:8731/manifest.json` (debug builds only). ImageIO decodes WebP and PNG alike. There is no `If-None-Match`: tile URLs carry the version and the disk cache files a tile without it, so an older version's file is shown while the current one loads.
+- **Crown.** `digitalCrownRotation` with a continuous binding: the `onChange`/`onIdle` overload needs a `detent`, which would land the zoom on steps. `MapCameraModel` waits 150 ms after the last change before loading a level. With `sensitivity: .low`, a full turn is about 13 Crown units on watchOS 26, so `CrownZoom` uses 0.225 levels a unit: about 3 levels a turn, followed by the system's own Crown momentum.
+- **Loading.** At most 24 tiles are wanted at once, the same as the memory cache, so the ring never evicts a visible tile. While the map moves, requests follow 100 ms behind the camera and never run in a gesture frame. Coasts and animated zooms request the tiles for where they will stop. Where a tile is missing, the nearest ancestor is drawn with any loaded children on top. Tiles snap to device pixels so neighbours meet with no seam. A memory-pressure source empties the memory cache, and sign-out wipes the disk cache.
+- **Where it shows.** A *Map* row heads home (`map.title`, following you). The route overview has a 16:10 preview in its own row, and guidance has a third page that follows you. A tap opens the full map, where a selected pin's name in the bottom bar opens its route overview. Strings reuse `map.title`, `map.controls.locate` and `myLocation.title`; only `watch.map.a11y.*` is new. `NavigationLink` with `.buttonStyle(.plain)` wraps a preview, so the row's platter still frames it.
+- **Not yet.** Search in the map's bottom bar, and maps opened from search results or friends' pages: 31e and 31f aren't built on iOS. Pins use a generic `mappin`, because the context carries a place's kind, not its icon. Also not built: the dimmed walked part of the route, transit stop bullets, and touch and hold (31n). The guidance page draws the line and destination only for trips started on the watch, since the phone's guidance state has no geometry; phone-started guidance shows the dot alone. Always On dimming and VoiceOver (one adjustable element, pins as their own elements) are built but weren't run.
+- **Checked on simulators** (Series 11 42 and 46 mm, watchOS 26.2), with `ParchmentWatchUITests` driving the Crown, drags and double-tap and taking the shots. Requests went only to the level the Crown stopped on, plus its parent. A parent scaled up while the next level loaded with a 6 s server delay. Frame log from `-watch-frame-stats` over a 10 s run of debug flings (`-watch-map-autopan`): interval p50 16.67 ms, p95 17.3–17.6 ms, at most 1 % of frames later than 25 ms, `Canvas` closure p95 under 0.2 ms. That is the simulator; Instruments on a Series 9 is still to do.
 
 ## Platform differences
 

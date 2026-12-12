@@ -58,6 +58,7 @@ import app.parchment.wear.R
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.maneuverKindOf
 import app.parchment.wear.components.placeIcon
+import app.parchment.wear.components.ListText
 import app.parchment.wear.components.t
 
 /** What home shows beyond the context: the nearest station, Leave by's line per place, and friends' pictures. */
@@ -212,14 +213,7 @@ private fun FriendAvatars(friends: List<WatchFriend>, images: ImageStore?) {
     }
 }
 
-private fun TransformingLazyColumnScope.message(id: Int, spec: TransformationSpec) = item {
-    Text(
-        stringResource(id),
-        Modifier.fillMaxWidth().transformedHeight(this, spec),
-        style = MaterialTheme.typography.bodySmall,
-        textAlign = TextAlign.Center,
-    )
-}
+private fun TransformingLazyColumnScope.message(id: Int, spec: TransformationSpec) = item { ListText(stringResource(id), spec, small = true) }
 
 /** A place's row: its icon, name, and Leave by's word or the travel time once known (the stock placeholder until then). */
 @Composable

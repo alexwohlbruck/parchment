@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -38,6 +39,7 @@ import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.input.wearableExtender
 import app.parchment.wear.R
 import app.parchment.wear.components.CenteredItems
+import app.parchment.wear.components.RoundTextInset
 import app.parchment.wear.components.t
 import app.parchment.wear.services.auth.spacedUserCode
 
@@ -69,7 +71,7 @@ fun SignInScreen(model: SignInViewModel, phoneInReach: Boolean) {
         SignInState.Working -> Waiting(null)
         is SignInState.EmailCode -> EmailCodeSent(current) { code.launch(inputIntent(codeLabel, EditorInfo.IME_ACTION_DONE)) }
         SignInState.NoAccount -> CodeEnded(stringResource(R.string.watch__signIn__noAccount), stringResource(R.string.watch__signIn__useEmail), useEmail)
-        SignInState.FinishOnPhone -> Waiting(stringResource(R.string.watch__signIn__finishOnPhone))
+        SignInState.FinishOnPhone -> Waiting(stringResource(R.string.watch__signIn__finishOnPhone), onPhone = true)
         SignInState.RequestingCode -> Waiting(null)
         is SignInState.Code -> CodeShown(spacedUserCode(current.code.userCode))
         SignInState.Expired, SignInState.Denied -> CodeEnded(
@@ -145,22 +147,18 @@ private fun EmailCodeSent(state: SignInState.EmailCode, enterCode: () -> Unit) {
 
 @Composable
 private fun TransformingLazyColumnItemScope.Line(text: String, spec: TransformationSpec, style: androidx.compose.ui.text.TextStyle) {
-    Text(text, Modifier.fillMaxWidth().transformedHeight(this, spec), style = style, textAlign = TextAlign.Center)
+    Text(text, Modifier.fillMaxWidth().transformedHeight(this, spec).padding(horizontal = RoundTextInset), style = style, textAlign = TextAlign.Center)
 }
 
 @Composable
-private fun Waiting(text: String?) {
+private fun Waiting(text: String?, onPhone: Boolean = false) {
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding, verticalArrangement = CenteredItems) {
             item { CircularProgressIndicator(Modifier.size(40.dp).transformedHeight(this, spec)) }
-            if (text != null) {
-                item {
-                    Icon(Icons.Filled.PhoneAndroid, contentDescription = null, Modifier.transformedHeight(this, spec))
-                }
-                item { Line(text, spec, MaterialTheme.typography.bodyMedium) }
-            }
+            if (onPhone) item { Icon(Icons.Filled.PhoneAndroid, contentDescription = null, Modifier.transformedHeight(this, spec)) }
+            if (text != null) item { Line(text, spec, MaterialTheme.typography.bodyMedium) }
         }
     }
 }
@@ -191,7 +189,7 @@ private fun CodeEnded(message: String, action: String, onAction: () -> Unit) {
     }
 }
 
-/** *Signing in as …*, shown for a moment when the phone hands over a session. */
+/** *Signing in as …*, shown for a moment whichever way the session arrived. */
 @Composable
 fun SigningInScreen(handle: String?) {
     Waiting(handle?.let { t(R.string.watch__signIn__fromPhone, "handle" to it) })

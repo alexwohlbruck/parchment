@@ -74,10 +74,12 @@ struct GuidanceReturnBar: View {
     private var watchGuiding: some View {
         HStack(spacing: 12) {
             Image(systemName: "applewatch").font(.title3)
-            Text(verbatim: t("watch.guidance.onWatch")).font(.headline).lineLimit(1)
+            Text(verbatim: t("watch.guidance.onWatch")).font(.subheadline.weight(.semibold)).lineLimit(2)
             Spacer(minLength: 0)
             Button(t("watch.guidance.continueOnPhone"), action: watch.continueHere)
                 .buttonStyle(.glassProminent)
+                .controlSize(.small)
+                .fixedSize()
             Button(action: watch.end) {
                 Image(systemName: "xmark")
             }

@@ -14,6 +14,7 @@ import app.parchment.lib.transit.DepartureCountdown
 import app.parchment.lib.transit.RouteTypeValue
 import app.parchment.lib.transit.countdownText
 import app.parchment.services.guidance.GuidanceNotification
+import app.parchment.services.guidance.LiveUpdates
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -64,6 +65,11 @@ class DepartureNotification(private val context: Context, private val t: Transla
             Intent(context, DepartureCountdownReceiver::class.java).setAction(ACTION_END),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        val dismissed = PendingIntent.getBroadcast(
+            context, REQUEST_DISMISSED,
+            Intent(context, DepartureCountdownReceiver::class.java).setAction(ACTION_DISMISSED),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
         val builder = Notification.Builder(context, GuidanceNotification.CHANNEL)
             .setSmallIcon(R.drawable.ic_schedule)
             .setLargeIcon(notificationBullet(context, countdown.line, countdown.lineColor, countdown.lineTextColor, countdown.routeType?.let(RouteTypeValue::Gtfs)))
@@ -71,6 +77,7 @@ class DepartureNotification(private val context: Context, private val t: Transla
             .setContentText(text.text)
             .setSubText(text.status)
             .setContentIntent(open)
+            .setDeleteIntent(dismissed)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_STATUS)
@@ -82,24 +89,24 @@ class DepartureNotification(private val context: Context, private val t: Transla
             .setChronometerCountDown(true)
             .setTimeoutAfter(countdown.timeoutMs(nowMs))
             .addAction(Notification.Action.Builder(null, t("platform.departure.stop"), end).build())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && manager.canPostPromotedNotifications()) {
-            builder.setRequestPromotedOngoing(true)
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) LiveUpdates.request(builder)
         return builder.build()
     }
 
     companion object {
         const val ID = 1403
         const val ACTION_END = "app.parchment.END_DEPARTURE_COUNTDOWN"
+        const val ACTION_DISMISSED = "app.parchment.DEPARTURE_COUNTDOWN_DISMISSED"
         private const val REQUEST_OPEN = 10
         private const val REQUEST_END = 11
+        private const val REQUEST_DISMISSED = 12
     }
 }
 
-/** The countdown's Stop action. */
+/** The countdown's Stop action, and the user swiping it away: either ends it, so it isn't posted again. */
 class DepartureCountdownReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != DepartureNotification.ACTION_END) return
+        if (intent.action != DepartureNotification.ACTION_END && intent.action != DepartureNotification.ACTION_DISMISSED) return
         (context.applicationContext as app.parchment.ParchmentApp).container.departureCountdowns.end()
     }
 }

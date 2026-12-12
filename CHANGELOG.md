@@ -85,6 +85,7 @@
 * iPhone: the card under turn-by-turn directions fits its contents, leaving more of the map in view.
 * iPhone and iPad: Settings → Account shows your server's address before you pick a username.
 * Opening a collection moves the map to show all its places, clear of the sheet, unless they're already in view.
+* iPad: the navigation card is only as tall as its contents, without empty space under your arrival time.
 
 ## [0.29.0] - 2026-12-11
 

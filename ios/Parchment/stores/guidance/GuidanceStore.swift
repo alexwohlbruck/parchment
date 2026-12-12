@@ -287,6 +287,7 @@ final class GuidanceStore {
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
         lastFix = fix
+        WatchLinkService.shared.trackPhone(fix.position)
         guard let engine else { return extendHorizon() }
         if !joined { join(fix) }
         engine.pushFix(fix, now: clock)
@@ -442,7 +443,7 @@ final class GuidanceStore {
         var content = GuidanceActivityContent.make(
             status: activityStatus, summary: summary, route: session.route, puck: puck,
             arrival: Date.now.addingTimeInterval(summary?.remainingSeconds ?? 0),
-            muted: voice?.isMuted(session.mode) ?? false, destination: session.destination
+            muted: voice?.isMuted(session.mode) ?? false, destination: session.destination, metric: AppStore.shared.unitSystem == .metric
         )
         if let puck { content.progress = GuidanceActivityProgress.route(travelled: puck.s, length: session.route.length) }
         content.stepProgress = GuidanceActivityProgress.step(distanceToNext: summary?.distanceToNext, next: summary?.next, steps: session.route.steps)
@@ -462,7 +463,7 @@ final class GuidanceStore {
         }
         WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
                                                 then: then)
-        WatchLinkService.shared.publishRoute(steps: session.route.steps, stepIndex: puck?.stepIndex ?? 0, line: session.route.points)
+        WatchLinkService.shared.publishRoute(session, stepIndex: puck?.stepIndex ?? 0)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {
@@ -950,7 +951,7 @@ final class GuidanceStore {
     private func publishRoam(_ roam: Roam) {
         guard let line = roam.horizon else { return }
         var content = GuidanceActivityContent.make(status: activityStatus, summary: summary, route: line, puck: puck, arrival: .now,
-                                                   muted: voice?.isMuted(roam.mode.rawValue) ?? false)
+                                                   muted: voice?.isMuted(roam.mode.rawValue) ?? false, metric: AppStore.shared.unitSystem == .metric)
         content.road = puck.flatMap { GuidanceText.road(GuidanceDisplay.roadLabel(line, $0.s)) }
         content.remaining = DurationFormat.long(Date.now.timeIntervalSince(roam.startedAt))
         liveActivity.update(content)

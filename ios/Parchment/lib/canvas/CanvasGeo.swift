@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `canvas-geo.ts`'s export half: every mark as a feature that keeps its record, then every inline data feature.
 nonisolated enum CanvasGeo {

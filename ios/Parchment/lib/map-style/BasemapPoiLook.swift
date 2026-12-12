@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `lib/map/style/basemap-poi-look.ts`: the lettering of the style's first labelled POI badge layer, so a
 /// search result's label matches the basemap POI under it.

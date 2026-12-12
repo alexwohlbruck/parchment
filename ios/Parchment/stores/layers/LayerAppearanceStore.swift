@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Which appearance each built-in layer shows, kept across launches, and the child groups that follow from it.
 @Observable

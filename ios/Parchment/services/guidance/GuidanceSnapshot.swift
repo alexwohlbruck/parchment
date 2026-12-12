@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// What a guided leg needs to resume after the app was cut short: written on start, reroute and leg change, deleted on
 /// stop. A launch within 30 minutes of an unfinished leg offers to continue.

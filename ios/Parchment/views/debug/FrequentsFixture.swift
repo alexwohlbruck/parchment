@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import ParchmentKit
 
 /// Up to six frequents, with a long custom name and one without an address. Debug screenshots only.
 enum FrequentsFixture {

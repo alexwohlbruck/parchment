@@ -1,11 +1,7 @@
 import Foundation
 import Testing
-#if canImport(Parchment)
 @testable import Parchment
 @testable import ParchmentKit
-#else
-@testable import GuidanceCore
-#endif
 
 /// The web's lanes, lane-glyph, speed-display, hazards and hazard-callouts tests.
 private typealias F = GuidanceFixtures

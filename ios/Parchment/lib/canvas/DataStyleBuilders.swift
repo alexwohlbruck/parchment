@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `data-style/color-ramps.ts`: the value ramps and the category palette.
 nonisolated enum ValueRamps {

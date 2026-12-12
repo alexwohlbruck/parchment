@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The onboarding steps and their rules, as `OnboardingDialog.vue` and `ProfileSetupStep.vue` decide them.
 nonisolated enum OnboardingStep: String, CaseIterable, Hashable, Sendable {

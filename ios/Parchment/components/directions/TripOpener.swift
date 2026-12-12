@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `useOpenTrip`: pushes a trip's page, then stores the trip so its link can be shared.
 enum TripOpener {

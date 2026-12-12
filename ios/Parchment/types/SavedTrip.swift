@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A saved trip (`server/src/schema/saved-trips.schema.ts`). Always end-to-end encrypted: `name` and `body` are
 /// opened from its envelopes and held in memory only.

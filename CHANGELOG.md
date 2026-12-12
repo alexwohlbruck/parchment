@@ -18,6 +18,7 @@
 * Search for "food" to find restaurants, fast food and food courts. Searching along your route now uses the same categories as regular search.
 * Apple Watch: places you open and searches you make on the watch show in its recents straight away.
 * Apple Watch and Wear OS: the live map draws Parchment's own map, with larger labels and wider roads that read at a glance, in light and dark.
+* Apple Watch: turn-by-turn on the watch itself, with taps and an optional voice, even with your phone left behind, and hand it to your phone or back with one tap.
 * Wear OS: turn-by-turn on the watch itself, with taps and an optional voice, even with your phone left behind, and hand it to your phone or back with one tap.
 * Wear OS: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
 * Wear OS: save map areas for no connection, from the watch's map or your phone's offline maps. They download on the charger over Wi-Fi, and the map along your route is kept for the trip.

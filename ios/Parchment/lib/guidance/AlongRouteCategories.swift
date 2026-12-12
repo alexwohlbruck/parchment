@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The categories offered for searching ahead (`GET /search/along-route/categories`), in display order for each
 /// way of travelling. Each is a regular search category, a preset or a group such as `group/food`.

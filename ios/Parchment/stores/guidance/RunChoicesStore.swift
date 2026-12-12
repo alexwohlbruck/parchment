@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The runs the rider could take on the ride ahead instead of the booked one (`useRunChoices.ts`): fetched once the ride
 /// is pickable, kept fresh every 30 s, and listed by the run picker.

@@ -1,10 +1,11 @@
 import ParchmentKit
 import SwiftUI
 
-/// The phone's guidance on the wrist (31c): the turn, the trip, then a live map following you (31i), a page each, turned
-/// with the Digital Crown.
+/// Guidance on the wrist (31c): the turn, the trip, then a live map following you (31i), a page each, turned with the
+/// Digital Crown. It shows the watch's own session when the watch guides (31k), else the phone's, mirrored.
 struct GuidanceView: View {
     @State private var mirror = GuidanceMirrorStore.shared
+    @State private var local = WatchGuidanceSession.shared
     @State private var page = {
         #if DEBUG
         switch LaunchFixture.screen {
@@ -18,14 +19,14 @@ struct GuidanceView: View {
     }()
 
     var body: some View {
-        if let state = mirror.state {
+        if let state = local.state ?? mirror.state {
             if state.arrived {
                 ArrivedPage(state: state)
             } else {
                 TimelineView(.periodic(from: mirror.receivedAt, by: 15)) { timeline in
-                    let stale = WatchGuidanceDisplay.isStale(state, receivedAt: mirror.receivedAt, now: timeline.date)
+                    let stale = local.state == nil && WatchGuidanceDisplay.isStale(state, receivedAt: mirror.receivedAt, now: timeline.date)
                     TabView(selection: $page) {
-                        TurnPage(state: state, stale: stale)
+                        TurnPage(state: state, stale: stale, back: local.backToRoute, heading: local.heading)
                             .containerBackground(Color.accentColor.gradient, for: .tabView)
                             .tag(0)
                         TripPage(state: state)
@@ -42,42 +43,52 @@ struct GuidanceView: View {
 
     /// Follows the dot along the route to the destination.
     private var mapTarget: WatchMapTarget {
+        if local.isActive {
+            let pins = local.end.map { [MapPin.place(local.state?.destination ?? "", at: $0)] } ?? []
+            return WatchMapTarget(overlays: MapOverlays(pins: pins, route: local.line), follows: true)
+        }
         let pins = mirror.routeDestination.map { [MapPin.place($0.name, at: $0.coordinates)] } ?? []
         return WatchMapTarget(overlays: MapOverlays(pins: pins, route: mirror.routeLine), follows: true)
     }
 }
 
-/// Page 1: the next turn, its distance, the road and the route's progress (E3 glyph, E6 tint). Always On drops the
-/// progress bar.
+/// Page 1: the next turn, its distance, the road and the route's progress (E3 glyph, E6 tint). Off the route with no
+/// connection, an arrow to it instead (E9). Always On drops the progress bar.
 private struct TurnPage: View {
     let state: WatchGuidanceState
     let stale: Bool
+    let back: BackToRoute?
+    let heading: Double?
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         VStack(alignment: .leading) {
-            switch WatchGuidanceDisplay.card(state) {
-            case .transit(let transit):
-                TransitCard(state: state, transit: transit)
-            case .turn, .arrived:
-                ManeuverGlyph(maneuver: state.maneuver, exit: state.roundaboutExit, relativeTo: .title, base: 44)
-                Text(verbatim: WatchGuidanceDisplay.title(state))
-                    .font(.title)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let road = WatchGuidanceDisplay.road(state) {
-                    Text(verbatim: road)
-                        .lineLimit(2)
-                }
-                if let then = state.thenRoad, let maneuver = state.thenManeuver {
-                    Label {
-                        Text(t("watch.guidance.then", ["road": then]))
-                    } icon: {
-                        ManeuverGlyph(maneuver: maneuver, relativeTo: .footnote, base: 14)
+            if let back {
+                BackToRouteCard(back: back, heading: heading)
+            } else {
+                switch WatchGuidanceDisplay.card(state) {
+                case .transit(let transit):
+                    TransitCard(state: state, transit: transit)
+                case .turn, .arrived:
+                    ManeuverGlyph(maneuver: state.maneuver, exit: state.roundaboutExit, relativeTo: .title, base: 44)
+                    Text(verbatim: WatchGuidanceDisplay.title(state))
+                        .font(.title)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if let road = WatchGuidanceDisplay.road(state) {
+                        Text(verbatim: road)
+                            .lineLimit(2)
                     }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    if let then = state.thenRoad, let maneuver = state.thenManeuver {
+                        Label {
+                            Text(t("watch.guidance.then", ["road": then]))
+                        } icon: {
+                            ManeuverGlyph(maneuver: maneuver, relativeTo: .footnote, base: 14)
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    }
                 }
             }
             Spacer(minLength: 0)
@@ -91,7 +102,25 @@ private struct TurnPage: View {
         .foregroundStyle(stale ? .secondary : .primary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(WatchGuidanceDisplay.spoken(state))
+        .accessibilityLabel(back.map { _ in t("watch.guidance.backToRoute") } ?? WatchGuidanceDisplay.spoken(state))
+    }
+}
+
+/// *Head back to the route*: an arrow turned toward it by the compass, and how far.
+private struct BackToRouteCard: View {
+    let back: BackToRoute
+    let heading: Double?
+
+    var body: some View {
+        Image(systemName: "location.north.fill")
+            .font(.title)
+            .rotationEffect(.degrees(back.bearing - (heading ?? 0)))
+            .accessibilityHidden(true)
+        Text(verbatim: GuidanceText.distance(GuidanceDisplay.bannerDistance(back.distance, metric: WatchContextStore.shared.context?.settings.units != .imperial)))
+            .font(.title)
+            .monospacedDigit()
+        Text(t("watch.guidance.backToRoute"))
+            .lineLimit(2)
     }
 }
 
@@ -133,10 +162,11 @@ private struct DepartsIn: View {
     }
 }
 
-/// Page 2: when it arrives, what's left, and Mute and End, which the phone carries out.
+/// Page 2: when it arrives, what's left, the sound when the watch guides, and Mute, Steps and End.
 private struct TripPage: View {
     let state: WatchGuidanceState
     @State private var mirror = GuidanceMirrorStore.shared
+    @State private var local = WatchGuidanceSession.shared
 
     var body: some View {
         List {
@@ -147,20 +177,45 @@ private struct TripPage: View {
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
+            if local.isActive, local.tookOver {
+                Label(t("watch.guidance.tookOver"), systemImage: "applewatch")
+                    .foregroundStyle(.secondary)
+            }
+            if local.isActive, local.battery != .normal {
+                Label(t("watch.guidance.lowBattery"), systemImage: "battery.25percent")
+                    .foregroundStyle(.secondary)
+            }
             Button {
-                Task { await mirror.setMuted(!state.muted) }
+                if local.isActive {
+                    local.toggleMute()
+                } else {
+                    Task { await mirror.setMuted(!state.muted) }
+                }
             } label: {
                 Label(state.muted ? t("guidance.background.unmute") : t("guidance.background.mute"),
                       systemImage: state.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
             }
             .handGestureShortcut(.primaryAction)
-            if !mirror.steps.isEmpty {
-                NavigationLink(value: WatchPage.steps(mirror.steps)) {
+            if local.isActive {
+                Picker(t("guidance.sound.title"), selection: Binding(get: { local.voice }, set: { local.setVoice($0) })) {
+                    ForEach(WatchVoice.allCases, id: \.self) { voice in
+                        Text(t("watch.guidance.voice.\(voice.rawValue)")).tag(voice)
+                    }
+                }
+            }
+            let steps = local.isActive ? local.steps : mirror.steps
+            if !steps.isEmpty {
+                NavigationLink(value: WatchPage.steps(steps)) {
                     Label(t("guidance.menu.steps"), systemImage: "list.bullet")
                 }
             }
             Button(role: .destructive) {
-                Task { await mirror.end() }
+                if local.isActive {
+                    WatchGuide.shared.end()
+                    WatchRouter.shared.home()
+                } else {
+                    Task { await mirror.end() }
+                }
             } label: {
                 Label(t("guidance.exitShort"), systemImage: "xmark")
             }
@@ -186,6 +241,7 @@ private struct ArrivedPage: View {
             }
             .accessibilityElement(children: .combine)
             Button(t("guidance.arrival.done")) {
+                WatchGuide.shared.end()
                 GuidanceMirrorStore.shared.clear()
                 WatchRouter.shared.home()
             }

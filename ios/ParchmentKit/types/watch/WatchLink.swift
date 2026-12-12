@@ -57,7 +57,7 @@ public nonisolated enum WatchCommand: Codable, Equatable, Sendable {
 }
 
 public nonisolated enum WatchReply: Codable, Equatable, Sendable {
-    public enum Failure: String, Codable, Sendable { case needsPhone, signedOut, failed }
+    public enum Failure: String, Codable, Sendable { case needsPhone, signedOut, failed, refused }
 
     case ok
     case session(WatchSession)
@@ -78,11 +78,17 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
     case steps([WatchRoute.Step])
     /// The guidance route's thinned line, sent once per route for the map page.
     case routeLine([Coordinates])
+    /// 31k: the guided leg with its geometry, at the start and on every reroute, so the watch can take over alone.
+    case route(WatchGuideRoute)
+    /// 31k: guidance moving to the receiver, answered with a reply.
+    case handoff(WatchHandoff)
+    /// 31k: who guides now, answered with a reply.
+    case ownership(WatchOwnership)
 
     static let kindKey = "kind"
     static let payloadKey = "payload"
 
-    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps, routeLine }
+    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps, routeLine, route, handoff, ownership }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -107,6 +113,9 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .reply(let reply): (.reply, try Self.encoder.encode(reply))
         case .steps(let steps): (.steps, try Self.encoder.encode(steps))
         case .routeLine(let line): (.routeLine, try Self.encoder.encode(line))
+        case .route(let route): (.route, try Self.encoder.encode(route))
+        case .handoff(let handoff): (.handoff, try Self.encoder.encode(handoff))
+        case .ownership(let ownership): (.ownership, try Self.encoder.encode(ownership))
         }
         var message: [String: Any] = [Self.kindKey: kind.rawValue]
         if let payload { message[Self.payloadKey] = payload }
@@ -128,6 +137,9 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .reply: guard let value = decode(WatchReply.self) else { return nil }; self = .reply(value)
         case .steps: guard let value = decode([WatchRoute.Step].self) else { return nil }; self = .steps(value)
         case .routeLine: guard let value = decode([Coordinates].self) else { return nil }; self = .routeLine(value)
+        case .route: guard let value = decode(WatchGuideRoute.self) else { return nil }; self = .route(value)
+        case .handoff: guard let value = decode(WatchHandoff.self) else { return nil }; self = .handoff(value)
+        case .ownership: guard let value = decode(WatchOwnership.self) else { return nil }; self = .ownership(value)
         }
     }
 

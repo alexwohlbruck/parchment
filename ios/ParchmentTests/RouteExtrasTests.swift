@@ -1,6 +1,7 @@
 import Foundation
 @testable import Parchment
 import Testing
+import ParchmentKit
 
 private typealias W = RouteBody.Waypoint
 

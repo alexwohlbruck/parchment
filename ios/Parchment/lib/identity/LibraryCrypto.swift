@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `library-crypto.ts` and `metadata-crypto.ts`: every Library record's key and AAD.
 nonisolated enum LibraryCrypto {

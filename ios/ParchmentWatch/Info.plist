@@ -50,9 +50,13 @@
 		</dict>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Parchment uses your location for travel times and what's leaving nearby.</string>
+	<string>Parchment uses your location for travel times, what's leaving nearby and turn-by-turn directions.</string>
 	<key>ParchmentPush</key>
 	<string>$(PARCHMENT_PUSH)</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>

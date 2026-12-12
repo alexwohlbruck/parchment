@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import OSLog
 import UIKit
+import ParchmentKit
 
 /// `recents.store.ts` and `recents-blob.service.ts`: the places opened and searches run, as two personal blobs that
 /// sync across devices, with a vault-sealed copy in the account database for offline (`sealed` `blob:<type>`).

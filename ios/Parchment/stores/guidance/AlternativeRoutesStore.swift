@@ -177,5 +177,5 @@ final class AlternativeRoutesStore {
         offer = nil
     }
 
-    private static func geometry(_ route: [String: JSONValue]) -> [Coordinates] { TripResponse.coordinates(route["geometry"]) }
+    private static func geometry(_ route: [String: JSONValue]) -> [Coordinates] { Coordinates.list(route["geometry"]) }
 }

@@ -2,8 +2,8 @@ import Foundation
 import ParchmentKit
 import UserNotifications
 
-/// The watch's own reminders: a departure's countdown (31d) and Leave by (31d). The system asks for permission the
-/// first time one is set.
+/// The watch's own reminders: a departure's countdown (31d), Leave by (31d) and turn cues while guidance runs in the
+/// background (31k). The system asks for permission the first time one is set.
 enum WatchNotifications {
     private static let leaveById = "watch.leaveBy"
 
@@ -25,6 +25,15 @@ enum WatchNotifications {
         content.body = WatchLeaveBy.notification(place: leave.destination.name, plan: leave.plan)
         content.interruptionLevel = .timeSensitive
         await schedule(id: leaveById, content: content, at: at, now: now)
+    }
+
+    /// A turn, get-off or arrival with the app in the background taps the wrist through the system (spike S2's fallback).
+    static func cue(_ headline: String, id: String) async {
+        guard await authorized() else { return }
+        let content = UNMutableNotificationContent()
+        content.body = headline
+        content.interruptionLevel = .timeSensitive
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "watch.cue.\(id)", content: content, trigger: nil))
     }
 
     static func wipe() {

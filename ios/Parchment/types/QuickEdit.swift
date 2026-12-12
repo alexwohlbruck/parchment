@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The tagging schema's field, as `GET /osm/presets/:id` sends it (`FieldDefinition` in `lib/osm/osm-presets.ts`).
 nonisolated struct FieldDefinition: Codable, Hashable, Sendable {

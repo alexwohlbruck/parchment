@@ -1,4 +1,5 @@
 import SwiftUI
+import ParchmentKit
 
 /// The posted limit and the speedometer, bottom left of the map (`SpeedPanel.vue`): a white LIMIT sign where speeds
 /// are in mph, a red-ringed disc in km/h.

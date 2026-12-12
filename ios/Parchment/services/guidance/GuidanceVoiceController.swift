@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Guidance's voice: the announcement schedule for the route, each prompt's words and delivery under the mode's sound
 /// setting, and the speech queue.

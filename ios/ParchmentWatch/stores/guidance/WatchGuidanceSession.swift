@@ -1,0 +1,304 @@
+import Foundation
+import Observation
+import os
+import ParchmentKit
+import WatchKit
+
+/// 31k: turn-by-turn run on the watch itself, a subset of the phone's `GuidanceStore` over the same engine. It publishes
+/// 31c's `WatchGuidanceState`, so the guidance screens render it as they render the phone's.
+@Observable
+final class WatchGuidanceSession {
+    static let shared = WatchGuidanceSession()
+
+    /// A leg to guide: the watch's own plan, or a route the phone handed over.
+    struct Trip {
+        var segments: [TimelineSegment]
+        var destination: String
+        var planId: String?
+        var startedAt: Date
+    }
+
+    private(set) var state: WatchGuidanceState?
+    private(set) var voice: WatchVoice = .taps
+    private(set) var battery = WatchGuidancePolicy.Battery.normal
+    /// Off the route with no connection: which way the route lies.
+    private(set) var backToRoute: BackToRoute?
+    /// The compass, for turning the back-to-route arrow.
+    private(set) var heading: Double?
+    /// The watch took over from a phone that went out of reach.
+    private(set) var tookOver = false
+    /// The route as the phone link carries it, for a hand-off.
+    private(set) var route: WatchGuideRoute?
+    private(set) var line: [Coordinates] = []
+    private(set) var end: Coordinates?
+    /// The steps still ahead, for the trip page's Steps.
+    private(set) var steps: [WatchRoute.Step] = []
+
+    var isActive: Bool { trip != nil }
+    var mode: String { trip?.segments.first.map { TravelMode.canonical($0.mode) } ?? "walking" }
+
+    @ObservationIgnored private(set) var trip: Trip?
+    @ObservationIgnored private var nav: NavRoute?
+    @ObservationIgnored private var engine: GuidanceEngine?
+    @ObservationIgnored private var announcer: Announcer?
+    @ObservationIgnored private let location = GuideLocation()
+    @ObservationIgnored private let speech = GuideVoice()
+    @ObservationIgnored private let settings = WatchGuidanceSettings.shared
+    @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var cue: WatchGuidanceState.Cue?
+    @ObservationIgnored private var routeCount = 0
+    @ObservationIgnored private var muted = false
+    @ObservationIgnored private var rerouting = false
+    @ObservationIgnored private var offline = false
+    @ObservationIgnored private var lastRerouteAt = Date.distantPast
+    @ObservationIgnored private var arrived = false
+    @ObservationIgnored private var lastFix: Fix?
+    @ObservationIgnored private var cadence = GpsCadence()
+    @ObservationIgnored private let log = Logger(subsystem: "app.parchment.watch", category: "guidance")
+
+    /// Off route, a new route is asked for at most this often.
+    static let rerouteGap: TimeInterval = 10
+    static let rerouteTimeout: TimeInterval = 10
+
+    init() {
+        location.onFix = { [weak self] fix in
+            self?.lastFix = fix
+            self?.engine?.pushFix(fix, now: Date.now.timeIntervalSince1970)
+        }
+        location.onHeading = { [weak self] in self?.heading = $0 }
+        WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
+    }
+
+    // MARK: Starting and stopping
+
+    func start(_ next: Trip, tookOver: Bool = false, muted: Bool = false) {
+        stop()
+        trip = next
+        self.tookOver = tookOver
+        self.muted = muted
+        arrived = false
+        follow(next.segments)
+        updateBattery()
+        location.start(mode: mode)
+        ticker = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.tick()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+        log.debug("guiding on the watch: \(next.segments.count) segments, took over \(tookOver)")
+    }
+
+    /// Ends at once, without a word: End on the watch or the phone, or guidance moving to the phone.
+    func stop() {
+        ticker?.cancel()
+        ticker = nil
+        guard trip != nil else { return }
+        location.stop()
+        speech.stop()
+        trip = nil
+        nav = nil
+        engine = nil
+        announcer = nil
+        state = nil
+        route = nil
+        line = []
+        end = nil
+        steps = []
+        cue = nil
+        backToRoute = nil
+        rerouting = false
+        offline = false
+        lastFix = nil
+        cadence.reset()
+        lastRerouteAt = .distantPast
+    }
+
+    func setVoice(_ next: WatchVoice) {
+        settings.voice = next
+        muted = false
+        refreshVoice()
+        publish()
+    }
+
+    /// Mute on the trip page: silent for this trip.
+    func toggleMute() {
+        muted.toggle()
+        refreshVoice()
+        publish()
+    }
+
+    /// Where the trip has got to, for a hand-off.
+    var progress: WatchProgress {
+        let puck = engine?.sample(Date.now.timeIntervalSince1970)
+        return WatchProgress(legIndex: 0, stepIndex: puck?.stepIndex ?? 0, distanceAlong: puck?.s ?? 0)
+    }
+
+    /// What the phone needs to take this trip over without asking the server.
+    var handoff: WatchHandoff? {
+        guard let trip, let route else { return nil }
+        return WatchHandoff(route: route, planId: trip.planId, progress: progress, muted: muted, voice: voice,
+                            startedAt: Int64(trip.startedAt.timeIntervalSince1970 * 1000))
+    }
+
+    // MARK: Following a route
+
+    private func follow(_ segments: [TimelineSegment]) {
+        guard var trip else { return }
+        let built = NavRoute(segments.map(NavSegmentInput.init))
+        trip.segments = segments
+        self.trip = trip
+        nav = built
+        if let engine { engine.setRoute(built) } else { engine = GuidanceEngine(built) }
+        if let announcer { announcer.setRoute(built) } else { announcer = Announcer(built, destination: built.points.last) }
+        if let lastFix { engine?.pushFix(lastFix, now: Date.now.timeIntervalSince1970) }
+        routeCount += 1
+        route = WatchGuideRoutes.make(segments, route: built, routeId: "watch-\(Int(trip.startedAt.timeIntervalSince1970))-\(routeCount)",
+                                      planId: trip.planId)
+        line = RouteThinning.thin(built.points)
+        end = built.points.last
+        if !arrived, let start = announcer?.start() { announce(start) }
+    }
+
+    // MARK: Progress
+
+    private func tick() {
+        guard let nav, let engine, !arrived else { return }
+        updateBattery()
+        let now = Date.now
+        guard let puck = engine.sample(now.timeIntervalSince1970) else { return publish() }
+        if !engine.isOffRoute {
+            offline = false
+            backToRoute = nil
+            announcer?.update(puck).forEach(announce)
+        }
+        let summary = GuidanceDisplay.summarize(nav, puck, durations: trip?.segments.map(\.duration) ?? [])
+        updateCadence(nav, puck, distanceToManeuver: summary.distanceToNext)
+        if GuidanceDisplay.hasArrived(nav, puck, fix: lastFix, nowSec: now.timeIntervalSince1970) { return arrive() }
+        if engine.isOffRoute, !rerouting, now.timeIntervalSince(lastRerouteAt) >= Self.rerouteGap {
+            Task { await reroute(nav, puck) }
+        }
+        if offline, engine.isOffRoute, let position = lastFix?.position {
+            backToRoute = BackToRoute.toward(nav, from: position, s: puck.s)
+        }
+        publish(puck)
+    }
+
+    private func arrive() {
+        arrived = true
+        location.stop()
+        announce(.arrived(side: nav.flatMap { Announcer.destinationSide($0, $0.points.last) }))
+        publish()
+    }
+
+    // MARK: Rerouting
+
+    /// From the fix and heading to the end of the segment underway, as the phone reroutes; one retry on a dropped
+    /// connection. With none, guidance keeps the route and points back to it.
+    private func reroute(_ from: NavRoute, _ puck: PuckState) async {
+        guard let trip, let index = from.segment(at: puck.s)?.index, trip.segments.indices.contains(index),
+              let destination = trip.segments[index].geometry.last, Reroute.canReroute(trip.segments[index].mode),
+              let fix = lastFix else { return }
+        rerouting = true
+        if !offline { announce(.reroute) }
+        publish(puck)
+        defer {
+            rerouting = false
+            lastRerouteAt = .now
+            publish()
+        }
+        let mode = trip.segments[index].mode
+        for attempt in 0..<2 {
+            do {
+                let fresh = try await WatchRerouteService.reroute(from: fix, to: destination, mode: mode, api: WatchSessionStore.shared.api,
+                                                                  timeout: Self.rerouteTimeout)
+                offline = false
+                guard let fresh, nav == from, let current = self.trip else { return }
+                speech.stop()
+                follow(Reroute.splice(current.segments, replaced: index, fresh: fresh))
+                return
+            } catch where error.networkErrorKind.isRetriable {
+                if attempt == 1 { offline = true }
+            } catch {
+                return
+            }
+        }
+    }
+
+    // MARK: Taps and voice
+
+    private func announce(_ announcement: Announcement) {
+        cue = WatchCues.cue(announcement).map { WatchGuidanceState.Cue(kind: $0.kind, turn: $0.turn, id: "watch:\(routeCount):\($0.id)") }
+        guard voice != .off else { return }
+        if let cue, let haptic = WatchHaptic(cue), WatchContextStore.shared.context?.settings.haptics ?? true { tap(haptic, cue: cue, announcement) }
+        if voice == .all, SpeechDelivery.isSpoken(.all, announcement) {
+            speech.speak(Phrases.text(announcement, metric: metric), urgent: SpeechDelivery.isUrgent(announcement))
+        }
+    }
+
+    /// In front, the system's navigation haptics. In the background, spike S2 couldn't be settled on the simulator, so a
+    /// turn, a get-off or the arrival taps through a time-sensitive notification instead (31k's fallback).
+    private func tap(_ haptic: WatchHaptic, cue: WatchGuidanceState.Cue, _ announcement: Announcement) {
+        if WKApplication.shared().applicationState == .active {
+            WatchDevice.play(haptic)
+        } else if [.now, .getOff, .arrive].contains(cue.kind) {
+            let headline = cue.kind == .arrive ? t("guidance.banner.arrived") : Phrases.text(announcement, metric: metric)
+            Task { await WatchNotifications.cue(headline, id: cue.id) }
+        }
+    }
+
+    private func refreshVoice() {
+        let next = muted ? .off : WatchGuidancePolicy.voice(chosen: settings.voice, headphones: speech.hasHeadphones, battery: battery)
+        if voice == .all, next != .all { speech.stop() }
+        voice = next
+    }
+
+    // MARK: Battery and cadence
+
+    private func updateBattery() {
+        let level = WKInterfaceDevice.current().batteryLevel
+        let next = WatchGuidancePolicy.battery(percent: level < 0 ? nil : Int((level * 100).rounded()))
+        defer { refreshVoice() }
+        guard next != battery else { return }
+        battery = next
+        if next == .critical { WatchGuide.shared.batteryCritical() }
+    }
+
+    /// The phone's `GpsCadence`, with walking slowed to a fix every 4 s while saving battery.
+    private func updateCadence(_ route: NavRoute, _ puck: PuckState, distanceToManeuver: Double?) {
+        let travelMode = GuidanceDisplay.travelMode(route, puck.s)
+        let precise = cadence.update(GpsCadence.Input(t: Date.now.timeIntervalSince1970, tracking: puck.snapped && !rerouting, mode: travelMode,
+                                                      speed: puck.speed, distanceToManeuver: distanceToManeuver))
+        let floor = WatchGuidancePolicy.minFixInterval(mode: travelMode, battery: battery).map { Int($0 * 1000) } ?? 0
+        let interval = max(precise, floor)
+        engine?.setFixInterval(ms: interval)
+        location.setInterval(ms: interval, speed: puck.speed)
+    }
+
+    // MARK: Publishing
+
+    private var metric: Bool { WatchContextStore.shared.context?.settings.units != .imperial }
+
+    private func publish(_ puck: PuckState? = nil) {
+        guard let nav, let trip, let engine else { return }
+        let puck = puck ?? engine.sample(Date.now.timeIntervalSince1970)
+        let summary = puck.map { GuidanceDisplay.summarize(nav, $0, durations: trip.segments.map(\.duration)) }
+        let status = WatchLocalGuidance.status(arrived: arrived, rerouting: rerouting && !offline, offRoute: engine.isOffRoute,
+                                               signalLost: puck?.estimated == true)
+        let ahead = nav.steps.filter { $0.index > (puck?.stepIndex ?? -1) }.map {
+            WatchRoute.Step(id: $0.index, maneuver: $0.instruction.kind.rawValue, text: $0.instruction.text, distance: $0.instruction.distance)
+        }
+        if ahead != steps { steps = ahead }
+        state = WatchLocalGuidance.state(.init(route: nav, puck: puck, summary: summary, destination: trip.destination, mode: mode, status: status,
+                                               muted: voice == .off, cue: cue, metric: metric, now: .now))
+        cue = nil
+    }
+
+    #if DEBUG
+    /// Fixes fed straight to the engine, for a fixture walk with no location service.
+    func push(_ fix: Fix) {
+        lastFix = fix
+        engine?.pushFix(fix, now: fix.t)
+    }
+    #endif
+}

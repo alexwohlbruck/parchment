@@ -26,7 +26,7 @@ public nonisolated enum WatchLeaveBy {
 
     /// The plan in a few words: the first ride and when it leaves ("4 8:51"), else how long it takes.
     public static func summary(_ plan: LeavePlan) -> String {
-        guard let ride = plan.rides.first else { return DurationFormat.short(plan.duration) }
+        guard let ride = plan.rides.first else { return DurationFormat.long(plan.duration) }
         return "\(ride.bullet.label) \(ride.departs.formatted(date: .omitted, time: .shortened))"
     }
 

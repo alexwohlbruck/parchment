@@ -19,9 +19,9 @@ public nonisolated enum WatchTravelTime: Equatable, Sendable {
 
     public var text: String? {
         switch self {
-        case .loading: DurationFormat.short(600)
-        case .duration(let seconds, _): DurationFormat.short(Self.minutes(seconds))
-        case .leaveIn(let seconds, _): t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(Self.minutes(seconds, up: true))])
+        case .loading: DurationFormat.long(600)
+        case .duration(let seconds, _): DurationFormat.long(Self.minutes(seconds))
+        case .leaveIn(let seconds, _): t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.long(Self.minutes(seconds, up: true))])
         case .offline: t("watch.offline.times")
         case .none: nil
         }

@@ -61,9 +61,9 @@ struct WatchNearbyTests {
     }
 
     @Test func theWalkIsAtLeastAMinute() {
-        #expect(WatchNearby.walk(20) == t("watch.nearby.walk", ["duration": DurationFormat.short(60)]))
-        #expect(WatchNearby.walk(80) == t("watch.nearby.walk", ["duration": DurationFormat.short(120)]))
-        #expect(WatchNearby.walk(312) == t("watch.nearby.walk", ["duration": DurationFormat.short(240)]))
+        #expect(WatchNearby.walk(20) == t("watch.nearby.walk", ["duration": DurationFormat.long(60)]))
+        #expect(WatchNearby.walk(80) == t("watch.nearby.walk", ["duration": DurationFormat.long(120)]))
+        #expect(WatchNearby.walk(312) == t("watch.nearby.walk", ["duration": DurationFormat.long(240)]))
     }
 
     @Test func aRowReadsItsLineDirectionAndTimes() {
@@ -88,9 +88,11 @@ struct WatchNearbyTests {
 
 struct WatchTravelTimeRoundingTests {
     @Test func rowsSayWholeMinutes() {
-        #expect(WatchTravelTime.leaveIn(157, mode: "transit").text == t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(180)]))
-        #expect(WatchTravelTime.duration(16 * 60 + 20, mode: "walking").text == DurationFormat.short(16 * 60))
-        #expect(WatchTravelTime.duration(20, mode: "walking").text == DurationFormat.short(60))
+        #expect(WatchTravelTime.leaveIn(157, mode: "transit").text == t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.long(180)]))
+        #expect(WatchTravelTime.duration(16 * 60 + 20, mode: "walking").text == DurationFormat.long(16 * 60))
+        #expect(WatchTravelTime.duration(20, mode: "walking").text == DurationFormat.long(60))
+        #expect(WatchTravelTime.duration(65 * 60 + 20, mode: "transit").text == DurationFormat.long(65 * 60))
+        #expect(WatchTravelTime.duration(50 * 60 + 35, mode: "walking").text?.contains(t("directions.duration.seconds")) == false)
     }
 }
 
@@ -123,7 +125,7 @@ struct WatchLeaveByTests {
     @Test func thePlanInAFewWords() {
         let ride = now.addingTimeInterval(26 * 60).formatted(date: .omitted, time: .shortened)
         #expect(WatchLeaveBy.summary(plan) == "4 \(ride)")
-        #expect(WatchLeaveBy.summary(LeavePlan(leave: now, arrive: now.addingTimeInterval(14 * 60), mode: "walking")) == DurationFormat.short(14 * 60))
+        #expect(WatchLeaveBy.summary(LeavePlan(leave: now, arrive: now.addingTimeInterval(14 * 60), mode: "walking")) == DurationFormat.long(14 * 60))
         #expect(WatchLeaveBy.notification(place: "Work", plan: plan) == t("watch.leaveBy.notify", ["place": "Work", "plan": "4 \(ride)"]))
     }
 

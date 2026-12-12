@@ -14,7 +14,7 @@ public nonisolated enum WatchNearby {
     /// "4 min walk" to a station this far away, in whole minutes.
     public static func walk(_ meters: Double) -> String {
         let minutes = max(1, (meters / walkSpeed / 60).rounded(.up))
-        return t("watch.nearby.walk", ["duration": DurationFormat.short(minutes * 60)])
+        return t("watch.nearby.walk", ["duration": DurationFormat.long(minutes * 60)])
     }
 
     /// "Updated 5m ago" once the board is no longer fresh.

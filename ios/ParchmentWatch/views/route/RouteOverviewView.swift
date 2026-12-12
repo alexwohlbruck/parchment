@@ -104,7 +104,7 @@ private struct PlanSummary: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(verbatim: DurationFormat.short(plan.duration))
+            Text(verbatim: DurationFormat.long(plan.duration))
                 .font(.title2)
             Text(t("guidance.background.eta", ["time": plan.arrive.formatted(date: .omitted, time: .shortened)]))
                 .foregroundStyle(.secondary)
@@ -118,7 +118,7 @@ private struct PlanSummary: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 if plan.leave > .now {
-                    Text(t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(plan.leave.timeIntervalSinceNow)]))
+                    Text(verbatim: WatchTravelTime.leaveIn(plan.leave.timeIntervalSinceNow, mode: "transit").text ?? "")
                         .font(.footnote)
                 }
             }

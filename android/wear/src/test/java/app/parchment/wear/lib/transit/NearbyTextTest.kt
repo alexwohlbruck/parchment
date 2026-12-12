@@ -27,7 +27,7 @@ class NearbyTextTest {
 
     @Test
     fun aLineWithoutColoursStillGetsItsName() {
-        val bullet = routeBullet(TransitRoute("MTA:6", "6", "Lexington Av Local", "00933C", "FFFFFF", type = 1), t)
+        val bullet = routeBullet(TransitRoute("MTA:6", "6", "Lexington Av Local", "00933C", "FFFFFF", type = 1), null, t)
         assertEquals("6", bullet.label)
         assertEquals("00933C", bullet.color)
     }

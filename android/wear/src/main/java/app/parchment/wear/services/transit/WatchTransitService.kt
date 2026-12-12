@@ -2,6 +2,11 @@ package app.parchment.wear.services.transit
 
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.transit.AlertQuery
+import app.parchment.lib.transit.BulletIndex
+import app.parchment.lib.transit.PortolanBullet
+import app.parchment.lib.transit.PortolanIndexEntry
+import app.parchment.lib.transit.RouteIndex
+import app.parchment.lib.transit.feedsAt
 import app.parchment.lib.widgets.NearbyBoard
 import app.parchment.lib.widgets.nearbyBoards
 import app.parchment.types.Coordinates
@@ -9,7 +14,14 @@ import app.parchment.types.ServiceAlert
 import app.parchment.types.ServiceAlertsResponse
 import java.net.URLEncoder
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** The watch's own departures and alerts calls (31d), as the phone's Nearby departures widget makes them. */
 class WatchTransitService(private val api: ApiClient) {
@@ -28,7 +40,34 @@ class WatchTransitService(private val api: ApiClient) {
         return api.get<ServiceAlertsResponse>("/transit/alerts?$params", timeoutMs = TIMEOUT_MS).alerts
     }
 
+    private val lock = Mutex()
+    private var regions: List<PortolanIndexEntry>? = null
+    private val routeIndexes = mutableMapOf<String, RouteIndex?>()
+
+    /** Portolan's curated bullets covering [at], fetched once per feed; a failed fetch is the feed's own lettering. */
+    suspend fun bullets(at: Coordinates): BulletIndex = lock.withLock {
+        val all = regions ?: (portolan("index.json") as? JsonArray)?.mapNotNull { decode(PortolanIndexEntry.serializer(), it) }?.also { regions = it }.orEmpty()
+        for (feed in feedsAt(all, at.lat, at.lng)) {
+            if (feed in routeIndexes) continue
+            val routes = (portolan("${URLEncoder.encode(feed, Charsets.UTF_8).replace("+", "%20")}/routes.json") as? JsonObject)
+                ?.mapNotNull { (id, entry) -> decode(PortolanBullet.serializer(), entry)?.let { id to it } }?.toMap()
+            routeIndexes[feed] = routes
+        }
+        BulletIndex(all, routeIndexes.toMap())
+    }
+
+    private suspend fun portolan(path: String): JsonElement? = try {
+        api.get<JsonElement>("/proxy/portolan/$path", timeoutMs = TIMEOUT_MS)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun <T> decode(serializer: KSerializer<T>, element: JsonElement): T? = runCatching { json.decodeFromJsonElement(serializer, element) }.getOrNull()
+
     companion object {
+        private val json = Json { ignoreUnknownKeys = true }
         const val NEARBY_RADIUS_M = 400
         const val STOP_RADIUS_M = 50
         private const val RUNS = 12

@@ -1,9 +1,9 @@
 package app.parchment.wear.lib.transit
 
 import app.parchment.lib.i18n.Translate
-import app.parchment.lib.transit.getRouteBulletLabel
-import app.parchment.lib.transit.resolveBullet
+import app.parchment.lib.transit.BulletIndex
 import app.parchment.lib.widgets.WidgetBullet
+import app.parchment.types.Coordinates
 import app.parchment.types.TransitRoute
 
 /** Whole minutes until [atMs], never negative. */
@@ -17,8 +17,8 @@ fun runsText(runsMs: List<Long>, nowMs: Long, t: Translate): String {
     return if (minutes.last() == 0L) numbers.joinToString(", ") else "${numbers.joinToString(", ")} ${t("place.transit.min")}"
 }
 
-/** A line's bullet from its feed colours; the watch has no Portolan curation, so a feed's own lettering stands. */
-fun routeBullet(route: TransitRoute, t: Translate): WidgetBullet {
-    val resolved = resolveBullet(null, getRouteBulletLabel(route.shortName, route.longName, route.type, t), route.color, route.textColor)
+/** A line's bullet as the phone's stop page draws it: Portolan's where [index] knows the line, else the feed's own. */
+fun routeBullet(route: TransitRoute, at: Coordinates?, t: Translate, index: BulletIndex = BulletIndex()): WidgetBullet {
+    val resolved = index.bullet(route, at, t)
     return WidgetBullet(resolved.label, resolved.color, resolved.textColor, resolved.shape.id)
 }

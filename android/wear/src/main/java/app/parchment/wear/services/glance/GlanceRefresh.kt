@@ -42,7 +42,8 @@ class GlanceRefresh(
         val at = here?.let { Coordinates(it.lat, it.lng) }
         val nearby = at?.let { point ->
             attempt { transit.boards(point, WatchTransitService.NEARBY_RADIUS_M, nowMs) }?.let { boards ->
-                NearbyCache(nowMs, nearbyStations(boards, point, nowMs, t("place.transit.unknownDirection"), runs = 3) { route, _ -> routeBullet(route, t) })
+                val index = transit.bullets(point)
+                NearbyCache(nowMs, nearbyStations(boards, point, nowMs, t("place.transit.unknownDirection"), runs = 3) { route, at -> routeBullet(route, at, t, index) })
             }
         }
         val leaveBy = here?.let { leaveBy(it, nowMs) }

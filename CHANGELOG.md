@@ -23,6 +23,7 @@
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
 * iPhone, iPad, Mac and Android: switching to dark mode with 3D terrain on no longer leaves patches of the map in the light style.
 * iPhone: Sessions shows your Apple Watch by name, with a watch icon.
+* Wear OS: a route's departure and its steps no longer run off the edge of round watches.
 
 ## [0.29.0] - 2026-12-11
 

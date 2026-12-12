@@ -38,7 +38,7 @@ private fun text(value: String): ComplicationText = PlainComplicationText.Builde
 
 /** Minutes until [atMs], counted down by the watch face itself (`TimeDifferenceComplicationText`), in [format] (`^1` is the time). */
 private fun countdown(atMs: Long, format: String = "^1"): ComplicationText =
-    TimeDifferenceComplicationText.Builder(TimeDifferenceStyle.SHORT_SINGLE_UNIT, CountDownTimeReference(Instant.ofEpochMilli(atMs)))
+    TimeDifferenceComplicationText.Builder(TimeDifferenceStyle.SHORT_WORDS_SINGLE_UNIT, CountDownTimeReference(Instant.ofEpochMilli(atMs)))
         .setMinimumTimeUnit(TimeUnit.MINUTES)
         .setText(format)
         .build()
@@ -77,9 +77,11 @@ class LeaveByComplicationService : GlanceComplication("leave-by") {
         val leaveIn = t("platform.widget.leaveBy.leaveIn", mapOf("duration" to "^1"))
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(countdown(plan.leaveMs), description)
+                .setMonochromaticImage(glyph(R.drawable.ic_transit))
                 .apply { line?.let { setTitle(text(it)) } }.setTapAction(tap).build()
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(((plan.leaveMs - nowMs) / 60_000f).coerceIn(0f, 60f), 0f, 60f, description)
-                .setText(countdown(plan.leaveMs)).setTapAction(tap).build()
+                .setMonochromaticImage(glyph(R.drawable.ic_transit))
+                .setText(countdown(plan.leaveMs)).apply { line?.let { setTitle(text(it)) } }.setTapAction(tap).build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(countdown(plan.leaveMs, leaveIn), description)
                 .setTitle(text(listOfNotNull(shown.name, line).joinToString(" · "))).setTapAction(tap).build()
             else -> null
@@ -90,8 +92,10 @@ class LeaveByComplicationService : GlanceComplication("leave-by") {
         val at = System.currentTimeMillis() + 6 * 60_000
         val description = text(t("platform.widget.leaveBy.title"))
         return when (type) {
-            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(countdown(at), description).setTitle(text("6")).build()
-            ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(6f, 0f, 60f, description).setText(countdown(at)).build()
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(countdown(at), description)
+                .setMonochromaticImage(glyph(R.drawable.ic_transit)).setTitle(text("6")).build()
+            ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(6f, 0f, 60f, description)
+                .setMonochromaticImage(glyph(R.drawable.ic_transit)).setText(countdown(at)).setTitle(text("6")).build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(countdown(at, t("platform.widget.leaveBy.leaveIn", mapOf("duration" to "^1"))), description).build()
             else -> null
         }
@@ -125,20 +129,20 @@ class HomeComplicationService : GlanceComplication("home") {
     }
 }
 
-/** Nearby (31g): *6 4 min · Grand Central*, counted down by the face. */
+/** Nearby (31g): *6 · 4 mins · Grand Central*, counted down by the face. */
 class NearbyComplicationService : GlanceComplication("nearby") {
     override fun build(type: ComplicationType, data: GlanceData, nowMs: Long): ComplicationData? {
         if (type != ComplicationType.LONG_TEXT) return null
         val station = data.nearby?.let { nearbyAt(nowMs, it.stations) }?.firstOrNull() ?: return null
         val line = station.lines.first()
         val description = text("${line.bullet.label} ${line.headsign} · ${station.name}")
-        return LongTextComplicationData.Builder(countdown(line.departuresMs.first(), "${line.bullet.label} ^1 · ${station.name}"), description)
+        return LongTextComplicationData.Builder(countdown(line.departuresMs.first(), "${line.bullet.label} · ^1 · ${station.name}"), description)
             .setMonochromaticImage(glyph(R.drawable.ic_transit))
             .setTapAction(open(MainActivity.OPEN_NEARBY))
             .build()
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? = if (type != ComplicationType.LONG_TEXT) null else
-        LongTextComplicationData.Builder(countdown(System.currentTimeMillis() + 4 * 60_000, "6 ^1 · Grand Central"), text(t("platform.widget.nearby.title")))
+        LongTextComplicationData.Builder(countdown(System.currentTimeMillis() + 4 * 60_000, "6 · ^1 · Grand Central"), text(t("platform.widget.nearby.title")))
             .setMonochromaticImage(glyph(R.drawable.ic_transit)).build()
 }

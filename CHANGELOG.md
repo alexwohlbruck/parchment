@@ -9,6 +9,7 @@
 * Wear OS: complications and tiles for when to leave, the way home and the next departures nearby.
 * Wear OS: your phone's directions stay on your watch face, with Mute and End.
 * Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
+* Wear OS: a map you can drag around and zoom with the crown, showing where you are, your route and your places.
 
 ### Changed
 

@@ -73,7 +73,7 @@ const google3d = new Elysia().use(permissions(PermissionId.PREMIUM_PHOTOREALISTI
       tags: ['Proxy'],
       summary: 'Proxy Google Photorealistic 3D Tiles',
       description:
-        'The root tileset and every tileset and glTF under it, with the Google Maps integration key attached server-side. Caching headers are passed through unchanged. Requires the photorealistic 3D permission.',
+        'The root tileset and every tileset and glTF under it, with the Google Maps key attached server-side: the Google Maps system integration, else `GOOGLE_MAPS_API_KEY`. The `session` query is passed on unchanged. `Cache-Control`, `ETag`, `Expires` and `Last-Modified` are passed through, and `If-None-Match` is forwarded so an unchanged file answers 304. Requires the photorealistic 3D permission (403 without it). 501 when no Google Maps key is configured; 429 with `Retry-After` once the daily `google-3d-tiles` budget is spent.',
     },
   },
 )

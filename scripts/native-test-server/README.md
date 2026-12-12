@@ -43,9 +43,36 @@ Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown
 | Realtime | `/realtime` | A socket that opens and stays quiet |
 | Watch | `/tiles/raster/manifest`, `/tiles/raster/…/{z}/{x}/{y}.png` | `watch-test-tiles.py`'s numbered grid tiles, drawn locally |
 
+| Photorealistic 3D | `/proxy/google/3dtiles/*`, `/__test/photorealistic` | The MapLibre fork's Charlotte fixture (`assets/3dtiles/charlotte`), or Google's tiles with `--google-key-file`. See below |
+
 **Writes** (`POST`, `PUT`, `PATCH`, `DELETE`) never leave the machine: they answer with plausible success and change nothing.
 
 **Upstream.** A `GET` no fixture claims goes to production (`https://api.parchment.app`) only for public data: map tiles, styles, glyphs and sprites under `/proxy/`, plus places, search, transit, geocoding, weather and offline packages. The app's token and cookies are never forwarded. Other reads answer 404 and are logged as `UNHANDLED`; add a fixture when a screen needs one. Map styles themselves are bundled in the apps.
+
+## Photorealistic 3D
+
+`/proxy/google/3dtiles/*` answers like the server's Google 3D Tiles proxy: a bearer token is required (401 without), and 403 once the permission is revoked.
+
+- **Without a key** it serves the fork's 400 m Charlotte fixture (uptown, `35.2271,-80.8431`) in Google's shape: children named by absolute `/v1/3dtiles/datasets/charlotte/files/…` paths, `session` only on the root's links, and 400 for a child without it. So the apps run the same URL rewriting and session carry as with Google. Files carry an `ETag` and answer `If-None-Match` with 304.
+- **With a key**, `--google-key-file <path>` proxies Google's tiles with the key swapped in. Each root tileset starts a billed session, so at most `--google-root-limit` (default 3) are fetched per run; later ones answer 429. The key is never printed.
+- **Switches**, while an app runs: `POST /__test/photorealistic` with `{"status": 403|429|501|200}` to answer every tile with that status, `{"permission": false}` to drop `premium:photorealistic_3d` from `/auth/sessions/current/permissions` (and answer 403), `{"reset": true}` to zero the request count. `GET` reports the mode and counts.
+
+```sh
+# Aerial over uptown with the mesh on top of the stack
+xcrun simctl launch <udid> app.parchment -parchment-selected-server http://localhost:8790 -session-token native-test-session \
+  -camera 35.2271,-80.8431,16.5,30,60 -map-basemap aerial -map-satellite-imagery '("default:imagery-google-3d","default:imagery-usgs-naip")'
+adb shell am start -n app.parchment.debug/app.parchment.MainActivity --es server http://10.0.2.2:8790 --es session-token native-test-session \
+  --es camera 35.2271,-80.8431,16.5,30,60 --es basemap aerial --es imagery default:imagery-google-3d,default:imagery-usgs-naip
+```
+
+### Live check against Google
+
+Once a key exists at `~/.config/parchment/google-maps-api-key` (Map Tiles API enabled), this loads one root and a few files through the proxy, spending 1 of the project's 33 root sessions a day:
+
+```sh
+bun scripts/native-test-server/index.ts --port 8797 --google-key-file ~/.config/parchment/google-maps-api-key --google-root-limit 1 &
+bun scripts/native-test-server/google-3d-check.ts http://localhost:8797
+```
 
 ## Changing it
 

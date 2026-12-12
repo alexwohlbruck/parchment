@@ -28,4 +28,10 @@ struct CreditsTests {
         let earth = MapAttribution(title: "Natural Earth (CC BY 4.0", url: nil)
         #expect(Credits.mapData([earth], excluding: poweredBy).map(\.title) == ["Natural Earth (CC BY 4.0)"])
     }
+
+    @Test func mapAttributionsPutTheMeshCreditsFirst() {
+        let sources = [MapAttribution(title: "© OpenStreetMap", url: nil), MapAttribution(title: "© Esri", url: nil)]
+        let titles = MapAttribution.list(meshCredits: ["Google", "Airbus"], sources: sources).map(\.title)
+        #expect(titles == ["Google", "Airbus", "© Esri", "© OpenStreetMap"])
+    }
 }

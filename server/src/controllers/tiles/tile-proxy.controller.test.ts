@@ -32,6 +32,19 @@ mock.module('../../lib/logger', () => ({
 
 mock.module('../../middleware/auth.middleware', () => authMockModule())
 
+let google3dBudgetSpent = false
+// Copied out first: mock.module rebinds the namespace's exports too.
+const realBudget = { ...(await import('../../services/integrations/core/upstream-budget')) }
+mock.module('../../services/integrations/core/upstream-budget', () => ({
+  ...realBudget,
+  spendUpstream: (service: string) => {
+    if (google3dBudgetSpent && service === realBudget.GOOGLE_3D_TILES) {
+      throw new realBudget.UpstreamBudgetExceeded(service)
+    }
+    realBudget.spendUpstream(service)
+  },
+}))
+
 const proxy = (await import('./tile-proxy.controller')).default
 const app = createTestApp(proxy)
 
@@ -77,6 +90,7 @@ beforeEach(() => {
   fetchResponses = []
   fetchError = null
   configuredIntegrations = [barrelmanIntegration]
+  google3dBudgetSpent = false
 })
 
 describe('GET /proxy/loom/:service/geo/:z/:x/:y', () => {
@@ -818,5 +832,63 @@ describe('GET /proxy/google/3dtiles/*', () => {
     expect(fetchCalls[0]).toBe('https://tile.googleapis.com/v1/3dtiles/datasets/CgA/files/abc_-1.glb?session=s1&key=g-key')
     expect(res.headers.get('cache-control')).toBe('private, max-age=14400')
     expect(JSON.stringify([...res.headers])).not.toContain('g-key')
+  })
+
+  test('passes the root and child tilesets on byte for byte, session included', async () => {
+    configuredIntegrations = [google]
+    const root = '{"root":{"children":[{"content":{"uri":"/v1/3dtiles/datasets/CgA/files/x.json?session=s1"}}]}}'
+    fetchResponses = [
+      new Response(root, { headers: { 'content-type': 'application/json' } }),
+      new Response('{}', { headers: { 'content-type': 'application/json' } }),
+    ]
+    const res = await req(app).get('/proxy/google/3dtiles/root.json?key=proxy')
+    expect(JSON.stringify(res.body)).toBe(root)
+    await req(app).get('/proxy/google/3dtiles/datasets/CgA/files/x.json?session=s1&key=proxy')
+    expect(fetchCalls).toEqual([
+      'https://tile.googleapis.com/v1/3dtiles/root.json?key=g-key',
+      'https://tile.googleapis.com/v1/3dtiles/datasets/CgA/files/x.json?session=s1&key=g-key',
+    ])
+  })
+
+  test('forwards If-None-Match and answers an unchanged file with 304', async () => {
+    configuredIntegrations = [google]
+    fetchResponses = [new Response(null, { status: 304, headers: { etag: '"v1"', expires: 'Tue, 01 Dec 2026 00:00:00 GMT' } })]
+    const res = await req(app).get('/proxy/google/3dtiles/root.json?key=proxy', { headers: { 'if-none-match': '"v1"' } })
+    expect(res.status).toBe(304)
+    expect(fetchHeaders[0]['If-None-Match']).toBe('"v1"')
+    expect(res.headers.get('etag')).toBe('"v1"')
+    expect(res.headers.get('expires')).toBe('Tue, 01 Dec 2026 00:00:00 GMT')
+  })
+
+  test('answers 429 once the daily budget is spent, so the renderer stops', async () => {
+    configuredIntegrations = [google]
+    google3dBudgetSpent = true
+    const res = await req(app).get('/proxy/google/3dtiles/root.json?key=proxy')
+    expect(res.status).toBe(429)
+    expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0)
+    expect(fetchCalls).toHaveLength(0)
+  })
+
+  test('falls back to GOOGLE_MAPS_API_KEY without an integration', async () => {
+    configuredIntegrations = []
+    process.env.GOOGLE_MAPS_API_KEY = 'env-key'
+    try {
+      const res = await req(app).get('/proxy/google/3dtiles/root.json?key=proxy')
+      expect(res.status).toBe(200)
+      expect(fetchCalls[0]).toBe('https://tile.googleapis.com/v1/3dtiles/root.json?key=env-key')
+    } finally {
+      delete process.env.GOOGLE_MAPS_API_KEY
+    }
+  })
+
+  test('the integration key wins over GOOGLE_MAPS_API_KEY', async () => {
+    configuredIntegrations = [google]
+    process.env.GOOGLE_MAPS_API_KEY = 'env-key'
+    try {
+      await req(app).get('/proxy/google/3dtiles/root.json?key=proxy')
+      expect(fetchCalls[0]).toContain('key=g-key')
+    } finally {
+      delete process.env.GOOGLE_MAPS_API_KEY
+    }
   })
 })

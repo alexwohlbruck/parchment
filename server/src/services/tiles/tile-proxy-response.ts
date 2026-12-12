@@ -14,15 +14,15 @@ export const badTileRequest = () =>
  */
 export const PUBLIC_TILE_CORS = { 'Access-Control-Allow-Origin': '*' } as const
 
-/** Null while `service` has budget left today, else the 503 to answer with. */
-export function overBudget(service: string): Response | null {
+/** Null while `service` has budget left today, else the error to answer with. */
+export function overBudget(service: string, status = 503): Response | null {
   try {
     spendUpstream(service)
     return null
   } catch (error) {
     if (!(error instanceof UpstreamBudgetExceeded)) throw error
     return new Response('Daily limit reached', {
-      status: 503,
+      status,
       headers: { 'Retry-After': String(UpstreamBudget.resetsIn()) },
     })
   }

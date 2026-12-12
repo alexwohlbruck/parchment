@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { DEFAULT_TOKEN } from './account'
 import { FIXTURE_SEED_HEX } from './identity'
 import { handle } from './server'
+import { configurePhotorealistic } from './modules/photorealistic'
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -10,7 +11,15 @@ const { values } = parseArgs({
     host: { type: 'string', default: '::' },
     offline: { type: 'boolean', default: false },
     quiet: { type: 'boolean', default: false },
+    'google-key-file': { type: 'string' },
+    'google-root-limit': { type: 'string', default: '3' },
   },
+})
+
+const googleKeyFile = values['google-key-file']
+configurePhotorealistic({
+  googleKey: googleKeyFile ? await Bun.file(googleKeyFile).text() : null,
+  googleRootLimit: Number(values['google-root-limit']),
 })
 
 const port = Number(values.port)
@@ -31,5 +40,6 @@ Bun.serve({
 console.log(`Native test server on http://localhost:${port}${values.offline ? ' (offline)' : ''}
   session token  ${DEFAULT_TOKEN}   (any bearer token is accepted)
   fixture seed   ${FIXTURE_SEED_HEX}
+  3D tiles       ${googleKeyFile ? `Google, at most ${values['google-root-limit']} root sessions` : "the MapLibre fork's Charlotte fixture"}
   iOS / Mac      -parchment-selected-server http://localhost:${port} -session-token ${DEFAULT_TOKEN} -fixture-seed ${FIXTURE_SEED_HEX}
   Android        --es server http://10.0.2.2:${port} --es session-token ${DEFAULT_TOKEN} --es fixture-seed ${FIXTURE_SEED_HEX}`)

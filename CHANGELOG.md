@@ -13,6 +13,7 @@
 * iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
 * Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
 * Apple Watch and Wear OS: a live map. Drag to look around, turn the crown to zoom, and see where you are, your route, your places and your friends.
+* Self-hosting: set `GOOGLE_MAPS_API_KEY` to turn on Google search, place details and Photorealistic 3D without setting up the integration in the admin screens.
 
 ### Changed
 
@@ -25,6 +26,8 @@
 * Mac: a large translucent square no longer covers the top-right corner of the map when your account has a profile photo.
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
+* iPhone and Android: the map's credits list Google's data providers while photorealistic 3D is shown.
+* Photorealistic 3D stops asking for tiles once the day's limit is reached, instead of retrying, and the satellite imagery stays.
 * iPhone, iPad, Mac and Android: switching to dark mode with 3D terrain on no longer leaves patches of the map in the light style.
 * iPhone: Sessions shows your Apple Watch by name, with a watch icon.
 * Wear OS: a route's departure and its steps no longer run off the edge of round watches.

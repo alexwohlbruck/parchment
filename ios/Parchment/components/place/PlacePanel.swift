@@ -282,12 +282,8 @@ struct PlacePanel: View {
     private func updatePeek() {
         let half = map.screenHeight / 2
         guard half > 0, headerBottom > 0 else { return }
-        let peek = min((navigationInset + headerBottom + Self.peekMargin - windowBottomInset).rounded(), half - 24)
+        let peek = min((navigationInset + headerBottom + Self.peekMargin - UIApplication.shared.windowBottomInset).rounded(), half - 24)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
-    }
-
-    private var windowBottomInset: CGFloat {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.bottom ?? 0
     }
 
     private var loadingSkeleton: some View {

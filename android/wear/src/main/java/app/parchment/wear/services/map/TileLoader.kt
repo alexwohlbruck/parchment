@@ -49,8 +49,8 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
     private val failures = HashMap<TileId, Int>()
     private val permits = Semaphore(TileSource.CONCURRENT)
     private val manifestLock = Mutex()
-    /** The camera's ask from before the manifest and style were known; replayed by [use]. */
-    private var waiting: TileWants? = null
+    /** The camera's latest ask, replayed when the style is set and when the map is shown again after [trim]. */
+    private var lastWants: TileWants? = null
     private var style: Pair<String, Int>? = null
     private var sweptAt: MapCamera? = null
     @Volatile private var pausedUntilMs = 0L
@@ -71,17 +71,17 @@ class TileLoader(private val source: TileSource, private val disk: TileDiskCache
         inFlight.clear()
         failures.clear()
         memory.evictAll()
-        waiting?.let { waiting = null; request(it) }
+        refresh()
+    }
+
+    fun refresh() {
+        lastWants?.let(::request)
     }
 
     fun request(wants: TileWants) {
-        val manifest = _manifest.value
-        val current = style
-        if (manifest == null || current == null) {
-            waiting = wants
-            return
-        }
-        val (variant, scale) = current
+        lastWants = wants
+        val manifest = _manifest.value ?: return
+        val (variant, scale) = style ?: return
         val swept = sweptAt
         if (swept == null || TilePyramid.movedTiles(swept, wants.camera, wants.z) > CANCEL_AFTER_TILES) {
             sweptAt = wants.camera

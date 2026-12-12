@@ -15,6 +15,26 @@ struct ActivityBullet: View {
     }
 }
 
+/// The bullet where the island has room for only a few letters: whole when its label is short, else a dot in the line's
+/// colour, so a long name is never cut to one letter.
+struct IslandBullet: View {
+    let line: ActivityLine
+    var dot: CGFloat = 14
+
+    @Environment(\.isLuminanceReduced) private var dimmed
+
+    var body: some View {
+        if TransitBullets.isCompact(line.name) {
+            ActivityBullet(line: line).fixedSize()
+        } else {
+            Circle()
+                .fill(dimmed ? Color(css: "#8E8E93") : Color(css: line.color, fallback: .green))
+                .frame(width: dot, height: dot)
+                .accessibilityLabel(Text(verbatim: line.name))
+        }
+    }
+}
+
 /// Counts down to `date` on its own, with no update: "4:32", then 0:00.
 struct Countdown: View {
     let date: Date

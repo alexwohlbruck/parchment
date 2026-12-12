@@ -172,6 +172,9 @@ enum PlatformFixture {
 
     private static let lineA = ActivityLine(name: "A", color: "0062CF", textColor: "FFFFFF", mode: "1")
     private static let line7 = ActivityLine(name: "7", color: "B933AD", textColor: "FFFFFF", mode: "1")
+    private static let newHaven = ActivityLine(TransitDeparture.Route(id: "3", shortName: "6502", longName: "New Haven", color: "0039A6",
+                                                                      textColor: "FFFFFF", type: 2),
+                                               curated: PortolanBullet(label: "New Haven", color: "EE0034", shape: "rounded", mode: "regional"))
 
     private static func startActivity(_ kind: String) {
         let arrival = Date.now.addingTimeInterval(18 * 60)
@@ -182,9 +185,7 @@ enum PlatformFixture {
             let state = DepartureActivityAttributes.ContentState(departure: .now.addingTimeInterval(6 * 60 + 20), realtime: true, delayMinutes: 2)
             _ = try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
         case "departure-rail":
-            let train = TransitDeparture.Route(id: "3", shortName: "6502", longName: "New Haven", color: "0039A6", textColor: "FFFFFF", type: 2)
-            let line = ActivityLine(train, curated: PortolanBullet(label: "New Haven", color: "EE0034", shape: "rounded", mode: "regional"))
-            let attributes = DepartureActivityAttributes(stop: "Grand Central", line: line, headsign: "New Haven", path: "/place/node/2017412013")
+            let attributes = DepartureActivityAttributes(stop: "Grand Central", line: newHaven, headsign: "New Haven", path: "/place/node/2017412013")
             let state = DepartureActivityAttributes.ContentState(departure: .now.addingTimeInterval(8 * 60 + 40), realtime: true)
             _ = try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
         case "transit-waiting":
@@ -192,6 +193,12 @@ enum PlatformFixture {
                                                                 headline: nil, arrival: arrival, remaining: "18 min", muted: false, progress: 0.2)
             state.transit = .init(stage: .waiting, line: lineA, departure: .now.addingTimeInterval(4 * 60 + 30), stopsTotal: 6,
                                   alightStop: "Jay St – MetroTech", boardStop: "14 St")
+            request(state, mode: "transit")
+        case "transit-waiting-rail":
+            var state = GuidanceActivityAttributes.ContentState(status: .navigating, maneuver: "straight", distance: "", road: "New Haven → New Haven",
+                                                                headline: nil, arrival: arrival, remaining: "1 hr 52 min", muted: false, progress: 0.1)
+            state.transit = .init(stage: .waiting, line: newHaven, departure: .now.addingTimeInterval(6 * 60), stopsTotal: 9,
+                                  alightStop: "New Haven Union Station", boardStop: "Grand Central")
             request(state, mode: "transit")
         case "transit-riding":
             var state = GuidanceActivityAttributes.ContentState(status: .navigating, maneuver: "straight", distance: "",

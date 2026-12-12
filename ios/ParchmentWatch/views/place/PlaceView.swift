@@ -2,7 +2,7 @@ import ParchmentKit
 import SwiftUI
 import WatchKit
 
-/// A place page (31o): what it is, whether it's open, its hours, Call, the address, a map, Save, and Directions.
+/// A place page (31o): what it is and whether it's open, Directions, its hours, Call, the address, a map, and Save.
 struct PlaceView: View {
     @State private var model: PlaceModel
     @State private var session = WatchSessionStore.shared
@@ -20,6 +20,15 @@ struct PlaceView: View {
         List {
             Header(page: page, loading: model.loading)
                 .listRowBackground(Color.clear)
+            Button {
+                router.path.append(.route(model.ref.destination, subtitle: page.address ?? model.ref.subtitle))
+            } label: {
+                Label(t("directions.title"), systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .handGestureShortcut(.primaryAction)
+            .listRowBackground(Color.clear)
             if let today = page.today {
                 NavigationLink {
                     HoursView(week: page.week)
@@ -69,17 +78,6 @@ struct PlaceView: View {
                 } label: {
                     Label(t("general.save"), systemImage: "star")
                 }
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .bottomBar) {
-                Button {
-                    router.path.append(.route(model.ref.destination, subtitle: page.address ?? model.ref.subtitle))
-                } label: {
-                    Label(t("directions.title"), systemImage: "arrow.triangle.turn.up.right.diamond.fill")
-                }
-                .buttonStyle(.glassProminent)
-                .handGestureShortcut(.primaryAction)
             }
         }
         .task {

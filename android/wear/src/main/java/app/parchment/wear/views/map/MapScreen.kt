@@ -4,7 +4,6 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -23,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.SwipeToDismissBoxState
 import androidx.wear.compose.foundation.edgeSwipeToDismiss
@@ -47,6 +45,7 @@ import app.parchment.wear.R
 import app.parchment.wear.components.map.MapCameraState
 import app.parchment.wear.components.map.MapCanvas
 import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapCreditsButton
 import app.parchment.wear.components.map.MapPin
 import app.parchment.wear.components.map.UNPLACED_ZOOM
 import app.parchment.wear.services.location.MapFix
@@ -101,7 +100,8 @@ fun MapScreen(
             val centre = TilePyramid.idealZoom(state.camera.zoom).coerceIn(0, MAX_TILE_ZOOM).let { z ->
                 TileId(z, (state.camera.x * (1 shl z)).toInt(), (state.camera.y * (1 shl z)).toInt())
             }
-            if (offline && !loader.offlineCovers(centre)) {
+            val notSaved = offline && !loader.offlineCovers(centre)
+            if (notSaved) {
                 Text(
                     stringResource(R.string.watch__map__offlineArea),
                     Modifier.align(Alignment.TopCenter).padding(top = OFFLINE_LABEL_TOP),
@@ -134,20 +134,9 @@ fun MapScreen(
             ) {
                 Icon(if (state.following) Icons.Filled.MyLocation else Icons.Filled.LocationSearching, stringResource(R.string.watch__map__recentre))
             }
-            Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-                manifest?.attribution?.takeIf { it.isNotEmpty() }?.let { credit ->
-                    Text(
-                        credit,
-                        Modifier.padding(bottom = 2.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = CREDIT_SIZE),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-                EdgeButton(onClick = { pin?.let(open) ?: search() }, buttonSize = EdgeButtonSize.Small) {
-                    Text(pin?.name ?: stringResource(R.string.general__search), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+            if (!notSaved) MapCreditsButton(manifest?.creditLines.orEmpty())
+            EdgeButton(onClick = { pin?.let(open) ?: search() }, buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter)) {
+                Text(pin?.name ?: stringResource(R.string.general__search), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -156,5 +145,4 @@ fun MapScreen(
 private const val RECENTRE_BELOW = 13.0
 private const val MAX_TILE_ZOOM = 18
 private val OFFLINE_LABEL_TOP = 36.dp
-private val CREDIT_SIZE = 8.sp
 

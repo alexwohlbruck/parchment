@@ -69,6 +69,13 @@ class RasterManifestTest {
         assertEquals(2, manifest.scaleFor(2.0f))
         assertEquals(1, manifest.scaleFor(1.0f))
     }
+
+    @Test fun `credits fall back to the attribution from an older server`() {
+        val osm = "© OpenStreetMap contributors"
+        assertEquals(listOf(osm, "© MapTiler"), manifest.copy(attribution = osm, credits = listOf(osm, "© MapTiler")).creditLines)
+        assertEquals(listOf(osm), manifest.copy(attribution = osm).creditLines)
+        assertEquals(emptyList<String>(), manifest.creditLines)
+    }
 }
 
 class SizedLruTest {

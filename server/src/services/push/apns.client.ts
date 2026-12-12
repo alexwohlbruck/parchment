@@ -1,8 +1,8 @@
 import { connect, type ClientHttp2Session } from 'node:http2'
 import { sign } from 'node:crypto'
 import type { ApnsConfig } from '../../config/push.config'
-import type { PushEnvironment } from '../../types/devices.types'
-import { buildApnsRequest, type PushMessage } from '../../lib/push/push-payload'
+import type { DevicePlatform, PushEnvironment } from '../../types/devices.types'
+import { apnsBundleIdFor, buildApnsRequest, type PushMessage } from '../../lib/push/push-payload'
 import { classifyApnsResponse, type PushOutcome } from '../../lib/push/push-response'
 
 const HOSTS: Record<PushEnvironment, string> = {
@@ -47,8 +47,9 @@ export class ApnsClient {
     token: string,
     environment: PushEnvironment,
     message: PushMessage,
+    platform: DevicePlatform = 'ios',
   ): Promise<ApnsResponse> {
-    const { headers, body } = buildApnsRequest(message, this.config.bundleId)
+    const { headers, body } = buildApnsRequest(message, apnsBundleIdFor(platform, this.config.bundleId))
     const session = this.session(environment)
     return new Promise((resolve) => {
       const stream = session.request({

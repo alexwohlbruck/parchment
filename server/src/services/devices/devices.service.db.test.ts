@@ -57,6 +57,25 @@ afterAll(async () => {
   await db.delete(users).where(inArray(users.id, [userId, otherUserId]))
 })
 
+describe('watches', () => {
+  const watch = `watch-${RUN}-0000`
+  const registerWatch = (sessionId: string) =>
+    registerDevice(userId, sessionId, { deviceId: watch, platform: 'wearos', formFactor: 'watch' })
+
+  test('a first device that is a watch never claims primary', async () => {
+    const { row, becamePrimary } = await registerWatch(await newSession())
+    expect(becamePrimary).toBe(false)
+    expect(row.isPrimary).toBe(false)
+  })
+
+  test('a watch can neither become primary nor report a location', async () => {
+    const session = await newSession()
+    await registerWatch(session)
+    expect(await makePrimary(userId, session)).toBe('watch')
+    expect(await reportLocation(userId, session, 'cipher', '2026-01-01T00:00:00.000Z')).toBe('watch')
+  })
+})
+
 describe('primary transitions', () => {
   test('the first device claims primary; the second does not', async () => {
     expect((await register(await newSession(), phone)).becamePrimary).toBe(true)
@@ -88,7 +107,7 @@ describe('primary transitions', () => {
 
     const primary = await makePrimary(userId, ipadSession)
 
-    expect(primary?.id).toBe(ipad)
+    expect(primary).toMatchObject({ id: ipad })
     const flags = await db
       .select({ id: devices.id, isPrimary: devices.isPrimary })
       .from(devices)

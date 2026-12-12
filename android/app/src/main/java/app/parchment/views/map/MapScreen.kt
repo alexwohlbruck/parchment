@@ -84,6 +84,7 @@ import app.parchment.components.place.gallery.PhotoViewerOverlay
 import app.parchment.components.place.gallery.PhotoViewerState
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.coversMapEnd
 import app.parchment.components.map.contextmenu.MapContextMenuHost
 import app.parchment.components.map.layers.LayersSheet
 import app.parchment.components.map.layers.LayersTab
@@ -318,7 +319,8 @@ fun MapScreen(
             chrome
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp + topBar + offerInset, end = CONTROL_MARGIN),
+                .padding(top = 8.dp + topBar + offerInset, end = CONTROL_MARGIN)
+                .then(if (zoomShown) Modifier.coversMapEnd(mapCanvasState) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

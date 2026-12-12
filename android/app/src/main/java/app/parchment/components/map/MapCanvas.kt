@@ -266,6 +266,19 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         coverings.remove(owner)
     }
 
+    private val endCoverings = mutableStateMapOf<Any, Int>()
+
+    /** Pixels the map's own buttons take along the end edge, which fits keep a route clear of. */
+    val controlsEnd: Int get() = endCoverings.values.maxOrNull() ?: 0
+
+    fun coverEnd(owner: Any, pixels: Int) {
+        if (endCoverings[owner] != pixels) endCoverings[owner] = pixels
+    }
+
+    fun uncoverEnd(owner: Any) {
+        endCoverings.remove(owner)
+    }
+
     /** While true, the basemap's places and transit labels, recents and saved places stand down, as Google Maps quiets them while navigating. */
     var quietBasemap by mutableStateOf(false)
 
@@ -578,18 +591,25 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         val (width, height) = size ?: return null
         val corners = listOf(bounds.minLat to bounds.minLng, bounds.minLat to bounds.maxLng, bounds.maxLat to bounds.minLng, bounds.maxLat to bounds.maxLng)
             .map { (lat, lng) -> map.projection.toScreenLocation(LatLng(lat, lng)) }
-        val left = corners.minOf { it.x }.toDouble()
+        val boxLeft = corners.minOf { it.x }.toDouble()
         val top = corners.minOf { it.y }.toDouble()
-        val box = Rect(left, top, corners.maxOf { it.x } - left, corners.maxOf { it.y } - top)
-        val view = Rect(leftPadding.toDouble(), 0.0, (width - leftPadding - rightPadding).coerceAtLeast(1.0), (height - bottomPadding).coerceAtLeast(1.0))
+        val box = Rect(boxLeft, top, corners.maxOf { it.x } - boxLeft, corners.maxOf { it.y } - top)
+        val left = leftPadding + if (isRtl) controlsEnd else 0
+        val right = rightPadding + if (isRtl) 0 else controlsEnd
+        val view = Rect(left.toDouble(), 0.0, (width - left - right).coerceAtLeast(1.0), (height - bottomPadding).coerceAtLeast(1.0))
         return box to view
     }
 
-    /** Fits [bounds] into the area above the sheet with the place view's padding (`calculateFitPadding`). */
+    /**
+     * Fits [bounds] into the area above the sheet with the place view's padding (`calculateFitPadding`), clear of the map's
+     * buttons. The buttons' inset applies to both sides so the fit stays centred under the map's padding.
+     */
     fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int, flat: Boolean = false, north: Boolean = false) {
         val (width, height) = size ?: return
         val dp = { px: Double -> px / density }
-        val fit = calculateFitPadding(Rect(dp(leftPadding.toDouble()), 0.0, dp(width - rightPadding), dp(height - bottomPadding)), dp(width), dp(height))
+        val left = (leftPadding + controlsEnd).toDouble()
+        val visibleWidth = (width - leftPadding - rightPadding - 2 * controlsEnd).coerceAtLeast(1.0)
+        val fit = calculateFitPadding(Rect(dp(left), 0.0, dp(visibleWidth), dp(height - bottomPadding)), dp(width), dp(height))
         fitBounds(bounds, Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density), maxZoom, durationMs, flat, north)
     }
 

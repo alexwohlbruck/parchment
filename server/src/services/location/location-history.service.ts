@@ -11,6 +11,7 @@ import {
   reportIntegrationSuccess,
 } from '../integrations/core/integration-health.service'
 import { mergeSavedStays } from '../../lib/location/stop-name'
+import { labelFlights } from './flights.service'
 import { nameStops, type FrequentLabels } from './stop-names.service'
 import { labelTransitTrips } from './transit-trips.service'
 
@@ -66,7 +67,7 @@ export function fetchLocationHistory(
     const loadTrace = provider.getTrace && ((range: { start: Date; end: Date }) => provider.getTrace!(credentials, range))
     await Promise.all([
       nameStops(userId, history, frequentLabels),
-      loadTrace && labelTransitTrips(userId, history, loadTrace),
+      labelFlights(history, loadTrace).then(() => loadTrace && labelTransitTrips(userId, history, loadTrace)),
     ])
     history.entries = mergeSavedStays(history.entries)
     return history

@@ -1,6 +1,8 @@
 import { get, PASS, post, type Context, type Route } from '../router'
 import { recordedPlace, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
 import { proxy } from '../upstream'
+import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
+import type { SearchResult } from '../../../server/src/types/search.types'
 
 const isTimeZone = (parent: { name?: string }) => /\btime ?zone\b/i.test(parent.name ?? '')
 
@@ -17,6 +19,14 @@ async function relatedPlaces(ctx: Context) {
   return data
 }
 
+/** The recorded search, slimmed to the autocomplete shape when asked, as the server does. */
+function search({ query }: Context) {
+  const recorded = recordedSearch(query.get('q') ?? '') as { results: SearchResult[] } | null
+  if (!recorded) return PASS
+  if (query.get('autocomplete') !== 'true') return recorded
+  return { ...recorded, results: recorded.results.map(convertToAutocompleteResult) }
+}
+
 function estimates(ctx: Context) {
   const seconds: Record<string, number> = {}
   for (const mode of (ctx.body?.modes ?? []) as string[]) {
@@ -29,7 +39,7 @@ function estimates(ctx: Context) {
 export const routes: Route[] = [
   get('/places/details', ({ query }) => (query.get('source') === 'osm' && recordedPlace(query.get('id') ?? '')) || PASS),
   get('/places/widgets/related_places', relatedPlaces),
-  get('/search', ({ query }) => recordedSearch(query.get('q') ?? '') ?? PASS),
+  get('/search', search),
   post('/directions', ({ body }) => recordedTrips(body?.selectedMode ?? 'multi')),
   post('/directions/estimates', estimates),
   post('/directions/snapshots', () => ({ id: crypto.randomUUID().slice(0, 10) })),

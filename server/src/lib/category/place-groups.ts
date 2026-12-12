@@ -314,6 +314,14 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     members: ['amenity/bicycle_rental', { 'service:bicycle:rental': 'yes' }],
     aliases: ['bike rental', 'bicycle rental', 'rent a bike', 'bike share', 'e-bike rental'],
   },
+  {
+    id: 'group/trails',
+    nameKey: 'trails',
+    icon: 'Mountain',
+    category: 'park',
+    members: ['highway/trailhead', 'type/route/hiking', 'type/route/foot'],
+    aliases: ['trail', 'hiking', 'hike', 'hiking trail', 'trailhead', 'walking trail', 'footpath'],
+  },
   ...CUISINE_GROUPS,
 ]
 

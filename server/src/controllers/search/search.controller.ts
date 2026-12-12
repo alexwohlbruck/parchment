@@ -1,3 +1,4 @@
+import { TRAILS_GROUP_ID, withTrailSummaries } from '../../lib/category/trails'
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit, makeUserRateLimit } from '../../middleware/rate-limit.middleware'
 import { optionalAuth, requireAuth } from '../../middleware/auth.middleware'
@@ -205,7 +206,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
 
         return {
           presetId,
-          results,
+          results: presetId === TRAILS_GROUP_ID ? withTrailSummaries(results) : results,
           fieldDefinitions,
           // No total count: a COUNT over a broad category/wide area is expensive.
           // `hasMore` (a full page came back) drives scroll pagination instead.
@@ -253,7 +254,9 @@ const searchRouter = new Elysia({ prefix: '/search' })
           + 'presets cover attributes a place has (`outdoor_seating/yes`, `wheelchair/yes`, `takeaway/yes`, …): '
           + 'those match any kind of place whose OSM tags fit one of the preset\'s `tagSets`, and leave out '
           + 'roads, transit platforms and unnamed features. Group ids (`group/seating`, `group/restrooms`, …) '
-          + 'browse several kinds of place at once, merged nearest-first.',
+          + 'browse several kinds of place at once, merged nearest-first. `group/trails` browses '
+          + 'trailheads and hiking routes; a route carries `trail { value: { length, ascent } }` in metres, '
+          + 'from its mapped line or its `distance` tag, with `ascent` null when the route doesn\'t say.',
         responses: { 200: jsonResponse(categorySearchResponseSchema, 'A page of places, nearest first') },
       },
     },

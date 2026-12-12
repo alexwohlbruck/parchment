@@ -44,10 +44,18 @@ enum WatchPush {
         _ = try? await session.api.put("/devices/current/push-tokens", body: Token(token: hex, environment: environment))
     }
 
-    /// True when the push was ours to act on.
-    static func receive(_ userInfo: [AnyHashable: Any]) -> Bool {
+    private struct Current: Decodable {}
+
+    /// True when the push was ours to act on. A new sign-in on this watch revokes its old session, so the push is
+    /// checked against the current one: only a signed-out answer (204, or the 401 the client already handles) wipes.
+    static func receive(_ userInfo: [AnyHashable: Any]) async -> Bool {
         guard userInfo["t"] as? String == "sessionRevoked" else { return false }
-        WatchSessionStore.shared.wipe()
+        let session = WatchSessionStore.shared
+        guard session.isSignedIn else { return true }
+        do {
+            let current: Current? = try await session.api.getIfPresent("/auth/sessions/current")
+            if current == nil { session.wipe() }
+        } catch {}
         return true
     }
 }
@@ -58,6 +66,6 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     }
 
     func didReceiveRemoteNotification(_ userInfo: [AnyHashable: Any]) async -> WKBackgroundFetchResult {
-        WatchPush.receive(userInfo) ? .newData : .noData
+        await WatchPush.receive(userInfo) ? .newData : .noData
     }
 }

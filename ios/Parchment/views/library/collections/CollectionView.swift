@@ -86,7 +86,6 @@ struct CollectionView: View {
             if locked == false, let collection { Task { await points.load(collection) } }
         }
         .onChange(of: rows.map(\.id)) { _, _ in fitOnce() }
-        .onChange(of: map.hasCamera) { _, _ in fitOnce() }
         .onAppear {
             actions.onDeleted = { _ in router.replace(with: .library(tab: .collections)) }
         }
@@ -250,9 +249,9 @@ struct CollectionView: View {
         }
     }
 
-    /// Fits every place once, as soon as any are known and the map has a camera, unless they already fill the view.
+    /// Fits every place once, as soon as any are known, unless they already fill the view.
     private func fitOnce() {
-        guard !fitted, map.hasCamera, let bounds = PlaceGeometry.Bounds(places.compactMap(\.coordinates)) else { return }
+        guard !fitted, let bounds = PlaceGeometry.Bounds(places.compactMap(\.coordinates)) else { return }
         fitted = true
         map.frame(bounds, maxZoom: 15, fill: 0.25)
     }

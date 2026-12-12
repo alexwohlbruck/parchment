@@ -72,7 +72,7 @@ class DepartureNotification(private val context: Context, private val t: Transla
         )
         val builder = Notification.Builder(context, GuidanceNotification.CHANNEL)
             .setSmallIcon(R.drawable.ic_schedule)
-            .setLargeIcon(notificationBullet(context, countdown.line, countdown.lineColor, countdown.lineTextColor, countdown.routeType?.let(RouteTypeValue::Gtfs)))
+            .setLargeIcon(notificationBullet(context, countdown.line, countdown.lineColor, countdown.lineTextColor, countdown.routeType?.let(RouteTypeValue::Gtfs), countdown.lineShape))
             .setContentTitle(text.title)
             .setContentText(text.text)
             .setSubText(text.status)

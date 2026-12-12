@@ -10,9 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.transit.ResolvedBullet
-import app.parchment.lib.transit.RouteTypeValue
-import app.parchment.lib.transit.getRouteBulletLabel
-import app.parchment.lib.transit.resolveBullet
+import app.parchment.lib.transit.resolveRouteBullet
 import app.parchment.types.Coordinates
 import app.parchment.types.TransitRoute
 
@@ -41,8 +39,5 @@ fun rememberStationBullet(route: TransitRoute, at: Coordinates?): ResolvedBullet
     val t = rememberTranslate()
     val version by store.version.collectAsStateWithLifecycle()
     LaunchedEffect(at) { store.ensureBulletsAt(at) }
-    return remember(route, at, version, t) {
-        val curated = store.bullet(route.id, at, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName))
-        resolveBullet(curated, getRouteBulletLabel(route.shortName, route.longName, route.type, t), route.color, route.textColor)
-    }
+    return remember(route, at, version, t) { resolveRouteBullet(route, store.bullet(route, at), t) }
 }

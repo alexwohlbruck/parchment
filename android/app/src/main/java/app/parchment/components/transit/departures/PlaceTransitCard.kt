@@ -58,7 +58,7 @@ fun PlaceTransitCard(
         if (groups.isEmpty()) {
             Text(t("place.transit.noUpcomingDepartures"), style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.padding(vertical = 12.dp))
         }
-        val countdowns = rememberDepartureCountdowns(info.name)
+        val countdowns = rememberDepartureCountdowns(info.name, info.at)
         groups.forEach { group ->
             group.directions.forEach { direction ->
                 val first = direction.departures.firstOrNull()

@@ -181,6 +181,12 @@ enum PlatformFixture {
                                                          path: "/place/coords/40.7553/-73.9869")
             let state = DepartureActivityAttributes.ContentState(departure: .now.addingTimeInterval(6 * 60 + 20), realtime: true, delayMinutes: 2)
             _ = try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
+        case "departure-rail":
+            let train = TransitDeparture.Route(id: "3", shortName: "6502", longName: "New Haven", color: "0039A6", textColor: "FFFFFF", type: 2)
+            let line = ActivityLine(train, curated: PortolanBullet(label: "New Haven", color: "EE0034", shape: "rounded", mode: "regional"))
+            let attributes = DepartureActivityAttributes(stop: "Grand Central", line: line, headsign: "New Haven", path: "/place/node/2017412013")
+            let state = DepartureActivityAttributes.ContentState(departure: .now.addingTimeInterval(8 * 60 + 40), realtime: true)
+            _ = try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
         case "transit-waiting":
             var state = GuidanceActivityAttributes.ContentState(status: .navigating, maneuver: "straight", distance: "", road: "A → Far Rockaway",
                                                                 headline: nil, arrival: arrival, remaining: "18 min", muted: false, progress: 0.2)

@@ -37,4 +37,23 @@ class DepartureCountdownTest {
         assertEquals("platform.departure.scheduled", countdownText(live.copy(realtime = false), 0, t).status)
         assertEquals("platform.departure.departed", countdownText(live, departsAt.toEpochMilli(), t).status)
     }
+
+    @Test
+    fun `a numbered train counts down under its line's curated bullet`() {
+        val indexes = mapOf("northeast-corridor" to mapOf(
+            "f1:3" to PortolanBullet("Oyster Bay Branch", "00AF3F", mode = "regional"),
+            "f2:3" to PortolanBullet("New Haven", "EE0034", "rounded", mode = "regional"),
+        ))
+        val train = TransitRoute("3", shortName = "6502", longName = "New Haven", color = "0039A6", textColor = "FFFFFF", type = 2)
+        val run = TransitDeparture(departureAt = departsAt.toString(), route = train)
+        val curated = bulletFor(train.id, indexes.keys.toList(), indexes, RouteTypeValue.Gtfs(2), listOf(train.shortName, train.longName))
+
+        val countdown = departureCountdown(train, "New Haven", run, "Grand Central", null, 0, t, curated)!!
+        assertEquals(listOf("New Haven", "EE0034", null), listOf(countdown.line, countdown.lineColor, countdown.lineTextColor))
+        assertEquals(BulletShape.Rounded, countdown.lineShape)
+
+        val uncurated = departureCountdown(train, "New Haven", run, "Grand Central", null, 0, t)!!
+        assertEquals(listOf("6502", "0039A6", "FFFFFF"), listOf(uncurated.line, uncurated.lineColor, uncurated.lineTextColor))
+        assertEquals(BulletShape.Circle, uncurated.lineShape)
+    }
 }

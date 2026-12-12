@@ -28,7 +28,7 @@ final class StopBoardModel {
     /// The stop a countdown started here names and opens.
     var countdownStop: DepartureLiveActivity.Stop? {
         guard let name = info.name?.nilIfEmpty, let point = info.point else { return nil }
-        return .init(name: name, path: RouteParser.path(for: PlaceRoute.transitStopRoute(name: name, lat: point.lat, lng: point.lng)))
+        return .init(name: name, path: RouteParser.path(for: PlaceRoute.transitStopRoute(name: name, lat: point.lat, lng: point.lng)), at: point)
     }
     var canLoadMore: Bool { info.hasMore && laterDepartures == nil }
     var alertQuery: AlertQuery? { StopBoard.alertQuery(info, departures: departures) }

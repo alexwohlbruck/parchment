@@ -41,6 +41,7 @@
 * Web: when Photorealistic 3D isn't available, the map stops asking for it and shows regular satellite imagery at every zoom.
 * iPhone and Android: a Timeline link opened while the app is starting shows your Timeline instead of saying no tracker is set up.
 * Watches: Metro-North and LIRR trains show their line, not a train number (on phones too), route times drop the seconds, Start no longer covers the travel modes, and map credits are smaller.
+* iPhone and Android: departure countdowns on the lock screen show the same line badge as the departure board, so a Metro-North train shows "New Haven", not its train number.
 
 ## [0.29.0] - 2026-12-11
 

@@ -227,6 +227,18 @@ struct PortolanBulletsTests {
         #expect(index.bullet(train, at: Coordinates(lat: 40.7527, lng: -73.9772)) == LineBullet(label: "New Haven", color: "EE0034"))
     }
 
+    @Test func aNumberedTrainCountsDownUnderItsLine() {
+        let index: [String: PortolanBullets.RouteIndex?] = ["northeast-corridor": [
+            "f1:3": .init(label: "Oyster Bay Branch", color: "00AF3F", mode: "regional"),
+            "f2:3": .init(label: "New Haven", color: "EE0034", shape: "rounded", mode: "regional"),
+        ]]
+        let train = TransitDeparture.Route(id: "3", shortName: "6502", longName: "New Haven", color: "0039A6", textColor: "FFFFFF", type: 2)
+        let curated = PortolanBullets.bullet(routeId: train.id, feeds: ["northeast-corridor"], indexes: index, routeType: .gtfs(2),
+                                             names: [train.shortName, train.longName])
+        #expect(ActivityLine(train, curated: curated) == ActivityLine(name: "New Haven", color: "EE0034", mode: "2", shape: "rounded"))
+        #expect(ActivityLine(train, curated: nil) == ActivityLine(name: "6502", color: "0039A6", textColor: "FFFFFF", mode: "2"))
+    }
+
     @Test func osmForStop() {
         let nyc = PortolanIndexEntry(feed: "nyc-subway", bounds: [-74.3, 40.5, -73.6, 40.95], maxzoom: 16)
         let stops: [String: PortolanBullets.StopIndex?] = ["nyc-subway": [

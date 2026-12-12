@@ -14,6 +14,7 @@ import app.parchment.services.storage.AccountScoped
 import app.parchment.services.storage.AccountSession
 import app.parchment.services.transit.PortolanService
 import app.parchment.types.Coordinates
+import app.parchment.types.TransitRoute
 import app.parchment.types.TripOption
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -64,6 +65,9 @@ class PortolanStore(private val scope: CoroutineScope, private val service: Port
     /** The curated bullet for a route seen from [at], or null for the feed's own name and colours. */
     fun bullet(routeId: String, at: Coordinates?, type: RouteTypeValue? = null, names: List<String?> = emptyList()): PortolanBullet? =
         bulletFor(routeId, at?.let(::feedsAt) ?: routeIndexes.keys.toList(), routeIndexes, type, names)
+
+    fun bullet(route: TransitRoute, at: Coordinates?): PortolanBullet? =
+        bullet(route.id, at, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName))
 
     /** The OSM object a GTFS stop is, as `node/123`. */
     fun osmForStop(feedOnestopId: String?, stopId: String?, at: Coordinates?): String? =

@@ -91,13 +91,16 @@ fun resolveBullet(curated: PortolanBullet?, label: String, color: String?, textC
     textColor = if (curated?.color.isNullOrEmpty()) textColor else null,
 )
 
+/** `StationRouteBullet`'s choice for [route]: the curated bullet, else the feed's own label and colours. */
+fun resolveRouteBullet(route: TransitRoute, curated: PortolanBullet?, t: Translate) =
+    resolveBullet(curated, getRouteBulletLabel(route.shortName, route.longName, route.type, t), route.color, route.textColor)
+
 /** The pyramids and the route indexes covering some points, for bullets resolved away from the phone's store. */
 data class BulletIndex(val regions: List<PortolanIndexEntry> = emptyList(), val routes: Map<String, RouteIndex?> = emptyMap()) {
     /** `StationRouteBullet`: [route]'s curated bullet seen from [at], else its feed's own. */
     fun bullet(route: TransitRoute, at: Coordinates?, t: Translate): ResolvedBullet {
         val feeds = at?.let { feedsAt(regions, it.lat, it.lng) } ?: routes.keys.toList()
-        val curated = bulletFor(route.id, feeds, routes, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName))
-        return resolveBullet(curated, getRouteBulletLabel(route.shortName, route.longName, route.type, t), route.color, route.textColor)
+        return resolveRouteBullet(route, bulletFor(route.id, feeds, routes, route.type?.let(RouteTypeValue::Gtfs), listOf(route.shortName, route.longName)), t)
     }
 }
 

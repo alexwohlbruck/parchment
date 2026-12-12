@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.29.0"
+    "version": "0.29.0-1"
   },
   "tags": [
     {
@@ -38421,7 +38421,7 @@
           "Location"
         ],
         "summary": "Location history for a time range",
-        "description": "Stops and trips in order, plus daily distance totals. A trip the tracker labelled driving (or an implausibly fast walk) is checked against the transit timetable; when the fixes and a scheduled ride agree, it is returned with `mode: \"transit\"`, `transitLegs` (line, boarding and alighting stations, times, route shape) and a `geometry` snapped to the route shapes.",
+        "description": "Stops and trips in order, plus daily distance totals.\n\nEach stop is named by where the user was: their saved place within about 50 m (Home, Work, School) or 25 m (other bookmarks), or whose mapped footprint holds the stop, with `bookmarkId` set; else the place whose area holds it (or a point place in the same building); else the street address there. The tracker's own name is the last fallback.\n\nA flown stretch (fixes over 250 km/h, or at cruising altitude, covering 100 km or more) is split out as `mode: \"flight\"` with `flight.from`/`flight.to` (airport with IATA `code`, else the city) and a great-circle `geometry`.\n\nA remaining trip the tracker labelled driving (or an implausibly fast walk) is checked against the transit timetable; when the fixes and a scheduled ride agree, it is returned with `mode: \"transit\"`, `transitLegs` (line, boarding and alighting stations, times, route shape) and a `geometry` snapped to the route shapes.",
         "responses": {
           "200": {}
         }

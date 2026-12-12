@@ -132,24 +132,28 @@ Not exceptions, and so not allowed: custom progress bars (use `ProgressView`, `G
 
 ## Standalone and companion
 
-The watch works in four situations. The table is the contract every phase follows.
+The watch works in four situations. **The middle column is the baseline**: each feature is designed and tested there first, and the phone column only lists what the phone adds. The table is the contract every phase follows; *Today* notes where 31a–31h still differ until 31j lands.
 
-| | Phone in reach (Bluetooth or same Wi-Fi) | Phone away, watch on Wi-Fi or LTE | No network at all |
+| | Phone away, watch on Wi-Fi or LTE (**baseline**) | Phone in reach adds | No network at all |
 |---|---|---|---|
-| Signed in | yes | yes, with its own session | yes |
-| Home, Work, favourites (31b) | from the phone's context, live | the last context, refreshed from `GET /library/bookmarks/frequents` and `/library/bookmarks` (plaintext rows only) | the last context |
-| Travel times to them (31b) | fetched by the watch (`POST /directions/estimates`) | same | not shown: names only, *Times need a connection* |
-| Route overview and Start (31b) | plan from the watch; **Start runs guidance on the phone** | plan from the watch; Start isn't offered (*Start on your phone*); the overview's steps list still works | not offered |
-| Guidance (31c) | mirrored live | the phone keeps guiding; the watch shows the last state as stale (*Phone out of reach*) | same |
-| Nearby departures, Leave by (31d) | fetched by the watch | same | last fetched, marked with its age |
-| Search (31e) | fetched by the watch | same | recents only |
-| Friends (31f) | from the phone, live | last context, each with its age | last context |
-| Map snapshots | drawn by the phone | the last ones kept; none for new routes | the last ones |
-| Complications, widgets, tiles (31g) | as their own rules | same | last data, aged |
+| Sign-in | On the watch: email code, or a code approved on any signed-in device (31j) | Signs itself in with no tap (31a) | Stays signed in |
+| Map (31i) | Server tiles over the watch's own network | Nothing (the phone sends no tiles: Bluetooth is too slow) | Cached and packed tiles (31l) |
+| Home, Work, favourites | `GET /library/bookmarks/frequents` and `/library/bookmarks` (plaintext rows) | Encrypted collections, decrypted on the phone | Last fetched |
+| Travel times, route overview | `POST /directions/estimates`, `POST /directions/` | Nothing | Names only, *Times need a connection* |
+| Guidance | Runs on the watch (31k) | Hand-off both ways; the phone can own and the watch mirror | Keeps guiding on the route it has; no rerouting (31l) |
+| Nearby departures, Leave by | Fetched by the watch | Upcoming saved trips for Leave by | Last fetched, with its age |
+| Search, place details | Fetched by the watch | Nothing | Saved places and recents only |
+| Recents | The watch's own list, kept on the watch (31j) | Merged into 13d's synced recents | The watch's list |
+| Friends, encrypted places and recents | *Decisions for the user* 8: phone-only (a), or with read keys on the watch (b) | Live from the phone | Last received |
+| Complications, tiles, widgets | Fetch for themselves (31j) | Nothing | Last data, aged |
 
-- **Watch-only install** (Wear OS paired to a phone without Parchment; or an Apple Watch whose iPhone deleted the app): sign in with the code. Home, Work and the other frequents, and places in collections that aren't end-to-end encrypted, are plaintext on the server (`bookmarks` rows), so the watch fetches them itself (`GET /library/bookmarks/frequents`, `GET /library/bookmarks`). Places in encrypted collections and friends show one row, *Open Parchment on your phone to see the rest* (`watch.companion.needed`). Search, nearby departures and directions all work.
+*Today (31a–31h):* guidance needs the phone, map pictures come from the phone, recents and Leave by's trips come only from the phone's context.
+
+- **Watch-only install** (Wear OS paired to a phone without Parchment, an iPhone that deleted the app, or no phone at all): the baseline column, exactly. Only friends and encrypted Library items depend on decision 8.
 - **Wear OS paired with an iPhone** isn't a Play-supported pairing for most watches; treat it as a watch-only install.
-- **LTE:** nothing is LTE-specific. Every direct call is small (*Budgets*); the watch never downloads tiles or packs. *Decisions for the user* 2 asks whether to label the app as standalone in the stores.
+- **Store requirements.** watchOS: `WKRunsIndependentlyOfCompanionApp = true` (set in 31a), and an independent app must let people sign in without the iPhone, which the email code and device code do (31j). Wear OS: `com.google.android.wearable.standalone = true` (set in 31a); Google serves a standalone app to watches with no phone and checks the claim, and requires a way to finish every core task without a tethered phone. "Open on phone" may appear only as an extra.
+- **Networking on the watch.** watchOS allows `URLSession` only: no WebSockets or Network framework outside audio streaming apps (TN3135), so the watch never joins the realtime socket; it polls while a screen is open and gets server pushes through APNs. Wear OS routes requests over Bluetooth through the phone, Wi-Fi or LTE as the system decides; bulk downloads ask for a high-bandwidth network (`ConnectivityManager.requestNetwork`, Wi-Fi or cellular) and release it when done, as Google's network guidance asks.
+- **LTE.** Nothing is LTE-only and nothing is blocked on LTE. Each feature has a cellular budget (*Budgets*); tile packs wait for Wi-Fi unless the user says otherwise (*Decisions for the user* 9).
 
 ## 31a · Foundation
 

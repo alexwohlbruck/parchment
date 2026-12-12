@@ -1,0 +1,14 @@
+{
+  "name": "parchment-render",
+  "private": true,
+  "type": "module",
+  "description": "Server-side raster tiles for the watch apps, drawn by Parchment's MapLibre Native fork",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "sharp": "0.35.3"
+  }
+}

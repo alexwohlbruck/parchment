@@ -1,16 +1,15 @@
 import Foundation
-import ParchmentKit
 
 /// The lock-screen card's progress and transit stage, quantized so they change only as often as the distance does.
-nonisolated enum GuidanceActivityProgress {
+public nonisolated enum GuidanceActivityProgress {
     /// Distance travelled over the route's length, to 1 %.
-    static func route(travelled s: Double, length: Double) -> Double? {
+    public static func route(travelled s: Double, length: Double) -> Double? {
         guard length > 0 else { return nil }
         return quantize(s / length, step: 0.01)
     }
 
     /// How close the next maneuver is over the length of the step leading to it, to 5 %.
-    static func step(distanceToNext: Double?, next: NavStep?, steps: [NavStep]) -> Double? {
+    public static func step(distanceToNext: Double?, next: NavStep?, steps: [NavStep]) -> Double? {
         guard let distanceToNext, let next else { return nil }
         let start = next.index > 0 && steps.indices.contains(next.index - 1) ? steps[next.index - 1].startDistance : 0
         let length = next.startDistance - start
@@ -20,7 +19,7 @@ nonisolated enum GuidanceActivityProgress {
 
     /// The card's transit state for a stage, or nil for a stage the full card handles (a missed stop) or a segment with
     /// no line. `transfer` is a walk to a stop after an earlier ride.
-    static func transit(_ stage: TransitStage, segment: TransitSegmentInput?, afterRide: Bool) -> GuidanceActivityAttributes.TransitState? {
+    public static func transit(_ stage: TransitStage, segment: TransitSegmentInput?, afterRide: Bool) -> GuidanceActivityAttributes.TransitState? {
         guard let segment, let name = segment.lineName?.nilIfEmpty else { return nil }
         let line = ActivityLine(name: name, color: segment.lineColor, textColor: segment.lineTextColor, mode: segment.routeType)
         let total = segment.intermediateStops.count + 1

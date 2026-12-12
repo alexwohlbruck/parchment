@@ -16,6 +16,8 @@ public enum LeavePlanService {
         var availableVehicles: [String] = []
         var routingPreferences: [String: String] = [:]
         var requestId = UUID().uuidString
+        /// Asks for `elevationProfile` on each trip (31n).
+        var elevation: Bool?
     }
 
     public static func plans(from origin: Coordinates, to destination: LeaveByDestination, mode: String, api: ApiClient) async throws -> [LeavePlan] {

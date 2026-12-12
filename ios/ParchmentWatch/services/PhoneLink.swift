@@ -48,7 +48,12 @@ final class PhoneLink: NSObject {
         let changed = reachable != isReachable
         isReachable = reachable
         self.hasPhoneApp = hasPhoneApp
-        if reachable { Task { await WatchRecentsStore.shared.flush() } }
+        if reachable {
+            Task {
+                await WatchRecentsStore.shared.flush()
+                await MarkedLocationsStore.shared.flush()
+            }
+        }
         if changed { WatchGuide.shared.reachabilityChanged(reachable) }
     }
 

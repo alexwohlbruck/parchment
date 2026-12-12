@@ -26,13 +26,17 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
     public var trip: TripOption?
     /// The road it spends longest on, for telling choices apart (31o).
     public var via: String?
+    /// Heights along a walk or ride (31n).
+    public var profile: RouteElevation?
 
-    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = [], trip: TripOption? = nil, via: String? = nil) {
+    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = [], trip: TripOption? = nil, via: String? = nil,
+                profile: RouteElevation? = nil) {
         self.plan = plan
         self.steps = steps
         self.path = path
         self.trip = trip
         self.via = via
+        self.profile = profile
     }
 
     /// The first leg guidance can follow.
@@ -48,7 +52,8 @@ public enum WatchRouteService {
 
     /// The trips that travel in `mode`, first to arrive first, up to `maxChoices`. Empty when the planner found none.
     public static func routes(from origin: Coordinates, to destination: WatchDestination, mode: String, api: ApiClient) async throws -> [WatchRoute] {
-        let body = LeavePlanService.body(from: origin, to: destination.coordinates, named: destination.name, mode: mode)
+        var body = LeavePlanService.body(from: origin, to: destination.coordinates, named: destination.name, mode: mode)
+        if RouteElevation.isShown(for: mode) { body.elevation = true }
         let data: JSONValue = try await api.post("/directions/", body: body, timeout: 25)
         guard let response = data.decode(LeavePlan.Response.self) else { return [] }
         let options = (data["trips"]?.arrayValue ?? []).enumerated().map { index, trip in
@@ -63,7 +68,8 @@ public enum WatchRouteService {
             let trip = response.trips[index].trip
             let option = options.indices.contains(index) ? options[index] : nil
             let via = option.flatMap { RouteVia.street($0, mode: TravelMode.canonical(mode)) }
-            return WatchRoute(plan: plan, steps: steps(trip), path: path(trip), trip: option, via: via)
+            let profile = RouteElevation.from(data["trips"]?.arrayValue.flatMap { $0.indices.contains(index) ? $0[index] : nil })
+            return WatchRoute(plan: plan, steps: steps(trip), path: path(trip), trip: option, via: via, profile: profile)
         }
     }
 

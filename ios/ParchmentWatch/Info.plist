@@ -51,6 +51,8 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Parchment uses your location for travel times, what's leaving nearby and turn-by-turn directions.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Parchment uses the barometer to show your elevation on the Outdoors map.</string>
 	<key>ParchmentPush</key>
 	<string>$(PARCHMENT_PUSH)</string>
 	<key>UIBackgroundModes</key>

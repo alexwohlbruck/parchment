@@ -34,6 +34,9 @@ final class MapTileStore {
     @ObservationIgnored private(set) var scale = 2
     /// What the map draws from, for asking for packs and the corridor in the same variant and scale.
     @ObservationIgnored private(set) var loader: RasterTileLoader?
+    @ObservationIgnored private var manifest: RasterTileManifest?
+    @ObservationIgnored private var source: RasterTileSource?
+    @ObservationIgnored private var session: URLSession?
     @ObservationIgnored private var memory = LRUCache<TileID, CGImage>(capacity: memoryCapacity)
     @ObservationIgnored private var arrivals: [TileID: Date] = [:]
     @ObservationIgnored private var queue = TileFetchQueue()
@@ -73,15 +76,14 @@ final class MapTileStore {
                     manifest = kept
                     isOffline = Self.isConnectivity(error)
                 }
-                guard let variant = manifest.preferredVariant else { return status = .unavailable }
+                guard Self.variant(manifest) != nil else { return status = .unavailable }
+                self.manifest = manifest
+                self.source = source
+                self.session = session
                 scale = manifest.scale(for: WatchDevice.screenScale)
                 pyramid = TilePyramid(minZoom: manifest.minZoom, maxZoom: manifest.maxZoom)
-                background = manifest.background[variant].map { Color(css: $0) } ?? .black
                 attribution = manifest.attribution
-                loader = RasterTileLoader(manifest: manifest, variant: variant, scale: scale, source: source, session: session, disk: disk,
-                                          offline: OfflineAreasStore.shared.tiles)
-                OfflineAreasStore.packTarget = (variant, scale)
-                OfflineAreasStore.shared.openPacks()
+                useVariant()
                 RouteCorridor.shared.loaderReady()
                 status = .ready
                 if let pending { request(pending.camera, viewport: pending.viewport, still: pending.still) }
@@ -89,6 +91,35 @@ final class MapTileStore {
                 status = .unavailable
             }
         }
+    }
+
+    /// Standard or Outdoors (31n), dark, in feet where the user's units are imperial.
+    private static func variant(_ manifest: RasterTileManifest) -> String? {
+        let imperial = WatchContextStore.shared.context?.settings.units == .imperial
+        return OutdoorsStore.shared.style.variant(in: manifest.variants, dark: true, imperial: imperial, standard: manifest.preferredVariant)
+    }
+
+    private func useVariant() {
+        guard let manifest, let source, let session, let variant = Self.variant(manifest), variant != loader?.variant else { return }
+        background = manifest.background[variant].map { Color(css: $0) } ?? .black
+        loader = RasterTileLoader(manifest: manifest, variant: variant, scale: scale, source: source, session: session, disk: disk,
+                                  offline: OfflineAreasStore.shared.tiles)
+        OfflineAreasStore.packTarget = (variant, scale)
+        OfflineAreasStore.shared.openPacks()
+    }
+
+    /// The map's style or the units changed: draw the other variant, dropping the old one's tiles.
+    func styleChanged() {
+        let before = loader?.variant
+        useVariant()
+        guard loader?.variant != before else { return }
+        tasks.values.forEach { $0.cancel() }
+        tasks = [:]
+        queue = TileFetchQueue()
+        memory.removeAll()
+        arrivals = [:]
+        revision &+= 1
+        if let pending { request(pending.camera, viewport: pending.viewport, still: pending.still) }
     }
 
     /// The tile's image if it's in memory, marking it used. Called while drawing.
@@ -125,6 +156,7 @@ final class MapTileStore {
         memory.removeAll()
         arrivals = [:]
         loader = nil
+        manifest = nil
         status = .loading
         try? FileManager.default.removeItem(at: Self.manifestFile)
         Task { await disk.wipe() }

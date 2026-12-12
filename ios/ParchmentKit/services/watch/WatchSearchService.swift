@@ -25,8 +25,9 @@ public nonisolated struct WatchSearchResult: Codable, Hashable, Sendable, Identi
     public var destination: WatchDestination { WatchDestination(name: title, coordinates: coordinates) }
 }
 
-/// The quick categories under Recents: the phone's first eight browse shortcuts (12b, 31o).
+/// The quick categories under Recents: the phone's first eight browse shortcuts (12b, 31o), then Trails (31n).
 public nonisolated struct WatchCategory: Hashable, Sendable, Identifiable {
+    public static let trailsId = "group/trails"
     public var id: String
     public var labelKey: String
     public var symbol: String
@@ -40,6 +41,7 @@ public nonisolated struct WatchCategory: Hashable, Sendable, Identifiable {
         .init(id: "amenity/parking", labelKey: "palette.commands.search.commonCategories.parking", symbol: "parkingsign"),
         .init(id: "amenity/pharmacy", labelKey: "palette.commands.search.commonCategories.pharmacy", symbol: "cross.case.fill"),
         .init(id: "tourism/hotel", labelKey: "palette.commands.search.commonCategories.hotels", symbol: "bed.double.fill"),
+        .init(id: WatchCategory.trailsId, labelKey: "search.categories.trails", symbol: "figure.hiking"),
     ]
 }
 
@@ -76,6 +78,13 @@ public enum WatchSearchService {
         var id: String
         var name: Value<String>?
         var geometry: Value<Geometry>?
+        /// A trail's or trailhead's route (31n), metres.
+        var trail: Value<Trail>?
+    }
+
+    private struct Trail: Decodable {
+        var length: Double?
+        var ascent: Double?
     }
 
     private struct CategoryResults: Decodable {
@@ -93,7 +102,8 @@ public enum WatchSearchService {
         return Array(results.prefix(maxResults))
     }
 
-    public static func category(_ category: WatchCategory, near here: Coordinates, api: ApiClient) async throws -> [WatchSearchResult] {
+    public static func category(_ category: WatchCategory, near here: Coordinates, units: UnitSystem = .device(),
+                                api: ApiClient) async throws -> [WatchSearchResult] {
         let body = CategoryBody(presetId: category.id,
                                 bounds: .init(north: here.lat + categorySpan, south: here.lat - categorySpan,
                                               east: here.lng + categorySpan, west: here.lng - categorySpan),
@@ -102,8 +112,15 @@ public enum WatchSearchService {
         let label = t(category.labelKey)
         let results = response.results.compactMap(\.value).compactMap { place -> WatchSearchResult? in
             guard let name = place.name?.value.nilIfEmpty, let center = place.geometry?.value.center else { return nil }
-            return WatchSearchResult(id: place.id, title: name, detail: label, coordinates: center)
+            let trail = place.trail.map { trailText(length: $0.value.length, ascent: $0.value.ascent, units: units) }
+            return WatchSearchResult(id: place.id, title: name, detail: trail?.nilIfEmpty ?? label, coordinates: center)
         }
         return Array(results.sorted { $0.coordinates.meters(to: here) < $1.coordinates.meters(to: here) }.prefix(maxResults))
+    }
+
+    /// *4.2 km · ↑ 320 m*: a trail's length and climb.
+    static func trailText(length: Double?, ascent: Double?, units: UnitSystem) -> String {
+        [length.map { DistanceFormat.format(meters: $0, units: units) },
+         ascent.map { "↑ " + DistanceFormat.elevation($0, metric: units == .metric) }].compactMap { $0 }.joined(separator: " · ")
     }
 }

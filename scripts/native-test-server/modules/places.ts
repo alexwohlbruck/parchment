@@ -5,6 +5,7 @@ import { proxy } from '../upstream'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
 import { alongRouteCategories } from '../../../server/src/services/directions/along-route-categories.service'
+import { TRAILS_PRESET, trailsCategory, withElevation } from '../watch-outdoors'
 
 const isTimeZone = (parent: { name?: string }) => /\btime ?zone\b/i.test(parent.name ?? '')
 
@@ -91,7 +92,7 @@ function directions({ body }: Context) {
   const mode = body?.selectedMode ?? 'multi'
   const plan = recordedTrips(mode)
   served.set(mode, plan)
-  return plan
+  return withElevation(plan, body)
 }
 
 /** How late the booked run is running, live. */
@@ -145,7 +146,7 @@ export const routes: Route[] = [
   get('/places/widgets/related_places', relatedPlaces),
   get('/search/along-route/categories', () => alongRouteCategories('en-US')),
   get('/search', search),
-  post('/search/category', ({ body }) => recordedCategorySearch(body)),
+  post('/search/category', ({ body }) => (body?.presetId === TRAILS_PRESET ? trailsCategory(body) : recordedCategorySearch(body))),
   post('/directions', directions),
   post('/directions/estimates', estimates),
   post('/directions/reroute', reroute),

@@ -24,7 +24,8 @@ final class WatchGuide {
     func start(_ trip: WatchGuidanceSession.Trip) {
         mirror.clear()
         session.start(trip)
-        if link.isReachable { claim() }
+        BacktrackStore.shared.guidanceStarted(mode: session.mode, retrace: trip.retrace)
+        if link.isReachable, !trip.retrace { claim() }
     }
 
     /// End on the watch ends on both.
@@ -42,7 +43,7 @@ final class WatchGuide {
         takeOver?.cancel()
         takeOver = nil
         if reachable {
-            if session.isActive { claim() }
+            if session.isActive, session.trip?.retrace != true { claim() }
         } else if mirror.isGuiding {
             takeOver = Task {
                 try? await Task.sleep(for: .seconds(WatchGuidancePolicy.takeOverAfter))
@@ -54,7 +55,7 @@ final class WatchGuide {
 
     /// Below 10 % with the phone in reach, the trip goes to the phone.
     func batteryCritical() {
-        guard link.isReachable, session.isActive else { return }
+        guard link.isReachable, session.isActive, session.trip?.retrace != true else { return }
         Task { await handToPhone() }
     }
 

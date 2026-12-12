@@ -1,8 +1,8 @@
 import ParchmentKit
 import SwiftUI
 
-/// The full-screen map (31i): drag, Crown and double-tap, Recentre in the corner, *Save this area* (31l) and the selected
-/// pin's name at the bottom.
+/// The full-screen map (31i): drag, Crown and double-tap, Recentre in the corner, *Save this area* (31l), the map's
+/// options and touch and hold to mark where you stand (31n), and the selected pin's name or your height at the bottom.
 struct WatchMapView: View {
     let target: WatchMapTarget
     @State private var model: MapCameraModel
@@ -11,6 +11,11 @@ struct WatchMapView: View {
     @State private var location = MapLocationService.shared
     @State private var offline = OfflineAreasStore.shared
     @State private var saving = false
+    @State private var showingOptions = false
+    @State private var outdoors = OutdoorsStore.shared
+    @State private var marked = MarkedLocationsStore.shared
+    @State private var backtrack = BacktrackStore.shared
+    @State private var contexts = WatchContextStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(target: WatchMapTarget) {
@@ -20,7 +25,7 @@ struct WatchMapView: View {
     }
 
     var body: some View {
-        MapCanvasView(model: model, overlays: target.overlays, selected: $selected)
+        MapCanvasView(model: model, overlays: overlays, selected: $selected, onLongPress: markHere)
             .ignoresSafeArea()
             .overlay(alignment: .bottom) { credit }
             .overlay(alignment: .top) { notSaved }
@@ -37,18 +42,53 @@ struct WatchMapView: View {
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     saveArea
+                    Button {
+                        showingOptions = true
+                    } label: {
+                        Image(systemName: "map")
+                    }
+                    .accessibilityLabel(t("watch.map.options"))
                     Spacer()
-                    if let pin = target.overlays.pins.first(where: { $0.id == selected }) {
-                        NavigationLink(value: pin.isFriend
-                            ? WatchPage.route(WatchDestination(name: pin.name, coordinates: pin.coordinates), subtitle: nil)
-                            : WatchPage.place(pin.place)) {
+                    if let pin = overlays.pins.first(where: { $0.id == selected }) {
+                        NavigationLink(value: page(for: pin)) {
                             Text(verbatim: pin.name)
                                 .lineLimit(1)
                         }
                         .buttonStyle(.glass)
+                    } else if outdoors.style == .outdoors, let elevation = outdoors.elevation {
+                        Text(t("watch.map.elevation", ["value": DistanceFormat.elevation(elevation, metric: !imperial)]))
+                            .font(.caption2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
             }
+            .sheet(isPresented: $showingOptions) {
+                NavigationStack { MapOptionsView() }
+            }
+            .onAppear(perform: outdoors.startElevation)
+            .onDisappear(perform: outdoors.stopElevation)
+            .onChange(of: imperial) { MapTileStore.shared.styleChanged() }
+    }
+
+    private var overlays: MapOverlays {
+        var overlays = target.overlays
+        overlays.pins += marked.locations.map(MapPin.marked)
+        overlays.trail = backtrack.line
+        return overlays
+    }
+
+    private var imperial: Bool { contexts.context?.settings.units == .imperial }
+
+    private func page(for pin: MapPin) -> WatchPage {
+        if let id = pin.markedId { return .marked(id) }
+        if pin.isFriend { return .route(WatchDestination(name: pin.name, coordinates: pin.coordinates), subtitle: nil) }
+        return .place(pin.place)
+    }
+
+    /// Touch and hold marks where you stand, not where the finger is, as Apple's *Mark Location* does.
+    private func markHere() {
+        if let location = marked.markHere() { selected = MapPin.marked(location).id }
     }
 
     /// Keeps the screen plus 2 km for use with no connection; a check once the screen is inside a saved area.

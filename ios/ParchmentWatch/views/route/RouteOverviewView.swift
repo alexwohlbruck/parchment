@@ -21,6 +21,15 @@ struct RouteOverviewView: View {
                     Text(verbatim: subtitle).lineLimit(1)
                 }
             }
+            if let profile = model.route?.profile {
+                Section {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: ClimbText.text(profile, metric: metric))
+                            .font(.footnote)
+                        ElevationChart(profile: profile, metric: metric)
+                    }
+                }
+            }
             Section {
                 ModePicker(selection: model.mode, select: model.select)
                     .listRowBackground(Color.clear)
@@ -80,7 +89,7 @@ struct RouteOverviewView: View {
         Button {
             if WatchGuide.shared.guidesHere(model.mode), let route, !route.guidedSegments.isEmpty {
                 WatchGuide.shared.start(.init(segments: route.guidedSegments, destination: model.destination.name, planId: route.trip?.id,
-                                              startedAt: .now))
+                                              startedAt: .now, profile: route.profile))
                 return WatchRouter.shared.showGuidance()
             }
             starting = true
@@ -102,6 +111,8 @@ struct RouteOverviewView: View {
     }
 
     private var route: WatchRoute? { model.route }
+
+    private var metric: Bool { WatchContextStore.shared.context?.settings.units != .imperial }
 }
 
 /// The plan in a glance: how long in the big text, when it arrives, and for transit the first ride.

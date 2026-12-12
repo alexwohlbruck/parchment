@@ -3739,6 +3739,9 @@
       "clear": "Clear",
       "apply": "Apply",
       "notListed": "Hours not listed"
+    },
+    "categories": {
+      "trails": "Trails"
     }
   },
   "settings": {
@@ -6143,7 +6146,16 @@
       "recentre": "Show my location",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "offlineArea": "Not saved for offline"
+      "offlineArea": "Not saved for offline",
+      "options": "Map options",
+      "style": {
+        "standard": "Standard",
+        "outdoors": "Outdoors"
+      },
+      "markLocation": "Mark location",
+      "marked": "Marked location",
+      "markedLocations": "Marked locations",
+      "elevation": "Elevation {value}"
     },
     "offline": {
       "times": "Times need a connection",
@@ -6185,7 +6197,10 @@
       "hours": "Hours"
     },
     "route": {
-      "choice": "Route {n} of {total}"
+      "choice": "Route {n} of {total}",
+      "ascent": "↑ {ascent} ↓ {descent}",
+      "toTop": "{distance} to the top",
+      "profile": "Elevation"
     },
     "collections": {
       "places": "{count} place | {count} places"
@@ -6194,6 +6209,12 @@
       "places": {
         "description": "Your places and how long to get there"
       }
+    },
+    "backtrack": {
+      "start": "Record my path",
+      "stop": "Stop recording",
+      "retrace": "Retrace my path",
+      "title": "Back to start"
     }
   },
   "errors": {

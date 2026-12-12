@@ -57733,6 +57733,23 @@
         }
       }
     },
+    "search.categories.trails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trails"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senderos"
+          }
+        }
+      }
+    },
     "search.context.nearMe": {
       "extractionState": "manual",
       "localizations": {
@@ -73033,6 +73050,74 @@
         }
       }
     },
+    "watch.backtrack.retrace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrace my path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver por mi recorrido"
+          }
+        }
+      }
+    },
+    "watch.backtrack.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record my path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar mi recorrido"
+          }
+        }
+      }
+    },
+    "watch.backtrack.stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop recording"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de grabar"
+          }
+        }
+      }
+    },
+    "watch.backtrack.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver al inicio"
+          }
+        }
+      }
+    },
     "watch.collections.places": {
       "extractionState": "manual",
       "localizations": {
@@ -73645,6 +73730,74 @@
         }
       }
     },
+    "watch.map.elevation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevation {value}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altitud {value}"
+          }
+        }
+      }
+    },
+    "watch.map.markLocation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark location"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar ubicación"
+          }
+        }
+      }
+    },
+    "watch.map.marked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked location"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicación marcada"
+          }
+        }
+      }
+    },
+    "watch.map.markedLocations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked locations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicaciones marcadas"
+          }
+        }
+      }
+    },
     "watch.map.offlineArea": {
       "extractionState": "manual",
       "localizations": {
@@ -73662,6 +73815,23 @@
         }
       }
     },
+    "watch.map.options": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map options"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opciones del mapa"
+          }
+        }
+      }
+    },
     "watch.map.recentre": {
       "extractionState": "manual",
       "localizations": {
@@ -73675,6 +73845,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar mi ubicación"
+          }
+        }
+      }
+    },
+    "watch.map.style.outdoors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outdoors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exterior"
+          }
+        }
+      }
+    },
+    "watch.map.style.standard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estándar"
           }
         }
       }
@@ -74019,6 +74223,23 @@
         }
       }
     },
+    "watch.route.ascent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ {ascent} ↓ {descent}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ {ascent} ↓ {descent}"
+          }
+        }
+      }
+    },
     "watch.route.choice": {
       "extractionState": "manual",
       "localizations": {
@@ -74032,6 +74253,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ruta {n} de {total}"
+          }
+        }
+      }
+    },
+    "watch.route.profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altitud"
+          }
+        }
+      }
+    },
+    "watch.route.toTop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{distance} to the top"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{distance} hasta la cima"
           }
         }
       }

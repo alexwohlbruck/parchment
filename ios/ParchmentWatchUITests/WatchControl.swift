@@ -1,7 +1,8 @@
 import XCTest
 
 /// Drives a running watch app from commands the host drops as files in a folder, in name order:
-/// `<n>-shot-<name>`, `<n>-tap-<label>`, `<n>-crown-<delta>`, `<n>-wait-<seconds>`, `<n>-back`, `<n>-delete-<label>`
+/// `<n>-shot-<name>`, `<n>-tap-<label>`, `<n>-press-<label>` (touch and hold), `<n>-crown-<delta>`, `<n>-wait-<seconds>`, `<n>-back`,
+/// `<n>-delete-<label>`
 /// (swipe the row and tap its delete action) and `<n>-done`.
 @MainActor
 struct WatchControl {
@@ -50,6 +51,7 @@ struct WatchControl {
             case "done": return
             case "shot": shot(argument)
             case "tap": tap(argument)
+            case "press": element(argument).press(forDuration: 1.2)
             case "crown": XCUIDevice.shared.rotateDigitalCrown(delta: Double(argument) ?? 1, velocity: 1)
             case "wait": sleep(UInt32(argument) ?? 1)
             case "back":

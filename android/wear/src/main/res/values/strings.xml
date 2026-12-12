@@ -3396,6 +3396,7 @@
     <string name="recents__empty">Places and searches you open show up here</string>
     <string name="recents__remove">Remove from recents</string>
     <string name="recents__untitledPlace">Location</string>
+    <string name="search__categories__trails">Trails</string>
     <string name="search__context__nearMe">Near me</string>
     <string name="search__context__thisArea">This area</string>
     <string name="search__error__description">Search failed</string>
@@ -4296,6 +4297,10 @@
     <string name="timeline__visits__unit">visit | visits</string>
     <string name="timeline__yesterday">Yesterday</string>
     <string name="watch__account__signedInAs">Signed in as {handle}</string>
+    <string name="watch__backtrack__retrace">Retrace my path</string>
+    <string name="watch__backtrack__start">Record my path</string>
+    <string name="watch__backtrack__stop">Stop recording</string>
+    <string name="watch__backtrack__title">Back to start</string>
     <string name="watch__collections__places">{count} place | {count} places</string>
     <string name="watch__companion__friends">Friends show here when your phone is nearby</string>
     <string name="watch__companion__needed">Open Parchment on your phone to see your places</string>
@@ -4332,8 +4337,15 @@
     <string name="watch__map__a11y__zoom__neighbourhood">neighbourhood</string>
     <string name="watch__map__a11y__zoom__region">region</string>
     <string name="watch__map__a11y__zoom__street">street level</string>
+    <string name="watch__map__elevation">Elevation {value}</string>
+    <string name="watch__map__markLocation">Mark location</string>
+    <string name="watch__map__marked">Marked location</string>
+    <string name="watch__map__markedLocations">Marked locations</string>
     <string name="watch__map__offlineArea">Not saved for offline</string>
+    <string name="watch__map__options">Map options</string>
     <string name="watch__map__recentre">Show my location</string>
+    <string name="watch__map__style__outdoors">Outdoors</string>
+    <string name="watch__map__style__standard">Standard</string>
     <string name="watch__map__zoomIn">Zoom in</string>
     <string name="watch__map__zoomOut">Zoom out</string>
     <string name="watch__nearby__savedStops">Saved stops</string>
@@ -4354,7 +4366,10 @@
     <string name="watch__place__call">Call</string>
     <string name="watch__place__hours">Hours</string>
     <string name="watch__recents__onWatch">On this watch</string>
+    <string name="watch__route__ascent">↑ {ascent} ↓ {descent}</string>
     <string name="watch__route__choice">Route {n} of {total}</string>
+    <string name="watch__route__profile">Elevation</string>
+    <string name="watch__route__toTop">{distance} to the top</string>
     <string name="watch__sessions__appleWatch">Apple Watch</string>
     <string name="watch__sessions__wearOs">Wear OS watch</string>
     <string name="watch__settings__continueOnWatch">Continue on this watch</string>

@@ -284,6 +284,31 @@ describe('watch tiles', () => {
   })
 })
 
+describe('watch outdoors (31n)', () => {
+  test('the manifest offers the outdoors variants and draws them', async () => {
+    const manifest = await json('/tiles/raster/manifest')
+    expect(manifest.variants).toEqual(expect.arrayContaining(['outdoors-dark', 'outdoors-dark-ft']))
+    const tile = await call('/tiles/raster/test-1/outdoors-dark-ft/1/15/9134/12957.png')
+    expect(tile.headers.get('content-type')).toBe('image/png')
+  })
+
+  test('directions carry an elevation profile only when asked', async () => {
+    const waypoints = [{ location: { lat: 35.2516592, lng: -80.8079316 }, type: 'origin' }, { location: { lat: 35.229578, lng: -80.840986 }, type: 'destination' }]
+    const plain = await post('/directions', { waypoints, selectedMode: 'walking' })
+    expect(plain.trips[0].elevationProfile).toBeUndefined()
+    const { trips } = await post('/directions', { waypoints, selectedMode: 'walking', elevation: true })
+    const profile = trips[0].elevationProfile
+    expect(profile.distances.length).toBeLessThanOrEqual(200)
+    expect(profile.distances.length).toBe(profile.elevations.length)
+    expect(profile.ascent).toBeGreaterThan(0)
+  })
+
+  test('trails answer with their length and climb', async () => {
+    const { results } = await post('/search/category', { presetId: 'group/trails', bounds: { north: 35.3, south: 35.2, east: -80.7, west: -80.9 } })
+    expect(results[0].trail.value.length).toBeGreaterThan(0)
+  })
+})
+
 describe('watch packs', () => {
   test('a saved area renders, then downloads as a PMTiles archive that resumes with Range', async () => {
     const created = await call('/tiles/raster/packs', {

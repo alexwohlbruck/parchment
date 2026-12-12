@@ -82,6 +82,6 @@ nonisolated enum OsmTagRows {
 
     /// `useUnits().formatElevation`: whole metres or whole feet.
     static func elevation(_ metres: Double, metric: Bool) -> String {
-        metric ? "\(Int(metres.rounded())) m" : "\(Int((metres * 3.28084).rounded())) ft"
+        DistanceFormat.elevation(metres, metric: metric)
     }
 }

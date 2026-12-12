@@ -7,6 +7,8 @@ struct MapCanvasView: View {
     let overlays: MapOverlays
     let interactive: Bool
     @Binding var selected: String?
+    /// Touch and hold (31n).
+    var onLongPress: (() -> Void)?
     @State private var model: MapCameraModel
     @State private var tiles = MapTileStore.shared
     @State private var location = MapLocationService.shared
@@ -14,11 +16,13 @@ struct MapCanvasView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(model: MapCameraModel, overlays: MapOverlays, interactive: Bool = true, selected: Binding<String?> = .constant(nil)) {
+    init(model: MapCameraModel, overlays: MapOverlays, interactive: Bool = true, selected: Binding<String?> = .constant(nil),
+         onLongPress: (() -> Void)? = nil) {
         _model = State(initialValue: model)
         self.overlays = overlays
         self.interactive = interactive
         _selected = selected
+        self.onLongPress = onLongPress
     }
 
     var body: some View {
@@ -50,6 +54,7 @@ struct MapCanvasView: View {
                 .modifier(CrownZoomModifier(model: model, enabled: !dimmed))
                 .gesture(drag)
                 .gesture(taps)
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in onLongPress?() }, isEnabled: onLongPress != nil)
         } else {
             sized
         }

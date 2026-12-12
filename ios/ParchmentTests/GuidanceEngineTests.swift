@@ -257,6 +257,23 @@ struct GuidanceEngineSignalTests {
         #expect(s(engine, 120) - Self.walk * 60 < 8)
     }
 
+    @Test func leavingAWalkFasterThanWalkingPaceGoesOffRouteNotToTheLaterLegItNears() throws {
+        let line = F.polyline([(0, 600), (90, 250), (180, 500)])
+        let walk = NavRoute([NavSegmentInput(mode: "walking", geometry: line)])
+        let engine = GuidanceEngine(walk)
+        for t in 1...200 {
+            engine.pushFix(fix(Double(t), walk.point(at: Self.walk * Double(t)), speed: Self.walk, heading: nil))
+        }
+        let from = walk.point(at: Self.walk * 200)
+        for t in stride(from: 202, through: 210, by: 2) {
+            engine.pushFix(fix(Double(t), Geodesy.offset(from, meters: 20 * Double(t - 200), headingDeg: 90), speed: nil, heading: nil))
+        }
+        let puck = try #require(engine.sample(210))
+        #expect(engine.isOffRoute)
+        #expect(!puck.snapped)
+        #expect(puck.s < 600)
+    }
+
     @Test func coastingWithoutSensorsStopsShortOfTheNextManeuver() {
         let drive = NavRoute([F.cityDrive()])
         let engine = GuidanceEngine(drive)

@@ -154,20 +154,11 @@ nonisolated final class GuidanceEngine {
         relocation.reset()
 
         guard let match = match(fix) else { return }
+        let isOff = checkOffRoute(fix, match)
         lastFix = fix
         lastMatch = match
         estimated = false
         lastAccepted = true
-
-        let nextIndex = route.stepIndex(at: match.s) + 1
-        let step = nextIndex < route.steps.count ? route.steps[nextIndex] : nil
-        offRoute.options = OffRouteOptions.of(route.segment(at: match.s)?.mode ?? "driving")
-        let isOff = offRoute.update(OffRouteInput(
-            offset: match.offset, accuracy: fix.accuracy, speed: fix.speed,
-            courseError: fix.heading.map { Bearing.delta(match.bearing, $0) }, s: match.s,
-            distanceToManeuver: step.map { $0.startDistance - match.s } ?? .infinity
-        ))
-
         if isOff {
             updateOffRoute(fix)
         } else {
@@ -175,6 +166,17 @@ nonisolated final class GuidanceEngine {
             updateOnRoute(fix, match, now: at)
         }
         settle(fix)
+    }
+
+    private func checkOffRoute(_ fix: Fix, _ match: RouteMatch) -> Bool {
+        let nextIndex = route.stepIndex(at: match.s) + 1
+        let step = nextIndex < route.steps.count ? route.steps[nextIndex] : nil
+        offRoute.options = OffRouteOptions.of(route.segment(at: match.s)?.mode ?? "driving")
+        return offRoute.update(OffRouteInput(
+            offset: match.offset, accuracy: fix.accuracy, speed: fix.speed,
+            courseError: fix.heading.map { Bearing.delta(match.bearing, $0) }, s: match.s,
+            distanceToManeuver: step.map { $0.startDistance - match.s } ?? .infinity
+        ))
     }
 
     /// The filter's window: around the prediction, never past what the traveller can have reached.
@@ -235,6 +237,7 @@ nonisolated final class GuidanceEngine {
 
     private func considerRelocation(_ fix: Fix, now: Double) {
         guard fix.accuracy <= Self.trustedAccuracy else { return }
+        if isAwayFromRoute(fix) { return stray(fix) }
         let speed = DeadReckoning.plausibleSpeed(route, anchor?.s ?? 0)
         guard relocation.offer(fix, maxSpeed: speed) else { return }
         relocation.reset()
@@ -244,6 +247,24 @@ nonisolated final class GuidanceEngine {
         offRoute.reset()
         offRoutePosition = nil
         pushFix(fix, now: now)
+    }
+
+    /// Out of reach and far from every part of the route: no glitch along it, the traveller has left it.
+    private func isAwayFromRoute(_ fix: Fix) -> Bool {
+        guard let nearest = RouteMatcher.match(route, fix.position, sigma: fix.accuracy) else { return false }
+        return nearest.offset > offRoute.radius(accuracy: fix.accuracy, distanceToManeuver: .infinity)
+    }
+
+    /// Counts toward leaving the route without moving the estimate along it.
+    private func stray(_ fix: Fix) {
+        relocation.reset()
+        guard let match = match(fix), checkOffRoute(fix, match) else { return }
+        lastFix = fix
+        lastMatch = match
+        estimated = false
+        lastAccepted = true
+        updateOffRoute(fix)
+        settle(fix)
     }
 
     /// A coarse fix may only pull the estimate within its own uncertainty, and within reach.

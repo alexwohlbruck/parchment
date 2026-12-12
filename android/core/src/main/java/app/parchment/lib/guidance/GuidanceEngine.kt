@@ -165,14 +165,24 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
 
         val match = match(fix) ?: return
 
+        val off = checkOffRoute(fix, match)
         lastFix = fix
         lastMatch = match
         estimated = false
         lastAccepted = true
+        if (off) {
+            updateOffRoute(fix)
+        } else {
+            offRoutePosition = null
+            updateOnRoute(fix, match, at)
+        }
+        settle(fix)
+    }
 
+    private fun checkOffRoute(fix: Fix, match: RouteMatch): Boolean {
         val step = navRoute.steps.getOrNull(stepIndexAt(navRoute, match.s) + 1)
         offRoute.configure(offRouteOptionsFor(segmentAt(navRoute, match.s)?.mode ?: "driving"))
-        val off = offRoute.update(
+        return offRoute.update(
             OffRouteInput(
                 offset = match.offset,
                 accuracy = fix.accuracy,
@@ -182,14 +192,6 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
                 distanceToManeuver = step?.let { it.startDistance - match.s } ?: Double.POSITIVE_INFINITY,
             ),
         )
-
-        if (off) {
-            updateOffRoute(fix)
-        } else {
-            offRoutePosition = null
-            updateOnRoute(fix, match, at)
-        }
-        settle(fix)
     }
 
     /** The filter's window: around the prediction, never past what the traveller can have reached. */
@@ -253,6 +255,7 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
 
     private fun considerRelocation(fix: Fix, now: Double) {
         if (fix.accuracy > TRUSTED_ACCURACY) return
+        if (isAwayFromRoute(fix)) return stray(fix)
         val speed = plausibleSpeed(navRoute, anchor?.s ?: 0.0)
         if (!relocation.offer(fix, speed)) return
         relocation.reset()
@@ -262,6 +265,25 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         offRoute.reset()
         offRoutePosition = null
         pushFix(fix, now)
+    }
+
+    /** Out of reach and far from every part of the route: no glitch along it, the traveller has left it. */
+    private fun isAwayFromRoute(fix: Fix): Boolean {
+        val nearest = matchToRoute(navRoute, fix.position, sigma = fix.accuracy) ?: return false
+        return nearest.offset > offRoute.radius(fix.accuracy, Double.POSITIVE_INFINITY)
+    }
+
+    /** Counts toward leaving the route without moving the estimate along it. */
+    private fun stray(fix: Fix) {
+        relocation.reset()
+        val match = match(fix) ?: return
+        if (!checkOffRoute(fix, match)) return
+        lastFix = fix
+        lastMatch = match
+        estimated = false
+        lastAccepted = true
+        updateOffRoute(fix)
+        settle(fix)
     }
 
     /** A coarse fix may only pull the estimate within its own uncertainty, and within reach. */

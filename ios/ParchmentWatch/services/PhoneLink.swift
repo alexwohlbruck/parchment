@@ -25,10 +25,7 @@ final class PhoneLink: NSObject {
               let message = try? WatchMessage.command(command).encoded() else { return nil }
         return await withCheckedContinuation { continuation in
             let once = Once(continuation)
-            session.sendMessage(message, replyHandler: { reply in
-                guard case .reply(let answer) = WatchMessage(reply) else { return once(nil) }
-                once(answer)
-            }, errorHandler: { _ in once(nil) })
+            session.sendMessage(message, replyHandler: once.reply, errorHandler: once.failed)
         }
     }
 
@@ -140,4 +137,14 @@ private nonisolated final class Once: @unchecked Sendable {
             continuation = nil
         }
     }
+
+    /// WatchConnectivity calls these on its own queue, so they mustn't inherit the caller's main-actor isolation.
+    var reply: @Sendable ([String: Any]) -> Void {
+        { message in
+            guard case .reply(let answer) = WatchMessage(message) else { return self(nil) }
+            self(answer)
+        }
+    }
+
+    var failed: @Sendable (Error) -> Void { { _ in self(nil) } }
 }

@@ -253,6 +253,11 @@ final class WatchLinkService: NSObject {
         }
     }
 
+    /// A message the watch didn't take goes by the application context instead. Called on WatchConnectivity's queue.
+    private nonisolated static let fallBack: @Sendable (Error) -> Void = { _ in
+        Task { @MainActor in WatchLinkService.shared.sendApplicationContext() }
+    }
+
     private func send(_ state: WatchGuidanceState) {
         if let cue = state.cue, let alertActivity,
            WatchGuidanceSync.alertsWrist(cue, haptics: GuidanceSettingsStore.shared.guidance.watchHaptics, watchActive: watchActive,
@@ -264,7 +269,7 @@ final class WatchLinkService: NSObject {
         pendingCue = nil
         guard let session, let message = try? WatchMessage.guidance(state).encoded() else { return }
         if session.isReachable {
-            session.sendMessage(message, replyHandler: nil) { [weak self] _ in Task { @MainActor in self?.sendApplicationContext() } }
+            session.sendMessage(message, replyHandler: nil, errorHandler: Self.fallBack)
         } else {
             sendApplicationContext()
         }

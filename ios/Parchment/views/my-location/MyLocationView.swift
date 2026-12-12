@@ -28,7 +28,7 @@ struct MyLocationView: View {
         requested = true
         resolving = true
         defer { resolving = false }
-        resolved = try? await scope.places.details(for: .placeCoords(lat: position.lat, lng: position.lng))
+        resolved = try? await scope.places.details(inside: position)
     }
 
     private func slots(_ position: Coordinates?) -> PlacePanelSlots {

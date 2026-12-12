@@ -75,6 +75,9 @@ struct MyLocationTextTests {
         #expect(MyLocationText.label(place, at: here) == "100 N Tryon St, Charlotte")
         place.name = AttributedValue(value: "Bank of America Plaza", sourceId: "osm")
         #expect(MyLocationText.label(place, at: here) == "Bank of America Plaza")
+        place.id = "coords/35.2271/-80.8431"
+        place.name = AttributedValue(value: "35.2271, -80.8431", sourceId: "geocoding")
+        #expect(MyLocationText.label(place, at: here) == "100 N Tryon St, Charlotte")
     }
 
     @Test func accuracyRoundsAsTheBanner() {

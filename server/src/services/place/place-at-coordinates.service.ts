@@ -29,6 +29,8 @@ export async function lookupEnrichedPlaceByCoordinates(
     radius?: number
     language?: Language
     addressOnly?: boolean
+    /** Only a place whose area holds the point counts; nearby points give the address. */
+    inside?: boolean
     premiumData?: boolean
   },
 ): Promise<Place | null> {
@@ -36,7 +38,7 @@ export async function lookupEnrichedPlaceByCoordinates(
   logger.debug(`[PERF] Starting coordinate-based place lookup: lat=${lat}, lng=${lng}`)
 
   try {
-    const { userId, language = DEFAULT_LANGUAGE, addressOnly = false, premiumData = false } = options || {}
+    const { userId, language = DEFAULT_LANGUAGE, addressOnly = false, inside = false, premiumData = false } = options || {}
 
     // Step 1: Reverse geocode to find place at coordinates. Walks the geocoding
     // integrations by priority (Barrelman first), so a provider with no
@@ -60,7 +62,7 @@ export async function lookupEnrichedPlaceByCoordinates(
 
     // addressOnly mode: unless the tap landed on a place, skip full enrichment and
     // title the coordinates, with the geocoded address as supplemental info
-    if (addressOnly && !isTappedPlace(place, lat, lng)) {
+    if (addressOnly && !isTappedPlace(place, lat, lng, inside)) {
       place.geometry = {
         ...place.geometry,
         value: {

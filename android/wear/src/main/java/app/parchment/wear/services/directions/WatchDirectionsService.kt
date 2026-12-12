@@ -3,6 +3,7 @@ package app.parchment.wear.services.directions
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.guidance.NavSegmentInput
+import app.parchment.lib.outdoors.RouteElevation
 import app.parchment.types.Coordinates
 import app.parchment.wear.lib.directions.rerouteInputs
 import app.parchment.wear.lib.directions.RoutePlan
@@ -43,6 +44,7 @@ class WatchDirectionsService(private val api: ApiClient) {
             }
             put("selectedMode", mode.id)
             put("sortPreference", "earliest_arrival")
+            if (RouteElevation.isShown(mode.id)) put("elevation", true)
         }
         return parseRoutePlans(api.decode<JsonObject>(api.send("POST", "/directions/", body.toString(), timeoutMs = PLAN_TIMEOUT_MS)), mode)
     }

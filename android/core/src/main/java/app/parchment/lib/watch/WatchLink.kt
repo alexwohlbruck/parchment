@@ -1,5 +1,6 @@
 package app.parchment.lib.watch
 
+import app.parchment.lib.outdoors.MarkedLocation
 import java.util.UUID
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -69,6 +70,12 @@ sealed interface WatchCommand {
         override val name get() = "addRecent"
     }
 
+    /** A place marked on the watch, for the phone's private *Marked locations* collection (31n). */
+    @Serializable
+    data class AddMarkedLocation(val location: MarkedLocation) : WatchCommand {
+        override val name get() = "addMarkedLocation"
+    }
+
     /** Guidance moving to the receiver, either way (31k); the reply's `ok` is accepted or refused. */
     @Serializable
     data class Handoff(
@@ -135,6 +142,7 @@ object WatchCodec {
             is WatchCommand.SetMuted -> encode(WatchCommand.SetMuted.serializer(), command)
             is WatchCommand.WatchActive -> encode(WatchCommand.WatchActive.serializer(), command)
             is WatchCommand.AddRecent -> encode(WatchCommand.AddRecent.serializer(), command)
+            is WatchCommand.AddMarkedLocation -> encode(WatchCommand.AddMarkedLocation.serializer(), command)
             is WatchCommand.Handoff -> encode(WatchCommand.Handoff.serializer(), command)
             is WatchCommand.Ownership -> encode(WatchCommand.Ownership.serializer(), command)
             WatchCommand.EndGuidance, WatchCommand.RefreshContext -> "{}".toByteArray()
@@ -154,6 +162,7 @@ object WatchCodec {
             "refreshContext" -> WatchCommand.RefreshContext
             "watchActive" -> decode(WatchCommand.WatchActive.serializer(), bytes)
             "addRecent" -> decode(WatchCommand.AddRecent.serializer(), bytes)
+            "addMarkedLocation" -> decode(WatchCommand.AddMarkedLocation.serializer(), bytes)
             "handoff" -> decode(WatchCommand.Handoff.serializer(), bytes)
             "ownership" -> decode(WatchCommand.Ownership.serializer(), bytes)
             else -> null

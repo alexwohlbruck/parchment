@@ -40,6 +40,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import app.parchment.wear.components.ActionRow
 import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.Header
@@ -158,24 +159,6 @@ fun SaveScreen(collections: List<WatchCollection>, save: (SaveTarget) -> Unit) {
     }
 }
 
-@Composable
-private fun TransformingLazyColumnItemScope.ActionRow(
-    icon: ImageVector,
-    label: String,
-    detail: String?,
-    spec: TransformationSpec,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
-        icon = { Icon(icon, contentDescription = null) },
-        colors = ButtonDefaults.filledTonalButtonColors(),
-        transformation = SurfaceTransformation(spec),
-        secondaryLabel = detail?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-    )
-}
 
 @Composable
 private fun TransformingLazyColumnItemScope.Line(text: String, spec: TransformationSpec) = ListText(text, spec, small = true)

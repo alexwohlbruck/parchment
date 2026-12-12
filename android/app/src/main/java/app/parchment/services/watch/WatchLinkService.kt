@@ -92,6 +92,13 @@ class WatchLinkService(private val context: Context, private val container: AppC
     private val messages = Wearable.getMessageClient(context)
     private val data = Wearable.getDataClient(context)
     private val handed = context.getSharedPreferences("watch-link", Context.MODE_PRIVATE)
+    private val markedLocations = WatchMarkedLocations(
+        collections = { container.collectionsStore.collections.value },
+        create = container.collectionsStore::createQuietly,
+        write = { collection, point -> container.savedPlaces.writePoint(collection, point) },
+        prefs = handed,
+        t = { container.strings.t(it) },
+    )
     private val notifications by lazy { GuidanceNotification(context, container.strings, container.appStore.unitSystem.value) }
 
     private val _watches = MutableStateFlow<Set<Node>>(emptySet())
@@ -303,6 +310,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
         WatchCommand.RefreshContext -> WatchReply(true).also { refreshContext() }
         is WatchCommand.WatchActive -> WatchReply(true).also { watchActive.value = command.active }
         is WatchCommand.AddRecent -> WatchReply(true).also { addRecent(command.recent) }
+        is WatchCommand.AddMarkedLocation -> markedLocations.save(command.location)
         is WatchCommand.Handoff -> takeOver(command)
         is WatchCommand.Ownership -> ownership(command.owner)
     }

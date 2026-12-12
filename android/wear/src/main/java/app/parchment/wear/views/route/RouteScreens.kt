@@ -3,6 +3,7 @@ package app.parchment.wear.views.route
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -56,6 +57,9 @@ import app.parchment.wear.components.ListText
 import app.parchment.wear.components.map.MapContent
 import app.parchment.wear.components.map.MapPin
 import app.parchment.wear.components.map.MapSlot
+import app.parchment.wear.components.outdoors.ElevationProfile
+import app.parchment.wear.components.outdoors.climbText
+import app.parchment.wear.components.RoundTextInset
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.modeIcon
 import app.parchment.wear.components.t
@@ -79,6 +83,7 @@ fun RouteOverviewScreen(
     openSteps: () -> Unit,
     askLocation: (granted: () -> Unit) -> Unit,
     started: () -> Unit,
+    metric: Boolean = true,
 ) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -130,6 +135,10 @@ fun RouteOverviewScreen(
                             )
                         }
                         plan.arriveAt?.let { at -> item { ListText(t(R.string.guidance__background__eta, "time" to clock(at)), spec) } }
+                    }
+                    plan.profile?.let { profile ->
+                        item { ListText(climbText(profile, metric), spec, small = true) }
+                        item { ElevationProfile(profile, metric, Modifier.transformedItem(this, spec).padding(horizontal = RoundTextInset)) }
                     }
                     plan.firstRide?.let { ride ->
                         item {

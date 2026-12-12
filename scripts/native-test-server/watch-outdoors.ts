@@ -33,6 +33,14 @@ export function elevationAt({ lat, lng }: Point): number {
   return 200 + HILLS.reduce((sum, h) => sum + h.height * Math.exp(-((lat - h.lat) ** 2 + (lng - h.lng) ** 2) / (2 * h.radius ** 2)), 0)
 }
 
+/** Where contours exist: which regions get them is still undecided, so outside this box only hillshade is drawn. */
+export const CONTOUR_COVERAGE = { west: -81.0, south: 35.15, east: -80.7, north: 35.35 }
+
+function covered({ lat, lng }: Point): boolean {
+  const c = CONTOUR_COVERAGE
+  return lat >= c.south && lat <= c.north && lng >= c.west && lng <= c.east
+}
+
 /** 10, 20 or 50 m by zoom; 25, 50 or 100 ft for the `-ft` copies. */
 function interval(z: number, feet: boolean): number {
   const metres = z >= 15 ? 10 : z >= 13 ? 20 : 50
@@ -46,7 +54,7 @@ function tileLatLng(z: number, x: number, y: number, fx: number, fy: number): Po
   return { lat, lng }
 }
 
-/** Contours (every fifth an index line) over shaded relief, for the outdoors variants. */
+/** Contours (every fifth an index line) over shaded relief inside the coverage, shaded relief alone outside it. */
 export function outdoorsTile(variant: string, z: number, x: number, y: number, scale: number): Uint8Array<ArrayBuffer> {
   const px = 256 * scale
   const dark = variant.includes('dark')
@@ -66,7 +74,8 @@ export function outdoorsTile(variant: string, z: number, x: number, y: number, s
       const shade = Math.max(-0.25, Math.min(0.25, (h - right + h - below) * 0.4))
       let color = ground.map((c) => c * (1 + shade))
       const band = Math.floor(h / step)
-      if (band !== Math.floor(right / step) || band !== Math.floor(below / step)) {
+      const inside = covered(tileLatLng(z, x, y, cx / px, cy / px))
+      if (inside && (band !== Math.floor(right / step) || band !== Math.floor(below / step))) {
         const index = Math.max(band, Math.floor(right / step), Math.floor(below / step)) % 5 === 0
         color = index ? line.map((c) => c * 0.8) : line
       }

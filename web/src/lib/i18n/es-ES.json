@@ -6214,7 +6214,8 @@
       "start": "Grabar mi recorrido",
       "stop": "Dejar de grabar",
       "retrace": "Volver por mi recorrido",
-      "title": "Volver al inicio"
+      "title": "Volver al inicio",
+      "recording": "Grabando tu recorrido"
     }
   },
   "errors": {

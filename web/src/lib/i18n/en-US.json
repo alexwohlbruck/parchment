@@ -6214,7 +6214,8 @@
       "start": "Record my path",
       "stop": "Stop recording",
       "retrace": "Retrace my path",
-      "title": "Back to start"
+      "title": "Back to start",
+      "recording": "Recording your path"
     }
   },
   "errors": {

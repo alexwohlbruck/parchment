@@ -1,5 +1,6 @@
 package app.parchment.wear.lib.search
 
+import app.parchment.lib.outdoors.trailText
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.watch.WatchPlace
 import app.parchment.lib.watch.WatchRecent
@@ -26,10 +27,12 @@ fun autocompleteRows(results: List<AutocompleteResult>): List<SearchRow> = resul
     SearchRow(r.id, r.title, r.description?.ifEmpty { null }, lat, lng)
 }.take(MAX_RESULTS)
 
-fun categoryRows(places: List<Place>): List<SearchRow> = places.mapNotNull { p ->
+/** Category results; a trail's second line is its length and climb (31n). */
+fun categoryRows(places: List<Place>, metric: Boolean = true): List<SearchRow> = places.mapNotNull { p ->
     val point = p.geometry?.value?.center ?: return@mapNotNull null
     val name = p.name?.value?.ifEmpty { null } ?: return@mapNotNull null
-    SearchRow(p.id, name, p.address?.value?.street1 ?: p.placeType?.value, point.lat, point.lng)
+    val detail = p.trail?.value?.let { trailText(it, metric) } ?: p.address?.value?.street1 ?: p.placeType?.value
+    SearchRow(p.id, name, detail, point.lat, point.lng)
 }.take(MAX_RESULTS)
 
 /** The second line: *1.2 km · Café*, either part dropped when unknown. */

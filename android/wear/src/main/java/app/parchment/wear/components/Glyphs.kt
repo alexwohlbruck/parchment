@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -24,6 +25,7 @@ fun placeIcon(kind: String?): ImageVector = when (kind) {
     "home" -> Icons.Filled.Home
     "work" -> Icons.Filled.Work
     "school" -> Icons.Filled.School
+    "flag" -> Icons.Filled.Flag
     else -> Icons.Filled.Place
 }
 

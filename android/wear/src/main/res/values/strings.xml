@@ -4297,6 +4297,7 @@
     <string name="timeline__visits__unit">visit | visits</string>
     <string name="timeline__yesterday">Yesterday</string>
     <string name="watch__account__signedInAs">Signed in as {handle}</string>
+    <string name="watch__backtrack__recording">Recording your path</string>
     <string name="watch__backtrack__retrace">Retrace my path</string>
     <string name="watch__backtrack__start">Record my path</string>
     <string name="watch__backtrack__stop">Stop recording</string>

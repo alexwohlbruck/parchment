@@ -3,11 +3,14 @@ package app.parchment.wear.views.map
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationSearching
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.runtime.Composable
@@ -20,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,8 +78,14 @@ fun MapScreen(
     offline: Boolean = false,
     saved: (GeoBounds) -> Boolean = { false },
     saveArea: ((WorldCamera, Viewport) -> Unit)? = null,
+    openOptions: (() -> Unit)? = null,
+    /** Touch and hold marks where you stand (31n); the new pin's id. */
+    markHere: ((MapFix) -> String)? = null,
+    /** *Elevation 214 m* on the Outdoors map. */
+    elevation: String? = null,
     open: (MapPin) -> Unit,
 ) {
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     var granted by remember { mutableStateOf(locationGranted()) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted = locationGranted() }
@@ -96,6 +106,14 @@ fun MapScreen(
                 selected = selected,
                 select = { selected = it },
                 offline = offline,
+                longPress = markHere?.let { mark ->
+                    {
+                        fix?.let { here ->
+                            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                            selected = mark(here)
+                        }
+                    }
+                },
             )
             val viewport = state.viewport
             val centre = TilePyramid.idealZoom(state.camera.zoom).coerceIn(0, MAX_TILE_ZOOM).let { z ->
@@ -109,17 +127,18 @@ fun MapScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (saveArea != null && viewport != null) {
-                val already = saved(saveAreaBounds(state.camera, viewport, marginM = 0.0))
-                FilledTonalIconButton(
-                    onClick = { saveArea(state.camera, viewport) },
-                    enabled = !already,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
-                ) {
-                    Icon(
-                        if (already) Icons.Filled.DownloadDone else Icons.Filled.DownloadForOffline,
-                        stringResource(if (already) R.string.watch__offline__saved else R.string.watch__offline__saveArea),
-                    )
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (saveArea != null && viewport != null) {
+                    val already = saved(saveAreaBounds(state.camera, viewport, marginM = 0.0))
+                    FilledTonalIconButton(onClick = { saveArea(state.camera, viewport) }, enabled = !already) {
+                        Icon(
+                            if (already) Icons.Filled.DownloadDone else Icons.Filled.DownloadForOffline,
+                            stringResource(if (already) R.string.watch__offline__saved else R.string.watch__offline__saveArea),
+                        )
+                    }
+                }
+                openOptions?.let { options ->
+                    FilledTonalIconButton(onClick = options) { Icon(Icons.Filled.Layers, stringResource(R.string.watch__map__options)) }
                 }
             }
             FilledTonalIconButton(
@@ -135,6 +154,7 @@ fun MapScreen(
                 Icon(if (state.following) Icons.Filled.MyLocation else Icons.Filled.LocationSearching, stringResource(R.string.watch__map__recentre))
             }
             Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (pin == null) elevation?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface) }
                 manifest?.attribution?.takeIf { it.isNotEmpty() }?.let { credit ->
                     Text(
                         credit,

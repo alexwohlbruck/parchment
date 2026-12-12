@@ -103,8 +103,11 @@ fun MapCanvas(
     selected: String? = null,
     select: (String?) -> Unit = {},
     offline: Boolean = false,
+    /** Touch and hold (31n). */
+    longPress: (() -> Unit)? = null,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val style = LocalMapStyle.current
     val manifest by loader.manifest.collectAsState()
     val updates = loader.updates.collectAsState()
     val density = LocalDensity.current
@@ -113,7 +116,7 @@ fun MapCanvas(
     val scope = rememberCoroutineScope()
     val reduceMotion = remember { !ValueAnimator.areAnimatorsEnabled() }
     val lowRes = remember { context.packageManager.hasSystemFeature(LOW_RES_ROTARY) }
-    val variant = manifest?.variant(dark)
+    val variant = manifest?.let { style.variant(it.variants, dark, imperial = !metric, standard = it.variant(dark)) }
     val scale = manifest?.scaleFor(density.density) ?: 1
     val background = manifest?.background?.get(variant)?.let(::parseCssColor)?.let { Color(it) } ?: MaterialTheme.colorScheme.background
     val unsaved = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -183,6 +186,7 @@ fun MapCanvas(
                     scope.launch { state.animateZoom(state.camera.zoom + 1, ScreenPoint(at.x.toDouble(), at.y.toDouble()), if (reduceMotion) 0 else MapCameraState.ZOOM_MS) }
                 },
                 onTap = { at -> select(pinAt(content.pins, at, state, PIN_HIT_DP.dp.toPx())) },
+                onLongPress = longPress?.let { press -> { press() } },
             )
         }
         .pointerInput(state) {
@@ -246,6 +250,7 @@ fun MapCanvas(
                 val walked = fix?.let { f -> content.route.indices.minByOrNull { i -> distanceMeters(Coordinates(f.lat, f.lng), Coordinates(content.route[i][1], content.route[i][0])) } } ?: 0
                 drawRoute(content.route, camera, viewport, accent, background, if (fix != null && state.following) walked else 0)
             }
+            drawTrail(content.trail, camera, viewport, accent)
             drawPins(content.pins, selected, camera, viewport, accent, onAccent, { icons[it.kind]!! }) { pin -> pin.avatarKey?.let { avatars[it] } }
             fix?.let { drawUserDot(it, camera, viewport) }
         }

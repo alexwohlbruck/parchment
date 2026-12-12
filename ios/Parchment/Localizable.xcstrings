@@ -73050,6 +73050,23 @@
         }
       }
     },
+    "watch.backtrack.recording": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording your path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabando tu recorrido"
+          }
+        }
+      }
+    },
     "watch.backtrack.retrace": {
       "extractionState": "manual",
       "localizations": {

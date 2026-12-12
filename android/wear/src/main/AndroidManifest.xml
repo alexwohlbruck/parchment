@@ -67,6 +67,11 @@
             android:foregroundServiceType="location" />
 
         <service
+            android:name=".services.outdoors.BacktrackService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />

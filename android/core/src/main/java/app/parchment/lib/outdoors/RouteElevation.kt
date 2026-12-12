@@ -2,7 +2,10 @@ package app.parchment.lib.outdoors
 
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.types.Coordinates
+import app.parchment.lib.directions.canonicalMode
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
 
 /** `POST /directions/ { elevation: true }`'s `elevationProfile` (31n): heights in metres along a route. */
@@ -48,6 +51,17 @@ data class RouteElevation(
         const val NOISE = 3.0
         /** A top closer than this above you is already reached. */
         const val TOP_MARGIN = 5.0
+
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** Walks and rides show heights; transit and driving don't. */
+        fun isShown(mode: String): Boolean = canonicalMode(mode) in setOf("walking", "cycling")
+
+        /** A `trips[]` entry's `elevationProfile` (beside `trip`, or inside it), when it has enough samples to draw. */
+        fun from(entry: JsonObject?): RouteElevation? {
+            val raw = entry?.get("elevationProfile") ?: (entry?.get("trip") as? JsonObject)?.get("elevationProfile") ?: return null
+            return runCatching { json.decodeFromJsonElement(serializer(), raw) }.getOrNull()?.takeUnless { it.isEmpty }
+        }
 
         /** A profile from heights along a line (Backtrack's fixes), at most [maxSamples] evenly spaced. */
         fun sampled(points: List<Pair<Coordinates, Double>>, maxSamples: Int = MAX_SAMPLES): RouteElevation? {

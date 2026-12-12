@@ -1,5 +1,8 @@
 package app.parchment.wear.views.guidance
 
+import app.parchment.wear.components.RoundTextInset
+import app.parchment.wear.components.outdoors.climbText
+import app.parchment.wear.components.outdoors.ElevationProfile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,6 +60,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.foundation.pager.VerticalPager
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.wear.components.t
 import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.LineBullet
@@ -119,7 +123,7 @@ fun GuidanceScreen(
             AnimatedPage(page, pager) {
                 when (page) {
                     0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local, headings, metric)
-                    1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice)
+                    1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice, metric)
                     else -> MapPage(route, map)
                 }
             }
@@ -217,7 +221,7 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, s
 }
 
 @Composable
-private fun TripPage(state: WatchGuidanceState, local: WatchGuidanceSession.Local?, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit, openVoice: () -> Unit) {
+private fun TripPage(state: WatchGuidanceState, local: WatchGuidanceSession.Local?, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit, openVoice: () -> Unit, metric: Boolean) {
     val list = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = list) { padding ->
@@ -230,6 +234,13 @@ private fun TripPage(state: WatchGuidanceState, local: WatchGuidanceSession.Loca
             }
             state.destinationName?.let { name ->
                 item { Text(name, Modifier.transformedItem(this, spec), style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center) }
+            }
+            local?.profile?.let { profile ->
+                item { ElevationProfile(profile, metric, Modifier.transformedItem(this, spec).padding(horizontal = RoundTextInset), position = local.along) }
+                item {
+                    val top = profile.toTop(local.along)
+                    ListText(top?.let { t(R.string.watch__route__toTop, "distance" to formatDistance(it, metric)) } ?: climbText(profile, metric), spec, small = true)
+                }
             }
             local?.takeIf { it.tookOver }?.let {
                 item { ListText(stringResource(R.string.watch__guidance__tookOver), spec) }

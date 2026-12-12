@@ -20,6 +20,7 @@ import app.parchment.lib.watch.WatchCue
 import app.parchment.lib.watch.WatchDestination
 import app.parchment.lib.watch.WatchError
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.lib.watch.watchCue
 import app.parchment.lib.watch.WatchPaths
 import app.parchment.lib.watch.WatchReply
 import app.parchment.lib.watch.WatchSession
@@ -266,6 +267,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
         WatchCommand.RefreshContext -> WatchReply(true).also { refreshContext() }
         is WatchCommand.WatchActive -> WatchReply(true).also { watchActive.value = command.active }
         is WatchCommand.AddRecent -> WatchReply(true).also { addRecent(command.recent) }
+        is WatchCommand.Handoff, is WatchCommand.Ownership -> WatchReply(false, WatchError.failed)
     }
 
     /** A search or place opened on the watch joins 13d's encrypted recents, so it syncs everywhere. */

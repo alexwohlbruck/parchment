@@ -66,9 +66,38 @@ enum class CueTurn {
 @Serializable
 data class WatchCue(val kind: CueKind, val turn: CueTurn = CueTurn.Other, val id: String)
 
-/** The route's maneuvers and thinned `[lng, lat]` line, sent once per route on `/parchment/route` for Steps and the map. */
+/**
+ * The route's maneuvers and thinned `[lng, lat]` line, sent once per route on `/parchment/route` for Steps and the map;
+ * with [geometry], enough for the watch to guide on it alone (31k).
+ */
 @Serializable
-data class WatchRouteSteps(val routeId: String, val steps: List<WatchStep>, val route: List<List<Double>> = emptyList())
+data class WatchRouteSteps(
+    val routeId: String,
+    val steps: List<WatchStep>,
+    val route: List<List<Double>> = emptyList(),
+    val planId: String? = null,
+    val geometry: List<WatchGuideSegment> = emptyList(),
+)
+
+@Serializable
+data class WatchGuideSegment(
+    val mode: String,
+    val points: List<List<Double>>,
+    val instructions: List<WatchInstruction> = emptyList(),
+    val duration: Double? = null,
+)
+
+@Serializable
+data class WatchInstruction(
+    val type: String,
+    val modifier: String? = null,
+    val text: String,
+    val at: List<Double>? = null,
+    val distance: Double = 0.0,
+    val duration: Double = 0.0,
+    val street: String? = null,
+    val exit: Int? = null,
+)
 
 @Serializable
 data class WatchStep(val maneuverIcon: String? = null, val text: String, val distanceMeters: Double? = null)

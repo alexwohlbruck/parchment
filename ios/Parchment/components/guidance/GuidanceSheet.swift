@@ -26,6 +26,7 @@ struct GuidanceSheet: View {
                             GuidanceSummary(store: store, onEnd: onEnd)
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panels.fitPeek(summaryHeight: $0) }
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 12, trailing: 20))
                     .listRowBackground(Color.clear)
                 }
@@ -48,7 +49,7 @@ struct GuidanceSheet: View {
             }
             .animation(.smooth, value: panels.detent)
         }
-        .presentationDetents([.height(GuidanceSheet.peek), .medium], selection: $panels.detent)
+        .presentationDetents([.height(panels.peek), .medium], selection: $panels.detent)
         #if DEBUG
         .task {
             try? await Task.sleep(for: .seconds(4))
@@ -163,7 +164,6 @@ struct GuidanceSheet: View {
         return Reroute.canReroute(store.puck.flatMap { session.route.segment(at: $0.s)?.mode } ?? session.mode)
     }
 
-    static let peek: CGFloat = 120
 }
 
 /// The upcoming steps (`GuidanceSteps.vue`): each turn's arrow, words and how far it is.

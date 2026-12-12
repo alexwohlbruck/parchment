@@ -3,9 +3,9 @@ import SwiftUI
 extension ItemIcon {
     /// A stored look: a theme colour name, or a hex colour on older rows.
     init(look: IconLook, size: Size = .md, variant: Variant = .solid, shape: Shape = .square) {
-        let theme = ThemeColor(rawValue: look.color)
-        self.init(look.icon ?? LucideIcon.fallback, iconPack: look.iconPack, color: theme ?? .cobalt, size: size, variant: variant,
-                  customColor: theme == nil ? look.color : nil, shape: shape)
+        let color = ThemeColor.resolve(look.color)
+        self.init(look.icon ?? LucideIcon.fallback, iconPack: look.iconPack, color: color.theme, size: size, variant: variant,
+                  customColor: color.literal, shape: shape)
     }
 }
 

@@ -55,7 +55,7 @@ struct SearchView: View {
             let count = store.filteredResults.count
             AccessibilityAnnouncer.announce(count == 0 ? String(localized: "place.list.empty") : t("search.results.count", ["n": count], count: count))
         }
-        .task { await service.open(route) }
+        .task(id: route) { await service.open(route) }
         .task(id: palette.palette.isEmpty) { await palette.refreshIfStale() }
         .onDisappear { service.disappeared(route) }
     }

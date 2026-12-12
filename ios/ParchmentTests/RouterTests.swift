@@ -25,6 +25,31 @@ struct RouterTests {
         #expect(router.contentStack == [.library(tab: .trips)])
     }
 
+    @Test func aMatchedCategoryTakesTheTextSearchsPlace() {
+        let router = Router()
+        let text = SearchResults.route(query: "coffee")
+        let category = SearchResults.route(categoryId: "amenity/cafe", categoryName: "Coffee")
+        router.push(.library(tab: .collections))
+        router.push(text)
+        router.replace(text, with: category)
+        #expect(router.contentStack == [.library(tab: .collections), category])
+        router.back()
+        #expect(router.route == .library(tab: .collections))
+
+        router.home()
+        router.push(text)
+        router.replace(text, with: category)
+        #expect(router.contentStack == [category])
+        #expect(!router.canGoBack)
+    }
+
+    @Test func replacingAClosedViewPushes() {
+        let router = Router()
+        router.push(.library(tab: .collections))
+        router.replace(SearchResults.route(query: "coffee"), with: .collection(id: "c1"))
+        #expect(router.contentStack == [.library(tab: .collections), .collection(id: "c1")])
+    }
+
     @Test func settingsClosesTheContentSheetAndOpensAtItsPage() {
         let router = Router()
         router.permissions = { [PermissionId.rolesRead.rawValue] }

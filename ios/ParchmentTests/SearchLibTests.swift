@@ -110,6 +110,7 @@ struct SearchMatchTests {
             categoryId: "amenity/cafe", categoryName: "Cafe", categoryIconCategory: "food_and_drink"
         )))
         #expect(destination?.seed == nil)
+        #expect(destination?.replacesResults == true)
     }
 
     @Test func browsesAFilteredCategoryAheadOfAnyMatch() {
@@ -130,6 +131,7 @@ struct SearchMatchTests {
         let destination = SearchMatch.destination(results: [result("osm/node/1", .place)], match: "osm/node/1", intent: nil)
         #expect(destination?.route == .place(type: "node", id: "1"))
         #expect(destination?.seed?.id == "osm/node/1")
+        #expect(destination?.replacesResults == false)
     }
 
     @Test func opensAGtfsOnlyStopAtItsCoordinates() {

@@ -401,7 +401,7 @@ struct DirectionsView: View {
     private func updatePeek() {
         let half = map.screenHeight / 2
         guard half > 0, navigationInset > 0, stopsHeight > 0 else { return }
-        let bottom = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.bottom ?? 0
+        let bottom = UIApplication.shared.windowBottomInset
         let peek = min((navigationInset + stopsHeight + 12 - bottom).rounded(), half - 24)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }

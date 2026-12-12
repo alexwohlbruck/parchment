@@ -68,7 +68,7 @@ struct IdentitySettings: View {
             case .ready, .outOfSync:
                 AliasEditor()
                 LabeledContent {
-                    Text(verbatim: identity.identity?.domain ?? identity.handle.flatMap { $0.split(separator: "@").last.map(String.init) } ?? "")
+                    Text(verbatim: serverDomain)
                 } label: {
                     Text("friends.identity.server")
                     Text("friends.identity.serverDescription")
@@ -82,6 +82,12 @@ struct IdentitySettings: View {
         } footer: {
             if identity.status == .ready || identity.status == .outOfSync { Text("friends.identity.configuredDescription") }
         }
+    }
+
+    /// Before a username is set there's no handle to read the domain from, so the server's own host stands in.
+    private var serverDomain: String {
+        identity.identity?.domain?.nilIfEmpty ?? identity.handle.flatMap { $0.split(separator: "@").last.map(String.init) }
+            ?? ServerStore.shared.selected.host() ?? ""
     }
 
     private var keysSection: some View {

@@ -1929,6 +1929,11 @@
     "today": "Today",
     "thisWeek": "This week",
     "thisMonth": "This month",
+    "range": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
     "noEvents": "No location history for this range",
     "loadFailed": "Couldn't load timeline",
     "unnamedStop": "Unnamed location",

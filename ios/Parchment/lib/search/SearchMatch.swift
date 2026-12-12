@@ -6,6 +6,11 @@ enum SearchMatch {
         var seed: Place?
         /// The browse intent the route came from, whose filters the results start with.
         var browse: QueryIntent?
+
+        /// Another results list, which stands in for the text search rather than stacking on it.
+        var replacesResults: Bool {
+            if case .searchResults = route { seed == nil } else { false }
+        }
     }
 
     /// A question opens Ask when it's offered and the user lets search suggest it; otherwise it lists the results.

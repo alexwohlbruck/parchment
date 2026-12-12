@@ -60,14 +60,14 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
     }
 
     private func height(window: CGFloat, safeBottom: CGFloat) -> CGFloat {
-        guard !panels.isPeeking else { return GuidanceSheet.peek }
+        guard !panels.isPeeking else { return GuidancePanels.dashPeek }
         let mapPanel = panels.path.contains { [.search, .parking, .docks].contains($0) }
         return GuidanceDash.expandedHeight(window: window, ceiling: ceiling, safeBottom: safeBottom, mapPanel: mapPanel)
     }
 
     private func card(width: CGFloat, height: CGFloat) -> some View {
         sheet
-            .frame(width: width, height: max(GuidanceSheet.peek, height - dragOffset), alignment: .top)
+            .frame(width: width, height: max(GuidancePanels.dashPeek, height - dragOffset), alignment: .top)
             .background { background }
             .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
             .overlay(alignment: .top) { grabber }

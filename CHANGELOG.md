@@ -73,6 +73,12 @@
 * Android: a route fitted on a tablet or desktop stays clear of the zoom buttons.
 * Satellite: where imagery hasn't loaded, the map shows dark ground instead of a pale fill.
 * Web: directions zoom to show the whole route when you open them from a tilted 3D view.
+* iPhone and iPad: searching a word like "coffee" that matches a category shows its places straight away, instead of an empty list behind it.
+* iPhone and iPad: a collection's name shows as a large title with its icon, and your devices and trackers no longer cover the map while it's open.
+* iPhone and iPad: collections friends share with you show their coloured icon in Library.
+* iPhone, iPad and Android: Timeline's range control reads Day, Week and Month, so it no longer says Today while showing another day.
+* iPhone: the card under turn-by-turn directions fits its contents, leaving more of the map in view.
+* iPhone and iPad: Settings → Account shows your server's address before you pick a username.
 
 ## [0.29.0] - 2026-12-11
 

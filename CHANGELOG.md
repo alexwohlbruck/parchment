@@ -48,6 +48,8 @@
 
 ### Fixed
 
+* iPhone, iPad, Mac and Android: satellite imagery that loads slowly or fails shows the area a little softer until it arrives, instead of a blank or very blurry patch.
+* iPhone, iPad, Mac and Android: with 3D terrain on, roads and other map details fill in across a large map that isn't moving, instead of staying blank in patches until you pan.
 * Wear OS: on small round watches, the travel mode buttons and place details no longer run off the edge of the screen as you scroll.
 * Mac: a large translucent square no longer covers the top-right corner of the map when your account has a profile photo.
 * "Located in" no longer lists time zones, postcodes or statistical areas as places

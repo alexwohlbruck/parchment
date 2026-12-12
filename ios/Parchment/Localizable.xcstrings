@@ -73067,6 +73067,57 @@
         }
       }
     },
+    "watch.guidance.backToRoute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head back to the route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a la ruta"
+          }
+        }
+      }
+    },
+    "watch.guidance.continueOnPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir aquí"
+          }
+        }
+      }
+    },
+    "watch.guidance.lowBattery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving battery: taps only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahorrando batería: solo toques"
+          }
+        }
+      }
+    },
     "watch.guidance.needsPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -73080,6 +73131,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre Parchment en tu teléfono para empezar"
+          }
+        }
+      }
+    },
+    "watch.guidance.onWatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guiding on your watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guiando en tu reloj"
           }
         }
       }
@@ -73114,6 +73182,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Luego {road}"
+          }
+        }
+      }
+    },
+    "watch.guidance.tookOver": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guiding on your watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guiando en tu reloj"
+          }
+        }
+      }
+    },
+    "watch.guidance.voice.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice and taps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz y toques"
+          }
+        }
+      }
+    },
+    "watch.guidance.voice.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silencio"
+          }
+        }
+      }
+    },
+    "watch.guidance.voice.taps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taps only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo toques"
           }
         }
       }
@@ -73573,6 +73709,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reloj Wear OS"
+          }
+        }
+      }
+    },
+    "watch.settings.continueOnWatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue on this watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir en este reloj"
+          }
+        }
+      }
+    },
+    "watch.settings.guideOn.phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My phone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi teléfono"
+          }
+        }
+      }
+    },
+    "watch.settings.guideOn.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guiar en"
+          }
+        }
+      }
+    },
+    "watch.settings.guideOn.watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este reloj"
           }
         }
       }

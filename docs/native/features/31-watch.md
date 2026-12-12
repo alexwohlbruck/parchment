@@ -838,7 +838,7 @@ ownership  { owner: phone | watch | none, progress? { legIndex, stepIndex, dista
 
 ### Copy keys (31k)
 
-`watch.guidance.tookOver` *Guiding on your watch*, `watch.guidance.continueOnPhone` *Continue here*, `watch.guidance.onWatch` *Guiding on your watch* (the phone's banner), `watch.guidance.backToRoute` *Head back to the route*, `watch.guidance.voice.all` *Voice and taps*, `watch.guidance.voice.taps` *Taps only*, `watch.guidance.voice.off` *Silent*, `watch.settings.guideOn` *Guide on*, `watch.settings.guideOn.watch` *This watch*, `watch.settings.guideOn.phone` *My phone*, `watch.settings.continueOnWatch` *Continue on this watch*, `watch.guidance.lowBattery` *Saving battery: taps only*.
+`watch.guidance.tookOver` *Guiding on your watch*, `watch.guidance.continueOnPhone` *Continue here*, `watch.guidance.onWatch` *Guiding on your watch* (the phone's banner), `watch.guidance.backToRoute` *Head back to the route*, `watch.guidance.voice.all` *Voice and taps*, `watch.guidance.voice.taps` *Taps only*, `watch.guidance.voice.off` *Silent*, `watch.settings.guideOn.title` *Guide on* (a key can't be both a string and the parent of `.watch` and `.phone`), `watch.settings.guideOn.watch` *This watch*, `watch.settings.guideOn.phone` *My phone*, `watch.settings.continueOnWatch` *Continue on this watch*, `watch.guidance.lowBattery` *Saving battery: taps only*.
 
 ### Acceptance (31k)
 

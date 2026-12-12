@@ -64,6 +64,12 @@
 * iPhone: the Dynamic Island shows a long line name like New Haven whole, or as a coloured dot, never cut to one letter.
 * iPhone and Android: the along-route chips line up with the search field.
 * Android: a departure countdown names a long line like New Haven next to where it's headed, since its icon only has room for the train.
+* iPhone and iPad: searching a word like "coffee" that matches a category shows its places straight away, instead of an empty list behind it.
+* iPhone and iPad: a collection's name shows as a large title with its icon, and your devices and trackers no longer cover the map while it's open.
+* iPhone and iPad: collections friends share with you show their coloured icon in Library.
+* iPhone, iPad and Android: Timeline's range control reads Day, Week and Month, so it no longer says Today while showing another day.
+* iPhone: the card under turn-by-turn directions fits its contents, leaving more of the map in view.
+* iPhone and iPad: Settings → Account shows your server's address before you pick a username.
 
 ## [0.29.0] - 2026-12-11
 

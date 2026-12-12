@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Exports every basemap variant as static files the native apps bundle and
- * refresh: styles with placeholder origins, baked sprites, the globe tiles, the
+ * refresh: styles with placeholder origins, the watch raster styles (31i), baked sprites, the globe tiles, the
  * overlays, the settings search index, the gridded cities and the manifest. See
  * `docs/native/features/03-basemap.md`, `09-layers.md` and `11-settings.md`.
  *
@@ -41,9 +41,11 @@ import {
   shadowModesFile,
   spriteKey,
   styleVariants,
+  variantKey,
   withPlaceholders,
   type StyleVariant,
 } from '@/lib/map-style/style-export'
+import { WATCH_BASE, WATCH_VARIANTS, watchBackground, watchStyle } from '@/lib/map-style/watch-style'
 import { slotAnchors } from '@/lib/map/style/layer-slots'
 import { PREVIEW_PATHS, hexAppearances } from '@/lib/layers/layer-appearances'
 import { overlayConfigurations } from '@/lib/layers/overlay-layers'
@@ -326,6 +328,16 @@ async function exportStyles() {
     styles[variant.key] = name
   }
 
+  const watchStyles: Record<string, { style: string; background: string | null }> = {}
+  for (const { key, flavor } of WATCH_VARIANTS) {
+    const [variant, style] = [...built].find(([v]) => v.key === variantKey({ basemap: 'standard', flavor, ...WATCH_BASE }))!
+    const flat = watchStyle(style, `Parchment ${key}`)
+    const data = json(withPlaceholders(flat, { tileServerUrl: TILE_SERVER, sprite: sprites[spriteKey(variant)], globeFile: files['globe.pmtiles'] }))
+    const name = `${key}.${hash(data)}.json`
+    await write(name, data)
+    watchStyles[key] = { style: name, background: watchBackground(flat) }
+  }
+
   await addFile('layer-groups.json', pretty(layerGroupsFile([...built.values()])))
   await addFile('controls.json', pretty(controlsFile()))
   await addFile('overlays.json', json(overlays))
@@ -334,7 +346,7 @@ async function exportStyles() {
   await addFile('gridded-cities.json', pretty(GRIDDED_CITIES))
   await addFile('poi-badge-colors.json', pretty(poiBadgeColorsFile(categoryPalette)))
   await addFile('poi-badge-metrics.json', pretty(POI_BADGE_METRICS))
-  await write('manifest.json', pretty({ schema: MANIFEST_SCHEMA, commit: commit(), styleNames: MAP_STYLE_NAMES, styles, sprites, files }))
+  await write('manifest.json', pretty({ schema: MANIFEST_SCHEMA, commit: commit(), styleNames: MAP_STYLE_NAMES, styles, watchStyles, sprites, files }))
 
   let total = 0
   for (const [name, size] of [...written].sort()) {

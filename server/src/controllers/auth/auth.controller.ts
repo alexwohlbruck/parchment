@@ -405,7 +405,7 @@ app.group('/sessions', (app) => {
     '/',
     async (context) => {
       const {
-        body: { email, token },
+        body: { email, token, platform, model, deviceId },
         status,
         t,
       } = context
@@ -423,7 +423,8 @@ app.group('/sessions', (app) => {
         })
       }
 
-      const session = await createSession(result.user.id, context)
+      const watch = platform && model && deviceId ? { platform, model, deviceId } : null
+      const session = await createSession(result.user.id, context, watch)
 
       return {
         token: session.id,
@@ -441,7 +442,19 @@ app.group('/sessions', (app) => {
       detail: {
         tags: ['Auth'],
         description:
-          'Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+          'Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.\n\n' +
+          'Send `X-Session-Transport: bearer` (or any `Authorization` header) to get the token in the body only, with no cookie. ' +
+          'A watch signing in on its own also sends `platform`, `model` and `deviceId`: the session shows in Sessions as that watch, ' +
+          'and replaces any earlier session for the same `deviceId`.',
+        parameters: [
+          {
+            in: 'header',
+            name: 'X-Session-Transport',
+            required: false,
+            schema: { type: 'string', enum: ['bearer'] },
+            description: '`bearer`: return the token in the body and set no cookie.',
+          },
+        ],
       },
       body: t.Union([
         t.Object({
@@ -451,6 +464,9 @@ app.group('/sessions', (app) => {
           }),
           // TODO: Accept 8 digit otp or server token
           token: t.String(),
+          platform: t.Optional(companionDeviceFields.platform),
+          model: t.Optional(companionDeviceFields.model),
+          deviceId: t.Optional(companionDeviceFields.deviceId),
         }),
       ]),
     },

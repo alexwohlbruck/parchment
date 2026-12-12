@@ -2,6 +2,7 @@ package app.parchment.wear.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,12 +22,15 @@ val CenteredItems = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
 /** The list's own default arrangement, for screens that switch between the two. */
 val TopItems = Arrangement.spacedBy(4.dp, Alignment.Top)
 
+/** Keeps centred paragraphs inside a small round face, where a full-width line meets the curve. */
+val RoundTextInset = 14.dp
+
 /** A line of centred body text in a list: a message, a caption, an empty state. */
 @Composable
 fun TransformingLazyColumnItemScope.ListText(text: String, spec: TransformationSpec, small: Boolean = false) {
     Text(
         text,
-        Modifier.fillMaxWidth().transformedHeight(this, spec),
+        Modifier.fillMaxWidth().transformedHeight(this, spec).padding(horizontal = RoundTextInset),
         style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )

@@ -60,7 +60,7 @@ private const val QUICK_CATEGORIES = 4
 
 /** Search (31e): the system's voice and keyboard input at once, over the recents and four quick categories. */
 @Composable
-fun SearchScreen(model: SearchViewModel, recents: List<WatchRecent>, metric: Boolean, openPlace: (WatchPlace) -> Unit) {
+fun SearchScreen(model: SearchViewModel, recents: List<WatchRecent>, watchRecentsOnly: Boolean, metric: Boolean, openPlace: (WatchPlace) -> Unit) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val label = stringResource(R.string.general__search)
     val input = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -102,7 +102,7 @@ fun SearchScreen(model: SearchViewModel, recents: List<WatchRecent>, metric: Boo
                 }
                 SearchUi.Offline, SearchUi.Idle -> {
                     if (ui == SearchUi.Offline) item { ListText(stringResource(R.string.watch__offline__search), spec, small = true) }
-                    if (recents.isNotEmpty()) item { Header(stringResource(R.string.general__recents), spec) }
+                    if (recents.isNotEmpty()) item { Header(stringResource(if (watchRecentsOnly) R.string.watch__recents__onWatch else R.string.general__recents), spec) }
                     recents.forEach { recent ->
                         item { RecentButton(recent, spec) { recentPlace(recent)?.let(openPlace) ?: model.search(recent.query ?: recent.title) } }
                     }

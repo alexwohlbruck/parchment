@@ -7,7 +7,7 @@ import { generateId } from '../../lib/id'
 import { publicSessionId } from '../../lib/auth/public-session-id'
 import { createCompanionSession } from './companion-session.service'
 import { listSessionSummaries, revokeSession } from './user-sessions.service'
-import { destroySession } from './session.service'
+import { createSession, destroySession } from './session.service'
 
 const RUN = Math.random().toString(36).slice(2, 8)
 const userId = generateId()
@@ -110,5 +110,29 @@ describe('ending the parent ends the watch', () => {
 
     expect(await exists(child!.token)).toBe(false)
     expect(await exists(parent)).toBe(true)
+  })
+})
+
+describe('a watch signing in on its own', () => {
+  const standalone = { platform: 'wearos' as const, model: 'Pixel Watch 3', deviceId: crypto.randomUUID() }
+  const signIn = (transport?: string) => {
+    const set = { status: 200 } as { status: number; cookie?: unknown }
+    const headers = { 'user-agent': 'okhttp', ...(transport && { 'x-session-transport': transport }) }
+    return createSession(userId, { set, headers } as never, standalone).then((session) => ({ session, set }))
+  }
+
+  test('is listed as that watch, gets no cookie, and replaces its earlier session', async () => {
+    const first = await signIn('bearer')
+    const { session, set } = await signIn('bearer')
+
+    expect(set.cookie).toBeUndefined()
+    expect(await exists(first.session.id)).toBe(false)
+    const listed = (await listSessionSummaries(userId, null)).find((s) => s.id === publicSessionId(session.id))
+    expect(listed).toMatchObject({ platform: 'wearos', model: 'Pixel Watch 3' })
+  })
+
+  test("can't sign a paired watch in", async () => {
+    const { session } = await signIn('bearer')
+    expect(await createCompanionSession(userId, session.id, watch)).toBeNull()
   })
 })

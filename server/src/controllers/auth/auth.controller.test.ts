@@ -43,7 +43,7 @@ mock.module('../../config', () => ({
   isSelfHosted: false,
 }))
 
-const createSession = mock(async (userId: string, _ctx: unknown) => ({
+const createSession = mock(async (userId: string, _ctx: unknown, _watch?: unknown) => ({
   id: `session-for-${userId}`,
 }))
 const destroySession = mock(async (_sessionId: string | null, _cookie: unknown) => undefined)
@@ -314,6 +314,20 @@ describe('POST /auth/sessions — OTP exchange', () => {
     expect(res.status).toBe(200)
     expect(res.body.token).toBe('session-for-user-1')
     expect(res.body.user.id).toBe('user-1')
+  })
+
+  test('marks a watch signing in on its own as that watch', async () => {
+    const watch = { platform: 'wearos', model: 'Pixel Watch 3', deviceId: '0b6f8f3e-2c1d-4f6a-9a1e-6d2f3c4b5a69' }
+    const res = await req(app).post('/auth/sessions', { body: { ...body, ...watch } })
+
+    expect(res.status).toBe(200)
+    expect(createSession.mock.calls[0][2]).toEqual(watch)
+  })
+
+  test('a plain sign-in is not a watch', async () => {
+    await req(app).post('/auth/sessions', { body })
+
+    expect(createSession.mock.calls[0][2]).toBeNull()
   })
 
   test('validates the OTP against that user before minting anything', async () => {

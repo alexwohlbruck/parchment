@@ -71,6 +71,8 @@ data class AutocompleteResult(
     val transitLine: TransitLineRef? = null,
     val transitStop: JsonElement? = null,
     val arrivalPresetId: String? = null,
+    /** A place result's full place; its point is here when [lat] and [lng] are absent. */
+    val metadata: SearchResultMetadata? = null,
 ) {
     /** [transitStop] as Portolan's stop index keys it. */
     val transitStopRef: TransitStopRef?

@@ -12,6 +12,7 @@ import app.parchment.wear.lib.transit.leaveByCandidates
 import app.parchment.wear.lib.transit.leavePlanOf
 import app.parchment.wear.lib.transit.routeBullet
 import app.parchment.wear.services.directions.WatchDirectionsService
+import app.parchment.wear.services.library.WatchLibraryService
 import app.parchment.wear.services.location.Here
 import app.parchment.wear.services.location.WatchLocation
 import app.parchment.wear.services.transit.WatchTransitService
@@ -22,7 +23,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Fills [GlanceStore] for the tiles and complications: nearby departures, Leave by and the time home. One request each. */
+/** Fills [GlanceStore] for the tiles and complications from the watch's own session: departures, Leave by and the time home. */
 class GlanceRefresh(
     private val context: Context,
     private val store: WatchStore,
@@ -30,11 +31,13 @@ class GlanceRefresh(
     private val location: WatchLocation,
     private val transit: WatchTransitService,
     private val directions: WatchDirectionsService,
+    private val library: WatchLibraryService,
     private val t: Translate,
 ) {
     private val mutex = Mutex()
 
     suspend fun refresh(nowMs: Long = System.currentTimeMillis()) = mutex.withLock {
+        library.refresh(maxAgeMs = WatchLibraryService.GLANCE_MAX_AGE_MS)
         val here = location.current()
         val at = here?.let { Coordinates(it.lat, it.lng) }
         val nearby = at?.let { point ->

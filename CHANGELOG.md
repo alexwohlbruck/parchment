@@ -14,6 +14,7 @@
 * Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
 * Apple Watch and Wear OS: a live map. Drag to look around, turn the crown to zoom, and see where you are, your route, your places and your friends.
 * Self-hosting: set `GOOGLE_MAPS_API_KEY` to turn on Google search, place details and Photorealistic 3D without setting up the integration in the admin screens.
+* Wear OS: works without your phone over Wi-Fi or LTE. Sign in with your email, and see your places, directions, departures, search and recents from the watch itself.
 
 ### Changed
 

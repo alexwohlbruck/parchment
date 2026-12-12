@@ -110,7 +110,8 @@ private val TILE_PADDING = 12.dp
 private fun frequentText(bookmark: Bookmark): Pair<String, String?> {
     val chip = frequentChipMeta(bookmark)
     val address = bookmark.address?.takeIf { it.isNotEmpty() }
-    return if (chip.labelKey != null) t(chip.labelKey) to (address ?: bookmark.name) else bookmark.name to address
+    val labelKey = chip.labelKey
+    return if (labelKey != null) t(labelKey) to (address ?: bookmark.name) else bookmark.name to address
 }
 
 /** `FrequentPlacesRow`: a tile per frequent, then the add tile, once the bookmarks have loaded. A tap starts directions; a long press opens the menu. */

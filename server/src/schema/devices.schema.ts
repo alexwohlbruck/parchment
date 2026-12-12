@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
+import type { DeviceFormFactor, DevicePlatform } from '../types/devices.types'
 import { sessions } from './sessions.schema'
 
 export const devices = pgTable(
@@ -20,8 +21,8 @@ export const devices = pgTable(
     sessionId: text('session_id')
       .notNull()
       .references(() => sessions.id, { onDelete: 'cascade' }),
-    platform: text('platform').$type<'ios' | 'android'>().notNull(),
-    formFactor: text('form_factor').$type<'phone' | 'tablet'>().notNull(),
+    platform: text('platform').$type<DevicePlatform>().notNull(),
+    formFactor: text('form_factor').$type<DeviceFormFactor>().notNull(),
     appVersion: text('app_version'),
     osVersion: text('os_version'),
     encryptedInfo: text('encrypted_info'),

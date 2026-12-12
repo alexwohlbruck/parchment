@@ -17,8 +17,8 @@ export async function listSessionSummaries(
     .from(sessions)
     .where(eq(sessions.userId, userId))
     .orderBy(desc(sessions.createdAt))
-  return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent, parentSessionId }) => {
-    const watch = parentSessionId ? companionDevice(userAgent) : null
+  return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent }) => {
+    const watch = companionDevice(userAgent)
     return {
       id: publicSessionId(id),
       current: id === currentSessionId,

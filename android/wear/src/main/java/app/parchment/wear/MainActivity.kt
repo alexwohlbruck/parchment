@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_TILE_SERVER)?.let { container.tileServer = it }
+        if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_SERVER)?.let { container.signInServer = it }
         val fixture = if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_FIXTURE)?.let { WatchFixtures.apply(it, container) } else null
         opened.value = intent.getStringExtra(EXTRA_OPEN)
         setContent {
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         container.scope.launch { container.phone.send(WatchCommand.WatchActive(true)) }
+        if (container.sessions.session.value != null) container.scope.launch { container.library.refresh(maxAgeMs = REOPEN_REFRESH_MS) }
     }
 
     override fun onStop() {
@@ -105,6 +107,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_FIXTURE = "watch-fixture"
         const val EXTRA_TILE_SERVER = "tile-server"
+        const val EXTRA_SERVER = "server"
+        private const val REOPEN_REFRESH_MS = 60_000L
         const val EXTRA_OPEN = "open"
         const val OPEN_GUIDANCE = "guidance"
         const val OPEN_NEARBY = "nearby"
@@ -144,10 +148,12 @@ private fun WatchApp(container: WearContainer, fixture: Fixture?, opened: Mutabl
                         requestCode = { container.auth.deviceCodes.request(container.auth.deviceId, container.auth.model) },
                         awaitCode = { DeviceCodePoller(container.auth.deviceCodes::poll).await(it) },
                         adopt = container.auth::adoptGrant,
+                        sendEmailCode = container.auth::sendEmailCode,
+                        verifyEmailCode = container.auth::verifyEmailCode,
                         initial = fixture?.signIn ?: SignInState.Idle,
                     )
                 }
-                SignInScreen(signIn)
+                SignInScreen(signIn, phoneInReach = deps.phoneInReach ?: (phone != null))
             }
             else -> SignedIn(container, deps, fixture?.start ?: HOME, fixture?.map, opened, swipe, phoneInReach = deps.phoneInReach ?: (phone != null))
         }
@@ -169,6 +175,7 @@ private fun SignedIn(
     val translate = remember(androidContext) { androidContext.translate() }
     val nav = rememberSwipeDismissableNavController()
     val context by container.store.context.collectAsStateWithLifecycle()
+    val phoneContext by container.store.phone.collectAsStateWithLifecycle()
     val received by container.store.guidance.collectAsStateWithLifecycle()
     val routeSteps by container.store.steps.collectAsStateWithLifecycle()
     val glance by container.glance.data.collectAsStateWithLifecycle()
@@ -180,7 +187,10 @@ private fun SignedIn(
     }
     var stop by remember { mutableStateOf<NearbyViewModel?>(null) }
     val search = remember {
-        SearchViewModel(scope, here, deps::autocomplete, deps::category) { recent -> container.phone.send(WatchCommand.AddRecent(recent)) }
+        SearchViewModel(scope, here, deps::autocomplete, deps::category) { recent ->
+            container.store.addRecent(recent)
+            container.phone.send(WatchCommand.AddRecent(recent))
+        }
     }
     var friend by remember { mutableStateOf<WatchFriend?>(null) }
     var fix by remember { mutableStateOf<Coordinates?>(null) }
@@ -240,7 +250,13 @@ private fun SignedIn(
                 context = context,
                 guidance = received?.state,
                 model = home,
-                extras = HomeExtras(nearestStation = glance.nearby?.stations?.firstOrNull()?.name, leaveBy = leaveBy, images = container.images),
+                extras = HomeExtras(
+                    nearestStation = glance.nearby?.stations?.firstOrNull()?.name,
+                    leaveBy = leaveBy,
+                    images = container.images,
+                    phoneAway = !phoneInReach,
+                    watchRecentsOnly = phoneContext == null,
+                ),
                 locationGranted = { deps.locationGranted },
             ) { destination ->
                 when (destination) {
@@ -268,7 +284,7 @@ private fun SignedIn(
                 openRoute(WatchPlace(pin.id, pin.name, pin.lat, pin.lng, kind = pin.kind, colour = pin.colour), if (friend) TravelMode.Walking else null)
             }
         }
-        composable(SAVED) { SavedPlacesScreen(context, home) { openRoute(it) } }
+        composable(SAVED) { SavedPlacesScreen(context, home, phoneAway = !phoneInReach) { openRoute(it) } }
         composable(ROUTE) {
             route?.let { model ->
                 RouteOverviewScreen(
@@ -297,7 +313,7 @@ private fun SignedIn(
             AccountScreen(context?.account?.handle) { scope.launch { container.auth.signOut() } }
         }
         composable(SEARCH) {
-            SearchScreen(search, context?.recents.orEmpty(), context?.settings?.metric ?: true) { openRoute(it) }
+            SearchScreen(search, context?.recents.orEmpty(), watchRecentsOnly = phoneContext == null, context?.settings?.metric ?: true) { openRoute(it) }
         }
         composable(NEARBY) {
             NearbyScreen(nearby, context?.savedStops.orEmpty(), openLine = { station, line -> nearby.select(station, line); nav.navigate(LINE) }, openStop = ::openStop)
@@ -314,7 +330,7 @@ private fun SignedIn(
             }
         }
         composable(FRIENDS) {
-            FriendsScreen(context?.friends.orEmpty(), fix, context?.settings?.metric ?: true, container.images, companionOnly = context == null) {
+            FriendsScreen(context?.friends.orEmpty(), fix, context?.settings?.metric ?: true, container.images, companionOnly = context?.friends.isNullOrEmpty() && !phoneInReach) {
                 friend = it
                 nav.navigate(FRIEND)
             }

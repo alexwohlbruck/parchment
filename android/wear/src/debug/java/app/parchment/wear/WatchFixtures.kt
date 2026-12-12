@@ -239,7 +239,7 @@ object WatchFixtures {
         val session = WatchSession(container.api.baseUrl, "fixture", "2027-01-10T00:00:00.000Z", "fixture", "ada")
         fun signedIn(store: WatchContext? = context) {
             container.sessions.adopt(session)
-            if (store != null) container.store.setContext(store) else container.store.clear()
+            if (store != null) container.store.setPhoneContext(store) else container.store.clear()
             glance(container)
         }
         fun signedOut() = container.auth.wipe()

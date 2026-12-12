@@ -27,8 +27,6 @@ import app.parchment.lib.watch.buildWatchContext
 import app.parchment.lib.watch.FriendFix
 import app.parchment.lib.watch.WatchRecent
 import app.parchment.lib.watch.WatchRouteSteps
-import app.parchment.lib.watch.WatchSnapshotKeys
-import app.parchment.lib.watch.WatchSnapshotRequest
 import app.parchment.lib.watch.WatchStep
 import app.parchment.lib.watch.thinLine
 import app.parchment.lib.watch.watchFriends
@@ -43,7 +41,6 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import org.maplibre.android.geometry.LatLng
 import app.parchment.lib.watch.watchDeviceId
 import app.parchment.services.guidance.GuidanceNotification
 import app.parchment.services.system.lastKnownLocation
@@ -92,9 +89,6 @@ class WatchLinkService(private val context: Context, private val container: AppC
     private var cueCount = 0
     private var fixture: WatchContext? = null
     private val sentAvatars = mutableMapOf<String, Long>()
-    private val renderer by lazy { WatchSnapshotRenderer(context, container) }
-    /** The watch's screen in pixels and shape, from its last snapshot request. */
-    private var screen = Triple(DEFAULT_SCREEN_PX, DEFAULT_SCREEN_PX, true)
 
     /** A watch with Parchment is connected: the phone's own guidance and countdown notifications stay off it (31h). */
     val hasWatch: Boolean get() = watches.value.isNotEmpty()
@@ -179,29 +173,15 @@ class WatchLinkService(private val context: Context, private val container: AppC
         }
     }
 
-    /** The guided route's steps once per route, and its map at each new step or every 30 s at most. */
+    /** The guided route's steps and line once per route; the watch draws its own map along it (31i). */
     private suspend fun mirrorRoute() {
         var routeSent: Any? = null
-        var stepSent = -1
-        var mapAtMs = 0L
         container.guidanceStore.state.collect { state ->
             val route = state.route ?: return@collect
-            if (watches.value.isEmpty()) return@collect
-            if (route !== routeSent) {
-                routeSent = route
-                val steps = route.steps.map { WatchStep(it.kind.id, stepText(it.instruction, container.strings), it.instruction.distance) }
-                runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(WatchRouteSteps("${System.identityHashCode(route)}", steps, thinLine(route.points.map { listOf(it.lng, it.lat) })))).setUrgent()).await() }
-            }
-            val step = state.progress?.summary?.stepIndex ?: 0
-            val now = System.currentTimeMillis()
-            if (step != stepSent || now - mapAtMs > GUIDANCE_MAP_MS) {
-                stepSent = step
-                mapAtMs = now
-                val here = state.progress?.puck?.let { LatLng(it.position.lat, it.position.lng) }
-                val (w, h, round) = screen
-                val points = thinLine(route.points.map { listOf(it.lng, it.lat) })
-                renderer.render(WatchSnapshotRequest(WatchSnapshotKeys.GUIDANCE, w, h, round, route = points), here)?.let { putImage(WatchSnapshotKeys.GUIDANCE, it) }
-            }
+            if (watches.value.isEmpty() || route === routeSent) return@collect
+            routeSent = route
+            val steps = route.steps.map { WatchStep(it.kind.id, stepText(it.instruction, container.strings), it.instruction.distance) }
+            runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(WatchRouteSteps("${System.identityHashCode(route)}", steps, thinLine(route.points.map { listOf(it.lng, it.lat) })))).setUrgent()).await() }
         }
     }
 
@@ -286,7 +266,6 @@ class WatchLinkService(private val context: Context, private val container: AppC
         WatchCommand.RefreshContext -> WatchReply(true).also { refreshContext() }
         is WatchCommand.WatchActive -> WatchReply(true).also { watchActive.value = command.active }
         is WatchCommand.AddRecent -> WatchReply(true).also { addRecent(command.recent) }
-        is WatchCommand.RequestSnapshot -> requestSnapshot(command.request)
     }
 
     /** A search or place opened on the watch joins 13d's encrypted recents, so it syncs everywhere. */
@@ -298,12 +277,6 @@ class WatchLinkService(private val context: Context, private val container: AppC
             val id = recent.path?.removePrefix("/place/") ?: return
             container.recentsStore.recordEntry(RecentPlaceEntry(id = id, title = recent.title, subtitle = recent.subtitle, lat = recent.lat, lng = recent.lng, at = now))
         }
-    }
-
-    private suspend fun requestSnapshot(request: WatchSnapshotRequest): WatchReply {
-        screen = Triple(request.widthPx, request.heightPx, request.round)
-        val png = renderer.render(request) ?: return WatchReply(false, WatchError.failed)
-        return WatchReply(putImage(request.key, png))
     }
 
     private suspend fun requestSession(nodeId: String, command: WatchCommand.RequestSession): WatchReply {
@@ -362,7 +335,5 @@ class WatchLinkService(private val context: Context, private val container: AppC
         private const val IDLE_GAP_MS = 60_000L
         private const val FRIENDS_ACTIVE_MS = 30_000L
         private const val FRIENDS_IDLE_MS = 5 * 60_000L
-        private const val GUIDANCE_MAP_MS = 30_000L
-        private const val DEFAULT_SCREEN_PX = 454
     }
 }

@@ -40,7 +40,7 @@ class WatchDataService : WearableListenerService() {
             }
             val bytes = item.data ?: return@forEach
             when (path) {
-                WatchPaths.CONTEXT -> WatchCodec.context(bytes)?.let(container.store::setContext)
+                WatchPaths.CONTEXT -> WatchCodec.context(bytes)?.let(container.store::setPhoneContext)
                 WatchPaths.GUIDANCE -> WatchCodec.guidance(bytes)?.let { state ->
                     container.store.setGuidance(state)
                     container.ongoing.guidance(state)

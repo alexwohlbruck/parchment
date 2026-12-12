@@ -20,8 +20,9 @@ const val MAX_RESULTS = 8
 
 /** Autocomplete's places, ones without a point left out (lines and categories open on the phone). */
 fun autocompleteRows(results: List<AutocompleteResult>): List<SearchRow> = results.mapNotNull { r ->
-    val lat = r.lat ?: return@mapNotNull null
-    val lng = r.lng ?: return@mapNotNull null
+    val center = r.metadata?.place?.geometry?.value?.center
+    val lat = r.lat ?: center?.lat ?: return@mapNotNull null
+    val lng = r.lng ?: center?.lng ?: return@mapNotNull null
     SearchRow(r.id, r.title, r.description?.ifEmpty { null }, lat, lng)
 }.take(MAX_RESULTS)
 

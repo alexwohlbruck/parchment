@@ -23,6 +23,11 @@ const val CUSTOM_FREQUENT_LABEL_KEY = "library.types.custom"
 
 fun isCanonicalFrequent(type: String?): Boolean = type in FREQUENT_TYPES
 
+private val FREQUENT_ORDER = FREQUENT_TYPES + FrequentType.CUSTOM
+
+/** Home, Work and School in that order, then custom frequents. */
+fun frequentRank(type: String?): Int = FREQUENT_ORDER.indexOf(type).let { if (it < 0) FREQUENT_ORDER.size else it }
+
 /** How a chip renders. [labelKey] is set for canonical types (translate it); [title] otherwise. */
 data class FrequentChipMeta(
     val icon: String,

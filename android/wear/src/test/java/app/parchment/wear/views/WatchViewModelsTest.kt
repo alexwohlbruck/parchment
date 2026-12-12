@@ -14,6 +14,7 @@ import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.directions.TravelMode
 import app.parchment.wear.services.auth.DeviceCode
 import app.parchment.wear.services.auth.DeviceCodeOutcome
+import app.parchment.wear.services.auth.EmailResult
 import app.parchment.wear.services.auth.SessionGrant
 import app.parchment.wear.services.location.Here
 import app.parchment.wear.stores.WatchStore
@@ -91,6 +92,33 @@ class SignInViewModelTest {
         assertEquals(SignInState.Failed, failing.state.value)
         failing.back()
         assertEquals(SignInState.Idle, failing.state.value)
+    }
+
+    private fun emailModel(scope: kotlinx.coroutines.CoroutineScope, send: EmailResult, verify: (String) -> EmailResult) =
+        SignInViewModel(scope, { null }, {}, { code }, { DeviceCodeOutcome.Expired }, {}, { send }, { _, entered -> verify(entered) })
+
+    @Test
+    fun anEmailedCodeSignsInAndAWrongOneAsksAgain() = runTest {
+        val tried = mutableListOf<String>()
+        val model = emailModel(this, EmailResult.Ok) { entered -> tried += entered; if (entered == "12345678") EmailResult.Ok else EmailResult.WrongCode }
+        model.emailEntered("  magellan@parchment.test ")
+        advanceUntilIdle()
+        assertEquals(SignInState.EmailCode("magellan@parchment.test"), model.state.value)
+        model.codeEntered("1111 1111")
+        advanceUntilIdle()
+        assertEquals(SignInState.EmailCode("magellan@parchment.test", wrong = true), model.state.value)
+        model.codeEntered("1234 5678")
+        advanceUntilIdle()
+        assertEquals(SignInState.Idle, model.state.value)
+        assertEquals(listOf("11111111", "12345678"), tried)
+    }
+
+    @Test
+    fun anUnknownAddressSaysSo() = runTest {
+        val model = emailModel(this, EmailResult.NoAccount) { EmailResult.Ok }
+        model.emailEntered("nobody@parchment.test")
+        advanceUntilIdle()
+        assertEquals(SignInState.NoAccount, model.state.value)
     }
 }
 

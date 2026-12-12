@@ -38,7 +38,7 @@ import app.parchment.wear.lib.i18n.translate
 import app.parchment.wear.stores.ImageStore
 import app.parchment.wear.views.transit.rememberMinuteClock
 
-/** Friends sharing with the user (31f), nearest first, as fresh as the phone's last context. */
+/** Friends sharing with the user (31f), nearest first, as fresh as the phone's last context; [companionOnly] when none can arrive. */
 @Composable
 fun FriendsScreen(friends: List<WatchFriend>, here: Coordinates?, metric: Boolean, images: ImageStore, companionOnly: Boolean, open: (WatchFriend) -> Unit) {
     val now = rememberMinuteClock()
@@ -51,7 +51,7 @@ fun FriendsScreen(friends: List<WatchFriend>, here: Coordinates?, metric: Boolea
         TransformingLazyColumn(state = state, contentPadding = padding) {
             item { Header(stringResource(R.string.friends__title), spec) }
             when {
-                companionOnly -> item { ListText(stringResource(R.string.watch__companion__needed), spec) }
+                companionOnly -> item { ListText(stringResource(R.string.watch__companion__friends), spec) }
                 rows.isEmpty() -> item { ListText(stringResource(R.string.platform__widget__friends__none), spec) }
             }
             rows.forEach { (friend, meters) ->

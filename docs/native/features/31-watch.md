@@ -803,6 +803,195 @@ Messages (phone link, both directions): `handoff { route, planId, progress { leg
 6. Battery over a 30-minute real walk is within the walking target, pro rata.
 7. The shared guidance tests pass in `ParchmentKitWatch` and `:core` (the same suites the phone runs).
 
+## 31l · Offline on the watch
+
+Raster tile packs on the watch: for areas the user saves, and along the route they're about to take. 31i's raster format makes this cheap: a 10 × 10 km city at z10–z16 is about 550 tiles, roughly 16 MB, against hundreds of MB for 21's vector areas.
+
+### What a pack is
+
+- **One PMTiles file** of 31i's WebP tiles for one variant and scale, z10–z16 by default (z17 for areas under 4 km², z18 for 31n's hikes). Read on the watch by a small pure PMTiles reader (`ParchmentKit/lib/map/PMTilesReader`, `:core` `lib/map/`), tested against the same fixture file on both platforms.
+- **Made by the server,** so the watch downloads one file instead of thousands of tiles. Packs for the same tiles are shared between users: the server snaps the bounds out to z12 tiles and caches by `version/variant/scale/zooms/tile range`.
+- **Pinned on the watch,** never evicted by 31i's cache; checked before it.
+
+### Where packs come from
+
+| Source | How |
+|---|---|
+| **The phone's offline areas (21)** | The phone's Offline maps page gains one switch, **Save on my watch too** (`watch.offline.syncToWatch`), on by default when a watch with Parchment is paired. The phone sends each area's bounds and name to the watch (`offlineAreas` in the context); the watch fetches the packs itself |
+| **Saved on the watch** | The map's toolbar gains **Save this area** (`watch.offline.saveArea`, `arrow.down.circle`), saving the area on screen plus 2 km (the standalone path; no phone needed) |
+| **The route** | When guidance starts, or a route overview is opened for a trip more than 1 km long, the watch prefetches z13–z16 within 300 m of the route into its cache, pinned until the trip ends. Up to 8 MB on cellular and 40 MB on Wi-Fi |
+| **Hikes (31n)** | Saved hikes add their corridor at z12–z17 in the outdoors variant |
+
+### Downloading
+
+- **watchOS:** a background `URLSession` download per pack. The system runs it when it can, faster on the charger and on Wi-Fi.
+- **Wear OS:** WorkManager, `NetworkType.UNMETERED` and `setRequiresCharging(true)` by default, asking for a high-bandwidth network while it runs (Google's guidance) and releasing it when done. Progress in a foreground notification.
+- Cellular downloads only when the user allows them (*Decisions for the user* 9). The route corridor is the exception, within its cap above.
+- **Refresh:** when a pack's version is more than 60 days older than the current one, it's refreshed on the next charge. The old pack keeps working until the new one is complete.
+- **Storage:** a 1 GB cap by default, the oldest unused area going first; the Offline maps page on the watch shows the total.
+
+### Offline maps on the watch
+
+A **Offline maps** row at the bottom of home (`watch.offline.title`) opens a `List` / `TransformingLazyColumn`: each area with its size and state (*Ready*, *Waiting for Wi-Fi*, *Downloading 40 %*, *Waiting to charge*), swipe to delete (watchOS `.swipeActions` / Wear `SwipeToReveal`), and *Storage used: 120 MB of 1 GB* as the footer.
+
+### What works with no connection
+
+| Works | Doesn't |
+|---|---|
+| The map inside packs and the cache; outside, a grey area (`watch.map.offlineArea`) | Planning a new route (decision 11) |
+| Guidance on a route already planned: maneuvers, taps, voice, *Head back to the route* | Rerouting |
+| Saved places, Home and Work, recents, the last departures with their age | Search beyond saved places and recents; place details beyond what was cached |
+| Marked locations and Backtrack (31n) | Transit realtime |
+
+Apple's watch plans routes offline in every mode from its synced areas, and Google's only for driving. Parchment's watch plans none offline: decision 11 asks whether to bring 21c's street packages and local routing to the watch later.
+
+### Server (31l)
+
+| Call | Does |
+|---|---|
+| `POST /tiles/raster/packs { bounds \| corridor { polyline, bufferMetres }, variant, scale, minZoom, maxZoom }` | `202 { packId, tileCount, estimatedBytes }`. ≤ 60,000 tiles and ≤ 1.5 GB a pack; 20 packs a day per user |
+| `GET /tiles/raster/packs/:packId` | `{ status: queued \| rendering \| ready \| failed, progress, bytes, version }` |
+| `GET /tiles/raster/packs/:packId/file` | The PMTiles file, with `Range` support, `ETag` and `Content-Length` (resumable downloads) |
+
+Rendered by `parchment-render` at low priority, kept 30 days after the last download. Swagger tag `Tiles`; each documented with its limits and the polling interval (10 s).
+
+### Copy keys (31l)
+
+`watch.offline.title` *Offline maps*, `watch.offline.saveArea` *Save this area*, `watch.offline.syncToWatch` *Save on my watch too*, `watch.offline.ready` *Ready*, `watch.offline.waitingWifi` *Waiting for Wi-Fi*, `watch.offline.waitingCharge` *Waiting to charge*, `watch.offline.downloading` *Downloading {percent}*, `watch.offline.storage` *Storage used: {used} of {total}*, `watch.offline.none` *Save an area from the map to use it with no connection*.
+
+### Acceptance (31l)
+
+1. An area saved on the phone appears on the watch and is *Ready* after a charge on Wi-Fi, with the phone switched off for the download.
+2. Network off: the area pans and zooms from z10 to z16 with no grey tiles inside it.
+3. A planned 5 km walk prefetches its corridor; network off at the start, the whole walk is guided with the map.
+4. A watch-only install saves an area from its own map.
+5. Deleting an area frees its storage; the footer updates.
+
+## 31m · Private data without the phone
+
+Friends' locations, places in encrypted collections, and the synced recents are end-to-end encrypted. The watch has no keys, so today it sees them only from the phone. 31m decides what happens when the phone is away. **This is *Decisions for the user* 8; nothing here is built until it's answered.**
+
+### What needs which key
+
+| Data | Encrypted with | Derived from |
+|---|---|---|
+| Friends' locations (20, 22) | ECDH between the friend's key and the user's X25519 encryption key | The seed (`deriveEncryptionKeyPair`, HKDF) |
+| Recents, search history, friend pins | The personal key (`parchment-personal-v1`) | The seed |
+| The user's own private collections | A key per collection and version (`deriveCollectionKey`, HKDF of the seed and the collection id) | The seed, per collection |
+| Collections shared with the user | The owner's collection key, held outright by the recipient | Received through 13g's sharing, stored under the personal key |
+| Signatures (identity, friend requests, transfers, rotation) | The Ed25519 signing key | The seed |
+
+### Options
+
+| | (a) Phone-only | **(b) Read keys on the watch (recommended)** | (c) A key per device |
+|---|---|---|---|
+| **What the watch holds** | Nothing | The X25519 encryption private key, the personal key, the metadata key, and the current key of each of the user's private collections. **Not** the seed, **not** the signing key | Its own X25519 key pair, registered by the phone and signed by the identity |
+| **What works without the phone** | Nothing private: friends and encrypted places show their last-received copy with its age, then *Open Parchment on your phone to see the rest* | Reading friends, private and shared collections, synced recents and search history; writing recents | The same as (b) |
+| **What still needs the phone** | Everything private | Anything that signs: adding friends, accepting shares, rotating keys, sharing location | Same |
+| **How keys get there** | — | 13i's device transfer with a new scope: the watch is the receiver; the phone, or any device holding the seed, the sender. Over the phone link when paired, or the watch shows 13i's QR and match code for a phone or browser to scan | The phone signs the watch's public key; friends and collection owners encrypt to every device key the user has |
+| **If the watch is stolen** | Exposes the last context until sign-out | Exposes read access to private data until the user **rotates keys** (13i): revoking the session wipes the watch at its next connection, but a watch kept offline keeps the keys | Revoking the one device key ends its access to new data; no rotation needed |
+| **Cost** | None | One new transfer scope, storage on the watch, a wipe path | Changes every client's encryption (20e's broadcaster, 13's collection sharing) and federation; months, not a phase |
+
+**Recommendation: (b), opt-in, with (a) as the behaviour until the user turns it on,** and (c) as the long-term fix if watch use grows. (b) reuses 13i's audited transfer and keeps the two things that matter most off the watch: the seed (so the watch can never become the identity or recover it) and the signing key (so a stolen watch can't impersonate the user to friends). Its weakness is revocation: once a key is on a device that stays offline, only rotation takes it back. The opt-in and its one line of copy make that the user's choice.
+
+### If (b) is chosen
+
+- **Turning it on:** on the phone, Settings → Watch → **Friends and private places on your watch** (`watch.keys.toggle`), with one line under it, *Your watch can show them without your phone. If you lose your watch, reset your keys.* (`watch.keys.detail`). Off by default. On a watch-only install, the same switch lives on the watch's account page and starts the QR transfer.
+- **Transfer:** 13i's protocol with `scope: "watch-read"`: the watch makes an ephemeral X25519 key; the sender seals `{ encryptionPrivateKey, personalKey, metadataKey, collectionKeys: [{ collectionId, version, key }], kmVersion }` to it and signs with the identity key; the watch verifies the signature against the user's published identity key before storing. Paired, the sealed bundle goes over the phone link; otherwise over `/device-transfer` with the QR. The server never sees plaintext keys.
+- **Storage:** watchOS Keychain, `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` (gone if the passcode is removed); Wear OS encrypted with a Keystore key that requires a secure lock screen (`setUserAuthenticationRequired` isn't usable on a watch, so the app refuses to store keys when `KeyguardManager.isDeviceSecure` is false and says *Set a screen lock to use this*). Wrist detection off: keys are dropped and fetched again when the phone is next in reach.
+- **Wipe:** on sign-out, session revocation (31j's push), the switch turned off, or a `kmVersion` change (13i rotation): the watch deletes the keys and asks for a new transfer when the phone is next in reach.
+- **New collections:** collection keys can't be derived without the seed, so a private collection created or rotated after the transfer shows on the watch only once the phone next sends a bundle update (sealed the same way, over the phone link).
+- **Use:** the shared decryption code from `ParchmentKit` / `:core` (13's envelopes, 20's friend decryption) runs on the watch. Friends poll `GET /location/e2ee/friends` every 60 s while their screen is open, never in the background; encrypted collections and recents refresh on open.
+
+### Server (31m)
+
+`/device-transfer` accepts `scope: "seed" | "watch-read"` (default `seed`), recorded with the session so Sessions can show *Can read private data* on the watch's row. Swagger documents the scope. No other change.
+
+### Acceptance (31m, if b)
+
+1. Switch on, phone switched off: the watch shows friends with fresh positions on Wi-Fi and private collections' places.
+2. Key rotation on the phone wipes the watch's keys at its next request; friends fall back to (a)'s line.
+3. A test on the transfer payload: no seed, no signing key; a bundle with a bad signature is refused.
+4. Wear OS with no screen lock: the switch refuses with the line above.
+
+## 31n · Outdoors
+
+Apple's hiking features on the watch, from our own data: a topographic map, trails and trailheads, elevation along the route, marked locations and Backtrack. OpenStreetMap and Mapterhorn's DEM are global, so unlike Apple's US and Japan topo maps, this works everywhere our data reaches.
+
+### The outdoors map
+
+- **Variants** `outdoors-light` and `outdoors-dark` in the watch profile (31i), plus `-ft` copies for imperial units, because contour labels are baked into raster tiles.
+- **Contours** at 10 m / 20 m / 50 m (or 25 / 50 / 100 ft) by zoom, index lines thicker and labelled. Generated in Barrelman from Mapterhorn's terrarium DEM (the source 06 already uses) with `gdal_contour`, served by Martin as a vector source. Barrelman work, documented in its repo.
+- **Hillshade** from the same DEM as a `hillshade` layer (MapLibre Native draws it on the server).
+- **Trails:** paths and tracks drawn by `sac_scale` and `trail_visibility`, hiking route relations (`route=hiking`) labelled with their names, trailheads (`highway=trailhead`) as green dots, peaks and saddles with their elevation. If Barrelman's schema lacks route relations or trailheads, 31n adds them to its import.
+- **When it's used:** the map's options (a toolbar button, `map` / `layers`) switch **Standard** and **Outdoors** (`watch.map.style.*`); the watch remembers the choice. Starting a walk whose route is mostly on paths or tracks switches to Outdoors for that trip.
+
+### Trails and elevation
+
+- **Trail search:** *Trails* joins the search categories (31e), backed by a `trails` category in 12b's list (added if missing) that returns trailheads and named routes near the user with length and ascent.
+- **Elevation along a route:** `POST /directions/` gains `elevation: true`, adding `elevationProfile { distances[], elevations[], ascent, descent }` (≤ 200 samples, from the elevation GraphHopper already returns to `trip.service`). Swagger documents the field.
+- **Route overview** for walking and cycling shows *↑ 320 m ↓ 140 m* under the duration, and a profile row: Swift Charts `Chart` with an `AreaMark` (watchOS, a system framework) / exception E8 (Wear OS). During guidance, the trip page shows the profile with the current position and *420 m to the top*.
+- **Current elevation** from the barometer (`CMAltimeter` absolute altitude / `Sensor.TYPE_PRESSURE` corrected by the DEM at the first fix) on the outdoors map's bottom bar.
+
+### Marked locations
+
+- **Touch and hold** on the map marks a location (Apple's *Mark Location*), with the system's confirmation haptic. A pin appears; its page has the coordinates, elevation, distance and a bearing arrow (E9), **Directions** and **Delete**.
+- Up to 50, stored on the watch. Sent to the phone (`addMarkedLocation`) when it's in reach, which saves them into a private **Marked locations** collection (13c), so they sync to the user's devices; with 31m (b) the watch writes them itself. Never written to a plaintext collection: they're often where someone parked or lives.
+
+### Backtrack
+
+- **Start** from the outdoors map's options (*Record my path*, `watch.backtrack.start`), or automatically when guidance starts on a hike or a walk that leaves mapped streets.
+- **Recording:** one fix every 5 s with a 10 m filter, through 31k's background location session; drawn on the map as a dashed line in the accent.
+- **Retrace** (`watch.backtrack.retrace`) reverses the recorded path and guides along it with 31k's engine (off-track alerts, taps at bends over 45°), all on the watch, with no network.
+- **Privacy:** the path never leaves the watch. It's deleted 24 hours after recording stops, or on sign-out.
+
+### Copy keys (31n)
+
+`watch.map.style.standard` *Standard*, `watch.map.style.outdoors` *Outdoors*, `watch.map.markLocation` *Mark location*, `watch.map.marked` *Marked location*, `watch.route.ascent` *↑ {ascent} ↓ {descent}*, `watch.route.toTop` *{distance} to the top*, `watch.map.elevation` *Elevation {value}*, `watch.backtrack.start` *Record my path*, `watch.backtrack.stop` *Stop recording*, `watch.backtrack.retrace` *Retrace my path*, `search.categories.trails` *Trails* (if 12b lacks it).
+
+### Acceptance (31n)
+
+1. Outdoors map over a fixture mountain area shows contours, hillshade, trails and trailheads at z13–z16, light and dark, metres and feet.
+2. A walking route over a hill shows ascent and descent matching the web's trip detail within 5 %.
+3. A marked location survives a restart, reaches the phone's *Marked locations* collection encrypted, and is never sent in plaintext (test on the command payload and the phone's save path).
+4. Backtrack over a recorded GPX fixture retraces with taps at the bends, network off.
+
+## 31o · Place and trip depth
+
+The rest of the gap table: the things Apple Maps and Google Maps show on the watch that Parchment doesn't yet.
+
+| Feature | What the watch does | Data |
+|---|---|---|
+| **Place details** | A search result, saved place or map pin opens a place page: name, category, *Open until 9 PM* / *Closed*, today's hours (a row opens the week), address, phone (**Call**: `tel:` through `openSystemURL` / `ACTION_DIAL`, cellular watches call directly), rating when 10b has one, a map preview (31i), and **Directions** as the primary action (`.bottomBar` / `EdgeButton`). **Save** to Home, Work or a plaintext collection; to private ones only with 31m (b) or the phone | `GET /places/details` (10), with `fields=watch` to keep the response under 20 KB |
+| **Route choices** | The route overview shows up to 3 routes; the Crown scrolls them (Apple's behaviour). Each row: duration, *via Main St* or the line bullets, arrival. Start uses the selected one | `POST /directions/` with `alternatives: 3` |
+| **Collections as guides** | *Collections* on home (after Saved places): each collection's places as a list and as pins on the map. Shared collections from friends appear here too (Apple's Guides) | `GET /library/collections` and their bookmarks; encrypted ones per 31m |
+| **More categories** | Search's four categories become eight, the phone's first eight browse shortcuts (12b), plus Trails (31n) | `POST /search/category` |
+| **Share arrival** | During guidance, **Share arrival** on the trip page sends *{name} is on the way, arriving at 9:14* to chosen friends and keeps it updated | *Decisions for the user* 12; needs signing, so phone-relayed in any option short of (c) |
+| **Siri** (watchOS) | App Intents on the watch: *Directions home*, *Directions to {saved place}*, *Nearby departures*, as App Shortcuts | `ParchmentKit` intents (23e) compiled for watchOS |
+| **Double Tap and the Action Button** | Double Tap: Recentre on the map, Start on the route overview (31g already maps the rest). Ultra's Action Button: the *Directions home* control (31g) | — |
+
+### Accessibility polish (31o)
+
+- Place pages read as one element per row; *Call* and *Directions* labelled.
+- Route choices read *Route 2 of 3, 14 minutes, via Main Street, arrive 9:14*.
+- The map's pins (31i) gain a VoiceOver rotor / TalkBack navigation by pin.
+
+### Copy keys (31o)
+
+`watch.place.openUntil` *Open until {time}* (or 10's existing key), `watch.place.call` *Call*, `watch.place.hours` *Hours*, `watch.route.via` *via {road}*, `watch.route.choice` *Route {n} of {total}*, `watch.home.collections` *Collections*, `watch.guidance.shareArrival` *Share arrival*, `watch.guidance.arrivalShared` *{name} is on the way, arriving at {time}*. Reuse 10's place keys wherever they already exist.
+
+### Server (31o)
+
+- `GET /places/details` accepts `fields=watch` (the subset above). Swagger documents it.
+- `POST /directions/` `alternatives` already exists for the phone; checked against the watch's 30 KB budget, adding `fields=summary` for the alternatives if needed.
+
+### Acceptance (31o)
+
+1. A café from search shows open hours, call and directions; *Call* dials on a cellular watch.
+2. A drive with two alternatives shows three routes, scrolled with the Crown; Start uses the chosen one.
+3. A shared collection appears under Collections, its places on the map.
+4. *Hey Siri, directions home with Parchment* on the watch opens the route overview.
+
 ## Map rendering
 
 **Decision (31i): both watches draw the server's raster tiles of our style, with overlays drawn on the watch.** v1 had no live map: the phone drew static snapshots with the fork's snapshotter and sent them as images (*Snapshots*, retired by 31i). The table below is v1's analysis; 31i's *How the map is drawn* has the measured Wear OS case.

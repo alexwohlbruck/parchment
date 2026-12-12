@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -22,6 +21,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.lib.watch.VoiceMode
 import app.parchment.wear.R
+import app.parchment.wear.components.Header
 
 @StringRes
 fun voiceLabel(voice: VoiceMode): Int = when (voice) {
@@ -43,11 +43,7 @@ fun VoiceScreen(selected: VoiceMode, select: (VoiceMode) -> Unit) {
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
-            item {
-                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(stringResource(R.string.guidance__sound__title))
-                }
-            }
+            item { Header(stringResource(R.string.guidance__sound__title), spec) }
             VoiceMode.entries.forEach { voice ->
                 item {
                     RadioButton(

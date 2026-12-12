@@ -7,7 +7,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.ScreenScaffold
@@ -19,6 +18,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.wear.R
 import app.parchment.wear.components.modeIcon
 import app.parchment.wear.components.t
+import app.parchment.wear.components.Header
 import app.parchment.wear.lib.directions.TravelMode
 import app.parchment.wear.stores.guidance.GuidanceSettings
 
@@ -29,11 +29,7 @@ fun GuideOnScreen(values: GuidanceSettings.Values, set: (mode: String, watch: Bo
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
-            item {
-                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(stringResource(R.string.watch__settings__guideOn__title))
-                }
-            }
+            item { Header(stringResource(R.string.watch__settings__guideOn__title), spec) }
             TravelMode.entries.forEach { mode ->
                 item {
                     ListSubHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
@@ -63,11 +59,7 @@ fun ContinueOnWatchScreen(values: GuidanceSettings.Values, set: (mode: String, o
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
-            item {
-                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(stringResource(R.string.watch__settings__continueOnWatch))
-                }
-            }
+            item { Header(stringResource(R.string.watch__settings__continueOnWatch), spec) }
             TravelMode.entries.filter { it != TravelMode.Transit }.forEach { mode ->
                 item {
                     SwitchButton(

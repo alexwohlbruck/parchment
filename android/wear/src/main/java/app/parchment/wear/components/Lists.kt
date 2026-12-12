@@ -8,9 +8,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -43,8 +46,20 @@ fun TransformingLazyColumnItemScope.ListText(text: String, spec: TransformationS
 
 /** A stock list header with one title. */
 @Composable
-fun TransformingLazyColumnItemScope.Header(text: String, spec: TransformationSpec) {
-    ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-        Text(text, textAlign = TextAlign.Center)
+fun TransformingLazyColumnItemScope.Header(text: String, spec: TransformationSpec, maxLines: Int = Int.MAX_VALUE) {
+    ListHeader(Modifier.fillMaxWidth().headerPadding(this).transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+        Text(text, textAlign = TextAlign.Center, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** The stock list padding a header asks for when it starts or ends the list, so it clears the time text. */
+@Composable
+fun Modifier.headerPadding(scope: TransformingLazyColumnItemScope): Modifier = with(scope) {
+    minimumVerticalContentPadding(top = ListHeaderDefaults.minimumTopListContentPadding, bottom = ListHeaderDefaults.minimumBottomListContentPadding)
+}
+
+/** The stock list padding a button asks for when it starts or ends the list, so it clears the time text and the round edge. */
+@Composable
+fun Modifier.buttonPadding(scope: TransformingLazyColumnItemScope): Modifier = with(scope) {
+    minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
 }

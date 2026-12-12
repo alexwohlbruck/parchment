@@ -798,6 +798,28 @@ One owner at a time (*Shared rules*). The phone sends the route's geometry and s
 
 Messages (phone link, both directions): `handoff { route, planId, progress { legIndex, stepIndex, distanceAlong }, muted, voice, startedAt }` → `accepted | refused`; `ownership { owner, progress }`. Neither involves the server.
 
+Their fields, exactly (JSON; unknown fields ignored, absent optionals omitted):
+
+```
+/parchment/route  (31c's WatchRouteSteps, two optional fields added)
+  routeId, steps [ { maneuverIcon?, text, distanceMeters? } ], route [[lng, lat]]   // 31c, unchanged
+  planId?                                     // the plan's id; the watch's own plan or the phone's
+  geometry? [ {                               // one entry per segment of the guided leg, in order
+    mode,                                     // walking | cycling | driving | transit …, as the segment's
+    points [[lng, lat]],                      // thinned so the whole message stays ≤ 30 KB
+    instructions [ { type, modifier?, text, at? [lng, lat], distance, duration, street?, exit? } ],
+    duration?                                 // planned seconds, wait included
+  } ]
+
+handoff    { route: <the /parchment/route object above>, planId?, progress { legIndex, stepIndex, distanceAlong },
+             muted, voice: all | taps | off, startedAt }          // startedAt: epoch ms the trip began
+ownership  { owner: phone | watch | none, progress? { legIndex, stepIndex, distanceAlong } }
+```
+
+- **Transport.** Both are commands on the existing command paths, in either direction: `/parchment/cmd/handoff/<id>` and `/parchment/cmd/ownership/<id>`, answered on `/parchment/reply/<id>` with 31a's `WatchReply`. For `handoff`, `ok: true` is *accepted* and `ok: false` *refused*. For `ownership { owner: watch }` sent by the watch on reconnection, `ok: true` means the phone ended its session and the watch keeps guiding; `ok: false` means the phone keeps it and the watch goes back to mirroring.
+- **`owner: phone`** from the phone's *Continue here*: the watch answers by sending `handoff` to the phone and, once accepted, ends its own session and mirrors. **`owner: none`**: End on the phone's banner; the watch ends its session (*Ends on both*).
+- `distanceAlong` is metres along the guided leg; `stepIndex` indexes the leg's maneuvers in `steps`.
+
 ### LTE, Wi-Fi and paired
 
 | | Paired, phone owns | Paired, watch owns | Phone away, LTE or Wi-Fi | No network |

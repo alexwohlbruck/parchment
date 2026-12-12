@@ -566,6 +566,7 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 - **Version.** The two watch style files' hash plus `RENDER_DATA_EPOCH`, which is bumped by hand after a Barrelman import (Barrelman exposes no data epoch yet). The renderer re-reads the style manifest every 5 minutes and restarts its workers only when the version changes.
 - **Styles.** Read from `map.parchment.app/styles/v1/manifest.json` (`watchStyles`), or from a local export with `STYLES_DIR` until the web release carrying them is live.
 - **Cache.** 12 GB on production, not 40 GB: that disk is at 92 %.
+- **Measured through the service** (production, 256 uncached z15 tiles, 16 at a time, palette PNG at 2×, sources fetched live from Barrelman): 44 tiles/s, p50 311 ms and p95 737 ms including queueing, 34 KB a tile. A worker idles at about 0.2 GB; the container at about 0.9 GB.
 - **Not built yet:** the z0–z8 pre-render after a new version, and the warm-up of z12–z16 around a user's frequents on watch sign-in.
 
 **Watch styles.** `web/scripts/export-map-styles.ts` gains a `watch` profile, exported beside the others and listed in the manifest:

@@ -77,7 +77,7 @@ public struct RouteBullet: View {
 }
 
 /// The bullet's outline: a polygon for the angular shapes, rounded corners for the rest.
-private struct BulletOutline: InsettableShape {
+private nonisolated struct BulletOutline: InsettableShape {
     let shape: TransitBullets.Shape
     let corners: TransitBullets.Corners
     var inset: CGFloat = 0

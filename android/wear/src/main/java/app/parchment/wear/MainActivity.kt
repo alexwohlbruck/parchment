@@ -371,7 +371,7 @@ private fun SignedIn(
                 },
                 openOptions = { nav.navigate(MAP_OPTIONS) },
                 markHere = { here -> MapPin.marked(container.marked.mark(here.lat, here.lng, elevation), markedName).id.also { scope.launch { container.marked.flush() } } },
-                elevation = elevation?.takeIf { mapStyle == WatchMapStyle.outdoors }?.let { t(R.string.watch__map__elevation, "value" to formatElevation(it, metric)) },
+                elevation = elevation?.takeIf { mapStyle == WatchMapStyle.outdoors }?.let { formatElevation(it, metric) }?.let { t(R.string.watch__map__elevation, "value" to it) to it },
             ) { pin ->
                 pin.markedId?.let { id ->
                     marked = id

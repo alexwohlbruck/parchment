@@ -1,10 +1,15 @@
 package app.parchment.wear.views.map
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +40,7 @@ import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
@@ -81,8 +87,8 @@ fun MapScreen(
     openOptions: (() -> Unit)? = null,
     /** Touch and hold marks where you stand (31n); the new pin's id. */
     markHere: ((MapFix) -> String)? = null,
-    /** *Elevation 214 m* on the Outdoors map. */
-    elevation: String? = null,
+    /** On the Outdoors map: *Elevation 214 m* for TalkBack, and the height alone to show. */
+    elevation: Pair<String, String>? = null,
     open: (MapPin) -> Unit,
 ) {
     val view = LocalView.current
@@ -127,18 +133,25 @@ fun MapScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Column(Modifier.align(Alignment.CenterStart).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (saveArea != null && viewport != null) {
-                    val already = saved(saveAreaBounds(state.camera, viewport, marginM = 0.0))
-                    FilledTonalIconButton(onClick = { saveArea(state.camera, viewport) }, enabled = !already) {
-                        Icon(
-                            if (already) Icons.Filled.DownloadDone else Icons.Filled.DownloadForOffline,
-                            stringResource(if (already) R.string.watch__offline__saved else R.string.watch__offline__saveArea),
-                        )
-                    }
+            if (saveArea != null && viewport != null) {
+                val already = saved(saveAreaBounds(state.camera, viewport, marginM = 0.0))
+                FilledTonalIconButton(
+                    onClick = { saveArea(state.camera, viewport) },
+                    enabled = !already,
+                    modifier = Modifier.align(Alignment.CenterStart).then(
+                        if (openOptions != null) Modifier.padding(start = STACKED_INSET).offset(y = -(IconButtonDefaults.DefaultButtonSize + 4.dp))
+                        else Modifier.padding(start = 8.dp),
+                    ),
+                ) {
+                    Icon(
+                        if (already) Icons.Filled.DownloadDone else Icons.Filled.DownloadForOffline,
+                        stringResource(if (already) R.string.watch__offline__saved else R.string.watch__offline__saveArea),
+                    )
                 }
-                openOptions?.let { options ->
-                    FilledTonalIconButton(onClick = options) { Icon(Icons.Filled.Layers, stringResource(R.string.watch__map__options)) }
+            }
+            openOptions?.let { options ->
+                FilledTonalIconButton(onClick = options, modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp)) {
+                    Icon(Icons.Filled.Layers, stringResource(R.string.watch__map__options))
                 }
             }
             FilledTonalIconButton(
@@ -154,7 +167,12 @@ fun MapScreen(
                 Icon(if (state.following) Icons.Filled.MyLocation else Icons.Filled.LocationSearching, stringResource(R.string.watch__map__recentre))
             }
             Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (pin == null) elevation?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface) }
+                if (pin == null) elevation?.let { (spoken, height) ->
+                    Row(Modifier.clearAndSetSemantics { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Terrain, null, Modifier.size(14.dp))
+                        Text(height, Modifier.padding(start = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
                 manifest?.attribution?.takeIf { it.isNotEmpty() }?.let { credit ->
                     Text(
                         credit,
@@ -176,5 +194,7 @@ fun MapScreen(
 private const val RECENTRE_BELOW = 13.0
 private const val MAX_TILE_ZOOM = 18
 private val OFFLINE_LABEL_TOP = 36.dp
+/** The face narrows above the middle, so the upper of two stacked buttons sits further in. */
+private val STACKED_INSET = 24.dp
 private val CREDIT_SIZE = 8.sp
 

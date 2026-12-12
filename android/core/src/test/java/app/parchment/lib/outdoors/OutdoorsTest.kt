@@ -151,3 +151,40 @@ class MarkedLocationsTest {
         assertEquals("40.7128° N, 74.0060° W", coordinateText(Coordinates(40.7128, -74.006)))
     }
 }
+
+class TrailTextTest {
+    @Test fun `a route reads its length and climb, and its length alone with no climb`() {
+        assertEquals("12.8 km · ↑ 140 m", trailText(app.parchment.types.TrailSummary(12_800.0, 140.0), metric = true))
+        assertEquals("6.5 km", trailText(app.parchment.types.TrailSummary(6_500.0, null), metric = true))
+        assertNull(trailText(app.parchment.types.TrailSummary(), metric = true))
+    }
+}
+
+class RouteElevationParseTest {
+    @Test fun `the profile beside a trip is read, and too few samples is none`() {
+        val entry = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"trip":{},"elevationProfile":{"distances":[0,50,100],"elevations":[210,214,212],"ascent":4,"descent":2}}""",
+        ) as kotlinx.serialization.json.JsonObject
+        assertEquals(4.0, RouteElevation.from(entry)!!.ascent, 0.0)
+        val thin = kotlinx.serialization.json.Json.parseToJsonElement("""{"elevationProfile":{"distances":[0],"elevations":[1],"ascent":0,"descent":0}}""") as kotlinx.serialization.json.JsonObject
+        assertNull(RouteElevation.from(thin))
+        assertTrue(RouteElevation.isShown("biking") && !RouteElevation.isShown("transit"))
+    }
+}
+
+class OutdoorsTripTest {
+    private fun walk(vararg edges: Triple<Double, Double, String>) = buildNavRoute(
+        listOf(
+            app.parchment.lib.guidance.NavSegmentInput(
+                mode = "walking",
+                geometry = walk(0.0 to edges.last().second),
+                edgeSegments = edges.map { (start, end, road) -> app.parchment.lib.directions.RouteEdgeSegment(start, end, roadClass = road) },
+            ),
+        ),
+    )
+
+    @Test fun `a walk mostly on paths and tracks switches to outdoors`() {
+        assertEquals(WatchMapStyle.outdoors, WatchMapStyle.forTrip(walk(Triple(0.0, 100.0, "residential"), Triple(100.0, 400.0, "path"), Triple(400.0, 600.0, "track"))))
+        assertNull(WatchMapStyle.forTrip(walk(Triple(0.0, 400.0, "residential"), Triple(400.0, 600.0, "path"))))
+    }
+}

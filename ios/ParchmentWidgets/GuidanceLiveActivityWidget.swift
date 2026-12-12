@@ -79,7 +79,7 @@ private struct GuidanceCard: View {
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 14) {
-                    if let line = transit?.line { ActivityBullet(line: line, size: .lg) } else { Maneuver(state: state, size: 44) }
+                    if let line = transit?.line { ActivityBullet(line: line, size: .lg).fixedSize() } else { Maneuver(state: state, size: 44) }
                     if context.isStale {
                         Text("guidance.background.stale").font(.headline)
                     } else {

@@ -68,7 +68,7 @@ private struct DepartureCard: View {
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 12) {
-                    ActivityBullet(line: context.attributes.line, size: .lg)
+                    ActivityBullet(line: context.attributes.line, size: .lg).fixedSize()
                     VStack(alignment: .leading, spacing: 1) {
                         DepartureHeadline(context: context).font(.title3.bold()).lineLimit(1)
                         Text(verbatim: context.attributes.headsign).font(.subheadline).lineLimit(1)

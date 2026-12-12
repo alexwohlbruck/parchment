@@ -23,13 +23,14 @@ data class TimelineDay(val key: String, val entries: List<LocationHistoryEntry>,
 
 /** The sentence a trip reads as: driving, motorcycle and truck drive; anything unknown walks. */
 enum class TimelineSegmentMode(val key: String) {
-    Driving("driving"), Cycling("cycling"), Transit("transit"), Walking("walking");
+    Driving("driving"), Cycling("cycling"), Transit("transit"), Flight("flight"), Walking("walking");
 
     companion object {
         fun of(mode: String) = when (mode) {
             "driving", "motorcycle", "truck" -> Driving
             "cycling", "biking" -> Cycling
             "transit" -> Transit
+            "flight" -> Flight
             else -> Walking
         }
     }

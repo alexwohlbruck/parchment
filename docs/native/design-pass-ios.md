@@ -199,7 +199,7 @@ Search results, a place, trip results and a trip, transit stops and lines, colle
 
 ## Mac: Maps parity (2026-12-12)
 
-A second pass on the Mac window against Maps.app on macOS 26 at 1539 pt wide. Branch `design/mac-apple-maps`. Shots in `/tmp/pm-mam/` (`maps/`, `ours2/`, `sheets/`). Each state was launched with `-url`, captured in the background with `screencapture -l` and quit; Maps was steered with `maps://` links opened with `open -g`.
+A second pass on the Mac window against Maps.app on macOS 26 at 1539 pt wide. Branch `design/mac-apple-maps`. Shots in `/tmp/pm-mam/` (`maps/`, `ours5/`, `sheets/`), against a throwaway stand-in server answering as a fully privileged admin (every permission in `server/src/constants/permissions.ts`) with the friends, timeline, frequents and devices fixtures, forwarding read-only calls, searches and route plans to production without credentials. The upgrade state was captured once on its own with no permissions. Each state was launched with `-url`, captured in the background with `screencapture -l` and quit; Maps was steered with `maps://` links opened with `open -g`.
 
 ### Root causes
 
@@ -213,17 +213,19 @@ A second pass on the Mac window against Maps.app on macOS 26 at 1539 pt wide. Br
 | Sidebar 320 pt | 230 pt, Maps' width (`MacSidebarMetrics`) |
 | Pages pushed into the sidebar column on an opaque background | `MacPagePane`: a Liquid Glass pane floating over the map beside the sidebar, 282 pt wide with an 18 pt corner and 8 pt from the sidebar and the window's edges, measured from Maps' place card. Back, the page's title and close in its own bar. The map's camera padding clears it |
 | Loose 44 pt control discs, street view and the "i" at the bottom leading corner | Maps' column at 36 pt: account, map modes over location in one capsule, zoom, a new 3D/2D button (`PitchControl`), the compass; map info above the weather at the bottom trailing corner; Look Around (street view) at the bottom leading corner beside the sidebar |
-| Sidebar rows 28 pt, "Search nearby…", accent-coloured selection | 32 pt rows, "Search", the system's selection; Clear recents under Recents and an About footer, as Maps' Terms & Conditions |
+| Sidebar rows 28 pt, "Search nearby…" | 32 pt rows, "Search"; Clear recents under Recents and an About footer, as Maps' Terms & Conditions |
 
 The pane hosts its navigation stack in a `UIHostingController` of its own: declared in the window's tree, SwiftUI joins it to the split view's navigation controller. Catalyst still hoists a page's toolbar items into the window's toolbar, so the pane draws back, the title and close itself, and page actions (Lookout's Add friend, Library's add and edit) show in the window's toolbar. Pages sit on the glass: `pageSurface` and `groupedPageSurface` are clear in the pane and `scrollContentBackground` is hidden.
 
 ### Remaining differences
 
-- **Page actions in the window toolbar**, not inside the card: Catalyst moves any page `.toolbar` item there.
+- **Page actions in the window toolbar**, not inside the card: Catalyst moves any page `.toolbar` item there. The account button moved there too, so they sit together at the top trailing corner, as Maps' account does.
 - **Titles** in the pane's bar come from the sidebar's names; pages without one (a place, a trip) show only back and close, with the page's own title below, as Maps' place card.
 - **Cards run the window's height**, as Maps' place and directions cards do.
 - **No scale bar** while zooming.
 - **The compass** follows the synced Compass setting (default: while rotated), where Maps always shows it.
 - **Maps' Places section** (Pinned, Saved, Guides) has no counterpart; ours lists Directions, Lookout, Timeline, Offline maps, then Library.
-- **Spanish** "Invitaciones" still truncates in Lookout's tabs at the card's width.
+- **Spanish** "Invitaciones" still truncates in Lookout's tabs at the card's width; English now reads "Invites".
+- **Place cards** show no photos, ratings or hours block where Maps does: our data lacks them for most places.
+- **"Located in"** lists a time zone (America/New_York) as an area: a data bug, handed off.
 

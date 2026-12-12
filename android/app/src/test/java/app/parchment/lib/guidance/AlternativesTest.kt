@@ -2,7 +2,6 @@ package app.parchment.lib.guidance
 
 import app.parchment.lib.guidance.NavRouteFixtures.polyline
 import app.parchment.lib.i18n.Translate
-import app.parchment.types.CategoryResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -67,9 +66,9 @@ class AlternativesTest {
     @Test
     fun `along the way offers what each mode looks for`() {
         val categories = AlongRouteCategories(
-            driving = listOf(CategoryResult("amenity/fuel", "Gas Station")),
-            cycling = listOf(CategoryResult("group/bike_repair", "Bike repair")),
-            walking = listOf(CategoryResult("group/food", "Food")),
+            driving = listOf(AlongRouteCategory("amenity/fuel", "Gas Station", "Gas")),
+            cycling = listOf(AlongRouteCategory("group/bike_repair", "Bike Repair Shop", "Bike repair")),
+            walking = listOf(AlongRouteCategory("group/food", "Food", "Food")),
         )
         assertEquals(listOf("group/bike_repair"), categories.categoriesFor("biking").map { it.id })
         assertEquals(listOf("group/food"), categories.categoriesFor("walking").map { it.id })

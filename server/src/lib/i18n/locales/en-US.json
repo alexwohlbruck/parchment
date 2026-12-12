@@ -232,7 +232,11 @@
     "tiles": {
       "mapBusy": "The map is busy. Try again in a moment",
       "mapUnavailable": "The map can't be drawn right now",
-      "notATile": "That isn't a map tile"
+      "notATile": "That isn't a map tile",
+      "notAPack": "That offline map doesn't exist or isn't ready",
+      "packInvalid": "That area or route can't be saved",
+      "packTooLarge": "That area is too big to save. Try a smaller one",
+      "packStorageFull": "Offline maps can't be made right now. Try again later"
     }
   },
   "chips": {

@@ -42,6 +42,7 @@ import app.parchment.lib.watch.WatchRouteSteps
 import app.parchment.lib.watch.WatchStep
 import app.parchment.lib.watch.thinLine
 import app.parchment.lib.watch.watchFriends
+import app.parchment.lib.watch.watchOfflineAreas
 import app.parchment.lib.watch.watchRecents
 import app.parchment.lib.guidance.stepText
 import app.parchment.lib.recents.RecentPlaceEntry
@@ -108,6 +109,15 @@ class WatchLinkService(private val context: Context, private val container: AppC
     /** The watch owns guidance (31k): the phone shows *Guiding on your watch* with *Continue here*. */
     val watchGuiding: StateFlow<Boolean> = _watchGuiding
 
+    private val _offlineToWatch = MutableStateFlow(handed.getBoolean(OFFLINE_TO_WATCH, true))
+    /** *Save on my watch too* (31l): the phone's offline areas go to the watch, which fetches its own packs. On by default. */
+    val offlineToWatch: StateFlow<Boolean> = _offlineToWatch
+
+    fun setOfflineToWatch(on: Boolean) {
+        handed.edit().putBoolean(OFFLINE_TO_WATCH, on).apply()
+        _offlineToWatch.value = on
+    }
+
     /** A watch with Parchment is connected: the phone's own guidance and countdown notifications stay off it (31h). */
     val hasWatch: Boolean get() = watches.value.isNotEmpty()
 
@@ -132,7 +142,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
             val inputs: List<Flow<Any?>> = listOf(
                 container.platformSnapshot.snapshot, container.authStore.me, container.appStore.unitSystem, watches, throttledFriends(),
                 container.recentsStore.places.entries, container.recentsStore.searches.entries, container.themeStore.colorScheme,
-                container.navigationPreferencesStore.guidance,
+                container.navigationPreferencesStore.guidance, container.offlineStore.regions, offlineToWatch,
             )
             combine(inputs) { if (watches.value.isEmpty()) null else fixture ?: buildContext() }
                 .debounce(CONTEXT_DEBOUNCE_MS).distinctUntilChanged { a, b -> a?.copy(sentAt = 0) == b?.copy(sentAt = 0) }
@@ -182,7 +192,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
             haptics = container.navigationPreferencesStore.guidance.value.watchHaptics,
             upcomingTrips = cache.leaveBy?.destinations.orEmpty().filter { it.kind == LeaveByKind.Trip },
             modeTo = ::lastMode,
-        )
+        ).copy(offlineAreas = if (offlineToWatch.value) watchOfflineAreas(container.offlineStore.regionsNow()) else emptyList())
     }
 
     private fun avatarFile(handle: String): File? =
@@ -421,6 +431,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
     companion object {
         private const val TAG = "WatchLink"
         private const val HANDED = "handed"
+        private const val OFFLINE_TO_WATCH = "offline-to-watch"
         private const val MODEL_MAX = 64
         private const val CONTEXT_DEBOUNCE_MS = 2_000L
         private const val MIN_GAP_MS = 1_000L

@@ -62,8 +62,8 @@ class PortolanStore(private val scope: CoroutineScope, private val service: Port
     suspend fun ensureStopIndexAt(point: Coordinates?) = ensureAt(point, Kind.Stops)
 
     /** The curated bullet for a route seen from [at], or null for the feed's own name and colours. */
-    fun bullet(routeId: String, at: Coordinates?, type: RouteTypeValue? = null, name: String? = null): PortolanBullet? =
-        bulletFor(routeId, at?.let(::feedsAt) ?: routeIndexes.keys.toList(), routeIndexes, type, name)
+    fun bullet(routeId: String, at: Coordinates?, type: RouteTypeValue? = null, names: List<String?> = emptyList()): PortolanBullet? =
+        bulletFor(routeId, at?.let(::feedsAt) ?: routeIndexes.keys.toList(), routeIndexes, type, names)
 
     /** The OSM object a GTFS stop is, as `node/123`. */
     fun osmForStop(feedOnestopId: String?, stopId: String?, at: Coordinates?): String? =
@@ -72,7 +72,7 @@ class PortolanStore(private val scope: CoroutineScope, private val service: Port
     /** `withCuratedTripColors`: trips with their lines in the map's colours, once the indexes covering them load. */
     suspend fun withCuratedTripColors(trips: List<TripOption>): List<TripOption> {
         coroutineScope { trips.flatMap { it.segments }.mapNotNull(::boardingPoint).distinct().map { async { ensureBulletsAt(it) } }.awaitAll() }
-        return trips.map { trip -> withCuratedLineColors(trip) { id, at, type, name -> bullet(id, at, type, name) } }
+        return trips.map { trip -> withCuratedLineColors(trip) { id, at, type, names -> bullet(id, at, type, names) } }
     }
 
     /** Test seam: install regions and indexes without fetching. */

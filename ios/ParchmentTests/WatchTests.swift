@@ -243,7 +243,7 @@ struct WatchTravelTimeTests {
         #expect(WatchTravelTime.none.text == nil)
         #expect(WatchTravelTime.none.spoken(name: "Home") == "Home")
         let time = WatchTravelTime.duration(720, mode: "walking")
-        #expect(time.spoken(name: "Home") == "Home, \(DurationFormat.short(720))")
+        #expect(time.spoken(name: "Home") == "Home, \(DurationFormat.long(720))")
     }
 }
 

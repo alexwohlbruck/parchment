@@ -183,7 +183,7 @@ private fun SignedIn(
     val home = remember { HomeViewModel(scope, deps::here, deps::estimate) }
     val guidance = remember { GuidanceViewModel(scope) { container.phone.send(it) } }
     val nearby = remember {
-        NearbyViewModel(scope, here, deps::boards, deps::alerts, translate, WatchTransitService.NEARBY_RADIUS_M, cached = glance.nearby, saved = { cache -> container.glance.update { it.copy(nearby = cache) } })
+        NearbyViewModel(scope, here, deps::boards, deps::alerts, translate, WatchTransitService.NEARBY_RADIUS_M, cached = glance.nearby, saved = { cache -> container.glance.update { it.copy(nearby = cache) } }, bullets = deps::bullets)
     }
     var stop by remember { mutableStateOf<NearbyViewModel?>(null) }
     val search = remember {
@@ -217,7 +217,7 @@ private fun SignedIn(
         nav.navigate(ROUTE)
     }
     fun openStop(saved: WatchStop) {
-        stop = NearbyViewModel(scope, { Coordinates(saved.lat, saved.lng) }, deps::boards, deps::alerts, translate, WatchTransitService.STOP_RADIUS_M, maxStations = 1)
+        stop = NearbyViewModel(scope, { Coordinates(saved.lat, saved.lng) }, deps::boards, deps::alerts, translate, WatchTransitService.STOP_RADIUS_M, maxStations = 1, bullets = deps::bullets)
         nav.navigate(STOP)
     }
     // The phone started guidance: show it, from wherever the user is.

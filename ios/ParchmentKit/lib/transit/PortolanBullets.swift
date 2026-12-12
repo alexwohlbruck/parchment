@@ -55,10 +55,10 @@ public nonisolated enum PortolanBullets {
             .map(\.element.feed)
     }
 
-    /// The exact id first, then a group pyramid's `:id` suffix narrowed to the route's mode class; across agencies the
-    /// name must agree, and several candidates without agreement are no answer.
+    /// The exact id first, then a group pyramid's `:id` suffix narrowed to the route's mode class; across agencies one
+    /// of the route's names must agree, and several candidates without agreement are no answer.
     public static func bullet(routeId: String, feeds: [String], indexes: [String: RouteIndex?],
-                       routeType: RouteType.Value? = nil, name: String? = nil) -> PortolanBullet? {
+                       routeType: RouteType.Value? = nil, names: [String?] = []) -> PortolanBullet? {
         guard !routeId.isEmpty else { return nil }
         let wanted = RouteType.portolanClass(routeType)
         let usable = { (b: PortolanBullet?) -> Bool in
@@ -66,14 +66,14 @@ public nonisolated enum PortolanBullets {
             return wanted == nil || b.mode == nil || b.mode == wanted
         }
         let norm = { (v: String?) in (v ?? "").trimmingCharacters(in: .whitespaces).lowercased() }
-        let wantedName = norm(name)
+        let wantedNames = Set(names.map(norm).filter { !$0.isEmpty })
         let suffix = ":\(routeId)"
         for feed in feeds {
             guard let index = indexes[feed] ?? nil else { continue }
             if let exact = index[routeId], usable(exact) { return exact }
             let candidates = index.keys.sorted().filter { $0.hasSuffix(suffix) }.compactMap { index[$0] }.filter(usable)
             guard !candidates.isEmpty else { continue }
-            if !wantedName.isEmpty, let named = candidates.first(where: { norm($0.label) == wantedName }) { return named }
+            if let named = candidates.first(where: { wantedNames.contains(norm($0.label)) }) { return named }
             return candidates.count == 1 ? candidates[0] : nil
         }
         return nil

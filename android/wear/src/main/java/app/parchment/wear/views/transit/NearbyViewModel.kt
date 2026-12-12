@@ -4,6 +4,7 @@ import app.parchment.lib.api.NetworkException
 import app.parchment.lib.api.OfflineRequestException
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.transit.AlertQuery
+import app.parchment.lib.transit.BulletIndex
 import app.parchment.lib.transit.alertsFor
 import app.parchment.lib.transit.isInEffect
 import app.parchment.lib.widgets.NearbyBoard
@@ -55,6 +56,7 @@ class NearbyViewModel(
     cached: NearbyCache? = null,
     private val saved: (NearbyCache) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
+    private val bullets: suspend (Coordinates) -> BulletIndex = { BulletIndex() },
 ) {
     private val _ui = MutableStateFlow(cached?.let { NearbyUi(loading = false, stations = nearbyAt(now(), it.stations), located = it.located, fetchedAtMs = it.fetchedAtMs) } ?: NearbyUi())
     val ui: StateFlow<NearbyUi> = _ui.asStateFlow()
@@ -78,7 +80,9 @@ class NearbyViewModel(
             }
             val nowMs = now()
             try {
-                val stations = nearbyStations(boards(at, radiusM, nowMs), at, nowMs, t("place.transit.unknownDirection"), maxStations, runs = RUNS) { route, _ -> routeBullet(route, t) }
+                val found = boards(at, radiusM, nowMs)
+                val index = if (found.isEmpty()) BulletIndex() else bullets(at)
+                val stations = nearbyStations(found, at, nowMs, t("place.transit.unknownDirection"), maxStations, runs = RUNS) { route, point -> routeBullet(route, point, t, index) }
                 val live = stations.flatMap { station ->
                     runCatching { alerts(AlertQuery(station.feedId, routeIds = station.lines.map { it.routeId }.distinct())) }
                         .getOrElse { if (it is CancellationException) throw it else emptyList() }

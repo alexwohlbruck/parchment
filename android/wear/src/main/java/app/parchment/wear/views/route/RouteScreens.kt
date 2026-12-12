@@ -94,7 +94,7 @@ fun RouteOverviewScreen(
                 enabled = canStart,
                 buttonSize = if (phoneInReach) EdgeButtonSize.Medium else EdgeButtonSize.Large,
             ) {
-                Text(stringResource(if (phoneInReach) R.string.guidance__start else R.string.watch__route__startOnPhone), textAlign = TextAlign.Center)
+                Text(stringResource(if (phoneInReach) R.string.guidance__start else R.string.watch__guidance__phoneAway), textAlign = TextAlign.Center)
             }
         },
     ) { padding ->

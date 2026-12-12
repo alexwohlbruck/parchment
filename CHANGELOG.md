@@ -40,6 +40,7 @@
 * Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
 * Web: when Photorealistic 3D isn't available, the map stops asking for it and shows regular satellite imagery at every zoom.
 * iPhone and Android: a Timeline link opened while the app is starting shows your Timeline instead of saying no tracker is set up.
+* Watches: Metro-North and LIRR trains show their line, not a train number (on phones too), route times drop the seconds, Start no longer covers the travel modes, and map credits are smaller.
 
 ## [0.29.0] - 2026-12-11
 

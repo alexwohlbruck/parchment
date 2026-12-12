@@ -102,9 +102,9 @@ private struct StatusText: View {
     var body: some View {
         switch status {
         case .leaveIn(let leave):
-            Text(t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(Double(GlanceTimeline.minutesLeft(leave, now: now) * 60))]))
+            Text(t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.long(Double(GlanceTimeline.minutesLeft(leave, now: now) * 60))]))
         case .leaveNow: Text(t("platform.widget.leaveBy.leaveNow"))
-        case .late(let minutes): Text(t("platform.widget.leaveBy.late", ["duration": DurationFormat.short(Double(minutes * 60))]))
+        case .late(let minutes): Text(t("platform.widget.leaveBy.late", ["duration": DurationFormat.long(Double(minutes * 60))]))
         }
     }
 }
@@ -178,7 +178,7 @@ struct DirectionsHomeView: View {
     let family: WidgetFamily
 
     var body: some View {
-        let time = entry.home?.seconds.map { DurationFormat.short($0) }
+        let time = entry.home?.seconds.map { DurationFormat.long($0) }
         Group {
             if family == .accessoryCorner {
                 Image(systemName: "house.fill")

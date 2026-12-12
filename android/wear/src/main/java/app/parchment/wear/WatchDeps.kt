@@ -1,6 +1,7 @@
 package app.parchment.wear
 
 import app.parchment.lib.transit.AlertQuery
+import app.parchment.lib.transit.BulletIndex
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchDestination
 import app.parchment.lib.watch.WatchReply
@@ -33,6 +34,7 @@ interface WatchDeps {
     suspend fun start(destination: WatchDestination, mode: String): WatchReply?
     suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long): List<NearbyBoard>
     suspend fun alerts(query: AlertQuery): List<ServiceAlert>
+    suspend fun bullets(at: Coordinates): BulletIndex = BulletIndex()
     suspend fun autocomplete(query: String, at: Coordinates): List<SearchRow>
     suspend fun category(presetId: String, at: Coordinates): List<SearchRow>
 }
@@ -51,6 +53,7 @@ class LiveDeps(private val container: WearContainer) : WatchDeps {
     override suspend fun start(destination: WatchDestination, mode: String) = container.phone.send(WatchCommand.StartGuidance(destination, mode))
     override suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long) = container.transit.boards(at, radiusM, nowMs)
     override suspend fun alerts(query: AlertQuery) = container.transit.alerts(query)
+    override suspend fun bullets(at: Coordinates) = container.transit.bullets(at)
     override suspend fun autocomplete(query: String, at: Coordinates) = autocompleteRows(container.search.autocomplete(query, at).results)
     override suspend fun category(presetId: String, at: Coordinates) =
         categoryRows(container.search.category(presetId, boundsAround(at, CATEGORY_HALF_SIDE_M), MAX_RESULTS).results)

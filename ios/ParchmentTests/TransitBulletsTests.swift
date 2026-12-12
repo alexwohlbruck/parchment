@@ -214,8 +214,17 @@ struct PortolanBulletsTests {
             "f1:2": .init(label: "Hempstead Branch", mode: "regional"), "f2:2": .init(label: "Harlem", mode: "regional"),
         ]]
         let feeds = ["northeast-corridor"]
-        #expect(PortolanBullets.bullet(routeId: "2", feeds: feeds, indexes: index, routeType: .gtfs(2), name: "Harlem")?.label == "Harlem")
-        #expect(PortolanBullets.bullet(routeId: "2", feeds: feeds, indexes: index, routeType: .gtfs(2), name: "Other") == nil)
+        #expect(PortolanBullets.bullet(routeId: "2", feeds: feeds, indexes: index, routeType: .gtfs(2), names: ["Harlem"])?.label == "Harlem")
+        #expect(PortolanBullets.bullet(routeId: "2", feeds: feeds, indexes: index, routeType: .gtfs(2), names: ["Other"]) == nil)
+    }
+
+    @Test func aNumberedTrainTakesItsLineByLongName() {
+        let index = BulletIndex(regions: [Self.nyc], routes: ["northeast-corridor": [
+            "f1:3": .init(label: "Oyster Bay Branch", color: "00AF3F", mode: "regional"),
+            "f2:3": .init(label: "New Haven", color: "EE0034", mode: "regional"),
+        ]])
+        let train = TransitDeparture.Route(id: "3", shortName: "6502", longName: "New Haven", color: "EE0034", type: 2)
+        #expect(index.bullet(train, at: Coordinates(lat: 40.7527, lng: -73.9772)) == LineBullet(label: "New Haven", color: "EE0034"))
     }
 
     @Test func osmForStop() {
@@ -256,7 +265,7 @@ struct CuratedTripColorTests {
     private func curated(_ trip: TripOption) -> TripOption {
         PortolanBullets.curatedColors(trip) { id, at, type, name in
             PortolanBullets.bullet(routeId: id, feeds: PortolanBullets.feeds(at: at.lat, at.lng, regions: regions),
-                                   indexes: charlotte, routeType: type, name: name)
+                                   indexes: charlotte, routeType: type, names: [name])
         }
     }
 

@@ -11,7 +11,7 @@ enum WatchNotifications {
         guard let at = countdown.reminder(now: now), await authorized() else { return }
         let content = UNMutableNotificationContent()
         content.title = "\(countdown.line.bullet.label) · \(countdown.line.headsign)"
-        content.body = t("platform.departure.in", ["duration": DurationFormat.short(DepartureCountdown.lead)])
+        content.body = t("platform.departure.in", ["duration": DurationFormat.long(DepartureCountdown.lead)])
         content.interruptionLevel = .timeSensitive
         await schedule(id: countdown.id, content: content, at: at, now: now)
     }

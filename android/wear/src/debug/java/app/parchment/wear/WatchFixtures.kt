@@ -224,7 +224,7 @@ object WatchFixtures {
         val ride = LeaveRide(WidgetBullet("6", "00933C", "FFFFFF"), now + 9 * 60_000, "Grand Central–42 St")
         container.glance.update {
             it.copy(
-                nearby = NearbyCache(now, nearbyStations(boards, Coordinates(here.lat, here.lng), now, "", runs = 3) { route, _ -> routeBullet(route, t) }),
+                nearby = NearbyCache(now, nearbyStations(boards, Coordinates(here.lat, here.lng), now, "", runs = 3) { route, at -> routeBullet(route, at, t) }),
                 leaveBy = LeaveByCache(now, listOf(home), "home", "transit", listOf(LeavePlan(now + 6 * 60_000 + 30_000, now + 23 * 60_000, "transit", listOf(ride)))),
                 times = mapOf("home" to GlanceTime(1_380.0, "transit", now), "work" to GlanceTime(840.0, "walking", now)),
             )

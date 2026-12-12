@@ -229,3 +229,10 @@ The pane hosts its navigation stack in a `UIHostingController` of its own: decla
 - **Place cards** show no photos, ratings or hours block where Maps does: our data lacks them for most places.
 - **"Located in"** lists a time zone (America/New_York) as an area: a data bug, handed off.
 
+### Follow-up (2026-12-12)
+
+- **The square at the top-trailing corner.** The account `Menu` under `.menuStyle(.button)` became a native Mac button (`UIKitIconPreferringButton` with `UIButtonMacVisualElement`), and AppKit drew its label as an image at the photo's own size: the test account's 256 px photo made a 280 × 264 pt translucent bezel over the map. In the window's toolbar the same menu made a 272 × 266 pt glass `NSToolbarPlatterView` hanging below the titlebar. `AccountMenu` now uses a plain button style everywhere, so SwiftUI draws the avatar at its size; the account is back at the map's top-trailing corner. Found with `-dump-views YES` (every window's views and layers with window frames, DEBUG) and lldb's `_subtreeDescription` of the `NSWindow`.
+- **Selected place.** On the Mac the open place is Maps' balloon: a 40 pt disc in the category's colour with its glyph in white, a white rim and a tail (`SelectedPlaceBalloon`). iPhone and iPad keep the style's `selected-poi` teardrop, as Android and the web do. Framing already centres it in the map beside the pane.
+- **Directions tile.** It wasn't disabled: Catalyst washes the accent-tinted glass out to grey in light mode in a window that isn't key. On the Mac the prominent tile is a solid accent fill.
+- **Captures** use the shared test server (`scripts/native-test-server`, Charlotte data, a full-privilege premium admin). Its category search is a stub, so the search shot is a name search ("Amelie").
+

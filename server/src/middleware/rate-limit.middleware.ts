@@ -30,6 +30,7 @@ type KeyContext = {
   request: Request
   server?: SocketServer | null
   user?: { id?: string } | null
+  session?: { id?: string } | null
   body?: unknown
 }
 
@@ -103,6 +104,9 @@ export function tieredRateLimitHandler({ name, signedIn, anonymous, windowMs = 6
 
 export const byUser: KeyFn = ({ user }) => user?.id
 
+/** Per session, so each signed-in device (a watch, a phone) has its own budget. */
+export const bySession: KeyFn = ({ session }) => session?.id
+
 export const byIp: KeyFn = requestIp
 
 export const byClient: KeyFn = (ctx) =>
@@ -144,7 +148,7 @@ export const federationRateLimit = new Elysia({ name: 'federation-rate-limit' })
   .as('scoped')
 
 const UNLIMITED_PATHS = new Set(['/', '/subscriptions/webhook'])
-const TILE_PREFIXES = ['/proxy/', '/environment/tiles/']
+const TILE_PREFIXES = ['/proxy/', '/environment/tiles/', '/tiles/raster/']
 
 const apiLimiter = new RateLimiter(DEFAULT_RATE_LIMITS.api, 60_000)
 const tileLimiter = new RateLimiter(DEFAULT_RATE_LIMITS.tiles, 60_000)

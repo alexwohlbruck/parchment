@@ -17,6 +17,7 @@
 * Apple Watch and Wear OS: work with your phone left at home. Sign in with your email, and your places, search, directions and departures load over Wi-Fi or cellular.
 * Search for "food" to find restaurants, fast food and food courts. Searching along your route now uses the same categories as regular search.
 * Apple Watch: places you open and searches you make on the watch show in its recents straight away.
+* Apple Watch and Wear OS: the live map draws Parchment's own map, with larger labels and wider roads that read at a glance, in light and dark.
 
 ### Changed
 

@@ -38,7 +38,7 @@ It clones no web screens. It reuses the apps' ports of:
 
 **v1 was 31a–31h.** 31a and 31b shipped together; the rest followed, both platforms in step. **v2 is 31i–31o**, built in the order above, both platforms in step; 31i and 31j are the bar for calling the watch apps standalone.
 
-**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. Android 31i built against a local test tile server (2026-12-11); the server renderer and endpoints aren't built yet. iOS 31a–31h built (2026-12-11; see *iOS as built*); iOS 31i built against local test tiles (2026-12-11), the server renderer and endpoints not yet. iOS 31j built with its server changes (2026-12-12; see *31j* under *iOS as built*). Android 31j built (2026-12-12; see *31j on Wear OS*) with the server's 31j pieces. 31k–31o specified, not started.
+**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31h built (2026-12-11; see *iOS as built*). 31i built on both (2026-12-11); the server renderer and endpoints are built and `parchment-render` runs in production (2026-12-12, *Server: raster tiles*), and both watches draw its tiles. iOS 31j built with its server changes (2026-12-12; see *31j* under *iOS as built*). Android 31j built (2026-12-12; see *31j on Wear OS*) with the server's 31j pieces. 31k–31o specified, not started.
 
 ### Not on the watch, and why
 
@@ -552,8 +552,22 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
   - **Tile size:** WebP is 10–32 KB p50. That puts about 1.5 million tiles in the 40 GB cache, so the cap is generous.
   - **Excluded from watch tiles:** 3D and terrain. Extrusions lean and break at tile seams (p95 705 ms), and terrain with hillshade costs about 10× (p95 about 1.1 s). 31n's outdoors relief needs pre-rendering or its own budget.
   - **Renderer gotcha:** the `request` callback must answer missing resources with `callback()`, never `callback(null, {})`. The latter crashes the process on the first missing glyph range.
-  - **Not measured:** x86-64. The production host is x86-64, and emulated timings on Apple silicon are meaningless, so run `scripts/parchment/build-node-linux.sh --arch amd64 --runtime` on that host and repeat the 4-worker run before building `parchment-render` on it. These arm64 numbers come from an M-series Mac that was also running other work.
+  - **x86-64 (2026-12-12), on the production host** (Hetzner, shared vCPUs; the build capped at 2 CPUs and 4 GB took about 20 min, `mbgl.node` 14.4 MB, runtime image 670 MB). Same protocol: flat Charlotte, z12/z15/z17 over Charlotte, Manhattan and rural, `--passes 2`, sources from a primed disk cache:
+    - **4 workers on 4 vCPUs:** 36.0 tiles/s light and 35.5 dark in the steady pass (30.7 / 31.0 in the first). Per tile with WebP, p50 94–99 ms and p95 208–233 ms. About 0.65 GB per worker; the first tile takes 1.4–1.5 s.
+    - **1 vCPU, render only (p50 / p95):** z12 17 / 25 ms, z15 28 / 43 ms, z17 20 / 25 ms. WebP encoding is 65–83 ms a tile, about 2.5× arm64's, and is now most of the cost.
+    - So x86 is about half arm64's throughput, still inside the per-tile target. At 36 tiles/s, the *about 50 tiles/s* move-out threshold below is close to the container's whole capacity.
+  - These arm64 numbers come from an M-series Mac that was also running other work.
   - **Hosting (proposed for decision 7):** the existing production host, next to Barrelman, whose tiles it reads. Use one `parchment-render` container with 4 workers (one per vCPU, `mode: 'tile'`, `LP_NUM_THREADS=0`), capped at 4 CPUs and 5 GB so it can't starve Barrelman, MOTIS or Pelias. Restart workers only on a style change. Move it to its own machine only if sustained cache-miss load nears about 50 tiles/s. No GPU is needed.
+
+**As built (2026-12-12).** `render/` in this repo, deployed on the production host as `parchment-render` (4 workers, capped at 4 CPUs and 5 GB, cache volume `parchment-render-cache`). What differs from the plan above:
+
+- **Seams.** A pass renders one engine tile: 512 points at zoom z − 1, which is a 2 × 2 metatile of our tiles, encoded and cached together. A label crossing an engine tile's edge was cut (its anchor isn't in the neighbour's data, so no buffer helps), so the watch styles set `symbol-avoid-edges` on every symbol layer.
+- **Formats.** watchOS's ImageIO has no WebP decoder, so the Apple Watch sends `Accept: image/png` (`RasterTileLoader.accept`) and gets a palette PNG (quality 90), about 29 KB against WebP's 16 KB on the same tiles. Wear OS takes WebP.
+- **Version.** The two watch style files' hash plus `RENDER_DATA_EPOCH`, which is bumped by hand after a Barrelman import (Barrelman exposes no data epoch yet). The renderer re-reads the style manifest every 5 minutes and restarts its workers only when the version changes.
+- **Styles.** Read from `map.parchment.app/styles/v1/manifest.json` (`watchStyles`), or from a local export with `STYLES_DIR` until the web release carrying them is live.
+- **Cache.** 12 GB on production, not 40 GB: that disk is at 92 %.
+- **Measured through the service** (production, 256 uncached z15 tiles, 16 at a time, palette PNG at 2×, sources fetched live from Barrelman): 44 tiles/s, p50 311 ms and p95 737 ms including queueing, 34 KB a tile. A worker idles at about 0.2 GB; the container at about 0.9 GB.
+- **Not built yet:** the z0–z8 pre-render after a new version, and the warm-up of z12–z16 around a user's frequents on watch sign-in.
 
 **Watch styles.** `web/scripts/export-map-styles.ts` gains a `watch` profile, exported beside the others and listed in the manifest:
 

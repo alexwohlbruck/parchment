@@ -228,6 +228,11 @@
     },
     "devices": {
       "watchNotAllowed": "Un reloj no puede compartir su ubicación ni ser tu dispositivo principal"
+    },
+    "tiles": {
+      "mapBusy": "El mapa está ocupado. Inténtalo de nuevo en un momento",
+      "mapUnavailable": "Ahora no se puede dibujar el mapa",
+      "notATile": "Eso no es una tesela del mapa"
     }
   },
   "chips": {

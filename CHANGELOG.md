@@ -5,6 +5,7 @@
 ### Changed
 
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
+* Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, and the map controls grouped down the right edge with a 3D button.
 
 ### Fixed
 

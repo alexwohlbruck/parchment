@@ -191,13 +191,39 @@ SwiftUI hands a `NavigationStack` to the nearest UIKit navigation container inst
 
 ### Intentional differences from Maps
 
-- **Pages open in the sidebar, not a second floating panel.** Maps opens places and directions in a panel beside its sidebar. A SwiftUI navigation stack can't live in a floating panel (see the root cause), and a third split-view column can't hide on its own.
-- **Pages are opaque.** Maps' panel is frosted glass. Ours is the window background so pinned columns and masks stay flush, in light and dark.
-- **No large page title.** On the Mac the page's title moves into the window's toolbar, whose title is hidden, as Mail's sidebar shows none.
-- **Search suggestions replace the sidebar list** rather than dropping down under the field, so the one suggestion list (recents, categories, Ask, stops) serves every platform.
-- **No 2D/3D button or scale bar.** Parchment has neither control yet; ⇧-drag and the compass's drag tilt the map.
-- **The sidebar is 320 pt, not Maps' 230 pt.** Catalyst on macOS 26 lays the sidebar out at UIKit's default width whatever `navigationSplitViewColumnWidth` or the split view's `preferredPrimaryColumnWidth` ask; the divider still drags it.
+Superseded by *Mac: Maps parity* below, which moved pages into floating glass panes, fixed the sidebar width and added the 3D button.
 
 ### Not reachable without the API
 
 Search results, a place, trip results and a trip, transit stops and lines, collections and routes with items, Ask, notes and quick edit. The development API wasn't running and these have no fixtures.
+
+## Mac: Maps parity (2026-12-12)
+
+A second pass on the Mac window against Maps.app on macOS 26 at 1539 pt wide. Branch `design/mac-apple-maps`. Shots in `/tmp/pm-mam/` (`maps/`, `ours2/`, `sheets/`). Each state was launched with `-url`, captured in the background with `screencapture -l` and quit; Maps was steered with `maps://` links opened with `open -g`.
+
+### Root causes
+
+- **Sidebar width.** SwiftUI does pass `navigationSplitViewColumnWidth` to the `UISplitViewController` on Catalyst, but only when it is the outermost modifier on the column's root. Our `onGeometryChange` (which saves the width) sat after it and hid it, so SwiftUI wrote UIKit's "automatic" back on every update and the sidebar stayed at UIKit's 320 pt. A minimal split view held 230 pt; bisecting found the modifier order. The width key moved to `sidebarColumnWidth` so windows that saved 320 pt start at Maps' width.
+- **Sidebar "opacity".** Nothing painted the sidebar: it is the system's floating glass, and its tone matches Maps' (both about RGB 44, 50, 60 over the map). It read as a solid panel because our dark basemap is flat there. Pages were the opaque part: `containerBackground(systemBackground)` filled the column.
+
+### Layout
+
+| Was | Now |
+|---|---|
+| Sidebar 320 pt | 230 pt, Maps' width (`MacSidebarMetrics`) |
+| Pages pushed into the sidebar column on an opaque background | `MacPagePane`: a Liquid Glass pane floating over the map beside the sidebar, 282 pt wide with an 18 pt corner and 8 pt from the sidebar and the window's edges, measured from Maps' place card. Back, the page's title and close in its own bar. The map's camera padding clears it |
+| Loose 44 pt control discs, street view and the "i" at the bottom leading corner | Maps' column at 36 pt: account, map modes over location in one capsule, zoom, a new 3D/2D button (`PitchControl`), the compass; map info above the weather at the bottom trailing corner; Look Around (street view) at the bottom leading corner beside the sidebar |
+| Sidebar rows 28 pt, "Search nearby…", accent-coloured selection | 32 pt rows, "Search", the system's selection; Clear recents under Recents and an About footer, as Maps' Terms & Conditions |
+
+The pane hosts its navigation stack in a `UIHostingController` of its own: declared in the window's tree, SwiftUI joins it to the split view's navigation controller. Catalyst still hoists a page's toolbar items into the window's toolbar, so the pane draws back, the title and close itself, and page actions (Lookout's Add friend, Library's add and edit) show in the window's toolbar. Pages sit on the glass: `pageSurface` and `groupedPageSurface` are clear in the pane and `scrollContentBackground` is hidden.
+
+### Remaining differences
+
+- **Page actions in the window toolbar**, not inside the card: Catalyst moves any page `.toolbar` item there.
+- **Titles** in the pane's bar come from the sidebar's names; pages without one (a place, a trip) show only back and close, with the page's own title below, as Maps' place card.
+- **Cards run the window's height**, as Maps' place and directions cards do.
+- **No scale bar** while zooming.
+- **The compass** follows the synced Compass setting (default: while rotated), where Maps always shows it.
+- **Maps' Places section** (Pinned, Saved, Guides) has no counterpart; ours lists Directions, Lookout, Timeline, Offline maps, then Library.
+- **Spanish** "Invitaciones" still truncates in Lookout's tabs at the card's width.
+

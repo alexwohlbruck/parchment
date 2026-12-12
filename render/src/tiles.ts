@@ -31,12 +31,10 @@ export class TileStore {
   private readonly inflight = new Map<string, Promise<EncodedTile[]>>()
   private readonly cache: DiskCache
   private readonly renderJob: Render
-  private readonly metatile: number
 
-  constructor(cache: DiskCache, render: Render, metatile: number) {
+  constructor(cache: DiskCache, render: Render) {
     this.cache = cache
     this.renderJob = render
-    this.metatile = metatile
   }
 
   async get(req: TileRequest): Promise<{ data: Buffer; hit: boolean }> {
@@ -44,7 +42,7 @@ export class TileStore {
     const cached = await this.cache.get(key)
     if (cached) return { data: cached, hit: true }
 
-    const meta = metatileOf(req, this.metatile)
+    const meta = metatileOf(req)
     const metaKey = `${req.version}/${req.variant}/${req.scale}/${req.format}/${meta.z}/${meta.x0}/${meta.y0}`
     let pending = this.inflight.get(metaKey)
     if (!pending) {

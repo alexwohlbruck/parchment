@@ -18,9 +18,24 @@ import {
 } from '../../test/auth-mock'
 import { createTestApp, req } from '../../test/app'
 
-const getLocationHistory = mock(async (_creds: unknown, _opts: any) => ({
-  points: [{ lat: 35.2, lng: -80.8, at: '2026-01-01T00:00:00Z' }],
-}))
+const upstreamHistory = () => ({
+  range: { start: '2026-01-01T00:00:00Z', end: '2026-01-02T00:00:00Z' },
+  entries: [
+    {
+      type: 'segment',
+      id: 'walk',
+      mode: 'walking',
+      startTime: '2026-01-01T12:00:00Z',
+      endTime: '2026-01-01T12:10:00Z',
+      duration: 600,
+      distance: 700,
+      geometry: [{ lat: 35.2, lng: -80.8 }],
+    },
+  ],
+  dailyStats: [],
+  source: { integrationId: 'dawarich' },
+})
+const getLocationHistory = mock(async (_creds: unknown, _opts: any): Promise<any> => upstreamHistory())
 const getPlaceVisitHistory = mock(async (_creds: unknown, _opts: any) => ({
   visitCount: 3,
   recent: [],
@@ -61,9 +76,7 @@ beforeEach(() => {
     capabilities: { locationHistory: { getLocationHistory, getPlaceVisitHistory } },
   }
   getLocationHistory.mockClear()
-  getLocationHistory.mockImplementation(async () => ({
-    points: [{ lat: 35.2, lng: -80.8, at: '2026-01-01T00:00:00Z' }],
-  }))
+  getLocationHistory.mockImplementation(async () => upstreamHistory())
   getPlaceVisitHistory.mockClear()
   getPlaceVisitHistory.mockImplementation(async () => ({ visitCount: 3, recent: [] }))
 })
@@ -151,7 +164,7 @@ describe('GET /location-history', () => {
     })
 
     expect(res.status).toBe(200)
-    expect(res.body.points).toHaveLength(1)
+    expect(res.body.entries).toHaveLength(1)
   })
 
   test('parses the range into Date objects', async () => {

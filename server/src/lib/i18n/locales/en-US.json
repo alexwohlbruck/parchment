@@ -604,5 +604,10 @@
     "parking": "Parking",
     "water": "Water",
     "bikeRepair": "Bike repair"
+  },
+  "frequentPlaces": {
+    "home": "Home",
+    "work": "Work",
+    "school": "School"
   }
 }

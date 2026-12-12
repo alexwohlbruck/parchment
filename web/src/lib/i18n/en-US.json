@@ -6070,7 +6070,13 @@
       "expired": "This code has expired",
       "newCode": "Get a new code",
       "phoneNotification": "Sign in to use Parchment on your watch",
-      "denied": "Sign-in was declined"
+      "denied": "Sign-in was declined",
+      "useEmail": "Use email",
+      "emailLabel": "Your email",
+      "emailSent": "Enter the code we sent to {email}",
+      "codeLabel": "Code",
+      "wrongCode": "That code didn't work",
+      "noAccount": "No account uses that email"
     },
     "link": {
       "title": "Sign in on a watch",
@@ -6084,7 +6090,8 @@
     },
     "companion": {
       "needed": "Open Parchment on your phone to see your places",
-      "update": "Update Parchment on your phone"
+      "update": "Update Parchment on your phone",
+      "friends": "Friends show here when your phone is nearby"
     },
     "home": {
       "noPlaces": "Save places on your phone to see them here",
@@ -6141,6 +6148,9 @@
     },
     "store": {
       "name": "Parchment"
+    },
+    "recents": {
+      "onWatch": "On this watch"
     }
   },
   "errors": {

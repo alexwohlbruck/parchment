@@ -73016,6 +73016,23 @@
         }
       }
     },
+    "watch.companion.friends": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friends show here when your phone is nearby"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus amigos aparecen aquí cuando tienes el teléfono cerca"
+          }
+        }
+      }
+    },
     "watch.companion.needed": {
       "extractionState": "manual",
       "localizations": {
@@ -73543,6 +73560,23 @@
         }
       }
     },
+    "watch.recents.onWatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este reloj"
+          }
+        }
+      }
+    },
     "watch.route.startOnPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -73645,6 +73679,23 @@
         }
       }
     },
+    "watch.signIn.codeLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código"
+          }
+        }
+      }
+    },
     "watch.signIn.denied": {
       "extractionState": "manual",
       "localizations": {
@@ -73658,6 +73709,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se ha rechazado el inicio de sesión"
+          }
+        }
+      }
+    },
+    "watch.signIn.emailLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu correo"
+          }
+        }
+      }
+    },
+    "watch.signIn.emailSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the code we sent to {email}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce el código que enviamos a {email}"
           }
         }
       }
@@ -73730,6 +73815,23 @@
         }
       }
     },
+    "watch.signIn.noAccount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account uses that email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna cuenta usa ese correo"
+          }
+        }
+      }
+    },
     "watch.signIn.onPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -73794,6 +73896,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar un código"
+          }
+        }
+      }
+    },
+    "watch.signIn.useEmail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar correo"
+          }
+        }
+      }
+    },
+    "watch.signIn.wrongCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That code didn't work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese código no ha funcionado"
           }
         }
       }

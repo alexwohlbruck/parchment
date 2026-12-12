@@ -57,7 +57,7 @@ import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.material3.MaterialTheme
 import app.parchment.lib.color.parseCssColor
 import app.parchment.lib.geo.distanceMeters
-import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.WorldCamera
 import app.parchment.lib.map.RotaryZoom
 import app.parchment.lib.map.ScreenPoint
 import app.parchment.lib.map.TilePyramid
@@ -171,7 +171,7 @@ fun MapCanvas(
         if (!state.following) return@LaunchedEffect
         val at = worldOf(here.lat, here.lng)
         val zoom = state.camera.zoom.takeIf { it != UNPLACED_ZOOM } ?: MapContent.FOCUS_ZOOM
-        state.camera = MapCamera(at.x, at.y, zoom).clamped()
+        state.camera = WorldCamera(at.x, at.y, zoom).clamped()
     }
 
     val rotary = Modifier.rotaryZoom(state, lowRes, reduceMotion, scope, view)
@@ -294,7 +294,7 @@ private fun mapDescription(content: MapContent, selected: String?, zoom: Double,
     return "$map, $word"
 }
 
-private fun centreDistance(lat: Double, lng: Double, camera: MapCamera, viewport: Viewport): Double {
+private fun centreDistance(lat: Double, lng: Double, camera: WorldCamera, viewport: Viewport): Double {
     val at = camera.screenOf(worldOf(lat, lng), viewport)
     return hypot(at.x - viewport.widthPx / 2, at.y - viewport.heightPx / 2)
 }

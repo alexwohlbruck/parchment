@@ -4271,6 +4271,9 @@
     <string name="timeline__noIntegration__title">Conecta un rastreador de ubicación</string>
     <string name="timeline__placeCount">{n} lugar | {n} lugares</string>
     <string name="timeline__previous">Anterior</string>
+    <string name="timeline__range__day">Día</string>
+    <string name="timeline__range__month">Mes</string>
+    <string name="timeline__range__week">Semana</string>
     <string name="timeline__ride__label">Viajaste en la {lines} de {from} a {to}</string>
     <string name="timeline__ride__stations">{from} → {to}</string>
     <string name="timeline__stats__distance">Distancia</string>

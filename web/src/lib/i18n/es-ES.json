@@ -1928,6 +1928,11 @@
     "today": "Hoy",
     "thisWeek": "Esta semana",
     "thisMonth": "Este mes",
+    "range": {
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes"
+    },
     "noEvents": "No hay historial de ubicación para este rango",
     "loadFailed": "No se pudo cargar la cronología",
     "unnamedStop": "Ubicación sin nombre",

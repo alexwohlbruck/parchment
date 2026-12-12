@@ -33,7 +33,25 @@ struct EmailSignInView: View {
             }
         }
         .navigationTitle(t("watch.signIn.useEmail"))
-        .onChange(of: store.step) { _, _ in code = "" }
+        .onChange(of: store.step) { _, step in
+            code = ""
+            #if DEBUG
+            if case .code = step, let typed = LaunchFixture.typed("code") {
+                Task {
+                    try? await Task.sleep(for: .seconds(3))
+                    await store.verify(typed)
+                }
+            }
+            #endif
+        }
+        #if DEBUG
+        .task {
+            guard let typed = LaunchFixture.typed("email") else { return }
+            try? await Task.sleep(for: .seconds(3))
+            email = typed
+            await store.requestCode(typed)
+        }
+        #endif
     }
 
     private func message(_ problem: EmailSignInStore.Problem) -> String {

@@ -31,5 +31,12 @@ struct SearchView: View {
             }
         }
         .navigationTitle(t("general.search"))
+        #if DEBUG
+        .task {
+            guard let typed = LaunchFixture.typed("search"), router.path.last == .search else { return }
+            try? await Task.sleep(for: .seconds(2))
+            router.path.append(.results(.text(typed)))
+        }
+        #endif
     }
 }

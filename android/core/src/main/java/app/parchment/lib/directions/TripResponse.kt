@@ -1,14 +1,10 @@
 package app.parchment.lib.directions
 
-import app.parchment.lib.search.getSearchResultName
 import app.parchment.types.Coordinates
 import app.parchment.types.CurrencyAmount
 import app.parchment.types.Place
-import app.parchment.types.PlannedWaypoint
 import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
-import app.parchment.types.TripsResponse
-import app.parchment.types.Waypoint
 import java.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -118,30 +114,6 @@ fun mapCandidate(candidate: JsonObject, idx: Int, places: List<Place?> = emptyLi
         vehicleInHand = trip["vehicleInHand"],
     )
 }
-
-/** The planner's answer for [waypoints], as the trips the panel lists. */
-fun tripsResponse(data: JsonObject, waypoints: List<Waypoint>, now: Instant = Instant.now()): TripsResponse {
-    val candidates = data.list("trips")
-    val trips = candidates.mapIndexed { i, c -> mapCandidate(c, i, waypoints.map { it.place }, now) }
-    val serverWaypoints = data.obj("request")?.list("waypoints").orEmpty()
-    val firstTrip = candidates.firstOrNull()?.obj("trip")
-    return TripsResponse(
-        trips = trips,
-        waypoints = waypoints.mapIndexedNotNull { i, wp ->
-            val point = wp.point ?: return@mapIndexedNotNull null
-            PlannedWaypoint(
-                id = "wp-$i",
-                coordinate = point,
-                name = wp.place?.let(::getSearchResultName)?.ifEmpty { null } ?: serverWaypoints.getOrNull(i)?.str("label").orEmpty(),
-                place = wp.place,
-            )
-        },
-        earliestStart = instant(firstTrip?.str("earliestStartTime"), now),
-        latestEnd = instant(firstTrip?.str("latestEndTime"), now.plusSeconds(3600)),
-        metadata = data["metadata"],
-    )
-}
-
 
 /**
  * A trip stored in the web's `TripOption` shape, as a snapshot or a saved trip holds it, read back as the trip the UI shows.

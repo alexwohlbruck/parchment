@@ -19,7 +19,9 @@ struct MarkedLocationView: View {
                         .font(.footnote)
                 }
                 .listRowBackground(Color.clear)
-                NavigationLink(value: WatchPage.route(WatchDestination(name: t("watch.map.marked"), coordinates: marked.coordinates), subtitle: nil)) {
+                Button {
+                    WatchRouter.shared.path.append(.route(WatchDestination(name: t("watch.map.marked"), coordinates: marked.coordinates), subtitle: nil))
+                } label: {
                     Text(t("directions.title"))
                         .frame(maxWidth: .infinity)
                 }

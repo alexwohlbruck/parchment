@@ -185,6 +185,7 @@ struct OutdoorsTripTests {
 
     @Test func aTrailReadsItsLengthAndClimb() {
         #expect(WatchSearchService.trailText(length: 4200, ascent: 320, units: .metric) == DistanceFormat.format(meters: 4200, units: .metric) + " · ↑ 320 m")
+        #expect(WatchSearchService.trailText(length: 6500, ascent: nil, units: .metric) == DistanceFormat.format(meters: 6500, units: .metric))
         #expect(WatchSearchService.trailText(length: nil, ascent: nil, units: .metric).isEmpty)
     }
 }

@@ -67,6 +67,18 @@ final class BacktrackStore {
         WatchFiles.remove(Self.file)
     }
 
+    #if DEBUG
+    /// A stopped recording of `line`, a fix every 6 s, for screenshots where the simulator can't walk.
+    func useFixture(_ line: [Coordinates]) {
+        let start = Date.now.timeIntervalSince1970 - Double(line.count) * 6
+        var recorded = BacktrackPath(startedAt: start)
+        recorded.fixes = line.enumerated().map { BacktrackFix(lat: $1.lat, lng: $1.lng, altitude: 214 + Double($0), t: start + Double($0) * 6) }
+        recorded.stoppedAt = Date.now.timeIntervalSince1970
+        path = recorded
+        save()
+    }
+    #endif
+
     private func resume() {
         location.start(mode: "walking")
         location.setInterval(ms: Int(BacktrackPath.interval * 1000), speed: 0)

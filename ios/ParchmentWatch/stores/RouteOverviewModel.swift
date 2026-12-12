@@ -25,6 +25,9 @@ final class RouteOverviewModel {
         self.destination = destination
         self.subtitle = subtitle
         mode = context?.mode(to: destination.coordinates) ?? WatchModes.normalized(nil)
+        #if DEBUG
+        if let forced = UserDefaults.standard.string(forKey: "watch-mode") { mode = forced }
+        #endif
     }
 
     var routes: [WatchRoute] {

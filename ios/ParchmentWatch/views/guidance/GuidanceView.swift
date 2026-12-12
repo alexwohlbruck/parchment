@@ -8,7 +8,8 @@ struct GuidanceView: View {
     @State private var local = WatchGuidanceSession.shared
     @State private var page = {
         #if DEBUG
-        switch LaunchFixture.screen {
+        if UserDefaults.standard.object(forKey: "watch-guidance-page") != nil { return UserDefaults.standard.integer(forKey: "watch-guidance-page") }
+        return switch LaunchFixture.screen {
         case "trip": 1
         case "guidance-map": 2
         default: 0

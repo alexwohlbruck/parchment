@@ -55,6 +55,11 @@ struct RouteOverviewView: View {
         .task {
             model.plan()
         }
+        #if DEBUG
+        .onChange(of: model.route?.plan.duration) { _, duration in
+            if duration != nil, LaunchFixture.once("watch-start") { startHere() }
+        }
+        #endif
         .onChange(of: model.path) { _, path in
             if !WatchGuidanceSession.shared.isActive { RouteCorridor.shared.prefetch(path, guiding: false) }
         }
@@ -84,13 +89,18 @@ struct RouteOverviewView: View {
         }
     }
 
+    private func startHere() {
+        guard let route, !route.guidedSegments.isEmpty else { return }
+        WatchGuide.shared.start(.init(segments: route.guidedSegments, destination: model.destination.name, planId: route.trip?.id,
+                                      startedAt: .now, profile: route.profile))
+        WatchRouter.shared.showGuidance()
+    }
+
     /// Guides on the watch with no phone in reach or when *Guide on* says so; otherwise the phone guides.
     private var start: some View {
         Button {
             if WatchGuide.shared.guidesHere(model.mode), let route, !route.guidedSegments.isEmpty {
-                WatchGuide.shared.start(.init(segments: route.guidedSegments, destination: model.destination.name, planId: route.trip?.id,
-                                              startedAt: .now, profile: route.profile))
-                return WatchRouter.shared.showGuidance()
+                return startHere()
             }
             starting = true
             Task {

@@ -35,6 +35,7 @@ struct ParchmentWatchApp: App {
             if UserDefaults.standard.bool(forKey: "watch-link") { PhoneLink.shared.start() }
             return
         }
+        if LaunchFixture.screen != nil { WatchRouter.shared.path = LaunchFixture.path }
         #endif
         PhoneLink.shared.start()
     }

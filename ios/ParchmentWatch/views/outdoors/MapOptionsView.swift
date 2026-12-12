@@ -16,6 +16,7 @@ struct MapOptionsView: View {
                 Label(t("watch.map.style.outdoors"), systemImage: "mountain.2").tag(WatchMapStyle.outdoors)
             }
             .pickerStyle(.inline)
+            .labelsHidden()
             Section {
                 Button {
                     MarkedLocationsStore.shared.markHere()

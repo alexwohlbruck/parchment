@@ -21,12 +21,16 @@ final class OutdoorsStore {
 
     @ObservationIgnored private let altimeter = CMAltimeter()
     @ObservationIgnored private var readers = 0
+    @ObservationIgnored private var fixed = false
 
     init() {
         chosen = UserDefaults.standard.string(forKey: Self.styleKey).flatMap(WatchMapStyle.init) ?? .standard
         #if DEBUG
         let fixture = UserDefaults.standard.double(forKey: "watch-altitude")
-        if fixture != 0 { elevation = fixture }
+        if fixture != 0 {
+            elevation = fixture
+            fixed = true
+        }
         #endif
     }
 
@@ -46,7 +50,7 @@ final class OutdoorsStore {
     /// Absolute altitude from the barometer, which the system keeps calibrated against GPS.
     func startElevation() {
         readers += 1
-        guard readers == 1, CMAltimeter.isAbsoluteAltitudeAvailable() else { return }
+        guard readers == 1, !fixed, CMAltimeter.isAbsoluteAltitudeAvailable() else { return }
         altimeter.startAbsoluteAltitudeUpdates(to: .main) { [weak self] data, _ in
             guard let data else { return }
             MainActor.assumeIsolated { self?.elevation = data.altitude }
@@ -55,6 +59,6 @@ final class OutdoorsStore {
 
     func stopElevation() {
         readers = max(0, readers - 1)
-        if readers == 0 { altimeter.stopAbsoluteAltitudeUpdates() }
+        if readers == 0, !fixed { altimeter.stopAbsoluteAltitudeUpdates() }
     }
 }

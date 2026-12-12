@@ -67,6 +67,9 @@ struct WatchMapView: View {
                 NavigationStack { MapOptionsView() }
             }
             .onAppear(perform: outdoors.startElevation)
+            #if DEBUG
+            .task { await LaunchFixture.drive(map: self.markHere, options: { showingOptions = true }) }
+            #endif
             .onDisappear(perform: outdoors.stopElevation)
             .onChange(of: imperial) { MapTileStore.shared.styleChanged() }
     }

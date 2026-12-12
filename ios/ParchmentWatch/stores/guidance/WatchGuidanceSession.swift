@@ -345,6 +345,7 @@ final class WatchGuidanceSession {
         if let s = puck?.s, abs(s - along) >= 5 { along = s }
         state = WatchLocalGuidance.state(.init(route: nav, puck: puck, summary: summary, destination: trip.destination, mode: mode, status: status,
                                                muted: voice == .off, cue: cue, metric: metric, now: .now, transit: stages))
+        if trip.retrace, let next = ahead.first, next.maneuver != ManeuverKind.arrive.rawValue { state?.road = next.text }
         cue = nil
     }
 

@@ -78,7 +78,8 @@ public enum WatchSearchService {
         var id: String
         var name: Value<String>?
         var geometry: Value<Geometry>?
-        /// A trail's or trailhead's route (31n), metres.
+        var placeType: Value<String>?
+        /// A hiking route's length and climb (31n), metres; trailheads have none.
         var trail: Value<Trail>?
     }
 
@@ -113,7 +114,8 @@ public enum WatchSearchService {
         let results = response.results.compactMap(\.value).compactMap { place -> WatchSearchResult? in
             guard let name = place.name?.value.nilIfEmpty, let center = place.geometry?.value.center else { return nil }
             let trail = place.trail.map { trailText(length: $0.value.length, ascent: $0.value.ascent, units: units) }
-            return WatchSearchResult(id: place.id, title: name, detail: trail?.nilIfEmpty ?? label, coordinates: center)
+            let detail = trail?.nilIfEmpty ?? (category.id == WatchCategory.trailsId ? place.placeType?.value.nilIfEmpty : nil) ?? label
+            return WatchSearchResult(id: place.id, title: name, detail: detail, coordinates: center)
         }
         return Array(results.sorted { $0.coordinates.meters(to: here) < $1.coordinates.meters(to: here) }.prefix(maxResults))
     }

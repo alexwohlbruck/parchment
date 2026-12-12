@@ -23,6 +23,8 @@
 * Wear OS: save map areas for no connection, from the watch's map or your phone's offline maps. They download on the charger over Wi-Fi, and the map along your route is kept for the trip.
 * Wear OS: open any place from search, your saved places, a collection or the map to see whether it's open, its hours, address and rating, call it, save it, or get directions.
 * Wear OS: pick from up to 3 routes before you start, each with its time, the street it takes or its lines, and when you'd arrive.
+* Wear OS 7: Places and Departures come as small and large widgets, and a tile you've already added moves over by itself.
+* Wear OS 7: during directions, the watch's status chip shows the distance to your next turn or counts down to your bus, with the trip's progress bar.
 * Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
 * Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
 
@@ -35,6 +37,7 @@
 
 ### Fixed
 
+* Wear OS: on small round watches, the travel mode buttons and place details no longer run off the edge of the screen as you scroll.
 * Mac: a large translucent square no longer covers the top-right corner of the map when your account has a profile photo.
 * "Located in" no longer lists time zones, postcodes or statistical areas as places
 * Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.

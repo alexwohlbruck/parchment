@@ -38,6 +38,20 @@ export const routes: Route[] = [
     expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
     sessionId: 'sess-watch',
   })),
+  post('/auth/verify', () => new Response(null, { status: 201 })),
+  post('/auth/sessions', (ctx) => ({ token: DEFAULT_TOKEN, user: sessionUser(ctx.origin) })),
+  post('/auth/device-codes', () => ({
+    deviceCode: 'native-test-device-code',
+    userCode: 'TST7PQ',
+    verificationUri: 'https://map.parchment.app/link',
+    interval: 5,
+    expiresIn: 600,
+  })),
+  post('/auth/device-codes/token', () => ({
+    token: DEFAULT_TOKEN,
+    expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    sessionId: 'sess-wear',
+  })),
   get('/auth/passkeys', passkeys),
   get('/auth/tokens', () => []),
 

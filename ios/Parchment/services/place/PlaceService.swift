@@ -251,6 +251,12 @@ final class PlaceService {
         return try await request(PlaceCache.key(params), params)
     }
 
+    /// Where the user stands: the place whose area holds [position], else its address, never a statue beside it.
+    func details(inside position: Coordinates) async throws -> Place {
+        let params = ["lat": String(position.lat), "lng": String(position.lng), "inside": "true"]
+        return try await request(PlaceCache.key(params), params)
+    }
+
     private func request(_ key: String, _ params: [String: String]) async throws -> Place {
         if let pending = inFlight[key] { return try await withTaskCancellationHandler {
             try await pending.value

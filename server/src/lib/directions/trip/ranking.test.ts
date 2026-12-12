@@ -4,7 +4,7 @@ import * as rankingModule from './ranking'
 
 // Fixtures are partial trips and legs, so the functions are called untyped.
 const { scoreTime } = scoringModule as any
-const { applyDurationDominance, rankByMetric } = rankingModule as any
+const { applyDurationDominance, rankByMetric, scoreAndOrder } = rankingModule as any
 
 describe('applyDurationDominance', () => {
   const cand = (durationSec: number, overall: number) => ({
@@ -69,6 +69,26 @@ describe('applyDurationDominance', () => {
     const fastest = { trip: trip(20), score: { overall: 0.7 } }
     ;applyDurationDominance([a, b, fastest])
     expect(a.score.overall).toBeLessThan(b.score.overall)
+  })
+})
+
+describe('scoreAndOrder balanced', () => {
+  const ref = '2026-06-12T13:16:00Z'
+  const at = (min: number) => new Date(new Date(ref).getTime() + min * 60000).toISOString()
+  const transit = (leaveMin: number, durMin: number) => ({
+    segments: [
+      { mode: 'transit', distance: 4000, startTime: at(leaveMin), endTime: at(leaveMin + durMin) },
+    ],
+    tripStats: { totalDuration: durMin * 60, totalTransfers: 0, totalWalkingDistance: 200 },
+    earliestStartTime: at(leaveMin),
+    latestEndTime: at(leaveMin + durMin),
+  })
+
+  test('a short ride two hours out ranks below rides leaving now', () => {
+    const late = transit(104, 14)
+    const soon = transit(11, 29)
+    const ranked = scoreAndOrder({ preferredDepartureTime: ref }, [late, soon])
+    expect(ranked.map((r: any) => r.trip)).toEqual([soon, late])
   })
 })
 

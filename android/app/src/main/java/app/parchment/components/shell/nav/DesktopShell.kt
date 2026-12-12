@@ -179,7 +179,7 @@ fun DesktopShell(
 
 /** The panel opens at the web's sheet width and snaps to half the window when dragged wider. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
-private val PanelAnchors = listOf(PaneExpansionAnchor.Offset.fromStart(340.dp), PaneExpansionAnchor.Proportion(0.5f))
+private val PanelAnchors = listOf(PaneExpansionAnchor.Offset.fromStart(416.dp), PaneExpansionAnchor.Proportion(0.5f))
 
 /** The dashboard at the list pane's root; a view opened from it slides in over it, with back and close in its header. */
 @Composable

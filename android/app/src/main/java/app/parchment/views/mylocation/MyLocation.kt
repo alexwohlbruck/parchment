@@ -90,7 +90,7 @@ fun MyLocation(route: Route) {
     LaunchedEffect(position != null) {
         if (position == null || resolved != null) return@LaunchedEffect
         resolving = true
-        resolved = runCatching { container.placeService.fetch(mapOf("lat" to position.lat.toString(), "lng" to position.lng.toString())) }.getOrNull()
+        resolved = runCatching { container.placeService.fetch(mapOf("lat" to position.lat.toString(), "lng" to position.lng.toString(), "inside" to "true")) }.getOrNull()
         resolving = false
     }
 

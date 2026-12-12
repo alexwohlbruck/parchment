@@ -37,6 +37,9 @@
 * Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, the map controls grouped down the right edge with a 3D button, and the selected place marked with a pin in its category colour.
 * iPhone, iPad, Mac and Android: tunnel walls fall into the shadows of buildings beside them, as on the web.
 * Searching along your route: shorter chips like Gas, EV charging and Parking, so more fit on screen while you drive.
+* Android: directions open at half height with your stops folded into one row, so the map and your first routes show together. Tap the row to edit stops.
+* Android: the desktop list pane opens wider, matching the web, so place names and the directions controls fit.
+* My location shows your street address unless you're inside a place, instead of naming a statue or shop nearby.
 
 ### Fixed
 
@@ -65,6 +68,11 @@
 * iPhone and Android: the along-route chips line up with the search field.
 * Android: a departure countdown names a long line like New Haven next to where it's headed, since its icon only has room for the train.
 * Android: directions now zoom to show the whole route when you open them from a tilted 3D view.
+* Transit choices leaving now rank above a slightly shorter ride that leaves hours later.
+* Buses whose feed only says "Inbound" or "Northbound" now show where they're headed.
+* Android: a route fitted on a tablet or desktop stays clear of the zoom buttons.
+* Satellite: where imagery hasn't loaded, the map shows dark ground instead of a pale fill.
+* Web: directions zoom to show the whole route when you open them from a tilted 3D view.
 
 ## [0.29.0] - 2026-12-11
 

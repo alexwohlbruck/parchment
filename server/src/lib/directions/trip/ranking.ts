@@ -1,5 +1,5 @@
 import type { SortPreference, TripRequest, TripResponse, TripScore } from '../../../types/trip.types'
-import { computeOverallScore, generalizedDurationSec, missPenaltySec, scoreTrip } from './scoring'
+import { arrivalCostSec, computeOverallScore, missPenaltySec, scoreTrip } from './scoring'
 
 /**
  * Primary metric per named sort preference. Lower is better for every
@@ -66,7 +66,7 @@ export function scoreAndOrder(
     // Balanced mode: a trip several times slower than the best option is
     // dominated no matter how cheap or green it is — a 100-min walk must
     // not outrank a 20-min drive on perfect cost/CO2 sub-scores.
-    applyDurationDominance(scored)
+    applyDurationDominance(scored, referenceTime)
   }
 
   return scored.sort((a, b) => b.score.overall - a.score.overall)
@@ -115,20 +115,20 @@ export const DURATION_DOMINANCE_GRACE = 1.5
  * up ranked above a 20-minute drive. Dividing by how far a trip exceeds
  * 1.5× the fastest option restores time dominance while leaving close
  * calls (within ~50%) to the weighted trade-off.
+ *
+ * Durations count from the reference time, so a short ride that leaves in
+ * two hours is the slow option, not the yardstick.
  */
 export function applyDurationDominance(
   scored: Array<{ trip: TripResponse; score: TripScore }>,
+  referenceTime?: string,
 ): void {
   if (scored.length < 2) return
-  // Compare generalized durations (time + cost as equivalent time) so a
-  // free-but-slower trip and a paid-but-faster one are judged on the
-  // same axis.
-  const fastest = Math.min(
-    ...scored.map((c) => generalizedDurationSec(c.trip)),
-  )
+  const cost = (c: { trip: TripResponse }) => arrivalCostSec(c.trip, referenceTime)
+  const fastest = Math.min(...scored.map(cost))
   if (!Number.isFinite(fastest) || fastest <= 0) return
   for (const c of scored) {
-    const ratio = generalizedDurationSec(c.trip) / fastest
+    const ratio = cost(c) / fastest
     if (ratio > DURATION_DOMINANCE_GRACE) {
       c.score.overall *= DURATION_DOMINANCE_GRACE / ratio
     }

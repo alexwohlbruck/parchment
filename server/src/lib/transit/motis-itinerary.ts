@@ -4,6 +4,7 @@ import { offersRouteOptions } from '../directions/trip/interchangeable-trips'
 import { metersBetween } from '../geo/distance'
 import { bearingDeg } from './entrance-direction'
 import { routeTypeForMotisMode } from './motis-mode'
+import { riderHeadsign } from './headsign'
 
 /**
  * What makes two itineraries the same ride: the vehicles boarded, not just
@@ -291,6 +292,7 @@ export function buildTransitSegment(leg: any): TripSegment {
   )
 
   const routeType = routeTypeForMotisMode(leg.mode)
+  const headsign = riderHeadsign(leg.headsign, leg.routeLongName)
 
   const transitDetails: TransitDetails = {
     route: {
@@ -312,7 +314,7 @@ export function buildTransitSegment(leg: any): TripSegment {
     stops: [departureStop, ...intermediateStops, arrivalStop],
     departureStop,
     arrivalStop,
-    headsign: leg.headsign,
+    headsign,
     ...(leg.directionLabel && { directionLabel: leg.directionLabel }),
     ...(leg.entrance && { entrance: leg.entrance }),
     ...(leg.exit && { exit: leg.exit }),

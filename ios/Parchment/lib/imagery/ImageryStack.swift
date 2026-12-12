@@ -87,13 +87,15 @@ nonisolated enum ImageryStack {
         chosen == .standard || stack.isEmpty || !hasStyle ? .standard : chosen
     }
 
-    /// Inserts the stack's rasters and mesh under every other layer.
+    /// Inserts the stack's rasters and mesh over the style's background, the ground where none has loaded, and under every other layer.
     static func insert(_ stack: [ImagerySource], into style: inout [String: Any]) {
         let imagery = Self.style(stack)
         var sources = style["sources"] as? [String: Any] ?? [:]
         sources.merge(imagery.sources) { current, _ in current }
         style["sources"] = sources
-        style["layers"] = imagery.layers + (style["layers"] as? [[String: Any]] ?? [])
+        let layers = style["layers"] as? [[String: Any]] ?? []
+        let ground = layers.prefix { $0["type"] as? String == "background" }
+        style["layers"] = Array(ground) + imagery.layers + layers.dropFirst(ground.count)
     }
 
     private static func sourceType(_ layer: Layer) -> String? {

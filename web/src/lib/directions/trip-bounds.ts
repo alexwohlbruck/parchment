@@ -1,5 +1,6 @@
 import type { TripsResponse } from '@/types/directions.types'
 import type { LatLngBounds } from '@/lib/geo/map-bounds'
+import type { Rect } from '@/lib/map/camera/map-padding'
 
 /**
  * Bounds of the visible trips' geometry plus the requested waypoints, which
@@ -32,16 +33,15 @@ export function tripsBounds(
   return Number.isFinite(bounds.minLat) ? bounds : null
 }
 
-/** The view already frames these bounds: they sit inside it and span at least `fill` of it one way or the other. */
-export function boundsFillView(
-  bounds: LatLngBounds,
-  view: { north: number; south: number; east: number; west: number } | null,
-  fill = 0.5,
-): boolean {
-  if (!view) return false
-  const inside = bounds.minLat >= view.south && bounds.maxLat <= view.north && bounds.minLng >= view.west && bounds.maxLng <= view.east
+/**
+ * The view already frames a trip whose on-screen box is `box`: it sits inside the visible `view` and spans at least
+ * `fill` of it one way or the other. Both are in screen pixels, so a pitched camera's horizon doesn't count as framing.
+ */
+export function boxFillsView(box: Rect, view: Rect, fill = 0.5): boolean {
+  const inside =
+    box.x >= view.x && box.y >= view.y && box.x + box.width <= view.x + view.width && box.y + box.height <= view.y + view.height
   if (!inside) return false
-  const tall = (bounds.maxLat - bounds.minLat) / (view.north - view.south || 1)
-  const wide = (bounds.maxLng - bounds.minLng) / (view.east - view.west || 1)
+  const tall = box.height / (view.height || 1)
+  const wide = box.width / (view.width || 1)
   return Math.max(tall, wide) >= fill
 }

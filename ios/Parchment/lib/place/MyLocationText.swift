@@ -3,10 +3,11 @@ import ParchmentKit
 
 /// What `MyLocation.vue` says about where the user is.
 nonisolated enum MyLocationText {
-    /// The place's name, else its address, else the coordinates to 5 decimals; nil without a fix.
+    /// The place the user is inside, else their address, else the coordinates to 5 decimals; nil without a fix.
     static func label(_ place: Place?, at position: Coordinates?) -> String? {
         guard let position else { return nil }
-        return place?.name?.value.nilIfEmpty
+        let named = place?.id.hasPrefix("coords/") == true ? nil : place?.name?.value.nilIfEmpty
+        return named
             ?? PlaceDetails.formatAddress(place?.address?.value).nilIfEmpty
             ?? String(format: "%.5f, %.5f", position.lat, position.lng)
     }

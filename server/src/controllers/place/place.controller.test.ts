@@ -146,6 +146,12 @@ describe('GET /places/details — lookup shape selection', () => {
     })
   })
 
+  test('where the user stands, only an enclosing place counts', async () => {
+    await req(app).get('/places/details', { query: { lat: 35.2, lng: -80.8, inside: true } })
+
+    expect(lookupEnrichedPlaceByCoordinates.mock.calls[0][2]).toMatchObject({ inside: true })
+  })
+
   test('400s when no usable lookup parameters are given', async () => {
     const res = await req(app).get('/places/details', { query: { name: 'Cafe' } })
 

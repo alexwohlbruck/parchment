@@ -61,7 +61,7 @@ app.get(
   '/details',
   async (ctx) => {
     const { query, user, language, t, status } = ctx
-    const { source, id, name, lat, lng, radius = 500, fields } = query
+    const { source, id, name, lat, lng, radius = 500, inside, fields } = query
 
     const isIdLookup = Boolean(source) && Boolean(id)
     const isNameLocationLookup = Boolean(name) && lat !== undefined && lng !== undefined
@@ -199,6 +199,7 @@ app.get(
           radius: Math.round(radius),
           language,
           addressOnly: true,
+          inside,
           premiumData,
         })
       }
@@ -225,6 +226,11 @@ app.get(
       lat: t.Optional(t.Number()),
       lng: t.Optional(t.Number()),
       radius: t.Optional(t.Number()),
+      inside: t.Optional(t.Boolean({
+        description:
+          'Coordinate lookups: return a named place only when the coordinate lies inside its area, as for where the user '
+          + 'stands. A point place nearby, such as a statue, gives the address instead.',
+      })),
       lang: t.Optional(t.String()),
       fields: t.Optional(t.Union(PLACE_FIELD_SETS.map((set) => t.Literal(set)), {
         description:

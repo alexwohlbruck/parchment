@@ -68,16 +68,6 @@ struct FriendAvatar: View {
     }
 }
 
-/// "Downtown · 2 mi · 5m ago", leaving out what isn't known.
-func friendLine(_ row: FriendRow, units: UnitSystem, now: Date) -> String {
-    let distance = row.meters.map { DistanceFormat.format(meters: $0, units: units) }
-    let ago = FriendsNearby.ago(row.friend.updatedAt, now: now)
-    if let place = row.friend.place, let distance {
-        return t("platform.widget.friends.fresh", ["place": place, "distance": distance, "ago": ago])
-    }
-    return [row.friend.place, distance, ago].compactMap { $0 }.joined(separator: " · ")
-}
-
 private struct FriendsView: View {
     let entry: FriendsEntry
 
@@ -118,7 +108,7 @@ private struct FriendsView: View {
                         FriendAvatar(friend: row.friend, size: 30)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(verbatim: row.friend.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text(verbatim: friendLine(row, units: units, now: entry.date)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text(verbatim: FriendsNearby.line(place: row.friend.place, meters: row.meters, updatedAt: row.friend.updatedAt, units: units, now: entry.date)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                     }

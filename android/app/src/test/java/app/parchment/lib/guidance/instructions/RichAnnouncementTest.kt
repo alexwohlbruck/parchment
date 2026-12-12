@@ -4,7 +4,7 @@ import app.parchment.lib.directions.Lane
 import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.RouteEdgeSegment
 import app.parchment.lib.directions.RouteHazard
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.lib.guidance.Announcement
 import app.parchment.lib.guidance.AnnouncementPhase
 import app.parchment.lib.guidance.Announcer

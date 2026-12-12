@@ -1,6 +1,8 @@
 # 31 · Apple Watch and Wear OS *(native only)*
 
-Parchment on the wrist: the next turn with a tap on the wrist, when to leave and what's leaving nearby, one tap to get home, a spoken search, and where friends are. Designed the way Apple Maps works on Apple Watch and Google Maps works on Wear OS: the watch is a remote for the phone and a glance at the wrist, not a small copy of the phone app.
+Parchment on the wrist: a map you can pan and zoom with the Crown, the next turn with a tap on the wrist, when to leave and what's leaving nearby, one tap to get home, a spoken search, and where friends are. Designed the way Apple Maps works on Apple Watch and Google Maps works on Wear OS.
+
+**The watch stands alone.** With no phone nearby, on Wi-Fi or LTE, the map, search, place details, directions in every mode, turn-by-turn on the watch with taps and voice, transit, saved places, recents and the glances all work from the watch's own session. The phone is an accelerator (it signs the watch in, hands guidance over, sends what only it can decrypt, warms caches), never a dependency. 31a–31h were first built phone-first; 31i–31o move every path to standalone (*Standalone and companion*).
 
 **Why the web can't:** a web page can't run on a watch. watchOS takes only native SwiftUI apps and WidgetKit extensions; Wear OS takes only native apps, tiles, widgets and notifications.
 
@@ -26,30 +28,63 @@ It clones no web screens. It reuses the apps' ports of:
 | **31f** · Friends | Friends sharing with the user, decrypted on the phone and sent to the watch; a friend's page with Directions | Yes |
 | **31g** · Glances | Complications, Smart Stack widgets and controls (watchOS); complications, tiles and Wear widgets (Wear OS) | After 31b and 31d |
 | **31h** · Live surfaces | The phone's Live Activity on the watch (watchOS), the watch's own ongoing activity or Live Update (Wear OS), deduplication with phone bridging | With 31c |
-| **31i** · Later | Live map, guidance run on the watch alone, sharing location from the watch, offline areas on the watch | Not v1 (*Out of v1*) |
+| **31i** · Live map | A slippy map: Crown and rotary zoom, drag to pan with momentum, double-tap to zoom, recentre; the user dot and heading, route and pins drawn on the watch over our style rendered by the server as raster tiles | Yes. **First and highest priority** |
+| **31j** · Standalone baseline | Every 31a–31h path works without the phone: sign-in on the watch alone, data straight from the server, watch recents, glances that fetch for themselves, push for sign-out; phone snapshots retired | Yes, right after 31i |
+| **31k** · Guidance on the watch | The guidance engine from `ParchmentKit` / `:core` running on the watch: GPS, off-route and rerouting, taps and voice, transit stages, hand-off to and from the phone | After 31j |
+| **31l** · Offline on the watch | Raster tile packs for saved areas and the planned route, synced on the charger; what works with no connection | After 31i |
+| **31m** · Private data without the phone | Friends and encrypted places, recents and collections on a watch away from the phone (*Decisions for the user* 8) | After 31j, once decided |
+| **31n** · Outdoors | A topographic style (contours, hillshade, trails, trailheads, peaks), elevation along routes, marked locations, Backtrack | After 31i and 31k |
+| **31o** · Place and trip depth | Place details, route choices, collections as guides, more categories, Share arrival, Siri, map accessibility polish | After 31j |
 
-**v1 is 31a–31h.** 31a and 31b ship together as the first release; the rest follow in the order above, both platforms in step.
+**v1 was 31a–31h.** 31a and 31b shipped together; the rest followed, both platforms in step. **v2 is 31i–31o**, built in the order above, both platforms in step; 31i and 31j are the bar for calling the watch apps standalone.
 
-**Status:** Android 31a–31c built (2026-12-11; see *Android as built*), 31d–31h not started. iOS not started.
+**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. Android 31i built against a local test tile server (2026-12-11); the server renderer and endpoints aren't built yet. iOS 31a–31h built (2026-12-11; see *iOS as built*); iOS 31i built against local test tiles (2026-12-11), the server renderer and endpoints not yet. 31j–31o specified, not started.
 
-### Out of v1, and why
+### Not on the watch, and why
 
-| What | Why not now |
+v1 left out a live map, guidance on the watch and offline areas; 31i, 31k and 31l now cover them. What stays out:
+
+| What | Why not |
 |---|---|
-| **A live, pannable vector map** | MapLibre Native can't run on watchOS at all (*Map rendering*). On Wear OS it can, but costs a GPU surface, ~15 MB of native code and a battery budget a glance doesn't need. Apple Maps and Google Maps lead with the maneuver card on the watch, not the map. v1 shows phone-drawn snapshots instead |
-| **Guidance computed on the watch** (standalone turn-by-turn with the phone left at home) | Needs the guidance engine, rerouting, voice and continuous GPS on the watch: a port of 14e into shared modules on both platforms and a background-location story on watchOS that third parties only get through workout sessions. With the phone in reach, which covers almost every trip, the phone already does this better. Revisit after v1 usage (31i) |
-| **Sharing location from the watch** (the watch as a 20h primary device) | Needs the watch to hold the identity seed and run 20e's broadcaster. The seed stays on the phone in v1 (*Keys*) |
-| **Ask, the Library editor, canvases, timeline, layers, street view, settings beyond sign-out** | Long-form or editing tasks; the phone is the right place, as Apple Maps and Google Maps leave them there |
-| **Offline areas on the watch** | 21's packs are hundreds of MB; watch storage and transfer budgets don't fit. The watch keeps a small cache (*Offline*) |
+| **Our vector engine on the watch** | MapLibre Native can't run on watchOS at all, and on Wear OS it breaks the size and battery budgets (*Map rendering*). Both watches draw the server's raster tiles (31i) |
+| **Routing with no connection** | Planning a new route needs the server. Offline, the watch keeps guiding on a route it already has, and shows the way back to it (31l) |
+| **Sharing location from the watch** (the watch as a 20h primary device) | Needs the identity seed and 20e's broadcaster on the watch. Even 31m's option (b) sends no signing key (*Decisions for the user* 8) |
+| **Ask, the Library editor, canvases, timeline, layers, street view, settings beyond sign-out and the watch's own few** | Long-form or editing tasks; the phone is the right place, as Apple Maps and Google Maps leave them there |
 | **Signing up or setting up an identity on the watch** | Passkeys can't be created on Wear OS and watchOS has no passkey UI for third parties; identity setup needs words and a camera. Sign-in only |
-| **A watch-only install with no phone app** | Supported for sign-in (the code flow) and for everything that doesn't need decryption (search, departures, directions to a search result). Saved places and friends need the phone app (*Standalone and companion*) |
+
+## Against Apple Maps and Google Maps
+
+What the two system map apps do on the watch today (watchOS 26, Google Maps for Wear OS as of December 2026), from Apple's and Google's own pages (*References*). "Observed" marks behaviour the official pages don't describe.
+
+| Capability | Apple Maps (watchOS 26) | Google Maps (Wear OS) | Parchment watch today (31a–31h) | Gap, and the phase that closes it |
+|---|---|---|---|---|
+| **Runs without the phone** | Yes, on a cellular watch or with offline maps synced to the watch | Yes: navigation on LTE (drive, walk, cycle) or with offline maps (driving only) | Sign-in by code, search, departures and directions to a result work; saved places partly, guidance and maps need the phone | Everything core standalone: **31j**, **31k** |
+| **Interactive map** | Pan by dragging; the Crown zooms (observed); walking-radius ring around you | Drag to pan; rotate the crown or bezel to zoom; double-tap then drag to zoom; recentre button | Phone-drawn snapshots only, no panning | **31i** |
+| **Your location and heading** | Blue dot with heading (observed) | Blue dot, compass needle, north-up or heading-up toggle | Baked into snapshots; not live | **31i** (north-up with a heading cone; heading-up is decision 13) |
+| **Search** | Typing, dictation, Scribble; Find Nearby categories; Favourites, Recents, Guides | Keyboard or voice; Assistant or Gemini by voice | Voice and keyboard, four categories, recents | More categories, Siri: **31o** |
+| **Place details** | Place cards with hours and ratings, also offline | Phone number and address | None: a result opens the route overview | **31o** |
+| **Directions, every mode** | Driving, walking, cycling, transit, plus hikes and custom routes | Driving, walking, cycling, transit | All four modes, one plan each | Route choices: **31o** |
+| **Route preview** | Crown scrolls the suggested routes; route details | ETA per mode, step list, route overview while navigating | Duration, arrival, steps, a snapshot | Live map of the route **31i**, choices **31o** |
+| **Share arrival time** | Not described for the watch | Not described | None | **31o** (decision 12) |
+| **Turn-by-turn on the watch** | Yes, standalone on cellular or offline; tick-tock turn sounds and taps, a tap on the last leg and on arrival | Yes, standalone; a vibration for every turn; voice from the watch when *Show on phone* is off; works with the phone locked | Mirrored from the phone; taps, no voice | **31k** |
+| **Hand-off between phone and watch** | Routes started on iPhone continue on the watch | *Auto-launch* per mode: the watch takes over when the phone is left behind | The watch mirrors only | **31k** |
+| **Transit** | Transit directions and real-time transit; no turn taps for transit | Transit directions without turn-by-turn voice or taps | Nearby departures, saved stops, mirrored transit stages with get-off taps | Standalone transit stages: **31k** (ahead of both) |
+| **Offline maps** | Areas and hikes saved on iPhone, synced to the watch; turn-by-turn in every mode, ETA and place cards offline | Offline maps synced from the phone on the charger; driving directions only | A cache of 20 images | Tile packs: **31l**. No routing with no connection (decision 11) |
+| **Hiking** | Topographic maps (US, Japan), national-park hikes, trail search with length and elevation, trailheads, custom routes; Compass waypoints and Backtrack; Waypoint face (Ultra) | None | None | **31n** |
+| **Mark a location** | Touch and hold, *Mark Location* | None | None | **31n** |
+| **Complications, Smart Stack, tiles** | Complications and Smart Stack | Maps tile and widget | Built (31g), some fed by the phone | Self-fetching: **31j** |
+| **Favourites, Home and Work** | Favourites | Home, work and recent places | Built; encrypted collections need the phone | Standalone: **31j**, encrypted: **31m** |
+| **Recents** | Yes | Yes | From the phone | Watch recents **31j**, synced **31m** |
+| **Guides and lists** | Saved Guides | Not on the watch | None | Collections as guides: **31o** |
+| **Friends** | A separate app (Find My) | Not on the watch | From the phone | Away from the phone: **31m** |
+| **Accessibility** | VoiceOver, Dynamic Type, taps | TalkBack, font scale, taps | Lists, guidance and glances covered | The map: **31i**, polish **31o** |
 
 ## Shared rules
 
-- **The phone does the thinking.** Guidance, decryption, map drawing and anything heavy run on the phone. The watch shows, asks and taps. When the phone isn't in reach, the watch calls the API itself for what it can (*Standalone and companion*).
-- **One guidance session.** As 14h: the watch never owns guidance. It mirrors the phone's `GuidanceStore` and sends the same `start` / `stop` / mute commands as the phone's buttons. Start or end on either.
-- **Text from the formatters, on the phone where it can be.** The phone sends display-ready strings for guidance (headline, distance, road, arrival), so the watch, the Live Activity, the notification and the car read the same. The watch formats only what it fetches itself, with the same ported formatters.
-- **The keys stay on the phone.** The identity seed, the Library keys and the friend pins never reach the watch in v1. The phone decrypts and sends the watch only what it shows (*Keys*).
+- **The watch stands alone; the phone accelerates.** Every core feature calls the server with the watch's own session. The phone signs the watch in, hands guidance over, sends what only it can decrypt and pre-warms caches. A screen never waits for the phone when the server can answer (*Standalone and companion*).
+- **One guidance session, one owner.** Guidance runs on exactly one device at a time. The other mirrors it and sends the same `start` / `stop` / mute commands as the owner's buttons. Before 31k the phone always owns; from 31k whichever device started guidance owns it, and ownership moves by hand-off (31k).
+- **Text from the same formatters.** A mirroring device shows the owner's display-ready strings (headline, distance, road, arrival), so the watch, the Live Activity, the notification and the car read the same. When the watch owns guidance it builds them with the same ported `guidance-display` and `phrases`.
+- **The seed stays on the phone.** The identity seed and the signing key never reach the watch. Until 31m is decided, the Library keys and friend pins don't either: the phone decrypts and sends only what the watch shows (*Keys*).
 - **No dialogs.** No explainers, no "open on your phone to continue" sheets for things the watch can do. Permissions are asked by the system prompt alone, at the moment of need (location, the first time the watch needs it for nearby departures or travel times).
 - **Glance first.** Every screen answers one question in the first screenful. A user who raises their wrist for two seconds gets the answer without scrolling or tapping.
 - **Strings** only in `web/src/lib/i18n/{en-US,es-ES}.json`, new ones under `watch.*` unless an existing key already says it, then `bun scripts/export-native-strings.ts` (which learns two new outputs, *Strings*).
@@ -77,11 +112,14 @@ If a stock component looks wrong for a screen, change which component the screen
 
 | # | What | Where | Why there's no system component | Constraints |
 |---|---|---|---|---|
-| E1 | **Map snapshot image** | 31b route overview, 31c map page, 31f friend page | No platform map can draw our basemap (*Map rendering*) | Shown as a plain `Image` inside a stock `List` row or `Card` / page. No overlays drawn on the watch: the phone bakes the pins and route into the image |
+| E1 | **Map snapshot image** *(retired by 31i)* | 31b route overview, 31c map page, 31f friend page | No platform map can draw our basemap (*Map rendering*) | Shown as a plain `Image` inside a stock `List` row or `Card` / page. No overlays drawn on the watch: the phone bakes the pins and route into the image. Removed with `WatchSnapshotRenderer` once 31i ships |
 | E2 | **Transit line bullet** | 31b, 31c transit, 31d, 31g | Line colours, shapes and lettering are data (Portolan bullets, 15) | The existing shared `RouteBullet` / bullet composable, sized to the row's text style. In tinted and Always On modes, it becomes an outline with its label (23i) |
 | E3 | **Maneuver glyph** | 31c, home guidance row, 31h ongoing icon | Turn arrows, roundabout exits and lane-style glyphs aren't SF Symbols or Material icons | The app's existing maneuver icon set (`ManeuverIconView` and the Android equivalent) rendered as an `Image` / `Icon` at a text-style-relative size. SF Symbols are used where one already exists for that maneuver |
 | E4 | **Friend avatar** | 31f, home friends row | User pictures | A circular-clipped `Image`, with the system's default avatar fallback (`person.crop.circle` / the Material person icon) |
 | E5 | **Haptic patterns on Wear OS** | 31c | Wear OS has no system navigation haptics | `VibrationEffect.createWaveform` with the patterns in 31c. Not visual, but listed so that it's deliberate |
+| E7 | **Slippy map canvas** | 31i map screen and previews, 31k, 31l, 31n | No system view draws our map or takes our tiles (*Map rendering*) | One `Canvas` drawing raster tiles and the overlays in 31i's table, nothing else. Its chrome (toolbar, buttons, time, credit) is stock |
+| E8 | **Elevation profile on Wear OS** | 31n | Wear OS has no chart component (watchOS uses Swift Charts, a system framework, so no exception there) | A filled area in `colorScheme.primary` at 30 %, the route's position as a 2 dp line, no axes beyond two `Text` labels (highest and lowest) |
+| E9 | **Bearing arrow** | 31l back-to-route, 31n marked locations and Backtrack | No system component points at a coordinate | An SF Symbol (`location.north.fill`) / Material icon (`navigation`) rotated to the bearing; nothing drawn by hand |
 | E6 | **Guidance card tint** | 31c page 1 | — (not custom drawing) | Uses `.containerBackground(…, for: .tabView)` on watchOS. On Wear OS, `ScreenScaffold` (Compose for Wear M3 1.7) has no container colour and the swipe-to-dismiss nav host paints the theme background over `AppScaffold`'s, so page 1 sets `Modifier.background(colorScheme.primaryContainer)` on its `ScreenScaffold`, with `onPrimaryContainer` as the content colour. Listed because it's the only screen with a non-default background; no other screen sets one |
 
 Not exceptions, and so not allowed: custom progress bars (use `ProgressView`, `Gauge`, Wear's `LinearProgressIndicator` / `CircularProgressIndicator`, and `segmentedCircularProgressIndicator` in tiles), custom countdown text (use `Text(timerInterval:)` / `TimeDifferenceComplicationText` / chronometers), custom page dots, custom glass, and custom list rows built from stacks when a `Button` / `Card` with labels does the job.
@@ -97,24 +135,28 @@ Not exceptions, and so not allowed: custom progress bars (use `ProgressView`, `G
 
 ## Standalone and companion
 
-The watch works in four situations. The table is the contract every phase follows.
+The watch works in four situations. **The middle column is the baseline**: each feature is designed and tested there first, and the phone column only lists what the phone adds. The table is the contract every phase follows; *Today* notes where 31a–31h still differ until 31j lands.
 
-| | Phone in reach (Bluetooth or same Wi-Fi) | Phone away, watch on Wi-Fi or LTE | No network at all |
+| | Phone away, watch on Wi-Fi or LTE (**baseline**) | Phone in reach adds | No network at all |
 |---|---|---|---|
-| Signed in | yes | yes, with its own session | yes |
-| Home, Work, favourites (31b) | from the phone's context, live | the last context, refreshed from `GET /library/bookmarks/frequents` and `/library/bookmarks` (plaintext rows only) | the last context |
-| Travel times to them (31b) | fetched by the watch (`POST /directions/estimates`) | same | not shown: names only, *Times need a connection* |
-| Route overview and Start (31b) | plan from the watch; **Start runs guidance on the phone** | plan from the watch; Start isn't offered (*Start on your phone*); the overview's steps list still works | not offered |
-| Guidance (31c) | mirrored live | the phone keeps guiding; the watch shows the last state as stale (*Phone out of reach*) | same |
-| Nearby departures, Leave by (31d) | fetched by the watch | same | last fetched, marked with its age |
-| Search (31e) | fetched by the watch | same | recents only |
-| Friends (31f) | from the phone, live | last context, each with its age | last context |
-| Map snapshots | drawn by the phone | the last ones kept; none for new routes | the last ones |
-| Complications, widgets, tiles (31g) | as their own rules | same | last data, aged |
+| Sign-in | On the watch: email code, or a code approved on any signed-in device (31j) | Signs itself in with no tap (31a) | Stays signed in |
+| Map (31i) | Server tiles over the watch's own network | Nothing (the phone sends no tiles: Bluetooth is too slow) | Cached and packed tiles (31l) |
+| Home, Work, favourites | `GET /library/bookmarks/frequents` and `/library/bookmarks` (plaintext rows) | Encrypted collections, decrypted on the phone | Last fetched |
+| Travel times, route overview | `POST /directions/estimates`, `POST /directions/` | Nothing | Names only, *Times need a connection* |
+| Guidance | Runs on the watch (31k) | Hand-off both ways; the phone can own and the watch mirror | Keeps guiding on the route it has; no rerouting (31l) |
+| Nearby departures, Leave by | Fetched by the watch | Upcoming saved trips for Leave by | Last fetched, with its age |
+| Search, place details | Fetched by the watch | Nothing | Saved places and recents only |
+| Recents | The watch's own list, kept on the watch (31j) | Merged into 13d's synced recents | The watch's list |
+| Friends, encrypted places and recents | *Decisions for the user* 8: phone-only (a), or with read keys on the watch (b) | Live from the phone | Last received |
+| Complications, tiles, widgets | Fetch for themselves (31j) | Nothing | Last data, aged |
 
-- **Watch-only install** (Wear OS paired to a phone without Parchment; or an Apple Watch whose iPhone deleted the app): sign in with the code. Home, Work and the other frequents, and places in collections that aren't end-to-end encrypted, are plaintext on the server (`bookmarks` rows), so the watch fetches them itself (`GET /library/bookmarks/frequents`, `GET /library/bookmarks`). Places in encrypted collections and friends show one row, *Open Parchment on your phone to see the rest* (`watch.companion.needed`). Search, nearby departures and directions all work.
+*Today (31a–31h):* guidance needs the phone, map pictures come from the phone, recents and Leave by's trips come only from the phone's context.
+
+- **Watch-only install** (Wear OS paired to a phone without Parchment, an iPhone that deleted the app, or no phone at all): the baseline column, exactly. Only friends and encrypted Library items depend on decision 8.
 - **Wear OS paired with an iPhone** isn't a Play-supported pairing for most watches; treat it as a watch-only install.
-- **LTE:** nothing is LTE-specific. Every direct call is small (*Budgets*); the watch never downloads tiles or packs. *Decisions for the user* 2 asks whether to label the app as standalone in the stores.
+- **Store requirements.** watchOS: `WKRunsIndependentlyOfCompanionApp = true` (set in 31a), and an independent app must let people sign in without the iPhone, which the email code and device code do (31j). Wear OS: `com.google.android.wearable.standalone = true` (set in 31a); Google serves a standalone app to watches with no phone and checks the claim, and requires a way to finish every core task without a tethered phone. "Open on phone" may appear only as an extra.
+- **Networking on the watch.** watchOS allows `URLSession` only: no WebSockets or Network framework outside audio streaming apps (TN3135), so the watch never joins the realtime socket; it polls while a screen is open and gets server pushes through APNs. Wear OS routes requests over Bluetooth through the phone, Wi-Fi or LTE as the system decides; bulk downloads ask for a high-bandwidth network (`ConnectivityManager.requestNetwork`, Wi-Fi or cellular) and release it when done, as Google's network guidance asks.
+- **LTE.** Nothing is LTE-only and nothing is blocked on LTE. Each feature has a cellular budget (*Budgets*); tile packs wait for Wi-Fi unless the user says otherwise (*Decisions for the user* 9).
 
 ## 31a · Foundation
 
@@ -218,7 +260,7 @@ The watch has **its own session**, never a copy of the phone's token. It shows u
 
 **Token storage on the watch:** watchOS Keychain through `SharedSessionStore` (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, not synchronizable); Wear OS app-private storage encrypted with an Android Keystore key. Requests carry it the same way the phone's do (`Authorization: Bearer`).
 
-**Not a 20h device.** The watch doesn't call `POST /devices` in v1: it sends no location reports and can never be primary. Sessions lists it. When 31i adds sharing from the watch, it registers with `platform: 'watchos' | 'wearos'` and `formFactor: 'watch'`. Both enums in `server/src/types/devices.types.ts` gain those values then, not now.
+**Not a 20h device.** In v1 the watch doesn't call `POST /devices`. From 31j it registers one only to hold push tokens (`platform: 'watchos' | 'wearos'`, `formFactor: 'watch'`); it still sends no location reports and can never be primary. Sessions lists it.
 
 ### Keys
 
@@ -227,7 +269,7 @@ The watch holds no identity key, Library key or pin. Everything encrypted is dec
 - **What this costs:** friends and places in encrypted collections update only while the phone is in reach, or from the last context. A watch-only install can't see them. Frequents and places in unencrypted collections aren't affected: they're plaintext on the server, and the watch fetches them itself.
 - **What it buys:** the seed never leaves the phone; there's no new key-transfer flow, no watch in 13i's rotation, and a lost watch exposes only its last context, which sign-out or session revocation wipes on the next connection.
 - **Rotation and reset (13i):** nothing to do on the watch. The phone sends a fresh context after the Library reloads.
-- *Decisions for the user* 4 offers the alternative (send the seed to the watch through 13i's device transfer) for a later standalone friends feature.
+- 31m lays out what happens away from the phone: keep it phone-only, send read keys (no seed, no signing key), or a key per device. *Decisions for the user* 8.
 
 ### Home screen
 
@@ -277,9 +319,9 @@ What Apple Maps' watch shows after choosing a destination: one glance tells you 
 - **Top:** destination name (two lines max) and its address or collection on one line.
 - **Mode picker:** the modes the user uses (walking, cycling, transit, driving), the last used for this destination selected (trip memory, else the phone's last selected mode). watchOS: a horizontal row of 4 `.glass` icon buttons in the `.bottomBar` toolbar region above the list; Wear OS: a `ButtonGroup` of 4 `IconToggleButton`s. Labels for VoiceOver/TalkBack from `directions.modes.*`.
 - **Plan:** the fastest plan in that mode from the watch's own request. Big text: duration (*14 min*); under it *Arrive 9:14* (`guidance.background.eta`). Transit adds a row of line bullets and the first departure (*Blue 8:51 from 7th St*) and *Leave in 6 min* when relevant (`platform.widget.leaveBy.leaveIn`).
-- **Map:** a phone-drawn snapshot of the route when the phone is in reach (*Map rendering*), 16:10 on watchOS, the inner circle on round Wear OS. Without one, nothing (no placeholder).
+- **Map:** a phone-drawn snapshot of the route when the phone is in reach (*Map rendering*), 16:10 on watchOS, the inner circle on round Wear OS. Without one, nothing (no placeholder). **From 31i:** a live map preview of the route, with or without the phone.
 - **Steps:** a *Steps* row (`watch.route.steps`) opening the maneuver list (glyph, distance, instruction from the plan's instructions, as 14b's step list).
-- **Start:** the primary action. watchOS: a `.glassProminent` full-width button pinned in `.bottomBar`; Wear OS: the `EdgeButton`. Label *Start* (`directions.start` or `watch.route.start`). It sends `startGuidance { destination, mode, planId? }` to the phone; the phone starts 14e's guidance with that plan (or re-plans if the plan id is unknown), and the watch moves to 31c's screen. Phone not in reach: the button reads *Start on your phone* (`watch.route.startOnPhone`), disabled, with no extra line.
+- **Start:** the primary action. watchOS: a `.glassProminent` full-width button pinned in `.bottomBar`; Wear OS: the `EdgeButton`. Label *Start* (`directions.start` or `watch.route.start`). It sends `startGuidance { destination, mode, planId? }` to the phone; the phone starts 14e's guidance with that plan (or re-plans if the plan id is unknown), and the watch moves to 31c's screen. Phone not in reach: the button reads *Start on your phone* (`watch.route.startOnPhone`), disabled, with no extra line. **From 31k:** Start always works; with no phone it guides on the watch.
 - **Errors:** no route: *No route found* (existing directions key); no connection: *Times need a connection* (`watch.offline.times`).
 
 Requests: `POST /directions/estimates` for list times (one call for all frequents and the first 6 favourites, one mode each); `POST /directions/` for the overview, one mode, no alternatives.
@@ -317,7 +359,7 @@ As Apple Maps on Apple Watch: a full-screen maneuver card, then pages.
 - **Page 1, the turn** (the screen that shows when the wrist is raised): the maneuver glyph (exception E3) above the distance, then the road or instruction under it (two lines), then the route's progress as a stock `ProgressView(value:)` (watchOS) or `LinearProgressIndicator` (Wear OS). Text uses system styles only: the distance in `.title` (watchOS) and `displayMedium` (Wear OS), the road in `.body` / `bodyLarge`. The background tint is exception E6: the accent through `.containerBackground(…, for: .tabView)` on watchOS, and `primaryContainer` through the scaffold on Wear OS. It is not the phone banner's custom dark green. When `nextHeadline` is set and within 150 m, a small *Then ↰ Main St* line.
 - **Transit stages** replace the card's content with 14g's stage text: bullet, *Board the Blue toward …*, *Departs in 4 min* counting down (`Text(timerInterval:)` on watchOS, a `Text` recomposed on the minute while visible on Wear OS), *3 stops* while riding, *Get off at the next stop*, *Get off now* (keys `guidance.transit.*`).
 - **Page 2, the trip:** *Arrive 9:14*, remaining time and distance, destination name, and three buttons: **Mute/Unmute** (`guidance.background.mute`/`.unmute`), **Steps**, **End** (`guidance.menu.end` or existing). End asks nothing: it ends at once, as on the phone's lock-screen card.
-- **Page 3, the map:** the phone's latest snapshot of the route around the current position (*Map rendering*), redrawn by the phone at most every 30 s or on a new step. Hidden when there isn't one.
+- **Page 3, the map:** the phone's latest snapshot of the route around the current position (*Map rendering*), redrawn by the phone at most every 30 s or on a new step. Hidden when there isn't one. **From 31i:** a live, following map (not interactive on the page, so the Crown still turns pages); a tap opens 31i's full map.
 - watchOS: `TabView(.verticalPage)` turned with the Digital Crown; Wear OS: `VerticalPager` with rotary input (`Modifier.rotaryScrollable` for pager) and the page indicator.
 - **Arrival:** *You've arrived* style card from `guidance.arrival.*` with *Done*.
 - **Stale:** no state for 90 s while `active`: the card dims and shows *Phone out of reach* (`watch.guidance.phoneAway`); it recovers on the next state.
@@ -433,9 +475,9 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 
 | Surface | Kind | Shows | Tap |
 |---|---|---|---|
-| **Leave by** complication | `SHORT_TEXT`, `RANGED_VALUE`, `LONG_TEXT` | *6 min* with the bullet; ranged: minutes left out of 60 | Route overview |
+| **Leave by** complication | `SHORT_TEXT`, `RANGED_VALUE`, `LONG_TEXT` | *6 mins* (`SHORT_WORDS_SINGLE_UNIT`) with the transit glyph and the line as the title; ranged: minutes left out of 60 | Route overview |
 | **Directions home** complication | `SMALL_IMAGE`, `SHORT_TEXT` | Home glyph, travel time | Route overview to Home |
-| **Nearby** complication | `LONG_TEXT` | *Blue 4 min · 7th St* | Nearby departures |
+| **Nearby** complication | `LONG_TEXT` | *Blue · 4 mins · 7th St* | Nearby departures |
 | **Places tile** | Tile, M3 3-slot layout | title *Parchment*; main slot: up to 4 frequents as icon buttons with times under them; bottom slot `EdgeButton` *Search* | Each place opens its route overview |
 | **Departures tile** | Tile | title the nearest station; main slot: 3 rows bullet, headsign, next time; bottom *Refresh* | Row opens the stop |
 
@@ -472,20 +514,509 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 2. Wear OS 5 emulator: the ongoing activity icon on the watch face during guidance; Wear OS 7 emulator: the status chip with the distance.
 3. With the watch app installed, the watch shows one guidance notification, not two.
 
+## 31i · Live map
+
+**The first and highest-priority v2 phase.** A true slippy map on both watches that feels like Apple Maps on Apple Watch: turn the Crown and the map zooms smoothly, not in steps; drag and it follows the finger and coasts when you let go; double-tap zooms in; one button brings you back to yourself. Tiles stream in as you move, with a blurred parent tile in place until the sharp one arrives, so the screen never shows a hole.
+
+### How the map is drawn (decision)
+
+**Both watches draw our style as raster tiles rendered by the server, and draw everything live on top themselves: the user dot and heading, the route line, pins.** One tile pipeline, one interaction model and one offline format for both watches.
+
+| | watchOS | Wear OS |
+|---|---|---|
+| **Our MapLibre engine** | Impossible: no Metal or GL surface for third-party apps (*Map rendering*) | Possible, rejected for now, with evidence below |
+| **Server raster tiles + watch-drawn overlays** | **Chosen** | **Chosen** |
+| **The platform's map** (MapKit / Google Maps SDK) | Apple's cartography, not ours; kept as decision 5 | Google's cartography and a paid key; not proposed |
+
+**Why not our engine on Wear OS,** measured on 2026-12-11 against the fork's current Android build:
+
+- **Size.** `libmaplibre.so` in the fork's AAR is **16.6 MB uncompressed for arm64 alone** (6.8 MB compressed in the AAR). Wear OS installs native libraries uncompressed, and Play still serves `armeabi-v7a` to the many watches with 32-bit userspace, so both ABIs are needed. The engine alone is larger than the watch app's whole budget (≤ 12 MB per ABI, *Performance*).
+- **Data.** Barrelman's vector tiles carry the full phone style's detail: dense z14 tiles run to hundreds of KB, and a watch reaches the network over a Bluetooth link that Google measures at as little as 4 KB/s. A 512 px WebP raster of the same area is 20–60 KB, sized for the screen.
+- **Battery.** The engine draws continuously on the GPU while anything moves, and the fork's style assumes phone GPUs (terrain, decks, objects, landmarks, which the watch would turn off anyway). Blitting a few decoded bitmaps costs far less per frame than rasterising vectors, and nothing draws while the map is still.
+- **Parity.** watchOS can never run the engine, so a Wear OS engine map would look different from the Apple Watch map, need its own offline format, and double the work for every map feature on the watch.
+- **What the engine would give:** crisp labels at fractional zooms and rotated maps without rotated text. Fractional zoom is handled by swapping to the next tile level as soon as the zoom settles (*Tile loading*), and heading-up is decision 13.
+- **Gate to revisit.** Revisit if, on a Pixel Watch 3, the engine in a watch style meets all of: ≤ +8 MB download per ABI, p95 frame ≤ 16.7 ms while panning at z16, and ≤ 1.2× the raster map's energy over a scripted 5-minute browse (Android Studio's Power Profiler). Until then, no MapLibre in `:wear`.
+
+### Server: raster tiles
+
+**Renderer.** A new internal service, **`parchment-render`** (top-level `render/`, its own `Dockerfile`, port 5002, not exposed publicly), built from **our MapLibre Native fork**, so every fork style property renders exactly as the apps draw it.
+
+- The fork's `platform/node` N-API binding compiled for Linux x86-64 and arm64, headless OpenGL through EGL on Mesa `llvmpipe` (CPU; a GPU is optional). The fork's build scripts gain `scripts/parchment/build-node-linux.sh`, and its `FORK.md` documents the server renderer as a build target (no engine change).
+- A worker pool, one `mbgl.Map` per worker in `mode: 'tile'`, `ratio: 2`, rendering 512 × 512 px per 256-point tile with symbol placement across tile edges; `sharp` encodes WebP.
+- **Not tileserver-gl or Martin.** tileserver-gl ships upstream MapLibre Native, which rejects or ignores the fork's style properties, so it would need a second, cut-down style to maintain. Martin serves vector tiles only and renders nothing. Both stay out.
+- **Spike first (S1):** confirm the fork builds `platform/node` on Linux with EGL and `llvmpipe`, and measure render time for the watch style at z12, z15 and z17 over Charlotte, Manhattan and a rural area. Target: p50 ≤ 150 ms, p95 ≤ 400 ms per tile on one vCPU.
+- **S1 result (2026-12-11): go on arm64; x86-64 is still to build and measure.** The fork's branch is `parchment/server-renderer`, with build, images, numbers and gotchas in its `FORK.md` (*Server renderer*). The `watch` profile doesn't exist yet, so the flat Charlotte light and dark styles stood in: no terrain, hillshade, sky, globe, 3D buildings, landmarks, furniture or indoor.
+  - **Build:** `platform/node` builds for linux/arm64 in Docker (headless EGL, no X11, about 30 min, `mbgl.node` 13.8 MB). The runtime image `parchment-render-base` (Ubuntu 24.04, Node 22, Mesa) is 501 MB.
+  - **Per tile on 1 vCPU, render only:** p50 / p95 of 7 / 20 ms at z12, 14 / 45 ms at z15 and 19 / 81 ms at z17. WebP encoding adds 27–31 ms. With encoding the tile is about 40 / 92 ms, well inside the target.
+  - **Throughput with source tiles cached:** 20.5 tiles/s on 1 vCPU, and 75–84 tiles/s on 4 vCPUs (4 workers, `LP_NUM_THREADS=0`), against the 25/s assumed in decision 7. Each worker uses about 1 GB, and its first tile takes 1–1.4 s for shader compiles.
+  - **Tile size:** WebP is 10–32 KB p50. That puts about 1.5 million tiles in the 40 GB cache, so the cap is generous.
+  - **Excluded from watch tiles:** 3D and terrain. Extrusions lean and break at tile seams (p95 705 ms), and terrain with hillshade costs about 10× (p95 about 1.1 s). 31n's outdoors relief needs pre-rendering or its own budget.
+  - **Renderer gotcha:** the `request` callback must answer missing resources with `callback()`, never `callback(null, {})`. The latter crashes the process on the first missing glyph range.
+  - **Not measured:** x86-64. The production host is x86-64, and emulated timings on Apple silicon are meaningless, so run `scripts/parchment/build-node-linux.sh --arch amd64 --runtime` on that host and repeat the 4-worker run before building `parchment-render` on it. These arm64 numbers come from an M-series Mac that was also running other work.
+  - **Hosting (proposed for decision 7):** the existing production host, next to Barrelman, whose tiles it reads. Use one `parchment-render` container with 4 workers (one per vCPU, `mode: 'tile'`, `LP_NUM_THREADS=0`), capped at 4 CPUs and 5 GB so it can't starve Barrelman, MOTIS or Pelias. Restart workers only on a style change. Move it to its own machine only if sustained cache-miss load nears about 50 tiles/s. No GPU is needed.
+
+**Watch styles.** `web/scripts/export-map-styles.ts` gains a `watch` profile, exported beside the others and listed in the manifest:
+
+- flat: no terrain, decks, objects, landmarks, 3D buildings or globe;
+- labels and POI icons one size step up, roads 15 % wider (a watch is read at arm's length);
+- POI density at the `glyph` setting, HD roads off;
+- `watch-light` and `watch-dark` flavours (31n adds `outdoors-*`).
+
+**Endpoints** (new `controllers/tiles/raster-tile.controller.ts`, service `services/tiles/raster-tile.service.ts` that calls `parchment-render`; tag **`Tiles`**):
+
+| Call | Does |
+|---|---|
+| `GET /tiles/raster/manifest` | `{ version, variants: ["watch-light", "watch-dark"], tileSize: 256, scales: [1, 2], minZoom: 0, maxZoom: 18, template: "/tiles/raster/{version}/{variant}/{scale}/{z}/{x}/{y}.webp", background: { "watch-light": "#…", "watch-dark": "#…" }, attribution: "© OpenStreetMap contributors" }` |
+| `GET /tiles/raster/:version/:variant/:scale/:z/:x/:y.webp` | One tile. WebP (quality 90, `smartSubsample`), or PNG when `Accept` lacks `image/webp`. `ETag`; `Cache-Control: private, max-age=2592000, immutable` (the version is in the path) |
+
+- **Version.** `version` = the watch style's hash plus Barrelman's data epoch (bumped when a new extract is imported). A tile under an old version is still served from cache (`stale-while-revalidate` on the watch); a request for an unknown version answers `301` to the current one.
+- **Auth.** Any session: phone, web, or a watch's companion session. Scoped API tokens get `403`. Never a provider key, never on the watch. Not anonymous: this isn't a public tile server.
+- **Caching.** Three layers: `parchment-render`'s disk cache (LRU, 40 GB, key `version/variant/scale/z/x/y`); the watch's own cache (*On the watch*); and, after a new version, a background pre-render of z0–z8 for every variant (about 87,000 tiles a variant and scale). When a watch signs in, the server queues a low-priority render of z12–z16 within 2 km of that user's frequents, so their first map is warm. It uses the frequents rows it already holds and stores no location.
+- **Rate limits** (the existing `rate-limit.middleware` tiers): 1,200 tiles per 10 minutes and 25,000 a day per session; at most 64 cache-miss renders in flight per user. Over the limit: `429` with `Retry-After`. Renderer overloaded: `503` with `Retry-After: 2`. The watch keeps showing parent tiles either way.
+- **Swagger.** Manifest: summary "Watch map tile manifest", description "The current version, variants, zoom range, URL template and credit for the server-rendered raster map used by the watch apps." Tile: summary "Watch map raster tile", description "A 256-point raster tile of Parchment's map style, rendered by the server at 1× or 2×. Immutable per version; send `If-None-Match`. Requires a session. 429 and 503 carry `Retry-After`." Every error code documented.
+- **Tests.** Path validation (variant, scale, z/x/y range), auth (session yes, API token 403, none 401), version redirect, caching headers, rate-limit responses, and the service's renderer client mocked by literal path.
+
+### The map screen
+
+Opened from a new **Map** row on home (second, after Search; `watch.home.map`), from a search result or saved place (the map centred on it with its pin selected), from the route overview's map preview, from the guidance map page, and from a friend's page.
+
+**watchOS** (`ios/ParchmentWatch/components/map/MapCanvasView.swift`, inside a stock `NavigationStack` page):
+
+- **Drawing:** a SwiftUI `Canvas` inside `TimelineView(.animation(paused: !isAnimating))`, drawing the tiles as resolved images, then the overlays. The `TimelineView` runs only during momentum or zoom animation; a still map draws no frames.
+- **Crown zoom:** `.focusable()` and `.digitalCrownRotation($zoom, from: 2, through: 18, by: nil, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true, onChange:, onIdle:)` with `.digitalCrownAccessory(.hidden)`. Continuous, about 3 zoom levels a full turn, anchored on the screen centre, or on the user dot while following. The system's Crown detent haptics mark the ends of the range.
+- **Pan:** `DragGesture(minimumDistance: 4)` moves the camera in the same frame as the touch. On release, `value.velocity` starts a decay (rate 0.998 a millisecond, as a scroll view's normal deceleration) that a new touch stops.
+- **Double-tap:** `SpatialTapGesture(count: 2)` zooms in one level about the tapped point over 250 ms. **Tap** on a pin selects it (hit target 44 pt). **Touch and hold** marks a location (31n).
+- **Chrome, all stock:** the system time and back button; `ToolbarItem(placement: .topBarTrailing)` **Recentre** (`location`, `location.fill` while following); `ToolbarItemGroup(placement: .bottomBar)` with **Search** and, when a pin is selected, its name as a `.glass` button opening the place (31o, else the route overview). The credit is a `Text` in `.caption2`, `.secondary`, at the bottom edge inside the safe area.
+- **Swipe-back:** a drag that starts on the map pans; leaving is by the system back button, as in Apple Maps.
+
+**Wear OS** (`android/wear/.../components/map/MapCanvas.kt`, inside `ScreenScaffold`):
+
+- **Drawing:** a Compose `Canvas` drawing `ImageBitmap` tiles, then the overlays, with a `MapCameraState` holding `Animatable`s for the centre and zoom. Nothing recomposes while the map is still.
+- **Rotary zoom:** `Modifier.onRotaryScrollEvent { … }` with a `FocusRequester` and `focusable()`, focus requested on resume (`rememberActiveFocusRequester`). High-resolution crowns zoom continuously (`verticalScrollPixels / pixelsPerZoom`, about 3 levels a turn). Low-resolution rotating bezels (Galaxy Watch) animate half a level per detent. `View.performHapticFeedback(SEGMENT_TICK)` at each whole level, `SEGMENT_FREQUENT_TICK` at the ends of the range.
+- **Pan:** `pointerInput` with `awaitEachGesture` and a `VelocityTracker`; release starts `animateDecay(splineBasedDecay())`.
+- **Double-tap and hold:** `detectTapGestures(onDoubleTap, onLongPress, onTap)`, the same actions as watchOS.
+- **Swipe-to-dismiss:** the screen's `SwipeToDismissBoxState` with `Modifier.edgeSwipeToDismiss(state)` on the map, so only a swipe from the left edge leaves. Drags anywhere else pan.
+- **Chrome, all stock:** `TimeText` from the scaffold; **Recentre** as a `FilledTonalIconButton` (`my_location`) at the end edge inside the round safe area; the `EdgeButton` is **Search**, or the selected pin's name, opening it; the credit as a `Text` in `labelSmall`.
+
+**Both:**
+
+- **Follow mode.** Opening the map without a target centres on the user and follows. Any drag or zoom off the dot leaves follow mode; Recentre returns to it at the current zoom (zoom 16 if the map is further out than 13).
+- **North-up**, with the heading as a cone on the dot. Heading-up is decision 13.
+- **Zoom range** 2–18; overzoom past the tiles' 18 isn't offered.
+- **Previews in lists.** The route overview, a friend's page and the guidance map page show the same view with `interactive: false`, inside a stock `List` row / `Card` / page. The Crown keeps scrolling the list or turning pages there; a tap opens the full map. This replaces exception E1 and the phone's snapshots.
+- **Always On / ambient.** watchOS luminance reduced: tiles at 50 % brightness, overlays outline-only, redrawn once a minute (`TimelineView(.everyMinute)`). Wear OS ambient: tiles hidden (burn-in), the route as a 1 px outline and the dot, once a minute.
+
+### Overlays drawn on the watch (exception E7)
+
+| Overlay | Look | Source |
+|---|---|---|
+| **User dot** | The system blue dot with a white ring; a 15 % accuracy halo when accuracy is worse than 20 m; a 60° heading cone | `CLLocationManager` (heading via `startUpdatingHeading`, 5° filter) / Fused Location Provider and `Sensor.TYPE_ROTATION_VECTOR` |
+| **Route line** | 14e's route style: the accent, 5 pt with a 1.5 pt casing in the variant's background colour; walked part dimmed | The plan's geometry, thinned on the server (*Data*) |
+| **Pins** | The place's Maki/Lucide icon (the apps' existing set) in its colour on a 28 pt disc; selected pin 36 pt | Search results, saved places, the destination, marked locations |
+| **Friends** | 28 pt avatar (E4) | 31f / 31m |
+| **Transit stops** while guiding a transit trip | Line bullets (E2) at boarding and alighting stops | The plan |
+
+Overlays are drawn in the same `Canvas`, in screen space, so they stay crisp at any zoom. Nothing else is drawn by hand.
+
+### Tile loading
+
+Pure and shared: **`TilePyramid`** in `ParchmentKit/lib/map/` and `:core` `lib/map/`, ported once each, with the same tests on both platforms.
+
+1. **Which level.** The ideal tile zoom is `round(zoom)`, so each tile is drawn at a scale between 0.71× and 1.41×.
+2. **What to draw** for each tile in the viewport, every frame: the tile if it's decoded. Otherwise its nearest decoded ancestor (up to 4 levels up), cropped and scaled up. Otherwise its decoded children one level down. Otherwise the variant's background colour. **The screen never shows a hole.**
+3. **What to fetch,** in priority order: visible tiles at the ideal level, nearest the centre first; the parent level over the viewport, so zooming out is instant; then, once the map is still, a ring one tile beyond the viewport.
+4. **During a Crown or rotary zoom** no new level is requested until the zoom has been still for 150 ms (`onIdle` / a debounce); scaled tiles fill in meanwhile. A quick flick through four levels fetches only the level it lands on.
+5. **While panning,** requests for tiles that have left the viewport and its ring are cancelled once the map has moved more than two tiles.
+6. **Concurrency:** 4 requests at once over one HTTP/2 connection to the API; decoding off the main thread.
+7. **New tiles fade in** over 150 ms (no fade with Reduce Motion).
+8. **Errors:** a failed tile retries once after 2 s, then waits until the map next moves. `429` / `503` honour `Retry-After`.
+
+### On the watch
+
+- **Memory:** decoded tiles in an LRU of 24 (about 24 MB at 512 × 512 RGBA), dropped on a memory warning.
+- **Disk:** encoded tiles in a 64 MB LRU in the caches directory (about 2,000 tiles), keyed by `version/variant/scale/z/x/y`. A tile from an older version is shown while the current one loads. Offline packs (31l) are read before the cache and never evicted by it. All wiped on sign-out.
+- **Location** only while the map is on screen and the wrist is raised: `kCLLocationAccuracyNearestTenMeters` / `PRIORITY_HIGH_ACCURACY` at 1 fix a second, heading at 5°. Off as soon as the map leaves the screen or the screen dims.
+
+### Targets
+
+| What | Target |
+|---|---|
+| Frame rate while panning, zooming or coasting | 60 fps, p95 frame ≤ 16.7 ms, ≤ 1 % janky frames over a 10 s pan (Series 9 and later, Pixel Watch 2 and later); ≥ 30 fps on SE 2 and Galaxy Watch 4 |
+| Touch or Crown to pixels | The camera moves in the frame the input arrives in: no network, decoding or allocation on the gesture path |
+| First full screen on open | ≤ 300 ms from the watch's cache; ≤ 1 s on Wi-Fi, ≤ 1.5 s on LTE from the server's cache |
+| A new area after a pan | p75 ≤ 300 ms on Wi-Fi, ≤ 600 ms on LTE, ≤ 2.5 s over the phone's Bluetooth; a cache-miss render adds ≤ 400 ms p75 |
+| Data | ≤ 1.5 MB for a minute of steady browsing (about 40 tiles); median tile ≤ 30 KB, p95 ≤ 70 KB |
+| Battery | 10 minutes of browsing with the screen on ≤ 3 % (Series 10 46 mm, Pixel Watch 3 45 mm) |
+| Memory | Map screen ≤ 40 MB resident on top of the app |
+
+### Accessibility (31i)
+
+- **VoiceOver / TalkBack:** the map reads as one element, *Map, centred on {place or street}, zoom {street | neighbourhood | city}*, refreshed when the map settles. Adjustable (swipe up/down, or the Crown in VoiceOver) zooms one level; pins and the user dot are separate elements in reading order, nearest first, each *{name}, {distance} {direction}*.
+- **Reduce Motion:** no coasting (the map stops on release), no fade-in, double-tap zooms without animation.
+- **Large text:** the credit and chrome follow text size; the tiles don't, so the watch styles' labels start one step up.
+
+### Copy keys (31i)
+
+`watch.home.map` *Map*, `watch.map.recentre` *Show my location*, `watch.map.zoomIn` *Zoom in*, `watch.map.zoomOut` *Zoom out*, `watch.map.a11y.centredOn` *Map, centred on {place}*, `watch.map.a11y.zoom.street` / `.neighbourhood` / `.city` / `.region`, `watch.map.offlineArea` *Not saved for offline* (the grey area outside packs while offline, 31l).
+
+### Acceptance (31i)
+
+1. Turning the Crown from z12 to z17 and back zooms continuously, with no step and no blank tile; the logs show requests only at the level it stopped on.
+2. A fast flick pans and coasts to a stop; a touch during the coast stops it at once.
+3. Double-tap zooms one level about the tapped point; Recentre returns to the dot and follows it.
+4. Wear OS: a drag from the middle pans; only a swipe from the left edge leaves. Galaxy Watch bezel detents zoom half a level each.
+5. With the network off, the cached area shows sharp, the edges show scaled parents, and nothing is blank.
+6. Frame stats over a scripted 10 s pan meet *Targets* on Series 9 (Instruments) and Pixel Watch 2 (`dumpsys gfxinfo`).
+7. The server: tile requests from a watch session succeed; an API token gets 403; a burst over the limit gets 429 and the watch keeps drawing.
+8. VoiceOver and TalkBack read the map, zoom by adjusting, and reach every pin.
+
+## 31j · Standalone baseline
+
+Moves every 31a–31h path that leans on the phone to the watch's own session, so the middle column of *Standalone and companion* is true. The phone link stays, but only as an accelerator.
+
+### Sign-in on the watch alone
+
+The signed-out screen gains a third way in, so a watch with no phone, or with a phone that isn't signed in, never needs another device:
+
+1. **Sign in on your phone** (31a, when a phone with Parchment is in reach; hidden otherwise).
+2. **Use a code** (31a's device code, approved on any signed-in device).
+3. **Use email** (`watch.signIn.useEmail`), new: a stock `TextField` (watchOS, the system input with dictation, Scribble and the keyboard) / `RemoteInput` (Wear OS) for the address, then 01's existing email code (`POST /auth/authenticate { email }`, then `POST /auth/verify`) with a six-digit code field. The session it creates is marked as a watch's (`platform`, `model` in the request, as companion sessions are), so it shows in Sessions with the watch glyph. Where 01's verify response sets a cookie, the watch sends `X-Session-Transport: bearer` and gets the token in the body (a small server change, documented in Swagger).
+
+Order on the screen: the phone button when a phone is in reach, else **Use email** as the primary (`EdgeButton` / `.glassProminent`), then the other two as secondary buttons. Passkey-only accounts still sign in by email or code; the watch never needs the identity.
+
+### Data, straight from the server
+
+| What | Before (31a–31h) | Now |
+|---|---|---|
+| Frequents, saved places | The phone's context, the server's plaintext rows as a fallback | The server's rows always (`GET /library/bookmarks/frequents`, `GET /library/bookmarks`), refreshed on open and every 6 h by the glance worker. The phone's context adds encrypted collections only |
+| Recents | The phone's context | **The watch's own recents**: the last 20 places and searches opened on the watch, stored on the watch (encrypted at rest like the context). Sent to the phone with `addRecent` whenever it's in reach (31e already does this) and merged with the phone's list for display. With 31m (b) they sync through 13d's blobs instead |
+| Leave by's saved trips | The phone's context (`upcomingTrips`) | `GET /library/trips` (13e's saved trips), the upcoming ones picked on the watch with 23i's rule |
+| Glances (31g) | Partly from the context | Every glance fetches for itself through the watch's session, within 31g's budgets |
+| Map pictures | The phone's snapshots | 31i's map; `requestSnapshot` and `WatchSnapshotRenderer` are deleted, with their images, keys and tests |
+| Sign-out from elsewhere | The phone's `signOut` message, or the next `401` | Also a push: the watch registers for APNs (watchOS independent apps can) / FCM (Wear OS). Push tokens hang off a device, so the watch registers one (`POST /devices` with `platform: watchos | wearos`, `formFactor: watch`) only to hold them (`POST /devices/current/push-tokens`). A revoked session sends a silent `sessionRevoked` push and the watch wipes at once |
+| Units, language, appearance | The phone's context | `GET /users/me/preferences` (11b's synced settings), the phone's context only refreshing them sooner |
+
+- **No phone, no waiting.** No screen shows a spinner for the phone. A request to the phone that hasn't answered in 2 s is abandoned for the server path.
+- **Polling, not the socket.** Screens that are live on the phone over the realtime socket poll on the watch while on screen: departures every 30 s (31d), friends every 60 s (31m). Never in the background.
+
+### The phone as an accelerator
+
+What the phone still adds, and only when it's in reach: signing the watch in with no tap; hand-off of guidance (31k); encrypted collections, friends and synced recents decrypted for the watch (until 31m); the route's geometry at guidance start so the watch can prefetch the map along it (31l). The phone never relays tiles or API calls: Bluetooth is slower than the watch's own Wi-Fi or LTE for anything bigger than a message.
+
+### Copy keys (31j)
+
+`watch.signIn.useEmail` *Use email*, `watch.signIn.emailLabel` *Your email*, `watch.signIn.emailSent` *Enter the code we sent to {email}*, `watch.signIn.codeLabel` *Code*, `watch.signIn.wrongCode` *That code didn't work*, `watch.recents.onWatch` *On this watch* (the section header when the phone's list isn't available).
+
+### Server (31j)
+
+- `POST /auth/verify` accepts `X-Session-Transport: bearer` and optional `{ platform, model, deviceId }`; Swagger updated with the header and the body fields.
+- `POST /devices` accepts `platform: watchos | wearos` and `formFactor: watch` (`server/src/types/devices.types.ts` gains both). A watch device can hold push tokens but can't send `POST /devices/current/location` or become primary (`POST /devices/current/primary` answers `409` for `formFactor: watch`). Swagger notes both.
+- Session revocation sends `sessionRevoked` to the session's push tokens.
+
+### Acceptance (31j)
+
+1. Phone switched off, watch on Wi-Fi: sign in by email, see Home, Work and plaintext saved places with times, search, open departures, plan a walk; no screen mentions the phone.
+2. Same on an LTE watch with Wi-Fi off.
+3. Revoking the watch's session from the web wipes the watch within 10 s (push), with the watch app closed.
+4. A place opened on the watch shows in its recents at once, and in the phone's recents after the phone next connects.
+5. Every glance refreshes for an hour with the phone switched off, within 31g's budgets.
+6. A grep finds no `requestSnapshot`, `WatchSnapshotRenderer` or snapshot image cache left in either app.
+
+## 31k · Guidance on the watch
+
+Turn-by-turn that runs on the watch itself: its own GPS, its own engine, its own taps and voice, with the phone left at home or never there.
+
+### The engine, shared
+
+The guidance logic is already pure on both platforms: none of the 76 files in `ios/Parchment/lib/guidance/` imports UIKit, SwiftUI or MapLibre, and none in `android/app/.../lib/guidance/` imports Android or MapLibre. 31k moves the parts the watch needs into the shared modules, unchanged:
+
+| Moves to `ParchmentKit/lib/guidance/` and `:core` `lib/guidance/` | Stays in the phone app |
+|---|---|
+| `GuidanceEngine` (fix fusion), `RouteMatcher`, `NavRoute`, `OffRoute`, `Reroute`, `TurnAround`, `Announcements`, `Phrases`, `InstructionText`, `TurnCallout`, `GuidanceDisplay`, `LiveProgress`, `LegNavigation`, `ModeProfiles`, `GpsCadence`, `PowerBudget`, `HeadingFilter`, `SpeechDelivery`, `SpeechRate`, `StartEligibility`, and for transit `TransitStageText`, `TransitProgress`, `TransitSegments`, `TransitAnnouncement`, `AlightWatch`, `Aboard`, `StationProgress`, `MissedRecovery` | Camera, lanes, hazards, parking, decks, picture-in-picture, the vehicle puck, station guides, along-route search |
+
+- The phone app imports them from the shared module; no copies. Their tests move with them and run for both targets.
+- **A new store on the watch,** `WatchGuidanceSession` (`stores/guidance/`), drives the engine with the watch's inputs (location, heading, network) and publishes the same `WatchGuidanceState` 31c renders, so **31c's screens don't change**: they render the local session when the watch owns guidance and the phone's mirror when it doesn't.
+- The phone's `GuidanceStore` is the reference: the watch session is a subset of it, not a rewrite. Anything the watch skips is listed in *Platform differences*.
+
+### Starting on the watch
+
+31b's **Start** now starts guidance on the watch when the phone isn't in reach, or when the phone is in reach and the user's setting is *Guide on: This watch* (below). It no longer reads *Start on your phone*.
+
+1. The plan already on screen is used (`POST /directions/` from 31b, with `fields=guidance` for the steps, the thinned geometry ≤ 30 KB and voice instructions).
+2. Location permission: the system prompt alone, the first time (watchOS *While Using* plus the `location` background mode; Wear OS `ACCESS_FINE_LOCATION`, then `ACCESS_BACKGROUND_LOCATION` is **not** needed because a foreground service runs).
+3. 31c's guidance screen opens on the turn page.
+
+### Location while guiding
+
+| | watchOS | Wear OS |
+|---|---|---|
+| **Keeping it running** | `WKBackgroundModes` `location`, `allowsBackgroundLocationUpdates = true` and a `CLBackgroundActivitySession` for the trip, so updates continue with the wrist down | A foreground service of type `location`, with the ongoing activity (31h) as its notification |
+| **Accuracy and cadence** | From the ported `GpsCadence` and `ModeProfiles`: walking `kCLLocationAccuracyNearestTenMeters`, 5 m filter; cycling and driving `kCLLocationAccuracyBest`, 1 s | Fused Location Provider: walking `PRIORITY_HIGH_ACCURACY`, 2 s; cycling and driving 1 s |
+| **Activity type** | `.fitness` walking and cycling, `.automotiveNavigation` driving, `.otherNavigation` transit | `Priority` as left, `setWaitForAccurateLocation(true)` at start only |
+| **Back to the app** | While the session runs, raising the wrist returns to the guidance screen (the system's session-app behaviour; spike S2 confirms it for a background-location session, else *Return to app* in Settings is documented in Help) | Tapping the ongoing activity |
+
+### Taps and voice
+
+- **Taps:** 31c's table, played locally from the engine's announcement points. watchOS plays `WKInterfaceDevice.play(…)` while frontmost or in its background location session (**spike S2**: confirm `play` is heard while backgrounded in a `CLBackgroundActivitySession`; if not, each `now`, `getOff` and `arrive` cue posts a time-sensitive local notification with no banner text beyond the headline, which taps the wrist). Wear OS plays the `Vibrator` waveforms as today.
+- **Voice:** the ported `Announcements` and `SpeechDelivery`, spoken with `AVSpeechSynthesizer` (`AVAudioSession` category `.playback`, mode `.voicePrompt`, ducking others) / `TextToSpeech` with `AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` and transient audio focus with ducking. Bluetooth headphones are used when connected.
+- **Voice setting** on the watch, a three-way `Picker` / `ButtonGroup` on the trip page's options: **Voice and taps**, **Taps only**, **Silent** (`watch.guidance.voice.*`). Preselected: *Voice and taps* when headphones are connected, else *Taps only*: the watch speaker in a quiet street is rarely what people want.
+- **Mute** on the trip page still means *Silent* for this trip, and on the phone too when it mirrors.
+
+### Off route and rerouting
+
+- The ported `OffRoute` and `Reroute` with the phone's thresholds per mode. The road line reads *Rerouting…*; one `reroute` cue, then nothing until the new route's first cue.
+- **Reroute request:** `POST /directions/` from the current fix and heading, same mode, remaining waypoints, `fields=guidance`, 10 s timeout, one retry. Transit: 14g's `MissedRecovery` asks for the next connections.
+- **No connection:** guidance continues on the existing route. Off route, the turn page shows *Head back to the route* (`watch.guidance.backToRoute`) with a bearing arrow (E9) and the distance to the nearest point of the route, until it's rejoined or the network returns.
+
+### Hand-off between phone and watch
+
+One owner at a time (*Shared rules*). The phone sends the route's geometry and steps to the watch when guidance starts and on every reroute (extending 31c's `/parchment/route` message with `geometry`, ≤ 30 KB thinned, and `planId`), so the watch can take over without a request.
+
+| Situation | What happens |
+|---|---|
+| **Phone guiding, user walks away from it** | When the phone has been out of reach for 30 s (`WCSession.isReachable` false / the `parchment_phone` node gone) and *Continue on this watch* is on for that mode, the watch starts its own session on the route it holds, from its own fix, and taps once with *Guiding on your watch* (`watch.guidance.tookOver`). On by default for walking and cycling, off for driving (the phone is usually in the car), as Google's auto-launch is set per mode |
+| **…and comes back** | On reconnection the watch sends `ownership { owner: watch, progress }`. If the phone hasn't moved more than 50 m in the last 2 minutes, it ends its own session quietly and mirrors the watch; otherwise the phone keeps ownership and the watch returns to mirroring |
+| **Watch guiding, phone in reach** | The phone shows a banner *Guiding on your watch* with **Continue here** (`watch.guidance.continueOnPhone`). CarPlay or Android Auto connecting takes over automatically (14h) |
+| **Start pressed on the watch, phone in reach** | The watch's setting **Guide on** (`watch.settings.guideOn`): *This watch* or *My phone*. Preselected *My phone* for driving, *This watch* for walking and cycling, transit *My phone* |
+| **Watch guiding, user taps End on the phone** | Ends on both |
+
+Messages (phone link, both directions): `handoff { route, planId, progress { legIndex, stepIndex, distanceAlong }, muted, voice, startedAt }` → `accepted | refused`; `ownership { owner, progress }`. Neither involves the server.
+
+### LTE, Wi-Fi and paired
+
+| | Paired, phone owns | Paired, watch owns | Phone away, LTE or Wi-Fi | No network |
+|---|---|---|---|---|
+| Position | The phone's | The watch's GPS | The watch's GPS | The watch's GPS |
+| Reroutes | The phone | The watch (its own network; the phone's when Wear routes through it) | The watch | None: back-to-route |
+| Transit realtime | The phone | The watch, every 30 s while waiting or riding | The watch | Schedule only, marked |
+| Map | Watch tiles | Watch tiles, corridor prefetched | Same | Packs and the corridor (31l) |
+
+### Battery (31k)
+
+- GPS is the cost; the ported `PowerBudget` and `GpsCadence` decide it. The screen stays off between cues; the guidance screen updates once a second only while the wrist is raised.
+- **Targets** for an hour of standalone guidance with the wrist raised at each turn (Series 10 46 mm, Pixel Watch 3 45 mm): walking ≤ 15 %, cycling ≤ 20 %, driving ≤ 20 %, transit ≤ 10 % (GPS only near stops).
+- **Low battery:** below 20 % the watch drops to *Taps only* and walking's cadence to one fix every 4 s; below 10 % with the phone in reach it hands guidance to the phone. Both are silent changes shown on the trip page, not dialogs.
+- **Network:** reroutes and transit realtime only; ≤ 100 KB for a typical hour on foot.
+
+### Copy keys (31k)
+
+`watch.guidance.tookOver` *Guiding on your watch*, `watch.guidance.continueOnPhone` *Continue here*, `watch.guidance.onWatch` *Guiding on your watch* (the phone's banner), `watch.guidance.backToRoute` *Head back to the route*, `watch.guidance.voice.all` *Voice and taps*, `watch.guidance.voice.taps` *Taps only*, `watch.guidance.voice.off` *Silent*, `watch.settings.guideOn` *Guide on*, `watch.settings.guideOn.watch` *This watch*, `watch.settings.guideOn.phone` *My phone*, `watch.settings.continueOnWatch` *Continue on this watch*, `watch.guidance.lowBattery` *Saving battery: taps only*.
+
+### Acceptance (31k)
+
+1. Phone off, walking fixture replayed into the watch's location (simulator GPX / `adb emu geo` script): every maneuver shows and taps at the same points as the phone's run of the same fixture; distances match its banner strings.
+2. Leaving the route by 60 m reroutes within 10 s on Wi-Fi; with the network off, *Head back to the route* shows with an arrow.
+3. Wrist down for the whole walk: every `now` cue still taps (both platforms), voice speaks through headphones.
+4. Phone guiding a walk, phone put in airplane mode: the watch takes over within 40 s and keeps guiding; airplane mode off with the phone left behind: the phone ends its session and the watch keeps ownership.
+5. Transit fixture standalone: waiting, boarding, stops left and get-off fire from the watch's GPS and its own departures polling.
+6. Battery over a 30-minute real walk is within the walking target, pro rata.
+7. The shared guidance tests pass in `ParchmentKitWatch` and `:core` (the same suites the phone runs).
+
+## 31l · Offline on the watch
+
+Raster tile packs on the watch: for areas the user saves, and along the route they're about to take. 31i's raster format makes this cheap: a 10 × 10 km city at z10–z16 is about 550 tiles, roughly 16 MB, against hundreds of MB for 21's vector areas.
+
+### What a pack is
+
+- **One PMTiles file** of 31i's WebP tiles for one variant and scale, z10–z16 by default (z17 for areas under 4 km², z18 for 31n's hikes). Read on the watch by a small pure PMTiles reader (`ParchmentKit/lib/map/PMTilesReader`, `:core` `lib/map/`), tested against the same fixture file on both platforms.
+- **Made by the server,** so the watch downloads one file instead of thousands of tiles. Packs for the same tiles are shared between users: the server snaps the bounds out to z12 tiles and caches by `version/variant/scale/zooms/tile range`.
+- **Pinned on the watch,** never evicted by 31i's cache; checked before it.
+
+### Where packs come from
+
+| Source | How |
+|---|---|
+| **The phone's offline areas (21)** | The phone's Offline maps page gains one switch, **Save on my watch too** (`watch.offline.syncToWatch`), on by default when a watch with Parchment is paired. The phone sends each area's bounds and name to the watch (`offlineAreas` in the context); the watch fetches the packs itself |
+| **Saved on the watch** | The map's toolbar gains **Save this area** (`watch.offline.saveArea`, `arrow.down.circle`), saving the area on screen plus 2 km (the standalone path; no phone needed) |
+| **The route** | When guidance starts, or a route overview is opened for a trip more than 1 km long, the watch prefetches z13–z16 within 300 m of the route into its cache, pinned until the trip ends. Up to 8 MB on cellular and 40 MB on Wi-Fi |
+| **Hikes (31n)** | Saved hikes add their corridor at z12–z17 in the outdoors variant |
+
+### Downloading
+
+- **watchOS:** a background `URLSession` download per pack. The system runs it when it can, faster on the charger and on Wi-Fi.
+- **Wear OS:** WorkManager, `NetworkType.UNMETERED` and `setRequiresCharging(true)` by default, asking for a high-bandwidth network while it runs (Google's guidance) and releasing it when done. Progress in a foreground notification.
+- Cellular downloads only when the user allows them (*Decisions for the user* 9). The route corridor is the exception, within its cap above.
+- **Refresh:** when a pack's version is more than 60 days older than the current one, it's refreshed on the next charge. The old pack keeps working until the new one is complete.
+- **Storage:** a 1 GB cap by default, the oldest unused area going first; the Offline maps page on the watch shows the total.
+
+### Offline maps on the watch
+
+A **Offline maps** row at the bottom of home (`watch.offline.title`) opens a `List` / `TransformingLazyColumn`: each area with its size and state (*Ready*, *Waiting for Wi-Fi*, *Downloading 40 %*, *Waiting to charge*), swipe to delete (watchOS `.swipeActions` / Wear `SwipeToReveal`), and *Storage used: 120 MB of 1 GB* as the footer.
+
+### What works with no connection
+
+| Works | Doesn't |
+|---|---|
+| The map inside packs and the cache; outside, a grey area (`watch.map.offlineArea`) | Planning a new route (decision 11) |
+| Guidance on a route already planned: maneuvers, taps, voice, *Head back to the route* | Rerouting |
+| Saved places, Home and Work, recents, the last departures with their age | Search beyond saved places and recents; place details beyond what was cached |
+| Marked locations and Backtrack (31n) | Transit realtime |
+
+Apple's watch plans routes offline in every mode from its synced areas, and Google's only for driving. Parchment's watch plans none offline: decision 11 asks whether to bring 21c's street packages and local routing to the watch later.
+
+### Server (31l)
+
+| Call | Does |
+|---|---|
+| `POST /tiles/raster/packs { bounds \| corridor { polyline, bufferMetres }, variant, scale, minZoom, maxZoom }` | `202 { packId, tileCount, estimatedBytes }`. ≤ 60,000 tiles and ≤ 1.5 GB a pack; 20 packs a day per user |
+| `GET /tiles/raster/packs/:packId` | `{ status: queued \| rendering \| ready \| failed, progress, bytes, version }` |
+| `GET /tiles/raster/packs/:packId/file` | The PMTiles file, with `Range` support, `ETag` and `Content-Length` (resumable downloads) |
+
+Rendered by `parchment-render` at low priority, kept 30 days after the last download. Swagger tag `Tiles`; each documented with its limits and the polling interval (10 s).
+
+### Copy keys (31l)
+
+`watch.offline.title` *Offline maps*, `watch.offline.saveArea` *Save this area*, `watch.offline.syncToWatch` *Save on my watch too*, `watch.offline.ready` *Ready*, `watch.offline.waitingWifi` *Waiting for Wi-Fi*, `watch.offline.waitingCharge` *Waiting to charge*, `watch.offline.downloading` *Downloading {percent}*, `watch.offline.storage` *Storage used: {used} of {total}*, `watch.offline.none` *Save an area from the map to use it with no connection*.
+
+### Acceptance (31l)
+
+1. An area saved on the phone appears on the watch and is *Ready* after a charge on Wi-Fi, with the phone switched off for the download.
+2. Network off: the area pans and zooms from z10 to z16 with no grey tiles inside it.
+3. A planned 5 km walk prefetches its corridor; network off at the start, the whole walk is guided with the map.
+4. A watch-only install saves an area from its own map.
+5. Deleting an area frees its storage; the footer updates.
+
+## 31m · Private data without the phone
+
+Friends' locations, places in encrypted collections, and the synced recents are end-to-end encrypted. The watch has no keys, so today it sees them only from the phone. 31m decides what happens when the phone is away. **This is *Decisions for the user* 8; nothing here is built until it's answered.**
+
+### What needs which key
+
+| Data | Encrypted with | Derived from |
+|---|---|---|
+| Friends' locations (20, 22) | ECDH between the friend's key and the user's X25519 encryption key | The seed (`deriveEncryptionKeyPair`, HKDF) |
+| Recents, search history, friend pins | The personal key (`parchment-personal-v1`) | The seed |
+| The user's own private collections | A key per collection and version (`deriveCollectionKey`, HKDF of the seed and the collection id) | The seed, per collection |
+| Collections shared with the user | The owner's collection key, held outright by the recipient | Received through 13g's sharing, stored under the personal key |
+| Signatures (identity, friend requests, transfers, rotation) | The Ed25519 signing key | The seed |
+
+### Options
+
+| | (a) Phone-only | **(b) Read keys on the watch (recommended)** | (c) A key per device |
+|---|---|---|---|
+| **What the watch holds** | Nothing | The X25519 encryption private key, the personal key, the metadata key, and the current key of each of the user's private collections. **Not** the seed, **not** the signing key | Its own X25519 key pair, registered by the phone and signed by the identity |
+| **What works without the phone** | Nothing private: friends and encrypted places show their last-received copy with its age, then *Open Parchment on your phone to see the rest* | Reading friends, private and shared collections, synced recents and search history; writing recents | The same as (b) |
+| **What still needs the phone** | Everything private | Anything that signs: adding friends, accepting shares, rotating keys, sharing location | Same |
+| **How keys get there** | — | 13i's device transfer with a new scope: the watch is the receiver; the phone, or any device holding the seed, the sender. Over the phone link when paired, or the watch shows 13i's QR and match code for a phone or browser to scan | The phone signs the watch's public key; friends and collection owners encrypt to every device key the user has |
+| **If the watch is stolen** | Exposes the last context until sign-out | Exposes read access to private data until the user **rotates keys** (13i): revoking the session wipes the watch at its next connection, but a watch kept offline keeps the keys | Revoking the one device key ends its access to new data; no rotation needed |
+| **Cost** | None | One new transfer scope, storage on the watch, a wipe path | Changes every client's encryption (20e's broadcaster, 13's collection sharing) and federation; months, not a phase |
+
+**Recommendation: (b), opt-in, with (a) as the behaviour until the user turns it on,** and (c) as the long-term fix if watch use grows. (b) reuses 13i's audited transfer and keeps the two things that matter most off the watch: the seed (so the watch can never become the identity or recover it) and the signing key (so a stolen watch can't impersonate the user to friends). Its weakness is revocation: once a key is on a device that stays offline, only rotation takes it back. The opt-in and its one line of copy make that the user's choice.
+
+### If (b) is chosen
+
+- **Turning it on:** on the phone, Settings → Watch → **Friends and private places on your watch** (`watch.keys.toggle`), with one line under it, *Your watch can show them without your phone. If you lose your watch, reset your keys.* (`watch.keys.detail`). Off by default. On a watch-only install, the same switch lives on the watch's account page and starts the QR transfer.
+- **Transfer:** 13i's protocol with `scope: "watch-read"`: the watch makes an ephemeral X25519 key; the sender seals `{ encryptionPrivateKey, personalKey, metadataKey, collectionKeys: [{ collectionId, version, key }], kmVersion }` to it and signs with the identity key; the watch verifies the signature against the user's published identity key before storing. Paired, the sealed bundle goes over the phone link; otherwise over `/device-transfer` with the QR. The server never sees plaintext keys.
+- **Storage:** watchOS Keychain, `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` (gone if the passcode is removed); Wear OS encrypted with a Keystore key that requires a secure lock screen (`setUserAuthenticationRequired` isn't usable on a watch, so the app refuses to store keys when `KeyguardManager.isDeviceSecure` is false and says *Set a screen lock to use this*). Wrist detection off: keys are dropped and fetched again when the phone is next in reach.
+- **Wipe:** on sign-out, session revocation (31j's push), the switch turned off, or a `kmVersion` change (13i rotation): the watch deletes the keys and asks for a new transfer when the phone is next in reach.
+- **New collections:** collection keys can't be derived without the seed, so a private collection created or rotated after the transfer shows on the watch only once the phone next sends a bundle update (sealed the same way, over the phone link).
+- **Use:** the shared decryption code from `ParchmentKit` / `:core` (13's envelopes, 20's friend decryption) runs on the watch. Friends poll `GET /location/e2ee/friends` every 60 s while their screen is open, never in the background; encrypted collections and recents refresh on open.
+
+### Server (31m)
+
+`/device-transfer` accepts `scope: "seed" | "watch-read"` (default `seed`), recorded with the session so Sessions can show *Can read private data* on the watch's row. Swagger documents the scope. No other change.
+
+### Acceptance (31m, if b)
+
+1. Switch on, phone switched off: the watch shows friends with fresh positions on Wi-Fi and private collections' places.
+2. Key rotation on the phone wipes the watch's keys at its next request; friends fall back to (a)'s line.
+3. A test on the transfer payload: no seed, no signing key; a bundle with a bad signature is refused.
+4. Wear OS with no screen lock: the switch refuses with the line above.
+
+## 31n · Outdoors
+
+Apple's hiking features on the watch, from our own data: a topographic map, trails and trailheads, elevation along the route, marked locations and Backtrack. OpenStreetMap and Mapterhorn's DEM are global, so unlike Apple's US and Japan topo maps, this works everywhere our data reaches.
+
+### The outdoors map
+
+- **Variants** `outdoors-light` and `outdoors-dark` in the watch profile (31i), plus `-ft` copies for imperial units, because contour labels are baked into raster tiles.
+- **Contours** at 10 m / 20 m / 50 m (or 25 / 50 / 100 ft) by zoom, index lines thicker and labelled. Generated in Barrelman from Mapterhorn's terrarium DEM (the source 06 already uses) with `gdal_contour`, served by Martin as a vector source. Barrelman work, documented in its repo.
+- **Hillshade** from the same DEM as a `hillshade` layer (MapLibre Native draws it on the server).
+- **Trails:** paths and tracks drawn by `sac_scale` and `trail_visibility`, hiking route relations (`route=hiking`) labelled with their names, trailheads (`highway=trailhead`) as green dots, peaks and saddles with their elevation. If Barrelman's schema lacks route relations or trailheads, 31n adds them to its import.
+- **When it's used:** the map's options (a toolbar button, `map` / `layers`) switch **Standard** and **Outdoors** (`watch.map.style.*`); the watch remembers the choice. Starting a walk whose route is mostly on paths or tracks switches to Outdoors for that trip.
+
+### Trails and elevation
+
+- **Trail search:** *Trails* joins the search categories (31e), backed by a `trails` category in 12b's list (added if missing) that returns trailheads and named routes near the user with length and ascent.
+- **Elevation along a route:** `POST /directions/` gains `elevation: true`, adding `elevationProfile { distances[], elevations[], ascent, descent }` (≤ 200 samples, from the elevation GraphHopper already returns to `trip.service`). Swagger documents the field.
+- **Route overview** for walking and cycling shows *↑ 320 m ↓ 140 m* under the duration, and a profile row: Swift Charts `Chart` with an `AreaMark` (watchOS, a system framework) / exception E8 (Wear OS). During guidance, the trip page shows the profile with the current position and *420 m to the top*.
+- **Current elevation** from the barometer (`CMAltimeter` absolute altitude / `Sensor.TYPE_PRESSURE` corrected by the DEM at the first fix) on the outdoors map's bottom bar.
+
+### Marked locations
+
+- **Touch and hold** on the map marks a location (Apple's *Mark Location*), with the system's confirmation haptic. A pin appears; its page has the coordinates, elevation, distance and a bearing arrow (E9), **Directions** and **Delete**.
+- Up to 50, stored on the watch. Sent to the phone (`addMarkedLocation`) when it's in reach, which saves them into a private **Marked locations** collection (13c), so they sync to the user's devices; with 31m (b) the watch writes them itself. Never written to a plaintext collection: they're often where someone parked or lives.
+
+### Backtrack
+
+- **Start** from the outdoors map's options (*Record my path*, `watch.backtrack.start`), or automatically when guidance starts on a hike or a walk that leaves mapped streets.
+- **Recording:** one fix every 5 s with a 10 m filter, through 31k's background location session; drawn on the map as a dashed line in the accent.
+- **Retrace** (`watch.backtrack.retrace`) reverses the recorded path and guides along it with 31k's engine (off-track alerts, taps at bends over 45°), all on the watch, with no network.
+- **Privacy:** the path never leaves the watch. It's deleted 24 hours after recording stops, or on sign-out.
+
+### Copy keys (31n)
+
+`watch.map.style.standard` *Standard*, `watch.map.style.outdoors` *Outdoors*, `watch.map.markLocation` *Mark location*, `watch.map.marked` *Marked location*, `watch.route.ascent` *↑ {ascent} ↓ {descent}*, `watch.route.toTop` *{distance} to the top*, `watch.map.elevation` *Elevation {value}*, `watch.backtrack.start` *Record my path*, `watch.backtrack.stop` *Stop recording*, `watch.backtrack.retrace` *Retrace my path*, `search.categories.trails` *Trails* (if 12b lacks it).
+
+### Acceptance (31n)
+
+1. Outdoors map over a fixture mountain area shows contours, hillshade, trails and trailheads at z13–z16, light and dark, metres and feet.
+2. A walking route over a hill shows ascent and descent matching the web's trip detail within 5 %.
+3. A marked location survives a restart, reaches the phone's *Marked locations* collection encrypted, and is never sent in plaintext (test on the command payload and the phone's save path).
+4. Backtrack over a recorded GPX fixture retraces with taps at the bends, network off.
+
+## 31o · Place and trip depth
+
+The rest of the gap table: the things Apple Maps and Google Maps show on the watch that Parchment doesn't yet.
+
+| Feature | What the watch does | Data |
+|---|---|---|
+| **Place details** | A search result, saved place or map pin opens a place page: name, category, *Open until 9 PM* / *Closed*, today's hours (a row opens the week), address, phone (**Call**: `tel:` through `openSystemURL` / `ACTION_DIAL`, cellular watches call directly), rating when 10b has one, a map preview (31i), and **Directions** as the primary action (`.bottomBar` / `EdgeButton`). **Save** to Home, Work or a plaintext collection; to private ones only with 31m (b) or the phone | `GET /places/details` (10), with `fields=watch` to keep the response under 20 KB |
+| **Route choices** | The route overview shows up to 3 routes; the Crown scrolls them (Apple's behaviour). Each row: duration, *via Main St* or the line bullets, arrival. Start uses the selected one | `POST /directions/` with `alternatives: 3` |
+| **Collections as guides** | *Collections* on home (after Saved places): each collection's places as a list and as pins on the map. Shared collections from friends appear here too (Apple's Guides) | `GET /library/collections` and their bookmarks; encrypted ones per 31m |
+| **More categories** | Search's four categories become eight, the phone's first eight browse shortcuts (12b), plus Trails (31n) | `POST /search/category` |
+| **Share arrival** | During guidance, **Share arrival** on the trip page sends *{name} is on the way, arriving at 9:14* to chosen friends and keeps it updated | *Decisions for the user* 12; needs signing, so phone-relayed in any option short of (c) |
+| **Siri** (watchOS) | App Intents on the watch: *Directions home*, *Directions to {saved place}*, *Nearby departures*, as App Shortcuts | `ParchmentKit` intents (23e) compiled for watchOS |
+| **Double Tap and the Action Button** | Double Tap: Recentre on the map, Start on the route overview (31g already maps the rest). Ultra's Action Button: the *Directions home* control (31g) | — |
+
+### Accessibility polish (31o)
+
+- Place pages read as one element per row; *Call* and *Directions* labelled.
+- Route choices read *Route 2 of 3, 14 minutes, via Main Street, arrive 9:14*.
+- The map's pins (31i) gain a VoiceOver rotor / TalkBack navigation by pin.
+
+### Copy keys (31o)
+
+`watch.place.openUntil` *Open until {time}* (or 10's existing key), `watch.place.call` *Call*, `watch.place.hours` *Hours*, `watch.route.via` *via {road}*, `watch.route.choice` *Route {n} of {total}*, `watch.home.collections` *Collections*, `watch.guidance.shareArrival` *Share arrival*, `watch.guidance.arrivalShared` *{name} is on the way, arriving at {time}*. Reuse 10's place keys wherever they already exist.
+
+### Server (31o)
+
+- `GET /places/details` accepts `fields=watch` (the subset above). Swagger documents it.
+- `POST /directions/` `alternatives` already exists for the phone; checked against the watch's 30 KB budget, adding `fields=summary` for the alternatives if needed.
+
+### Acceptance (31o)
+
+1. A café from search shows open hours, call and directions; *Call* dials on a cellular watch.
+2. A drive with two alternatives shows three routes, scrolled with the Crown; Start uses the chosen one.
+3. A shared collection appears under Collections, its places on the map.
+4. *Hey Siri, directions home with Parchment* on the watch opens the route overview.
+
 ## Map rendering
 
-**Decision for v1: no live map on either watch. The phone draws static snapshots with the fork's snapshotter and sends them as images.**
+**Decision (31i): both watches draw the server's raster tiles of our style, with overlays drawn on the watch.** v1 had no live map: the phone drew static snapshots with the fork's snapshotter and sent them as images (*Snapshots*, retired by 31i). The table below is v1's analysis; 31i's *How the map is drawn* has the measured Wear OS case.
 
 ### Feasibility
 
 | | watchOS | Wear OS |
 |---|---|---|
-| **Our MapLibre Native fork, live** | **Not possible.** MapLibre Native renders through Metal (or OpenGL ES). The watchOS SDK ships no public Metal surface (`CAMetalLayer` is unavailable on watchOS, and `Metal.framework` isn't declared in the SDK) and no OpenGL ES. The fork builds `ios`, `ios-simulator` and `maccatalyst` slices only; upstream MapLibre closed watchOS support as won't-fix. Apple Watch being arm64 (Series 9 and later) doesn't change this: the missing piece is a GPU surface, not the architecture. Loading Metal at runtime past the SDK has passed review for a few apps but breaks guideline 2.5.1 (public APIs only); not a basis for a shipping feature | **Possible, not worth it in v1.** Wear OS has OpenGL ES 3 and the fork's Android AAR runs on it in principle. Costs: the fork would need an `armeabi-v7a` build beside `arm64-v8a` (many watches still run 32-bit userspace; Play requires both for native code since 15 Sep 2026), ~15 MB of native libraries, tile downloads over the watch's link, and a GPU surface that a 300 mAh battery feels in minutes. Google Maps on Wear OS draws a map, but it ships Google's own engine. Revisit in 31i with a measured budget |
+| **Our MapLibre Native fork, live** | **Not possible.** MapLibre Native renders through Metal (or OpenGL ES). The watchOS SDK ships no public Metal surface (`CAMetalLayer` is unavailable on watchOS, and `Metal.framework` isn't declared in the SDK) and no OpenGL ES. The fork builds `ios`, `ios-simulator` and `maccatalyst` slices only; upstream MapLibre closed watchOS support as won't-fix. Apple Watch being arm64 (Series 9 and later) doesn't change this: the missing piece is a GPU surface, not the architecture. Loading Metal at runtime past the SDK has passed review for a few apps but breaks guideline 2.5.1 (public APIs only); not a basis for a shipping feature | **Possible, not worth it in v1.** Wear OS has OpenGL ES 3 and the fork's Android AAR runs on it in principle. Costs: the fork would need an `armeabi-v7a` build beside `arm64-v8a` (many watches still run 32-bit userspace; Play requires both for native code since 15 Sep 2026), ~15 MB of native libraries, tile downloads over the watch's link, and a GPU surface that a 300 mAh battery feels in minutes. Google Maps on Wear OS draws a map, but it ships Google's own engine. 31i measured it and chose raster tiles, with a gate to revisit |
 | **The platform's map** | SwiftUI `Map` (MapKit, watchOS 10+) draws Apple's basemap with `MapPolyline`, `Marker` and `Annotation`. Works, no network design needed; but it's Apple's cartography, not ours, and offline isn't controllable. *Decisions for the user* 5 | Google's Maps SDK for Wear OS draws Google's basemap and needs a Maps API key and billing. Not ours either; not proposed |
 | **Phone-drawn snapshots** | **v1.** `MLNMapSnapshotter` on the phone, as 23i's Around you | **v1.** `MapSnapshotter` on the phone, as 23i's Around you |
-| **Server-drawn static maps** | None exists (23j found no renderer). Would serve watch-only installs. Not in v1 | Same |
+| **Server-drawn raster tiles** | **31i**: `parchment-render`, our fork rendering headless | **31i**, same tiles |
 
 ### Snapshots
+
+*v1 only; retired by 31i and deleted by 31j.*
 
 - **Who draws:** the phone's `WatchSnapshotRenderer`, on demand (`requestSnapshot { kind, key, bounds | centre+zoom, route? }` from the watch) and on its own for guidance (every new step, at most every 30 s).
 - **Size:** the watch sends its screen size and scale in its hello message; the phone draws at the screen width × scale (e.g. 396 × 484 px for a 46 mm watch's full screen; 16:10 crops for the overview), round crops for round Wear OS screens, PNG, ≤ 120 KB (quantize to 8-bit palette if needed).
@@ -508,6 +1039,14 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 | `GET /places/widgets/transit` | 31d line page | The stop page's board, with line colours, as 23d's widget uses |
 | `POST /auth/device-codes*` | 31a | New |
 | `DELETE /auth/sessions` (01's sign-out) | 31a | Watch sign-out: ends the calling (watch) session only |
+| `GET /tiles/raster/manifest`, `GET /tiles/raster/…` | 31i | New |
+| `POST /auth/authenticate`, `POST /auth/verify` | 31j | 01's email code, with the bearer transport |
+| `POST /devices`, `POST /devices/current/push-tokens` | 31j | Push tokens only |
+| `GET /users/me/preferences`, `GET /library/trips` | 31j | Settings, Leave by's trips |
+| `POST /directions/` with `fields=guidance`, `elevation`, `alternatives` | 31k, 31n, 31o | Reroutes from the watch |
+| `POST /tiles/raster/packs`, `GET …/packs/:id`, `GET …/packs/:id/file` | 31l | New |
+| `POST /device-transfer` (scope `watch-read`), `GET /location/e2ee/friends` | 31m | Only if decision 8 is (b) |
+| `GET /places/details?fields=watch` | 31o | |
 
 ### What the phone sends (the phone link)
 
@@ -515,7 +1054,7 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 
 ### Commands the watch sends to the phone
 
-`requestSession`, `startGuidance { destination, mode, planId? }`, `endGuidance`, `setMuted { muted }`, `requestSnapshot { … }`, `addRecent { … }`, `watchActive { active }`, `refreshContext`. Each replies `{ ok }` or `{ error: needsPhone | signedOut | failed }`.
+`requestSession`, `startGuidance { destination, mode, planId? }`, `endGuidance`, `setMuted { muted }`, `addRecent { … }`, `addMarkedLocation { … }` (31n), `watchActive { active }`, `refreshContext`, and in both directions `handoff { … }` and `ownership { … }` (31k). Each replies `{ ok }` or `{ error: needsPhone | signedOut | failed }`. `requestSnapshot` is removed by 31j.
 
 ### New server work
 
@@ -525,7 +1064,22 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 | `POST /auth/device-codes`, `POST /auth/device-codes/token`, `GET /auth/device-codes/:userCode`, `POST /auth/device-codes/:userCode/approve`, `…/deny` | Code sign-in | As *Device codes* |
 | `sessions.parent_session_id` (migration) | Cascade sign-out | Sessions list response gains `platform` (`watchos` / `wearos`) so 11 can show a watch glyph |
 
-No new data endpoints: every watch read already exists for the widgets. If the directions plan response is too large for a watch (measure: target ≤ 30 KB gzipped for a 5 km walk), add a `fields=summary,steps` option to the plan endpoint rather than a watch-only endpoint.
+v1 needed no new data endpoints. If the directions plan response is too large for a watch (measure: target ≤ 30 KB gzipped for a 5 km walk), add a `fields=summary,steps` option to the plan endpoint rather than a watch-only endpoint.
+
+**v2 (31i–31o):**
+
+| Work | Phase | Swagger |
+|---|---|---|
+| **`parchment-render`**: a new internal service built from the fork's `platform/node` on Linux (EGL, Mesa `llvmpipe`), its Docker image and compose entries (dev and prod), a disk cache, a pre-render job per version | 31i | Internal, not in the public API |
+| `GET /tiles/raster/manifest`, `GET /tiles/raster/:version/:variant/:scale/:z/:x/:y.webp` | 31i | Tag `Tiles`, as 31i |
+| The `watch` profile in `export-map-styles.ts` (`watch-*`, later `outdoors-*` variants) and the data epoch in the version | 31i, 31n | — |
+| `POST /auth/verify` bearer transport and watch fields | 31j | Header and body documented |
+| `POST /devices` watch values; primary and location refused for watches; `sessionRevoked` push | 31j | Documented on each |
+| `POST /tiles/raster/packs`, `GET …/:packId`, `GET …/:packId/file` | 31l | Tag `Tiles`, with limits |
+| `/device-transfer` `scope` | 31m (if b) | Documented |
+| Contours (Barrelman: `gdal_contour` over the DEM, served by Martin), trail relations and trailheads in the import | 31n | Barrelman's own docs |
+| `elevation: true` on `POST /directions/`, a `trails` search category | 31n | Documented |
+| `fields=watch` on `GET /places/details` | 31o | Documented |
 
 ## Budgets
 
@@ -540,12 +1094,27 @@ No new data endpoints: every watch read already exists for the widgets. If the d
 | Complications / tiles / widgets | ≤ 4 network refreshes an hour in total; countdowns by the system's timer text |
 | Background | Nothing runs between uses except the WorkManager job (Wear OS, only with a tile or complication active) and WidgetKit timelines (watchOS) |
 | Target | An hour of mirrored guidance with the screen raising at each turn costs ≤ 8 % of the watch battery (Series 10 46 mm, Pixel Watch 3 45 mm) |
+| Map on screen (31i) | GPS and heading only while visible with the wrist raised; ≤ 3 % for 10 minutes of browsing |
+| Guidance on the watch (31k) | An hour: walking ≤ 15 %, cycling and driving ≤ 20 %, transit ≤ 10 % |
+| Pack downloads (31l) | On the charger and on Wi-Fi by default |
+
+### Data on cellular
+
+| Activity | Budget |
+|---|---|
+| A minute of map browsing | ≤ 1.5 MB |
+| Opening home with times | ≤ 60 KB |
+| An hour of standalone guidance on foot | ≤ 100 KB plus the route corridor (≤ 8 MB, once) |
+| Nearby departures on screen | ≤ 10 KB a refresh |
+| Glances | ≤ 200 KB a day |
+| Tile packs | None unless the user allows cellular (decision 9) |
 
 ### Performance
 
 - Cold launch to a usable home list: ≤ 1.5 s on watchOS (Series 9), ≤ 2 s on Wear OS (Pixel Watch 2). The list renders from the stored context before any request.
 - Every scroll at 60 fps; no image decoding on the main thread; snapshots decoded once and cached.
-- Watch app size: ≤ 15 MB (watchOS), ≤ 12 MB (Wear OS APK per ABI). No MapLibre, no on-device ML.
+- Watch app size: ≤ 15 MB (watchOS), ≤ 12 MB (Wear OS APK per ABI). No MapLibre, no on-device ML. 31i's map adds no native code: tiles are images.
+- The map: 31i's *Targets* (60 fps, input in the same frame, tile latencies).
 - Requests: each ≤ 30 KB gzipped; a 10 s timeout (shorter than the phone's 15 s: the user is waiting with a raised wrist) with one retry.
 
 ## Accessibility
@@ -598,6 +1167,8 @@ New keys under `watch.*` in `web/src/lib/i18n/en-US.json` and `es-ES.json` (Span
 | `watch.sessions.wearOs` | Wear OS watch |
 | `watch.store.name` | Parchment |
 
+31i–31o list their new keys in each phase's *Copy keys*; the same rules apply (grep first, English and Spanish, sentence case, no trailing periods). `watch.route.startOnPhone` is deleted by 31k, `watch.companion.needed` stays only for decision 8 (a).
+
 **`scripts/export-native-strings.ts`** learns two outputs: the watchOS app's `Localizable.xcstrings` (under `ios/ParchmentWatch/`) and the Wear module's `res/values*/strings.xml` (`android/wear/`). Today the script exports every key in the web base locale to `ios/Parchment/Localizable.xcstrings` and `android/app/src/main/res/values{,-es}/strings.xml`, with no allowlist. The watch gets the same full catalogue, as follows:
 
 - **iOS:** the script's iOS output is also written to `ios/ParchmentWatch/Localizable.xcstrings`. Alternatively, the watch target lists the app's catalogue as a resource in `project.yml`, which saves a second file; the builder decides. Either way the watch's pre-build step runs `ios/scripts/export-strings.sh`.
@@ -616,13 +1187,15 @@ New keys under `watch.*` in `web/src/lib/i18n/en-US.json` and `es-ES.json` (Span
 
 - `-watch-fixture <name>` launch argument on the phone app (iOS) and `--es watch-fixture <name>` (Android) makes `WatchLinkService` send a fixed context, guidance states, and snapshots, so the watch can be shot without a session. Names: `home` (Grand Central, same places, friends and plans as 23i's `PlatformFixture`), `guidance-drive`, `guidance-walk`, `guidance-transit-<stage>`, `signed-out`, `watch-only`, `stale`.
 - The watch apps accept `-watch-fixture` / `--es watch-fixture` too, loading the same JSON directly, for screenshots without a paired phone.
+- **v2 fixtures:** `map-<city>` (a camera and a cached tile set, served from the bundle so the map shoots with no server), `guidance-standalone-<mode>` (a GPX replayed into the watch's location), `offline-area`, `outdoors`, `backtrack`. The renderer has a fixture style and a 3 × 3 tile golden set at z15 compared within 1 % per pixel.
+- **v2 unit tests:** `TilePyramid` (cover, fallback parents and children, priority order, cancellation), `PMTilesReader`, the camera maths (Crown and rotary to zoom, decay), `WatchGuidanceSession` against the phone's guidance fixtures, the hand-off state machine, the 31m bundle (no seed, no signing key), and the server's raster and pack controllers.
 - **Unit tests:** `WatchContextBuilder` (size limit, trimming order, no key material), `WatchGuidanceState` building and cue dedup, the haptic pattern table, the device-code client's polling and back-off, Leave by and Nearby on the watch (already tested in the shared modules), server tests for the companion session cascade and every device-code state.
 
 ### Screenshots
 
 Same names on both platforms, light (Wear OS only) and dark, at the default and largest text sizes:
 
-`31a-signed-out`, `31a-code`, `31a-signing-in`, `31a-home`, `31a-home-empty`, `31a-watch-only`, `31b-saved`, `31b-route-overview-walk`, `31b-route-overview-transit`, `31b-steps`, `31b-start-on-phone`, `31c-turn`, `31c-turn-then`, `31c-trip`, `31c-map`, `31c-transit-waiting`, `31c-transit-riding`, `31c-get-off`, `31c-arrived`, `31c-phone-away`, `31c-always-on`, `31d-nearby`, `31d-line`, `31d-empty`, `31e-input`, `31e-results`, `31f-friends`, `31f-friend`, `31g-complications` (each family on a face), `31g-smart-stack`, `31g-tile-places`, `31g-tile-departures`, `31g-widget-small`, `31g-widget-large`, `31h-live-activity`, `31h-ongoing`, `31h-status-chip`.
+`31i-map-follow`, `31i-map-panned`, `31i-map-loading` (parents scaled while children load), `31i-map-pin`, `31i-map-always-on`, `31i-preview-route`, `31j-sign-in-email`, `31j-home-standalone`, `31k-turn-on-watch`, `31k-took-over`, `31k-back-to-route`, `31k-voice`, `31l-offline-list`, `31l-map-offline-edge`, `31m-keys-switch` (if b), `31n-outdoors`, `31n-profile`, `31n-marked`, `31n-backtrack`, `31o-place`, `31o-route-choices`, `31o-collections`, `31a-signed-out`, `31a-code`, `31a-signing-in`, `31a-home`, `31a-home-empty`, `31a-watch-only`, `31b-saved`, `31b-route-overview-walk`, `31b-route-overview-transit`, `31b-steps`, `31b-start-on-phone`, `31c-turn`, `31c-turn-then`, `31c-trip`, `31c-map`, `31c-transit-waiting`, `31c-transit-riding`, `31c-get-off`, `31c-arrived`, `31c-phone-away`, `31c-always-on`, `31d-nearby`, `31d-line`, `31d-empty`, `31e-input`, `31e-results`, `31f-friends`, `31f-friend`, `31g-complications` (each family on a face), `31g-smart-stack`, `31g-tile-places`, `31g-tile-departures`, `31g-widget-small`, `31g-widget-large`, `31h-live-activity`, `31h-ongoing`, `31h-status-chip`.
 
 ### Acceptance (all)
 
@@ -633,9 +1206,9 @@ Each phase's list above, plus:
 3. VoiceOver and TalkBack walk every screen with no unlabelled element.
 4. A 30-minute guided walk on real hardware (when available) with the phone in a pocket: every turn taps the wrist, no duplicate cues, battery within budget.
 
-## iOS as built (31a–31c)
+## iOS as built (31a–31i)
 
-**Status:** 31a, 31b and 31c built on `feature/watchos-app`; 31d–31h not started.
+**Status:** 31a–31c built on `feature/watchos-app`; 31d–31h and the 31a–c leftovers on `feature/watchos-31d-h` (2026-12-11). 31i built on `feature/watchos-31i-map` against local test tiles (*31i* below), merged with 31d–31h on `t3/integrate-watchos-map`.
 
 - **Targets.** `ParchmentWatch` (`app.parchment.watchkitapp`, watchOS 26, `WKRunsIndependentlyOfCompanionApp`) embedded in the iOS app, and `ParchmentWatchWidgets` (`app.parchment.watchkitapp.widgets`) holding only a placeholder *Directions home* complication until 31g. `ParchmentKit` isn't given a second destination: a separate `ParchmentKitWatch` target compiles the same sources for watchOS (module `ParchmentKit`), so the iOS framework's settings stay untouched. UIKit-only code in the kit is behind `os(watchOS)` (`AppInfo`, `TypeScale`, `Color(light:dark:)`, the Live Activity conformances). Watch simulator slices are arm64 only.
 - **Strings.** The watch lists the app's `Localizable.xcstrings` as a resource rather than getting a second file. Two keys beyond the table: `watch.signIn.phoneNotification` (the phone's notification when a signed-out phone is asked) and `watch.guidance.then` (*Then {road}*).
@@ -644,7 +1217,27 @@ Each phase's list above, plus:
 - **Start.** `CarPlanner.plan` gained a mode and an origin; the phone refuses (`needsPhone`) without precise location, and without Always unless it's in front.
 - **Components.** Two additions to the allowed list: `ScrollView` with a `VStack` for the signed-out and code screens (a `List` would put the glass buttons on platters), and `NavigationLink` for list rows. The mode picker is a row of four `.glass` / `.glassProminent` icon buttons at the top of the list; Start is the `.bottomBar` item. The duration comes before the mode picker so it shows in the first glance.
 - **Estimates.** `POST /directions/estimates` takes one origin and destination per call, so the watch makes one call per place (frequents plus the first 6 favourites) rather than one call for all.
-- **Not yet:** Search and Nearby rows on home (31e, 31d), the map page and snapshots (`WatchSnapshotRenderer`), Live Activity alerts for wrist taps in the background (31h), Steps on the guidance trip page, the phone's *Tap my wrist before turns* switch (the context carries `haptics`, always on), the phone's native `/link` approval screen, Sessions showing the watch's glyph, the AX3 screenshots and the 40/49 mm sizes.
+- **31d · Transit.** `NearbyView` lists the two nearest stations (header: name and *4 min walk*, `watch.nearby.walk`), a row per line and direction with the bullet beside the headsign and the next two runs, live ones in the accent with the live glyph, then *Saved stops* (`watch.nearby.savedStops`). Rows put the bullet on the headsign's line rather than in a `Label` icon: rail bullets carry whole names (*New Haven*) that the icon slot can't hold. `NearbyDeparturesService` gained a `runs` count; the watch asks for 5, shows 2 per row and all 5 on the line's page, each a *Count down* button (`watch.departure.countDown`, then `watch.departure.counting`) that schedules a time-sensitive notification 2 minutes before and adds the run to the Nearby complication. The line's alert headers are fetched on its page. Refresh every 30 s only while the app is active; offline, the last board shows with *Updated 5m ago*. Leave by (`LeaveByStore`) ranks the frequents and the context's `upcomingTrips` with 23i's `LeaveByPrediction`, plans with `LeavePlanService`, feeds the home rows (*Leave in 6 min*, in whole minutes) and the complications, and schedules the reminder when the phone's *Remind me when to leave* is on.
+- **31e · Search.** Home's toolbar button opens `SearchView`: a `TextFieldLink` (the system input sheet with dictation, Scribble and the keyboard; watchOS can't open the sheet without a tap, so it's the first row), the context's recents and the four quick categories (Restaurants, Coffee, Gas, Groceries from 12b's common categories). `WatchSearchService` calls `GET /search?autocomplete=true` and `POST /search/category` (a 0.03° box around the user, nearest first), 8 results with *0.2 mi · Coffee*. Searches and opened results go to the phone as `addRecent` and into 13d's recents there.
+- **31f · Friends.** The phone builds friends from `FriendLocationsStore`'s decrypted positions, taking each one's place name (only within 300 m of where it was named) and picture from the 23i widget feed; pictures cross once each as files (`WatchImage`, key `avatar-<handle>`). Updates are coalesced to every 30 s while the watch app is in front and every 5 min otherwise. The list and the friend page use 23i's order and line (`FriendsNearby.line`, now shared with the phone's widget), the page adds battery and Directions.
+- **31g · Glances.** `ParchmentWatchWidgets` ships *Leave by* (rectangular, circular gauge of the last hour, inline, corner), *Nearby departures* (rectangular; a running countdown takes its place) and *Directions home* (circular with the travel time, corner), plus a *Directions home* control (`OpenURLIntent`). All read `WatchGlances` from the watch's App Group; Nearby fetches with the watch's session when the board is older than 15 min. Countdowns are one timeline entry a minute (`GlanceTimeline`) with our own *6 min* text, not `Text(timerInterval:)` (m:ss) or `.offset(to:)` (it spells out *minutes*); still no reloads. Relevance uses `WidgetRelevance`: Leave by from an hour before leaving, Nearby within 300 m of a saved stop or a station the app showed. Taps open the app through `WatchDeepLink`; the app registers the `parchment` scheme for the control. The app reloads Nearby at most every 5 min; the phone sends `transferCurrentComplicationUserInfo` when frequents change.
+- **31h · Live surfaces.** The watch app lists `GuidanceActivityAttributes` and `DepartureActivityAttributes` in `WKSupportsLiveActivityLaunchAttributeTypes` and opens guidance (or Nearby) from the activity's link or `NSUserActivityTypeLiveActivity`. The phone fires the guidance activity's `AlertConfiguration` for `now` and `arrive` cues, and `getOff` while the phone app is in front (the background get-off already alerts), only when *Tap my wrist before turns* is on and the watch app isn't in front (`WatchGuidanceSync.alertsWrist`).
+- **Leftovers cleared.** `WatchSnapshotRenderer` draws route, guidance and friend maps on the phone (dark basemap through the new shared `SnapshotStyle`, route in the accent, pin, position dot or avatar baked in, credit line) and sends them with `transferFile`; the route overview shows its map under the mode picker, guidance gains a third page with the map (redrawn on a new step, at most every 30 s), the friend page shows theirs. The trip page has *Steps*, from the phone's remaining steps (`WatchMessage.steps`, sent when they change). Settings → Navigation has an *Apple Watch* section with *Tap my wrist before turns* and *Remind me when to leave*, stored in `navigation.guidance` (`watchHaptics`, `watchLeaveBy`) so 11b syncs them. Sessions shows a watch session as *Apple Watch · Watch7,5* with the `applewatch` glyph. Shot at AX3 (46 mm) and at 40 and 49 mm.
+- **Components.** Two more on the allowed list: `TextFieldLink` (search, the system input sheet as a button) and `LabeledContent` (battery). Exception E1's map page fills the page. The alert glyph on a bullet (E2) is an SF Symbol overlay.
+- **Debug.** `-watch-text ax3` (the watch simulator can't set the text size), `-watch-no-location YES` (it can't be granted location either, so paired runs use the phone's fix), `-watch-link YES` (fixture screens still ask the paired phone for maps) and `-watch-screen complications|complications-small|smart-stack`, a gallery drawing every family from the widget extension's own views (the simulator can't script a watch face).
+- **Checked.** 2416 `ParchmentTests` pass, including new suites for the protocol, polyline, nearby, countdown, Leave by, friends, search, deep links, the phone's friend building, guidance sync and alert rules, the synced switches and session names. Every new screen shot at 42 and 46 mm from fixtures, plus AX3 and 40/49 mm. A paired iPhone 17 Pro and 46 mm simulator ran end to end: the phone's fixture session and context signed the watch in and filled home, Leave by planned live against production, and the phone's guidance showed on the watch home. That run found and fixed a crash: WatchConnectivity's reply handlers inherited main-actor isolation. **Not run:** maps drawn end to end (the debug style's tiles and fonts come from the local dev stack, which wasn't running, so the snapshotter failed to connect); Live Activity alerts and the Smart Stack (the simulator can't scroll to it); complications on a real face; the control in Control Center.
+- **Not yet:** the phone's native `/link` approval screen (the web page works); the time-sensitive notifications entitlement, so countdown and Leave by reminders arrive as ordinary ones until the capability is added to the App IDs; map labels a step larger for the wrist (the snapshots use the phone's label sizes).
+
+### 31i
+
+- **Code.** The pure parts are in `ParchmentKit/lib/map/`, ready for the Android port: `WebMercator`, `MapCamera` (screen points, pan, zoom about an anchor, fit a route), `TilePyramid` (level, cover, fallback, fetch order, what to keep), `TileFetchQueue` (4 at once, retry once after 2 s then on the next move, `Retry-After`, cancelling), `MapInertia` and `MapAnimation` (coast, eased zoom, move), `CrownZoom`, `LRUCache`, `RouteThinning` and `MapZoomScale`. `RasterTileManifest` is in `types/map/`; `TileDiskCache` and `RasterTileLoader` in `services/map/`. On the watch, `MapTileStore` holds the manifest, the 24 decoded tiles and the requests; `MapCanvasView`, `MapCameraModel` and `MapCanvasRenderer` in `components/map/` draw and take input; `WatchMapView` is the full page; `MapLocationService` gives the dot. 46 unit tests in `WatchMapTests`.
+- **Tile source.** The watch reads `GET /tiles/raster/manifest` from its own server and sends its session only to that host. Neither the renderer nor the endpoints exist yet, so everything was run against `ios/scripts/watch-test-tiles.py`: PNG tiles showing their z/x/y and a grid, loaded with `-watch-tile-manifest http://localhost:8731/manifest.json` (debug builds only). ImageIO decodes WebP and PNG alike. There is no `If-None-Match`: tile URLs carry the version and the disk cache files a tile without it, so an older version's file is shown while the current one loads.
+- **Crown.** `digitalCrownRotation` with a continuous binding: the `onChange`/`onIdle` overload needs a `detent`, which would land the zoom on steps. `MapCameraModel` waits 150 ms after the last change before loading a level. With `sensitivity: .low`, a full turn is about 13 Crown units on watchOS 26, so `CrownZoom` uses 0.225 levels a unit: about 3 levels a turn, followed by the system's own Crown momentum.
+- **Loading.** At most 24 tiles are wanted at once, the same as the memory cache, so the ring never evicts a visible tile. While the map moves, requests follow 100 ms behind the camera and never run in a gesture frame. Coasts and animated zooms request the tiles for where they will stop. Where a tile is missing, the nearest ancestor is drawn with any loaded children on top. Tiles snap to device pixels so neighbours meet with no seam. A memory-pressure source empties the memory cache, and sign-out wipes the disk cache.
+- **Where it shows.** A *Map* row heads home (`map.title`, following you). The route overview (so also a search result) and a friend's page have a 16:10 preview in its own row, and guidance has a third page that follows you. A tap opens the full map, where a selected pin's name in the bottom bar opens its route overview. Strings reuse `map.title`, `map.controls.locate` and `myLocation.title`; only `watch.map.a11y.*` is new. `NavigationLink` with `.buttonStyle(.plain)` wraps a preview, so the row's platter still frames it.
+- **With 31d–31h.** Previews replace the phone's snapshots on the route overview, the friend page and guidance's third page, which is always there now. A friend is a pin with their picture (the system person glyph until it arrives); selecting it opens their route. The phone sends the guided route's line once per route, thinned (`WatchMessage.routeLine`, as Wear's steps carry it), so phone-started guidance draws the route and its end too; a trip started on the watch uses its own plan until then. The phone no longer draws guidance snapshots; `WatchSnapshotRenderer` and `requestSnapshot` stay for 31j to delete, but the watch no longer asks for them. Search stays home's toolbar button.
+- **Not yet.** Search in the map's bottom bar. Pins use a generic `mappin`, because the context carries a place's kind, not its icon. Also not built: the dimmed walked part of the route, transit stop bullets, and touch and hold (31n). Always On dimming and VoiceOver (one adjustable element, pins as their own elements) are built but weren't run.
+- **Checked on simulators** (Series 11 42 and 46 mm, watchOS 26.2), with `ParchmentWatchUITests` driving the Crown, drags and double-tap and taking the shots. Requests went only to the level the Crown stopped on, plus its parent. A parent scaled up while the next level loaded with a 6 s server delay. Frame log from `-watch-frame-stats` over a 10 s run of debug flings (`-watch-map-autopan`): interval p50 16.67 ms, p95 17.3–17.6 ms, at most 1 % of frames later than 25 ms, `Canvas` closure p95 under 0.2 ms. That is the simulator; Instruments on a Series 9 is still to do.
 
 ## Platform differences
 
@@ -655,7 +1248,13 @@ Each phase's list above, plus:
 - **Glances:** watchOS has complications, Smart Stack widgets and a control; Wear OS has complications, two tiles, and Wear Widgets on Wear OS 7.
 - **Appearance:** watchOS apps are always dark; Wear OS follows the system theme and dynamic colour.
 - **Sign-in:** both offer phone handoff and the code; Wear OS may add Credential Manager later.
-- **Map:** none live on either in v1; both show phone-drawn snapshots. watchOS can never host our engine; Wear OS could later.
+- **Map:** none live in v1 (phone snapshots). From 31i both draw the server's raster tiles in a `Canvas`; watchOS zooms with `digitalCrownRotation`, Wear OS with rotary events (continuous on crowns, half a level per detent on Galaxy bezels). Wear OS leaves by an edge swipe only; watchOS by its back button.
+- **Guidance in the background (31k):** watchOS keeps a background location session and, if spike S2 shows haptics don't play there, taps through time-sensitive notifications; Wear OS runs a `location` foreground service with its ongoing activity.
+- **Voice from the watch:** `AVSpeechSynthesizer` / `TextToSpeech`, both preferring headphones.
+- **Offline downloads (31l):** watchOS background `URLSession` scheduled by the system; Wear OS WorkManager on the charger and unmetered network, with a progress notification.
+- **Private data (31m, b):** Keychain items that vanish without a passcode on watchOS; on Wear OS, refused without a secure lock screen.
+- **Charts (31n):** Swift Charts on watchOS; exception E8 on Wear OS.
+- **Siri (31o):** App Intents on watchOS. Wear OS has no third-party navigation intents for the Assistant or Gemini, so no voice shortcut there.
 
 ## Build briefs
 
@@ -688,32 +1287,95 @@ Two agents build in parallel, one per platform, from this spec. The briefs are t
 > - **Tests and shots:** unit tests listed under *Testing*; fixtures `--es watch-fixture`; every screenshot in the list on Large Round (API 34 and the Wear OS 7 image), Small Round and Square, light and dark, font scale 1.0 and 2.0. Do the design pass against Google Maps on Wear OS.
 > - Don't add MapLibre to the watch. Don't send key material to the watch. Record what differs in an *Android as built* section and update the parity table row.
 
+### v2 (31i–31o) build briefs
+
+Two agents again, one per platform, plus a server agent for the renderer and endpoints. Phase order: 31i, 31j, 31k, 31l, then 31n and 31o; 31m only once decision 8 is answered. **Standalone is the default path in every phase:** build and test each feature with the phone switched off first, then add what the phone accelerates.
+
+#### Server agent
+
+> Build the server half of spec 31's v2 (`docs/native/features/31-watch.md`, 31i–31o), on `feature/31-watch-server` off `feature/native-apps`. Read CLAUDE.md (server architecture, Swagger) first.
+>
+> - **Spike S1 first:** build the MapLibre Native fork's `platform/node` for Linux (EGL, Mesa `llvmpipe`) and measure 31i's render times; add `scripts/parchment/build-node-linux.sh` and a *Server renderer* section to the fork's `FORK.md`. Report the numbers before building on them.
+> - `parchment-render` (top-level `render/`, Dockerfile, compose dev and prod, disk cache, pre-render job), the `watch` (then `outdoors`) export profile, `controllers/tiles/raster-tile.controller.ts` and `services/tiles/raster-tile.service.ts`, packs, the 31j auth and device changes, `elevation`, `fields=watch`, and 31m's transfer scope if decided. Contours and trails in Barrelman, in its repo.
+> - Swagger on every endpoint as each phase says; tests beside each controller and service; rate limits through `rate-limit.middleware`.
+
+#### iOS (watchOS) build agent
+
+> Build spec 31 v2 (`docs/native/features/31-watch.md`, 31i–31o) for watchOS on `feature/31-watch-v2-ios` off `feature/native-apps`, against the server agent's endpoints (stub them by their Swagger until they land). Read CLAUDE.md, `docs/native/parity.md`, 31's *Native components (hard rule)* and *Standalone and companion*, and 14e/14g first.
+>
+> - **Standalone first:** test each phase with the paired iPhone simulator shut down and the watch on the host network, then with the phone.
+> - **31i:** `MapCanvasView` (`Canvas` in `TimelineView`, `digitalCrownRotation` with `onIdle`, `DragGesture` with velocity decay, `SpatialTapGesture(count: 2)`), `TilePyramid` and the tile cache in `ParchmentKit/lib/map/` with tests, overlays per E7, stock toolbar chrome. Meet *Targets* in Instruments on Series 9.
+> - **31j:** email sign-in, server-first data, watch recents, APNs, delete `WatchSnapshotRenderer` and `requestSnapshot`.
+> - **31k:** move the listed `lib/guidance` files into `ParchmentKit` (the phone imports them), `WatchGuidanceSession`, background location session, haptics (spike S2 first), `AVSpeechSynthesizer`, hand-off messages.
+> - **31l–31o** as specified: background `URLSession` packs and `PMTilesReader`, 31m only if decided, Swift Charts profile, App Intents.
+> - Stock components only; new custom drawing only as a new row in the exceptions table with its reason. Record what differs in *iOS as built* and update the parity row.
+
+#### Android (Wear OS) build agent
+
+> Build spec 31 v2 (`docs/native/features/31-watch.md`, 31i–31o) for Wear OS on `feature/31-watch-v2-android` off `feature/native-apps`, against the server agent's endpoints (stub them by their Swagger until they land). Read CLAUDE.md, `docs/native/parity.md`, 31's *Native components (hard rule)* and *Standalone and companion*, and 14e/14g first.
+>
+> - **Standalone first:** test each phase on an unpaired Wear OS emulator on the host network, then paired.
+> - **31i:** `MapCanvas` (Compose `Canvas`, `onRotaryScrollEvent` with focus, bezel detents, `pointerInput` drag with `VelocityTracker` and `animateDecay`, `detectTapGestures`, `edgeSwipeToDismiss`), `TilePyramid` and the tile cache in `:core` `lib/map/` with tests, overlays per E7, stock scaffold chrome. Meet *Targets* with `dumpsys gfxinfo` on a Pixel Watch 2 image. No MapLibre in `:wear`.
+> - **31j:** email sign-in, server-first data, watch recents, FCM, delete `WatchSnapshotRenderer` and `requestSnapshot`.
+> - **31k:** move the listed `lib/guidance` files into `:core` (the phone imports them), `WatchGuidanceSession`, a `location` foreground service with the ongoing activity, `Vibrator` patterns, `TextToSpeech`, hand-off messages.
+> - **31l–31o** as specified: WorkManager packs and `PMTilesReader`, 31m only if decided, E8 profile, no voice intents.
+> - Stock components only; new custom drawing only as a new row in the exceptions table with its reason. Record what differs in *Android as built* and update the parity row.
+
 ## Android as built
 
-31a–31c, on `feature/wearos-app` (2026-12-11).
+31a–31c on `feature/wearos-app`, 31d–31h on `feature/wearos-31d-h` (2026-12-11).
 
-- **Modules.** `:core` (Android library, minSdk 31) holds the API client, `SecureStore` and `KeystoreCipher`, the duration, distance and time formatters, `MessageFormat`, the maneuver kinds and glyph paths, line bullet helpers and the `WatchContext` / `WatchGuidanceState` / command protocol (`lib/watch/`). The shared `types/`, `lib/widgets/` and the departure model stay in `:app` for now: moving them makes Kotlin refuse smart casts across the module boundary in about ten app files, which isn't a move-only change. They move with 31d. String resources also stay in `:app`; the export script writes the same catalogue to `:wear` as well.
+- **Modules.** `:core` (Android library, minSdk 31) holds the API client, `SecureStore` and `KeystoreCipher`, the formatters, `MessageFormat`, the maneuver kinds and glyph paths, the shared `types/`, `lib/widgets/` (23i), the departure model (`TransitDepartures`, `TransitAlerts`, `DepartureCountdown`, `PortolanBullets`), the line bullet bitmap, `CommonCategories` and the watch protocol (`lib/watch/`). Moving `types/` made Kotlin refuse smart casts on their nullable properties in eleven `:app` files; those now read the property into a local first. The tests' `webTranslate` is a `:core` test fixture. String resources stay in `:app`; the export script writes the same catalogue to `:wear`.
 - **`:wear`**: `app.parchment` (`.debug` in debug), minSdk 34, target 36, standalone. Compose for Wear OS Material 3 1.7.2 and `compose-navigation`'s `SwipeDismissableNavHost`.
-- **Phone half** (`app/.../services/watch/`): `WatchLinkService` watches the `parchment_watch` capability, signs each new watch in with `POST /auth/sessions/companion` (device id derived from the watch's Data Layer node id, so a new session replaces the old), sends the context (debounced 2 s) and guidance (≤ 1 a second while the watch app is in front, else ≤ 1 a minute, and at once for a cue or a new maneuver), and sends `signOut` when the phone signs out. `WatchCommandService` answers `requestSession`, `startGuidance` (plans from the last fix in the chosen mode and starts guidance as the car does), `endGuidance`, `setMuted`, `refreshContext` and `watchActive`. Cues come from a new `GuidanceStore.onAnnounced` hook.
-- **Sign-in.** A signed-out watch asks a reachable phone for a session at once, so a paired watch signs in with no tap. *Sign in on your phone* asks again and, if the phone is signed out or out of reach, opens `parchment://` on it with `RemoteActivityHelper`. *Use a code* polls every `interval` seconds, adds 5 s at each `slow_down` and stops at expiry or denial. The app icon was dropped from the signed-out list so the edge button shows in full on a large round watch.
-- **Home** has no Search row, Nearby, Friends or Recents yet (31d–31f). Frequents and the first six favourites get times from `POST /directions/estimates`, one call per place, because that endpoint estimates one trip at a time and can't take a list of destinations. The mode is the trip memory's, else driving.
-- **Route overview:** no map snapshot yet (*Map rendering*), so the screen shows none, as the spec allows. The first departure reads `guidance.recovery.fromAt` (*from 7th St · 8:51*) inside a stock `Card` with the bullets.
-- **Guidance mirror:** two pages, turn and trip. The map page waits for snapshots. Steps aren't on the trip page, because the phone doesn't send its route's steps yet.
-- **Haptics** play from `WatchDataService` whether or not the app is open, once per cue id, only within 10 s of `sentAt`, not when muted. The ongoing activity (31h) isn't built, so with the app closed the wrist taps but nothing shows on the watch face yet.
-- **Not built yet:** the native `/link` screen on the phone (the web page works), the *Tap my wrist before turns* switch (the context always sends `haptics: true`), `setLocalOnly` on the phone's guidance notification, and the phone's `--es watch-fixture`. The watch takes `--es watch-fixture <name>` in debug builds.
-- **Checked:** unit tests for the codec, the context builder (30 favourites and 20 friends fit under 48 KB, no key material), cue mapping, haptic patterns and dedupe, the device-code client and poller, route plan parsing, and the sign-in, home, route and guidance view models. Every screen shot on Wear OS 5 large and small round emulators from fixtures. **Not run:** a paired phone and watch over the Data Layer (the emulator phone image has no Play Store for the Wear OS app), the code flow against a server, and real guidance.
+- **Theme.** Dynamic colour on Wear OS 6 and later; elsewhere Parchment's own accent tokens in Wear's roles (`parchmentColorScheme`), also given to tiles as their default scheme. A phone set to the light appearance gets the light Parchment scheme on the watch.
+- **Phone half** (`app/.../services/watch/`): `WatchLinkService` watches the `parchment_watch` capability, signs each new watch in with `POST /auth/sessions/companion`, sends the context (debounced 2 s; friends' positions at most every 30 s while the watch app is in front, else every 5 minutes), avatars and maps as `/parchment/images/<key>` assets, the guided route's steps once per route on `/parchment/route`, and guidance (≤ 1 a second while the watch app is in front, else ≤ 1 a minute, at once for a cue or a new maneuver). `WatchCommandService` also answers `addRecent` (into 13d's recents) and `requestSnapshot`. `WatchSnapshotRenderer` draws the dark basemap with `MapSnapshotter`, the route in the accent, the ends and a friend's picture on the bitmap, round-crops for round faces and writes the engine's own credit inside the circle. The guidance map is redrawn at each new step and at most every 30 s. The phone's guidance and departure countdown notifications set `setLocalOnly` while a watch is connected. *Tap my wrist before turns* is in Settings → Navigation when a watch is paired, saved with the synced guidance preferences (`watchHaptics`). `--es watch-fixture home|signed-out` sends a fixed context.
+- **Home**: Search first (the filled button), guidance, frequents (Leave by's words for the place it plans, else the time), *Nearby departures* with the nearest station, Saved places, Friends with up to three pictures, the three newest recents, the account.
+- **31d.** Nearby departures from one coarse fix within 400 m, two stations, rows as `Button`s with the bullet, headsign and the next two runs (live in the accent with the live glyph), the alert glyph for lines with an alert in effect, refreshed every 30 s only while resumed; the age shows when the list is stale or offline. Saved stops open their own board (50 m). A line's page lists its next runs with the alert header; tapping one starts a countdown as an ongoing activity (`Status.TimerPart`), gone 2 minutes after it leaves. The watch has no Portolan curation, so bullets use the feed's colours and lettering.
+- **Leave by** runs on the watch: `rankDestinations` over the frequents and the phone's upcoming saved trips (`upcomingTrips`), one transit plan for the top destination; it feeds home, the Leave by complication and is refreshed with the glances. The watch-side *Leave now* notification isn't built (decision 6 proposes it off).
+- **31e.** The system input sheet (`RemoteInputIntentHelper`, voice and keyboard) opens at once over Recents and four categories (Food, Coffee, Gas, Groceries, the phone's first four browse shortcuts). Results come from `GET /search?autocomplete=true` or `POST /search/category` within 1.5 km; results without a point (lines, categories) are left out. Searches and opened places go to the phone as `addRecent`.
+- **31f.** Friends from the context, nearest first, 12 at most, with the phone's pictures; the friend page has the phone's map around them, battery when shared, and Directions (walking).
+- **31g.** Complications: Leave by (`SHORT_TEXT`, `RANGED_VALUE`, `LONG_TEXT`), Directions home (`SMALL_IMAGE`, `SHORT_TEXT`), Nearby (`LONG_TEXT`), all counting down with `TimeDifferenceComplicationText`. Tiles in ProtoLayout Material 3: Places (up to four frequents as icon buttons with their times, Search at the edge) and Departures (the nearest station's next lines with bullets and renderer-counted minutes, Refresh at the edge). The Departures tile shows two rows, not three: a third doesn't fit a round face at default metrics. One `GlanceWorker` refreshes every 15 minutes (network, battery not low) while any tile or complication is active and is cancelled when none is. **Wear OS 7 widgets are not built**: Glance Wear (`androidx.glance.wear:wear`) is still alpha on Remote Compose and no Wear OS 7 image was available to run it.
+- **31h.** `WatchDataService` posts the watch's own ongoing guidance from each state: an `OngoingActivity` with the maneuver glyph and *distance · road* on Wear OS 5–6, a promoted notification with `ProgressStyle` and `setShortCriticalText` on Wear OS 7 (API 37, not run). Mute and End go to the phone.
+- **Route overview and guidance.** The overview asks the phone for a round map of its route once a plan arrives (none without the phone). The guidance trip page has Steps when the phone has sent them, and a third page shows the phone's map when there is one.
+- **Accessibility.** Rows wrap to two lines then truncate at font scale 2.0; line bullets grow with their text and read once.
+- **Checked:** unit tests for the codec (new commands, route steps, thinned routes), the phone's friends and recents for the context, the wrist-tap preference, runs text, Leave by, search rows, friend rows, the ongoing text, and the Nearby and Search view models. Every new screen, both tiles and the complications shot on Wear OS 5 large and small round emulators from `--es watch-fixture`, plus the light theme and font scale 2.0. **Not run:** a paired phone and watch over the Data Layer (so snapshots, avatars, steps, `addRecent`, `setLocalOnly` and the phone's fixture weren't seen on a watch), the Wear OS 7 Live Update, and anything against a live server.
+- **Not built yet:** Wear OS 7 widgets, the watch's *Leave now* notification, the mode picker's three-plus-*More* on small round, bullets reading the vehicle (*Blue Line train*), the phone's native `/link` screen.
+
+### 31i on Wear OS
+
+On `feature/wearos-31i-map` (2026-12-11).
+
+- **`:core` `lib/map/`**: `MapCamera` (Web Mercator in world units as doubles, pan, zoom about an anchor, antimeridian wrap, `fitCamera`), `TilePyramid` (ideal level, cover, parent and child fill, fetch order, keep set, movement in tiles), `RotaryZoom`, `Inertia` (0.998 a millisecond, the watchOS constant), `RasterManifest`, `SizedLru` and `zoomWord`, with tests for coverage at fractional zooms, fallback, rotary mapping, inertia and coordinate conversion.
+- **Coasting** uses `animateDecay` with `Inertia` as the decay spec rather than `splineBasedDecay()`: one exponential decay along the fling's direction keeps a diagonal fling straight, and matches watchOS.
+- **Tiles**: `TileSource` (OkHttp, four at once, the session only to the server it belongs to), `TileDiskCache` (64 MB LRU under the caches directory, an older version as a stand-in), `TileLoader` (24 decoded tiles, the ring fetched to disk only, cancel after two tiles of movement, one retry after 2 s, `Retry-After`, dropped on a memory warning, wiped on sign-out).
+- **Map screen**: the stock `EdgeButton` sits at the bottom of the map's own `Box` rather than in `ScreenScaffold`'s slot: Compose for Wear M3 1.7 doesn't compose the slot for a screen with no scrolling content. Focus uses `requestFocusOnHierarchyActive()`; `rememberActiveFocusRequester()` never fires inside `SwipeDismissableNavHost` in 1.7. Crown direction follows a list: the turn that scrolls a list down zooms in. The map is always pushed above home, so the activity's own swipe never closes the app from it.
+- **Location**: `WatchLocation.fixes()`, fused high accuracy at 1 Hz plus the rotation vector at 5°, only while the screen collects it (`ACCESS_FINE_LOCATION` added, asked by the system prompt on opening the map).
+- **Previews** replace the phone's snapshots on the route overview, the friend page and guidance's third page (always shown now, following the dot along the route the phone sends with the steps). The phone still renders snapshots; 31j deletes `WatchSnapshotRenderer`.
+- **Debug**: `--es tile-server http://10.0.2.2:8090` points tiles at a test server; fixtures `map`, `map-route`, `map-pins` and `guidance-map`.
+- **Checked** on Wear OS 5 large and small round emulators against a local test tile server drawing each tile's z/x/y and a grid: rotary zoom 16 → 18 requesting only z18 and its parent level; drag, fling and coast; a middle drag pans and a left-edge swipe goes back; overzoom shows the scaled parent until z18 arrives (5 s per tile); route, pins, friend avatar, user dot with halo and heading; previews in the route overview, friend page and guidance. Scripted 10 s pan, `dumpsys gfxinfo`: large round 551 frames, 2.7 % janky, p50 18 ms, p95 26 ms; small round 166 frames, 10 % janky, p95 38 ms (a second, warm run under host load was 15 %, p95 150 ms). The emulator's GPU alone takes 15 ms a frame at p50, so *Targets* need a Pixel Watch 2 to judge.
+- **Not built or not run**: the server (`parchment-render`, the endpoints, watch styles), real map tiles, ambient mode, the 150 ms fade on a real device judged by eye, transit stop bullets on the map (the mirrored state has no stop positions), a direction word in TalkBack's pin labels, a Galaxy bezel, a Pixel Watch, and TalkBack driven by hand.
 
 ## Decisions for the user
 
 1. **Minimum Wear OS:** 5 (API 34, proposed) or 4 (API 33, a few more older watches, more testing).
-2. **Standalone in the stores:** mark the apps as standalone (they sign in with a code and do search, departures and directions without the phone), or require the phone app. Standalone is proposed; it needs the device-code endpoints either way for Wear OS's sign-in rules.
+2. ~~**Standalone in the stores.**~~ **Decided (2026-12-11): standalone.** The apps must work without a phone on Wi-Fi or LTE; 31j makes it true.
 3. **Passkeys on Wear OS** through Credential Manager, later: needs the server's WebAuthn relying party to accept the Wear app's origin.
-4. **Keys on the watch, later:** keep v1's rule (the phone decrypts; the watch holds no seed), or plan 31i with the seed sent to the watch through 13i's device transfer so friends and saved places work without the phone.
-5. **Apple's basemap on the watch:** allow a SwiftUI MapKit live map on watchOS later (Apple's cartography, not ours, but live and pannable), or stay with our snapshots only. A Wear OS live map would use our fork; the two watches would then look different.
+4. *Replaced by 8.*
+5. **Apple's basemap on the watch:** superseded by 31i, which draws our own map on both watches. MapKit stays a fallback only if spike S1 shows server rendering can't meet 31i's targets.
 6. **Leave by notifications on the watch:** off by default (proposed) or on.
+7. **Paying for the renderer (31i, 31l).** `parchment-render` is a new always-on service: CPU rendering at about 40 ms a tile with WebP on one vCPU (S1, arm64), so 4 vCPUs render about 75 uncached tiles a second, plus 40 GB of disk cache and pre-rendering after each style or data update. OK to add it to production, and on what hardware? (A GPU host renders several times faster but costs more.)
+8. **Friends and private places away from the phone (31m):** (a) phone-only, (b) read keys on the watch, opt-in (proposed), or (c) a key per device (the proper fix, months of cross-client work). (b) means a lost watch that stays offline keeps read access until you reset your keys.
+9. **Cellular data:** tile packs on Wi-Fi only (proposed) or on cellular too; the map itself and the route corridor always load on cellular within their caps. Do you want a *Use cellular data for maps* switch, and its default?
+10. **Hand-off defaults (31k):** the watch takes over walking and cycling when the phone is left behind, but not driving (proposed, as Google's auto-launch); and Start on the watch guides on the watch for walking and cycling, on the phone for driving and transit.
+11. **Routing with no connection:** accept that the watch can't plan new routes offline (Google plans only driving offline, Apple every mode), or plan a later phase bringing 21c's street packages and local routing to the watch (walking and cycling only, and large).
+12. **Share arrival (31o):** a message to friends needs the signing key, so either the phone sends it (only when in reach), or the server relays an unencrypted arrival time, or it waits for 8 (c). Which, or leave it out?
+13. **Heading-up map:** north-up with a heading cone (proposed for 31i, as Apple's watch) or a heading-up mode too (as Google's), which rotates the raster labels with the map.
+14. **Contours everywhere (31n):** global contours from Mapterhorn's DEM cost Barrelman disk and import time (to be measured); start with North America and Europe, or go global at once?
 
 ## References
 
 - watchOS: [What's new in watchOS 26](https://developer.apple.com/watchos/whats-new), [WWDC25 What's new in watchOS 26](https://developer.apple.com/videos/play/wwdc2025/334/), [WatchConnectivity](https://developer.apple.com/documentation/watchconnectivity), HIG [Designing for watchOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-watchos), [Complications](https://developer.apple.com/design/human-interface-guidelines/complications), [Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities).
 - Wear OS: [What's new in Wear OS 6](https://android-developers.googleblog.com/2025/05/whats-new-in-wear-os-6.html), [Material 3 Expressive for Wear OS](https://android-developers.googleblog.com/2025/08/introducing-material-3-expressive-for-wear-os.html), [Wear OS 7 features](https://developer.android.com/training/wearables/versions/7/features), [Authentication on wearables](https://developer.android.com/training/wearables/apps/auth-wear), [Ongoing activities](https://developer.android.com/training/wearables/ongoing-activity), [Live Updates on Wear OS](https://developer.android.com/training/wearables/notifications/live-updates), [Tiles](https://developer.android.com/training/wearables/tiles), [Migrate tiles to widgets](https://developer.android.com/training/wearables/widgets/migration), [64-bit requirement](https://android-developers.googleblog.com/2026/04/get-your-wear-os-apps-ready-for-64-bit-requirement.html).
 - MapLibre: [maplibre-native#12, watchOS support (won't fix)](https://github.com/maplibre/maplibre-native/issues/12).
+- Apple Maps on Apple Watch: [Get directions](https://support.apple.com/guide/watch/get-directions-apdea7480950/watchos), [Find places](https://support.apple.com/guide/watch/find-places-apd84d3c42db/watchos), [Use offline maps](https://support.apple.com/guide/watch/use-offline-maps-apd0111bf788/watchos), [Waypoints](https://support.apple.com/guide/watch/view-and-add-waypoints-apd4d10b939e/watchos), [Backtrack](https://support.apple.com/guide/watch/use-backtrack-to-retrace-your-steps-apd25bfcec3f/watchos), [Apple Maps hikes and topographic maps (2024)](https://www.apple.com/newsroom/2024/09/apple-maps-introduces-new-ways-to-explore-the-world/), [watchOS 26 feature availability](https://www.apple.com/watchos/feature-availability/), [Creating independent watchOS apps](https://developer.apple.com/documentation/watchos-apps/creating-independent-watchos-apps), TN3135 *Low-level networking on watchOS*.
+- Google Maps on Wear OS: [Use Google Maps on your Wear OS device](https://support.google.com/wearos/answer/6056852), [Offline maps on Pixel Watch](https://support.google.com/googlepixelwatch/answer/15395290), [Standalone Wear OS apps](https://developer.android.com/training/wearables/apps/standalone-apps), [Network access on Wear OS](https://developer.android.com/training/wearables/data/network-communication).

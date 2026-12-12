@@ -83,9 +83,18 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.wear.remote.interactions)
     implementation(libs.wear.phone.interactions)
+    implementation(libs.wear.ongoing)
+    implementation(libs.wear.input)
+    implementation(libs.wear.tiles)
+    implementation(libs.wear.protolayout)
+    implementation(libs.wear.protolayout.expression)
+    implementation(libs.wear.protolayout.material3)
+    implementation(libs.wear.complications.data.source)
+    implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(testFixtures(project(":core")))
 }

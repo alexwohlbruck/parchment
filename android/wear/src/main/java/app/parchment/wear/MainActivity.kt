@@ -1,8 +1,12 @@
 package app.parchment.wear
 
+import android.Manifest
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,19 +14,42 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavHostState
+import androidx.wear.compose.foundation.SwipeToDismissBoxState
+import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
+import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapPreview
+import app.parchment.wear.components.map.MapSlot
+import app.parchment.wear.views.map.MapScreen
+import kotlinx.coroutines.flow.emptyFlow
 import app.parchment.lib.watch.WatchCommand
+import app.parchment.lib.watch.WatchFriend
+import app.parchment.lib.watch.WatchPlace
+import app.parchment.lib.watch.WatchStop
+import app.parchment.lib.widgets.upcomingPlans
+import app.parchment.types.Coordinates
+import app.parchment.wear.lib.directions.RouteStep
+import app.parchment.wear.lib.directions.TravelMode
+import app.parchment.wear.lib.i18n.translate
+import app.parchment.wear.lib.search.recentPlace
+import app.parchment.wear.lib.transit.leaveByText
+import app.parchment.wear.components.maneuverKindOf
 import app.parchment.wear.services.auth.DeviceCodePoller
+import app.parchment.wear.services.transit.WatchTransitService
 import app.parchment.wear.theme.WearTheme
 import app.parchment.wear.views.account.AccountScreen
+import app.parchment.wear.views.friends.FriendScreen
+import app.parchment.wear.views.friends.FriendsScreen
 import app.parchment.wear.views.guidance.GuidanceScreen
 import app.parchment.wear.views.guidance.GuidanceViewModel
+import app.parchment.wear.views.home.HomeDestination
+import app.parchment.wear.views.home.HomeExtras
 import app.parchment.wear.views.home.HomeScreen
 import app.parchment.wear.views.home.HomeViewModel
 import app.parchment.wear.views.home.SavedPlacesScreen
@@ -30,19 +57,39 @@ import app.parchment.wear.views.home.modeFor
 import app.parchment.wear.views.route.RouteOverviewScreen
 import app.parchment.wear.views.route.RouteViewModel
 import app.parchment.wear.views.route.StepsScreen
+import app.parchment.wear.views.search.SearchScreen
+import app.parchment.wear.views.search.SearchViewModel
 import app.parchment.wear.views.signin.SignInScreen
 import app.parchment.wear.views.signin.SignInState
 import app.parchment.wear.views.signin.SignInViewModel
 import app.parchment.wear.views.signin.SigningInScreen
+import app.parchment.wear.views.transit.LineScreen
+import app.parchment.wear.views.transit.NearbyScreen
+import app.parchment.wear.views.transit.NearbyViewModel
+import app.parchment.wear.views.transit.StopScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /** Where a tile, complication or notification asked to open. */
+    private val opened = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_TILE_SERVER)?.let { container.tileServer = it }
         val fixture = if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_FIXTURE)?.let { WatchFixtures.apply(it, container) } else null
-        setContent { WearTheme { WatchApp(container, fixture) } }
+        opened.value = intent.getStringExtra(EXTRA_OPEN)
+        setContent {
+            val context by container.store.context.collectAsStateWithLifecycle()
+            WearTheme(light = context?.settings?.light == true) { WatchApp(container, fixture, opened) }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN)?.let { opened.value = it }
     }
 
     override fun onStart() {
@@ -57,20 +104,25 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_FIXTURE = "watch-fixture"
+        const val EXTRA_TILE_SERVER = "tile-server"
+        const val EXTRA_OPEN = "open"
+        const val OPEN_GUIDANCE = "guidance"
+        const val OPEN_NEARBY = "nearby"
+        const val OPEN_SEARCH = "search"
+        const val OPEN_ROUTE = "route"
     }
 }
 
 private const val SIGNING_IN_MS = 1_500L
 
 @Composable
-private fun WatchApp(container: WearContainer, fixture: Fixture?) {
+private fun WatchApp(container: WearContainer, fixture: Fixture?, opened: MutableStateFlow<String?>) {
     val scope = rememberCoroutineScope()
     val deps = remember { fixture?.deps ?: LiveDeps(container) }
     val session by container.sessions.session.collectAsStateWithLifecycle()
-    val context by container.store.context.collectAsStateWithLifecycle()
-    val received by container.store.guidance.collectAsStateWithLifecycle()
     val phone by container.phone.phone.collectAsStateWithLifecycle()
     var signingInAs by remember { mutableStateOf(fixture?.signingInAs) }
+    val swipe = rememberSwipeToDismissBoxState()
     LaunchedEffect(Unit) {
         container.sessions.session.drop(1).collect { next ->
             if (next != null) {
@@ -97,65 +149,199 @@ private fun WatchApp(container: WearContainer, fixture: Fixture?) {
                 }
                 SignInScreen(signIn)
             }
-            else -> SignedIn(container, deps, fixture?.start ?: "home", phoneInReach = deps.phoneInReach ?: (phone != null))
+            else -> SignedIn(container, deps, fixture?.start ?: HOME, fixture?.map, opened, swipe, phoneInReach = deps.phoneInReach ?: (phone != null))
         }
     }
 }
 
 @Composable
-private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, phoneInReach: Boolean) {
+private fun SignedIn(
+    container: WearContainer,
+    deps: WatchDeps,
+    start: String,
+    startMap: MapContent?,
+    opened: MutableStateFlow<String?>,
+    swipe: SwipeToDismissBoxState,
+    phoneInReach: Boolean,
+) {
     val scope = rememberCoroutineScope()
+    val androidContext = LocalContext.current
+    val translate = remember(androidContext) { androidContext.translate() }
     val nav = rememberSwipeDismissableNavController()
     val context by container.store.context.collectAsStateWithLifecycle()
     val received by container.store.guidance.collectAsStateWithLifecycle()
+    val routeSteps by container.store.steps.collectAsStateWithLifecycle()
+    val glance by container.glance.data.collectAsStateWithLifecycle()
+    val here = suspend { deps.here()?.let { Coordinates(it.lat, it.lng) } }
     val home = remember { HomeViewModel(scope, deps::here, deps::estimate) }
     val guidance = remember { GuidanceViewModel(scope) { container.phone.send(it) } }
-    fun routeTo(id: String): RouteViewModel? = container.store.place(id)?.let { place ->
-        RouteViewModel(scope, place, modeFor(container.store.context.value, place), deps::here, deps::plan, deps::start)
+    val nearby = remember {
+        NearbyViewModel(scope, here, deps::boards, deps::alerts, translate, WatchTransitService.NEARBY_RADIUS_M, cached = glance.nearby, saved = { cache -> container.glance.update { it.copy(nearby = cache) } })
     }
+    var stop by remember { mutableStateOf<NearbyViewModel?>(null) }
+    val search = remember {
+        SearchViewModel(scope, here, deps::autocomplete, deps::category) { recent -> container.phone.send(WatchCommand.AddRecent(recent)) }
+    }
+    var friend by remember { mutableStateOf<WatchFriend?>(null) }
+    var fix by remember { mutableStateOf<Coordinates?>(null) }
+    LaunchedEffect(Unit) { fix = here() }
+    val metric = context?.settings?.metric ?: true
+    var mapContent by remember { mutableStateOf(startMap ?: MapContent()) }
+    fun openMap(content: MapContent) {
+        mapContent = content
+        nav.navigate(MAP)
+    }
+    val mapSlot: MapSlot = { content, modifier ->
+        val live by remember(content.follow) { if (content.follow && deps.mapLocationGranted()) deps.fixes() else emptyFlow() }.collectAsStateWithLifecycle(null)
+        MapPreview(content, container.tiles, live, container.images, metric, open = { openMap(content) }, modifier)
+    }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    fun routeTo(place: WatchPlace, mode: TravelMode = modeFor(container.store.context.value, place)) =
+        RouteViewModel(scope, place, mode, deps::here, deps::plan, deps::start)
     val startRoute = start.substringBefore('/')
-    var route by remember { mutableStateOf(if (startRoute == ROUTE || startRoute == STEPS) routeTo(start.substringAfter('/')) else null) }
-    fun openRoute(id: String) {
-        route = routeTo(id)
+    var route by remember {
+        mutableStateOf(if (startRoute == ROUTE || startRoute == STEPS) container.store.place(start.substringAfter('/'))?.let { routeTo(it) } else null)
+    }
+    fun openRoute(place: WatchPlace, mode: TravelMode? = null) {
+        route = mode?.let { routeTo(place, it) } ?: routeTo(place)
+        nav.navigate(ROUTE)
+    }
+    fun openStop(saved: WatchStop) {
+        stop = NearbyViewModel(scope, { Coordinates(saved.lat, saved.lng) }, deps::boards, deps::alerts, translate, WatchTransitService.STOP_RADIUS_M, maxStations = 1)
+        nav.navigate(STOP)
     }
     // The phone started guidance: show it, from wherever the user is.
     LaunchedEffect(received?.state?.active) {
-        if (received?.state?.active == true && nav.currentDestination?.route != GUIDANCE) nav.navigate(GUIDANCE)
+        if (received?.state?.active == true && nav.currentDestination?.route != GUIDANCE) {
+            nav.navigate(GUIDANCE)
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
-    SwipeDismissableNavHost(nav, startDestination = startRoute) {
+    LaunchedEffect(Unit) {
+        opened.collect { destination ->
+            when (destination?.substringBefore('/')) {
+                MainActivity.OPEN_ROUTE -> container.store.place(destination.substringAfter('/'))?.let { openRoute(it) }
+                MainActivity.OPEN_GUIDANCE, MainActivity.OPEN_NEARBY, MainActivity.OPEN_SEARCH -> nav.navigate(destination)
+            }
+            opened.value = null
+        }
+    }
+    // The map sits above home, so a swipe from its edge goes back rather than closing the app.
+    LaunchedEffect(Unit) { if (startRoute == MAP) nav.navigate(MAP) }
+    SwipeDismissableNavHost(nav, startDestination = if (startRoute == MAP) HOME else startRoute, state = rememberSwipeDismissableNavHostState(swipe)) {
         composable(HOME) {
+            val now = System.currentTimeMillis()
+            val leaveBy = glance.leaveBy?.let { cache ->
+                val shown = cache.destinations.firstOrNull { it.id == cache.shown }
+                val plan = shown?.let { upcomingPlans(cache.plans, it.arriveByMs, now).firstOrNull() }
+                if (shown != null && plan != null) leaveByText(plan, shown.arriveByMs, now, translate)?.let { mapOf(shown.id to it) } else null
+            }.orEmpty()
             HomeScreen(
                 context = context,
                 guidance = received?.state,
                 model = home,
+                extras = HomeExtras(nearestStation = glance.nearby?.stations?.firstOrNull()?.name, leaveBy = leaveBy, images = container.images),
                 locationGranted = { deps.locationGranted },
-                openGuidance = { nav.navigate(GUIDANCE) },
-                openPlace = { openRoute(it.id); nav.navigate(ROUTE) },
-                openSaved = { nav.navigate(SAVED) },
-                openAccount = { nav.navigate(ACCOUNT) },
-            )
-        }
-        composable(SAVED) { SavedPlacesScreen(context, home) { openRoute(it.id); nav.navigate(ROUTE) } }
-        composable(ROUTE) {
-            route?.let { model ->
-                RouteOverviewScreen(model, phoneInReach, openSteps = { nav.navigate(STEPS) }, started = { nav.navigate(GUIDANCE) })
+            ) { destination ->
+                when (destination) {
+                    HomeDestination.Search -> nav.navigate(SEARCH)
+                    HomeDestination.Map -> openMap(MapContent())
+                    HomeDestination.Guidance -> nav.navigate(GUIDANCE)
+                    HomeDestination.Nearby -> nav.navigate(NEARBY)
+                    HomeDestination.Saved -> nav.navigate(SAVED)
+                    HomeDestination.Friends -> nav.navigate(FRIENDS)
+                    HomeDestination.Account -> nav.navigate(ACCOUNT)
+                    is HomeDestination.Place -> openRoute(destination.place)
+                    is HomeDestination.Recent -> recentPlace(destination.recent)?.let { openRoute(it) } ?: run {
+                        search.search(destination.recent.query ?: destination.recent.title)
+                        nav.navigate(SEARCH)
+                    }
+                }
             }
         }
-        composable(STEPS) { route?.let { StepsScreen(it, context?.settings?.metric ?: true) } }
+        composable(MAP) {
+            MapScreen(
+                mapContent, container.tiles, deps::fixes, deps::mapLocationGranted, fix, container.images, metric, swipe,
+                search = { nav.navigate(SEARCH) },
+            ) { pin ->
+                val friend = pin.avatarKey != null
+                openRoute(WatchPlace(pin.id, pin.name, pin.lat, pin.lng, kind = pin.kind, colour = pin.colour), if (friend) TravelMode.Walking else null)
+            }
+        }
+        composable(SAVED) { SavedPlacesScreen(context, home) { openRoute(it) } }
+        composable(ROUTE) {
+            route?.let { model ->
+                RouteOverviewScreen(
+                    model, phoneInReach, mapSlot,
+                    openSteps = { nav.navigate(STEPS) },
+                    started = { nav.navigate(GUIDANCE) },
+                )
+            }
+        }
+        composable(STEPS) {
+            route?.let { model ->
+                val ui by model.ui.collectAsStateWithLifecycle()
+                StepsScreen(ui.plan?.steps.orEmpty(), context?.settings?.metric ?: true)
+            }
+        }
         composable(GUIDANCE) {
-            GuidanceScreen(received, guidance) {
+            GuidanceScreen(received, guidance, routeSteps?.route.orEmpty(), mapSlot, hasSteps = !routeSteps?.steps.isNullOrEmpty(), openSteps = { nav.navigate(GUIDANCE_STEPS) }) {
                 nav.popBackStack(HOME, inclusive = false)
             }
         }
+        composable(GUIDANCE_STEPS) {
+            val steps = routeSteps?.steps.orEmpty().map { RouteStep(maneuverKindOf(it.maneuverIcon) ?: app.parchment.lib.directions.ManeuverKind.Straight, it.text, it.distanceMeters) }
+            StepsScreen(steps, context?.settings?.metric ?: true)
+        }
         composable(ACCOUNT) {
             AccountScreen(context?.account?.handle) { scope.launch { container.auth.signOut() } }
+        }
+        composable(SEARCH) {
+            SearchScreen(search, context?.recents.orEmpty(), context?.settings?.metric ?: true) { openRoute(it) }
+        }
+        composable(NEARBY) {
+            NearbyScreen(nearby, context?.savedStops.orEmpty(), openLine = { station, line -> nearby.select(station, line); nav.navigate(LINE) }, openStop = ::openStop)
+        }
+        composable(STOP) {
+            stop?.let { model -> StopScreen(model) { station, line -> nearby.select(station, line); nav.navigate(LINE) } }
+        }
+        composable(LINE) {
+            val selected by nearby.selected.collectAsStateWithLifecycle()
+            val ui by nearby.ui.collectAsStateWithLifecycle()
+            LineScreen(selected, selected?.line?.routeId?.let { ui.alerts[it] }) { station, line, at ->
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                container.ongoing.countdown("${line.bullet.label} · ${line.headsign}", station.name, at)
+            }
+        }
+        composable(FRIENDS) {
+            FriendsScreen(context?.friends.orEmpty(), fix, context?.settings?.metric ?: true, container.images, companionOnly = context == null) {
+                friend = it
+                nav.navigate(FRIEND)
+            }
+        }
+        composable(FRIEND) {
+            friend?.let { f ->
+                FriendScreen(
+                    f, fix, metric, container.images, mapSlot,
+                ) {
+                    openRoute(WatchPlace("friend-${f.handle}", f.name, f.lat, f.lng), TravelMode.Walking)
+                }
+            }
         }
     }
 }
 
 private const val HOME = "home"
 private const val SAVED = "saved"
-private const val ROUTE = "route"
+private const val MAP = "map"
+private const val ROUTE = MainActivity.OPEN_ROUTE
 private const val STEPS = "steps"
-private const val GUIDANCE = "guidance"
+private const val GUIDANCE = MainActivity.OPEN_GUIDANCE
+private const val GUIDANCE_STEPS = "guidance-steps"
 private const val ACCOUNT = "account"
+private const val SEARCH = MainActivity.OPEN_SEARCH
+private const val NEARBY = MainActivity.OPEN_NEARBY
+private const val STOP = "stop"
+private const val LINE = "line"
+private const val FRIENDS = "friends"
+private const val FRIEND = "friend"

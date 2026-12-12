@@ -1,12 +1,17 @@
 import ParchmentKit
 import SwiftUI
 
-/// The phone's guidance on the wrist (31c): the turn, then the trip, a page each, turned with the Digital Crown.
+/// The phone's guidance on the wrist (31c): the turn, the trip, then a live map following you (31i), a page each, turned
+/// with the Digital Crown.
 struct GuidanceView: View {
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var page = {
         #if DEBUG
-        LaunchFixture.screen == "trip" ? 1 : 0
+        switch LaunchFixture.screen {
+        case "trip": 1
+        case "guidance-map": 2
+        default: 0
+        }
         #else
         0
         #endif
@@ -25,18 +30,29 @@ struct GuidanceView: View {
                             .tag(0)
                         TripPage(state: state)
                             .tag(1)
+                        MapPreview(mapTarget, size: WatchMapTarget.screen)
+                            .ignoresSafeArea()
+                            .tag(2)
                     }
                     .tabViewStyle(.verticalPage)
                 }
             }
         }
     }
+
+    /// Follows the dot along the route to the destination.
+    private var mapTarget: WatchMapTarget {
+        let pins = mirror.routeDestination.map { [MapPin.place($0.name, at: $0.coordinates)] } ?? []
+        return WatchMapTarget(overlays: MapOverlays(pins: pins, route: mirror.routeLine), follows: true)
+    }
 }
 
-/// Page 1: the next turn, its distance, the road and the route's progress (E3 glyph, E6 tint).
+/// Page 1: the next turn, its distance, the road and the route's progress (E3 glyph, E6 tint). Always On drops the
+/// progress bar.
 private struct TurnPage: View {
     let state: WatchGuidanceState
     let stale: Bool
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -68,7 +84,7 @@ private struct TurnPage: View {
             if stale {
                 Label(t("watch.guidance.phoneAway"), systemImage: "iphone.slash")
                     .font(.footnote)
-            } else if let progress = state.progress {
+            } else if let progress = state.progress, !isLuminanceReduced {
                 ProgressView(value: progress)
             }
         }
@@ -138,6 +154,11 @@ private struct TripPage: View {
                       systemImage: state.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
             }
             .handGestureShortcut(.primaryAction)
+            if !mirror.steps.isEmpty {
+                NavigationLink(value: WatchPage.steps(mirror.steps)) {
+                    Label(t("guidance.menu.steps"), systemImage: "list.bullet")
+                }
+            }
             Button(role: .destructive) {
                 Task { await mirror.end() }
             } label: {

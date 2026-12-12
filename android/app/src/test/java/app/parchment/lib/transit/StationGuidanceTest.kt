@@ -1,6 +1,6 @@
 package app.parchment.lib.transit
 
-import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.i18n.webTranslate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals

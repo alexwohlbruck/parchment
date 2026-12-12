@@ -38,6 +38,8 @@ data class RoutePlan(
     val lines: List<RouteLine>,
     val firstRide: FirstRide?,
     val steps: List<RouteStep>,
+    /** The whole route as `[lng, lat]` points, for the phone to draw. */
+    val geometry: List<List<Double>> = emptyList(),
 )
 
 /** The first trip of a `POST /directions/` answer, or null when it found none. */
@@ -59,7 +61,15 @@ fun parseRoutePlan(response: JsonObject): RoutePlan? {
             segment.instant("startTime")?.let { FirstRide(line, it, segment.details()?.get("departureStop")?.jsonObject?.string("name")) }
         },
         steps = segments.flatMap(::segmentSteps),
+        geometry = segments.flatMap(::segmentPoints),
     )
+}
+
+private fun segmentPoints(segment: JsonObject): List<List<Double>> = (segment["geometry"] as? JsonArray).orEmpty().mapNotNull { point ->
+    val o = point as? JsonObject ?: return@mapNotNull null
+    val lat = o["lat"]?.jsonPrimitive?.doubleOrNull ?: return@mapNotNull null
+    val lng = o["lng"]?.jsonPrimitive?.doubleOrNull ?: return@mapNotNull null
+    listOf(lng, lat)
 }
 
 private fun segmentSteps(segment: JsonObject): List<RouteStep> {

@@ -2336,7 +2336,10 @@
           "downloading": "Downloading natural voices…",
           "failed": "Couldn't download. Tap to try again"
         }
-      }
+      },
+      "liveUpdates": "Live Updates",
+      "liveUpdatesOff": "Off · the next turn won't show in the status bar",
+      "liveUpdatesTurnOn": "Turn on"
     },
     "exitShort": "End",
     "banner": {
@@ -3159,7 +3162,8 @@
       "alertChannel": {
         "name": "Get-off alerts",
         "description": "When to get off while you ride transit"
-      }
+      },
+      "findingRoute": "Finding route…"
     },
     "car": {
       "places": "Places",
@@ -4300,9 +4304,10 @@
         "gridSnapModeAll": "All 90° rotations"
       },
       "pointer": {
-        "title": "Trackpad scrolling",
-        "natural": "Moves the map",
-        "classic": "Zooms the map"
+        "title": "Mouse and trackpad",
+        "natural": "Like Apple Maps",
+        "naturalGoogle": "Like Google Maps",
+        "classic": "Like the web"
       },
       "style": {
         "title": "Style",
@@ -5942,7 +5947,9 @@
       "in": "In {duration}"
     },
     "chip": {
-      "stops": "{n} stop | {n} stops"
+      "stops": "{n} stop | {n} stops",
+      "stopsLeft": "{n} left",
+      "getOff": "Exit"
     },
     "widget": {
       "departures": {
@@ -6086,7 +6093,8 @@
     },
     "home": {
       "noPlaces": "Save places on your phone to see them here",
-      "saved": "Saved places"
+      "saved": "Saved places",
+      "map": "Map"
     },
     "account": {
       "signedInAs": "Signed in as {handle}"
@@ -6099,11 +6107,30 @@
       "needsPhone": "Open Parchment on your phone to start",
       "then": "Then {road}"
     },
+    "nearby": {
+      "savedStops": "Saved stops",
+      "walk": "{duration} walk"
+    },
     "departure": {
-      "countDown": "Count down"
+      "countDown": "Count down",
+      "counting": "Counting down"
     },
     "leaveBy": {
       "notify": "Leave now for {place} · {plan}"
+    },
+    "map": {
+      "a11y": {
+        "centredOn": "Map, centred on {place}",
+        "zoom": {
+          "street": "street level",
+          "neighbourhood": "neighbourhood",
+          "city": "city",
+          "region": "region"
+        }
+      },
+      "recentre": "Show my location",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     },
     "offline": {
       "times": "Times need a connection",

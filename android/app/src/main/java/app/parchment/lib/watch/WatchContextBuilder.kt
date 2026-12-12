@@ -2,6 +2,11 @@ package app.parchment.lib.watch
 
 import app.parchment.lib.platform.PlatformSnapshot
 import app.parchment.lib.platform.SnapshotPlace
+import app.parchment.lib.recents.RecentPlaceEntry
+import app.parchment.lib.recents.RecentSearchKind
+import app.parchment.lib.recents.RecentSearchEntry
+import app.parchment.lib.widgets.LeaveByDestination
+import app.parchment.lib.widgets.WidgetFriend
 import app.parchment.types.User
 
 const val WATCH_CONTEXT_MAX_BYTES = 48 * 1024
@@ -17,6 +22,9 @@ fun buildWatchContext(
     language: String?,
     friends: List<WatchFriend> = emptyList(),
     recents: List<WatchRecent> = emptyList(),
+    appearance: String = "system",
+    haptics: Boolean = true,
+    upcomingTrips: List<LeaveByDestination> = emptyList(),
     modeTo: (SnapshotPlace) -> String? = { null },
     nowMs: Long = System.currentTimeMillis(),
 ): WatchContext {
@@ -26,13 +34,14 @@ fun buildWatchContext(
     return trimWatchContext(
         WatchContext(
             account = WatchAccount(handle = user.alias ?: user.email, displayName = user.name),
-            settings = WatchSettings(units = if (metric) "metric" else "imperial", language = language),
+            settings = WatchSettings(units = if (metric) "metric" else "imperial", language = language, appearance = appearance, haptics = haptics),
             frequents = frequents.map { it.toWatchPlace(kind = it.frequentType, name = it.label) },
             favourites = favourites.map { it.toWatchPlace(kind = null, name = it.name) },
             savedStops = snapshot.stops.map { WatchStop(it.id, it.name, lat = it.lat, lng = it.lng) },
             recents = recents,
             friends = friends,
             lastModes = (frequents + favourites).mapNotNull { place -> modeTo(place)?.let { place.id to it } }.toMap(),
+            upcomingTrips = upcomingTrips,
             sentAt = nowMs,
         ),
     )
@@ -56,4 +65,26 @@ fun trimWatchContext(context: WatchContext, maxBytes: Int = WATCH_CONTEXT_MAX_BY
         }
     }
     return trimmed
+}
+
+/** A friend's decrypted position as the watch shows it: plaintext fields only, never a key or a ciphertext. */
+data class FriendFix(val handle: String, val name: String, val lat: Double, val lng: Double, val accuracy: Double?, val updatedAt: Long, val hasPicture: Boolean)
+
+/** Friends for the watch, freshest first, with the place the widgets last looked up for each. */
+fun watchFriends(fixes: List<FriendFix>, known: List<WidgetFriend>): List<WatchFriend> {
+    val places = known.associate { it.handle to it.place }
+    return fixes.sortedByDescending { it.updatedAt }.map { fix ->
+        WatchFriend(fix.handle, fix.name, fix.lat, fix.lng, fix.accuracy, fix.updatedAt, avatarKey = fix.handle.takeIf { fix.hasPicture }, place = places[fix.handle])
+    }
+}
+
+/** 13d's recent places and searches, newest first, as the watch's Recents. Ask questions stay on the phone. */
+fun watchRecents(places: List<RecentPlaceEntry>, searches: List<RecentSearchEntry>): List<WatchRecent> {
+    val placeRows = places.mapNotNull { p ->
+        val lat = p.lat ?: return@mapNotNull null
+        val lng = p.lng ?: return@mapNotNull null
+        p.at to WatchRecent("place", p.title, p.subtitle, lat, lng, path = "/place/${p.id}")
+    }
+    val searchRows = searches.filter { it.kind != RecentSearchKind.ASK }.map { it.at to WatchRecent("search", it.query, query = it.query) }
+    return (placeRows + searchRows).sortedByDescending { it.first }.map { it.second }.take(MAX_RECENTS)
 }

@@ -1,5 +1,6 @@
 package app.parchment.lib.directions
 
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.types.WaypointTimeConstraint
 import app.parchment.types.WaypointTimeMode
 import java.time.Duration

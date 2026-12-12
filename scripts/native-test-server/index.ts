@@ -1,0 +1,35 @@
+import { parseArgs } from 'node:util'
+import { DEFAULT_TOKEN } from './account'
+import { FIXTURE_SEED_HEX } from './identity'
+import { handle } from './server'
+
+const { values } = parseArgs({
+  args: Bun.argv.slice(2),
+  options: {
+    port: { type: 'string', default: '8790' },
+    host: { type: 'string', default: '::' },
+    offline: { type: 'boolean', default: false },
+    quiet: { type: 'boolean', default: false },
+  },
+})
+
+const port = Number(values.port)
+const log = values.quiet ? undefined : (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`)
+
+Bun.serve({
+  port,
+  hostname: values.host,
+  idleTimeout: 120,
+  fetch(req, server) {
+    // The realtime socket opens and stays quiet: no live pushes, and no reconnect loop in the app.
+    if (new URL(req.url).pathname === '/realtime' && server.upgrade(req)) return undefined
+    return handle(req, { offline: values.offline, log })
+  },
+  websocket: { message() {} },
+})
+
+console.log(`Native test server on http://localhost:${port}${values.offline ? ' (offline)' : ''}
+  session token  ${DEFAULT_TOKEN}   (any bearer token is accepted)
+  fixture seed   ${FIXTURE_SEED_HEX}
+  iOS / Mac      -parchment-selected-server http://localhost:${port} -session-token ${DEFAULT_TOKEN} -fixture-seed ${FIXTURE_SEED_HEX}
+  Android        --es server http://10.0.2.2:${port} --es session-token ${DEFAULT_TOKEN} --es fixture-seed ${FIXTURE_SEED_HEX}`)

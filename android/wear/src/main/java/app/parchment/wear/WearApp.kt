@@ -10,6 +10,11 @@ class WearApp : Application() {
         super.onCreate()
         container = WearContainer(this)
     }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) container.tiles.trim()
+    }
 }
 
 val Context.container: WearContainer get() = (applicationContext as WearApp).container

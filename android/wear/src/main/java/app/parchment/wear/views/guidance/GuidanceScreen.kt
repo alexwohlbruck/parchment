@@ -54,16 +54,20 @@ import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.maneuverKindOf
 import app.parchment.wear.stores.WatchStore
+import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapSlot
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.automirrored.filled.List
 import kotlinx.coroutines.delay
 
 private const val TICK_MS = 5_000L
 
 /**
- * 31c: the phone's guidance mirrored on two vertical pages, the turn and then the trip. Page 1 sits on the scheme's
- * primary container (exception E6).
+ * 31c: the phone's guidance mirrored on vertical pages: the turn, the trip, and the phone's map when it has sent one.
+ * Page 1 sits on the scheme's primary container (exception E6).
  */
 @Composable
-fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, done: () -> Unit) {
+fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, route: List<List<Double>>, map: MapSlot, hasSteps: Boolean, openSteps: () -> Unit, done: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -76,14 +80,15 @@ fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, don
         LaunchedEffect(Unit) { done() }
         return
     }
-    val pager = rememberPagerState(pageCount = { 2 })
+    val pager = rememberPagerState(pageCount = { 3 })
     val away = isPhoneAway(received, now)
     VerticalPagerScaffold(pagerState = pager) {
         VerticalPager(state = pager) { page ->
             AnimatedPage(page, pager) {
                 when (page) {
                     0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now)
-                    else -> TripPage(state, model)
+                    1 -> TripPage(state, model, hasSteps, openSteps)
+                    else -> MapPage(route, map)
                 }
             }
         }
@@ -143,7 +148,7 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, p
 }
 
 @Composable
-private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel) {
+private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit) {
     val list = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = list) { padding ->
@@ -167,6 +172,18 @@ private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel) {
                     label = { Text(stringResource(if (state.muted) R.string.guidance__background__unmute else R.string.guidance__background__mute)) },
                 )
             }
+            if (hasSteps) {
+                item {
+                    Button(
+                        onClick = openSteps,
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        transformation = SurfaceTransformation(spec),
+                        label = { Text(stringResource(R.string.guidance__menu__steps)) },
+                    )
+                }
+            }
             item {
                 Button(
                     onClick = model::end,
@@ -176,6 +193,17 @@ private fun TripPage(state: WatchGuidanceState, model: GuidanceViewModel) {
                     label = { Text(stringResource(R.string.guidance__exitShort)) },
                 )
             }
+        }
+    }
+}
+
+/** Page 3: the route around the user's dot, following it (31i); a tap opens the full map. */
+@Composable
+private fun MapPage(route: List<List<Double>>, map: MapSlot) {
+    val content = remember(route) { MapContent(route = route, follow = true) }
+    ScreenScaffold { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            map(content, Modifier)
         }
     }
 }

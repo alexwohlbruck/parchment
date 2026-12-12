@@ -2336,7 +2336,10 @@
           "downloading": "Descargando voces naturales…",
           "failed": "No se pudo descargar. Toca para reintentar"
         }
-      }
+      },
+      "liveUpdates": "Actualizaciones en directo",
+      "liveUpdatesOff": "Desactivadas · el siguiente giro no aparecerá en la barra de estado",
+      "liveUpdatesTurnOn": "Activar"
     },
     "exitShort": "Terminar",
     "banner": {
@@ -3159,7 +3162,8 @@
       "alertChannel": {
         "name": "Avisos para bajarte",
         "description": "Cuándo bajarte mientras viajas en transporte público"
-      }
+      },
+      "findingRoute": "Buscando ruta…"
     },
     "car": {
       "places": "Lugares",
@@ -4258,9 +4262,10 @@
         "gridSnapModeAll": "Todas las rotaciones de 90°"
       },
       "pointer": {
-        "title": "Desplazamiento con trackpad",
-        "natural": "Mueve el mapa",
-        "classic": "Hace zoom en el mapa"
+        "title": "Ratón y trackpad",
+        "natural": "Como Apple Maps",
+        "naturalGoogle": "Como Google Maps",
+        "classic": "Como la web"
       },
       "style": {
         "title": "Estilo",
@@ -5942,7 +5947,9 @@
       "in": "En {duration}"
     },
     "chip": {
-      "stops": "{n} parada | {n} paradas"
+      "stops": "{n} parada | {n} paradas",
+      "stopsLeft": "{n} más",
+      "getOff": "Baja"
     },
     "widget": {
       "departures": {
@@ -6086,7 +6093,8 @@
     },
     "home": {
       "noPlaces": "Guarda lugares en tu teléfono para verlos aquí",
-      "saved": "Lugares guardados"
+      "saved": "Lugares guardados",
+      "map": "Mapa"
     },
     "account": {
       "signedInAs": "Sesión iniciada como {handle}"
@@ -6099,11 +6107,30 @@
       "needsPhone": "Abre Parchment en tu teléfono para empezar",
       "then": "Luego {road}"
     },
+    "nearby": {
+      "savedStops": "Paradas guardadas",
+      "walk": "{duration} a pie"
+    },
     "departure": {
-      "countDown": "Cuenta atrás"
+      "countDown": "Cuenta atrás",
+      "counting": "Cuenta atrás activada"
     },
     "leaveBy": {
       "notify": "Sal ya hacia {place} · {plan}"
+    },
+    "map": {
+      "a11y": {
+        "centredOn": "Mapa, centrado en {place}",
+        "zoom": {
+          "street": "nivel de calle",
+          "neighbourhood": "barrio",
+          "city": "ciudad",
+          "region": "región"
+        }
+      },
+      "recentre": "Mostrar mi ubicación",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar"
     },
     "offline": {
       "times": "Los tiempos necesitan conexión",

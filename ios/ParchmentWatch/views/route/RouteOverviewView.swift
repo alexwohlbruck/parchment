@@ -7,9 +7,12 @@ struct RouteOverviewView: View {
     @State private var link = PhoneLink.shared
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var starting = false
+    private let recent: Bool
 
-    init(destination: WatchDestination, subtitle: String?) {
+    /// `recent` adds the place to the phone's recents, for one opened from search.
+    init(destination: WatchDestination, subtitle: String?, recent: Bool = false) {
         _model = State(initialValue: RouteOverviewModel(destination: destination, subtitle: subtitle, context: WatchContextStore.shared.context))
+        self.recent = recent
     }
 
     var body: some View {
@@ -23,6 +26,11 @@ struct RouteOverviewView: View {
             }
             Section {
                 ModePicker(selection: model.mode, select: model.select)
+            }
+            Section {
+                MapPreview(.place(model.destination, route: model.path), size: MapPreview.rowSize)
+                    .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
+                    .id(model.path)
             }
             if case .route(let route) = model.state {
                 NavigationLink(value: WatchPage.steps(route.steps)) {
@@ -38,7 +46,13 @@ struct RouteOverviewView: View {
         .toolbar {
             ToolbarItem(placement: .bottomBar) { start }
         }
-        .task { model.plan() }
+        .task {
+            model.plan()
+            if recent {
+                _ = await PhoneLink.shared.send(.addRecent(.init(kind: .place, title: model.destination.name, subtitle: model.subtitle,
+                                                                 coordinates: model.destination.coordinates)))
+            }
+        }
     }
 
     /// The plan in the first glance: how long, or why there's no time.
@@ -64,7 +78,7 @@ struct RouteOverviewView: View {
         Button {
             starting = true
             Task {
-                if await mirror.start(model.destination, mode: model.mode) { WatchRouter.shared.showGuidance() }
+                if await mirror.start(model.destination, mode: model.mode, path: model.path) { WatchRouter.shared.showGuidance() }
                 starting = false
             }
         } label: {

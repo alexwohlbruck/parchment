@@ -40,4 +40,11 @@ class GuidancePreferencesTest {
     @Test fun `prefers a cycling setting over a legacy biking one`() {
         assertEquals(SoundMode.Alerts, merge("""{"sound":{"cycling":"alerts","biking":"silent"}}""").soundMode("cycling"))
     }
+
+    @Test fun `taps the wrist by default and keeps the choice`() {
+        assertEquals(true, merge("{}").watchHaptics)
+        val off = merge("{\"watchHaptics\":false}")
+        assertEquals(false, off.watchHaptics)
+        assertEquals(false, GuidancePreferences.merge(off.toJson()).watchHaptics)
+    }
 }

@@ -1,0 +1,215 @@
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { Type, type TSchema } from '../../server/node_modules/@sinclair/typebox/build/esm/index.mjs'
+import { Value } from '../../server/node_modules/@sinclair/typebox/build/esm/value/index.mjs'
+import { permissions } from '../../server/src/constants/permissions'
+import { sessionAccessSchema, sessionUserSchema } from '../../server/src/controllers/auth/auth.schemas'
+import { identitySchema } from '../../server/src/controllers/user/user.schemas'
+import { personalBlobSchema } from '../../server/src/controllers/identity/identity.schemas'
+import { deviceListSchema } from '../../server/src/controllers/devices/devices.schemas'
+import {
+  bookmarkSchema,
+  bookmarkWithCollectionsSchema,
+  canvasSchema,
+  collectionForUserSchema,
+  collectionWithBookmarksSchema,
+  defaultLayerGroupTemplateSchema,
+  defaultLayerTemplateSchema,
+  routeSchema,
+  savedTripSchema,
+} from '../../server/src/controllers/library/library.schemas'
+import { decryptEnvelopeString } from '../../web/src/lib/identity/crypto-envelope'
+import { derivePersonalKey, deriveAllKeys, PERSONAL_KEY_CONTEXT, importPublicKey } from '../../web/src/lib/identity/key-derivation'
+import { buildRelationshipId, decryptLocationFromFriendV2 } from '../../web/src/lib/identity/friend-encryption'
+import { decryptDeviceInfo } from '../../web/src/lib/identity/device-encryption'
+import { decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
+import { HANDLE, USER } from './account'
+import { fixtureSeed } from './identity'
+import { DISCOVERY_PLACE } from './fixtures/locations'
+import { handle } from './server'
+
+const ORIGIN = 'http://localhost:8790'
+const call = (path: string, init?: RequestInit) =>
+  handle(new Request(ORIGIN + path, { ...init, headers: { authorization: 'Bearer anything', 'content-type': 'application/json', ...init?.headers } }), { offline: true })
+const json = async (path: string, init?: RequestInit) => {
+  const res = await call(path, init)
+  expect(res.status).toBe(200)
+  return res.json()
+}
+const post = (path: string, body: unknown) => json(path, { method: 'POST', body: JSON.stringify(body) })
+
+function expectShape(schema: TSchema, value: unknown) {
+  const errors = [...Value.Errors(schema, value)].slice(0, 3).map((e) => `${e.path}: ${e.message}`)
+  expect(errors).toEqual([])
+}
+
+describe('account', () => {
+  test('holds every server permission, the top plan and the admin role', async () => {
+    const access = await json('/auth/sessions/current/permissions')
+    expectShape(sessionAccessSchema, access)
+    expect(access.permissions.sort()).toEqual(permissions.map((p) => p.id as string).sort())
+    expect(access.subscription).toMatchObject({ tier: 'premium', isPremium: true })
+    expect(access.roles).toContain('admin')
+  })
+
+  test('accepts any bearer token and echoes it, with a named user and an avatar it serves', async () => {
+    const session = await json('/auth/sessions/current')
+    expectShape(sessionUserSchema, session.user)
+    expect(session.token).toBe('anything')
+    expect(session.user.firstName).toBeTruthy()
+    expect(session.user.alias).toBeTruthy()
+    const avatar = await call(new URL(session.user.picture).pathname)
+    expect(avatar.headers.get('content-type')).toContain('image/jpeg')
+  })
+
+  test("identity keys are the fixture seed's", async () => {
+    const identity = await json('/users/me/identity')
+    expectShape(identitySchema, identity)
+    expect(importPublicKey(identity.signingKey)).toEqual(deriveAllKeys(fixtureSeed).signing.publicKey)
+  })
+
+  test('sessions include a watch', async () => {
+    const list = await json('/auth/sessions')
+    expect(list.some((s: { platform: string | null }) => s.platform === 'watchos')).toBe(true)
+  })
+})
+
+describe('library', () => {
+  test('lists match the server schemas', async () => {
+    expectShape(Type.Array(collectionForUserSchema), await json('/library/collections'))
+    expectShape(Type.Array(bookmarkWithCollectionsSchema), await json('/library/bookmarks'))
+    expectShape(Type.Array(bookmarkSchema), await json('/library/bookmarks/frequents'))
+    expectShape(Type.Array(routeSchema), await json('/library/routes'))
+    expectShape(Type.Array(savedTripSchema), await json('/library/trips'))
+    expectShape(Type.Array(canvasSchema), await json('/library/canvases'))
+    const defaults = await json('/library/layers/defaults')
+    expectShape(Type.Array(defaultLayerTemplateSchema), defaults.layers)
+    expectShape(Type.Array(defaultLayerGroupTemplateSchema), defaults.groups)
+  })
+
+  test('each collection opens with its places', async () => {
+    for (const { id } of await json('/library/collections')) {
+      const collection = await json(`/library/collections/${id}`)
+      expectShape(collectionWithBookmarksSchema, collection)
+      expect(collection.bookmarks.length).toBeGreaterThan(0)
+    }
+  })
+
+  test('home and work are frequents', async () => {
+    const types = (await json('/library/bookmarks/frequents')).map((b: { frequentType: string }) => b.frequentType)
+    expect(types).toEqual(expect.arrayContaining(['home', 'work']))
+  })
+
+  test('saved trips open with the fixture seed', async () => {
+    const [trip] = await json('/library/trips')
+    expect(decryptTripMetadata({ envelope: trip.metadataEncrypted, seed: fixtureSeed, userId: USER.id, tripId: trip.id }).name).toBeTruthy()
+  })
+
+  test('recents are personal blobs sealed to the fixture seed', async () => {
+    const blob = await json('/users/me/blobs/recent-places')
+    expectShape(personalBlobSchema, blob)
+    const opened = JSON.parse(
+      decryptEnvelopeString({
+        envelope: blob.encryptedBlob,
+        key: derivePersonalKey(fixtureSeed),
+        aad: { userId: USER.id, recordType: 'personal-blob', recordId: 'recent-places', keyContext: PERSONAL_KEY_CONTEXT },
+      }),
+    )
+    expect(opened.entries.length).toBeGreaterThan(0)
+  })
+})
+
+describe('lookout', () => {
+  test("friends' locations open with this account's key", async () => {
+    const { friends } = await json('/friends')
+    const { locations } = await json('/location/e2ee/friends')
+    expect(locations.length).toBeGreaterThan(0)
+    for (const row of locations) {
+      const friend = friends.find((f: { friendHandle: string }) => f.friendHandle === row.senderHandle)
+      const location = decryptLocationFromFriendV2({
+        blob: row.encryptedLocation,
+        myEncryptionPrivateKey: deriveAllKeys(fixtureSeed).encryption.privateKey,
+        senderSigningPublicKey: importPublicKey(friend.friendSigningKey),
+        binding: { senderId: row.senderHandle, recipientId: HANDLE, relationshipId: buildRelationshipId(row.senderHandle, HANDLE), timestamp: row.nonce },
+      })
+      expect(Math.abs(location.lat - 35.23)).toBeLessThan(0.1)
+    }
+  })
+
+  test('devices match the schema and their names open', async () => {
+    const list = await json('/devices')
+    expectShape(deviceListSchema, list)
+    const [device] = list.devices
+    expect(decryptDeviceInfo({ seed: fixtureSeed, userId: USER.id, deviceId: device.id, envelope: device.encryptedInfo }).name).toBeTruthy()
+  })
+})
+
+describe('places and trips', () => {
+  test('place details are recorded, with hours and photos', async () => {
+    const place = await json(`/places/details?source=osm&id=${DISCOVERY_PLACE}`)
+    expect(place.openingHours).toBeTruthy()
+    expect(place.photos.length).toBeGreaterThan(0)
+  })
+
+  test('"Located in" leaves out time zones', async () => {
+    const res = await json(`/places/widgets/related_places?strategy=parent&osmId=${DISCOVERY_PLACE}`)
+    const names = res.data.value.parents.map((p: { name: string }) => p.name)
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.some((n: string) => /time ?zone/i.test(n))).toBe(false)
+  })
+
+  test('trip plans leave in the future, and transit rides a line', async () => {
+    const plan = await post('/directions', { selectedMode: 'transit' })
+    for (const { trip } of plan.trips) expect(Date.parse(trip.earliestStartTime)).toBeGreaterThan(Date.now())
+    const ride = plan.trips[0].trip.segments.find((s: { mode: string }) => s.mode === 'transit')
+    expect(ride.details.transitDetails.route.shortName).toBeTruthy()
+  })
+})
+
+describe('timeline and ask', () => {
+  test('a day has places and a transit ride on a line', async () => {
+    const day = await json('/location-history?start=2026-12-10T05:00:00Z&end=2026-12-11T05:00:00Z&timezone=America/New_York')
+    const stops = day.entries.filter((e: { type: string }) => e.type === 'stop')
+    const ride = day.entries.find((e: { mode?: string }) => e.mode === 'transit')
+    expect(stops.length).toBeGreaterThan(3)
+    expect(ride.transitLegs[0].line.name).toBeTruthy()
+  })
+
+  test('Dawarich credentials are sealed for the app to open', async () => {
+    const dawarich = (await json('/integrations/configured')).find((i: { integrationId: string }) => i.integrationId === 'dawarich')
+    expect(dawarich.scheme).toBe('user-e2ee')
+    expect(dawarich.encryptedConfig).toBeTruthy()
+  })
+
+  test('Ask streams an answer and finishes', async () => {
+    expect((await json('/ask/access')).allowed).toBe(true)
+    const text = await (await call('/ask', { method: 'POST', body: JSON.stringify({ question: 'coffee?' }) })).text()
+    expect(text).toContain('event: answer')
+    expect(text.trim().endsWith('data: {"type":"done"}')).toBe(true)
+  })
+})
+
+describe('writes and upstream', () => {
+  afterEach(() => (globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.())
+
+  test('writes succeed locally with no upstream request', async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch')
+    const created = await post('/library/collections', { name: 'New' })
+    expect(created).toMatchObject({ success: true, name: 'New' })
+    expect((await call('/library/collections/x', { method: 'DELETE' })).status).toBe(204)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  test('unknown private reads are not proxied', async () => {
+    const res = await handle(new Request(`${ORIGIN}/users/me/secret`), {})
+    expect(res.status).toBe(404)
+  })
+})
+
+describe('watch tiles', () => {
+  test('the 31i manifest and a tile', async () => {
+    const manifest = await json('/tiles/raster/manifest')
+    const path = manifest.template.replace('{version}', manifest.version).replace('{variant}', 'watch-dark').replace('{scale}', '2').replace('{z}', '3').replace('{x}', '2').replace('{y}', '3')
+    const tile = new Uint8Array(await (await call(path)).arrayBuffer())
+    expect([...tile.slice(1, 4)].map((c) => String.fromCharCode(c)).join('')).toBe('PNG')
+  })
+})

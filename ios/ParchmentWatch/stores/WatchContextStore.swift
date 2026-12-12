@@ -32,8 +32,19 @@ final class WatchContextStore {
     func receive(_ context: WatchContext) {
         needsPhoneUpdate = false
         guard context != self.context else { return }
+        let frequentsChanged = context.frequents != self.context?.frequents
         self.context = context
         try? AppGroup.write(encoder.encode(context), to: Self.file)
+        GlanceService.update(.nearby) { glances in
+            glances.server = context.account.server
+            glances.savedStops = context.savedStops.map(\.coordinates)
+        }
+        if frequentsChanged {
+            let home = context.frequents.first { $0.kind == .home }
+            GlanceService.update(.directionsHome) { glances in
+                glances.home = home.map { .init(destination: WatchDestination(name: $0.name, coordinates: $0.coordinates), seconds: nil) }
+            }
+        }
     }
 
     func receiveNewerVersion() {
@@ -49,6 +60,12 @@ final class WatchContextStore {
     #if DEBUG
     func useFixture(_ name: String) {
         context = WatchFixture.context(name)
+        guard let context, let home = context.frequents.first(where: { $0.kind == .home }) else { return }
+        GlanceService.update(.directionsHome) { glances in
+            glances.server = context.account.server
+            glances.home = .init(destination: WatchDestination(name: home.name, coordinates: home.coordinates),
+                                 seconds: WatchFixture.estimate(to: home.coordinates))
+        }
     }
     #endif
 }

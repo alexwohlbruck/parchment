@@ -1,5 +1,6 @@
 package app.parchment.lib.directions
 
+import app.parchment.lib.i18n.webTranslate
 import app.parchment.types.Coordinates
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject

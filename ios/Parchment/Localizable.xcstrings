@@ -19976,6 +19976,23 @@
         }
       }
     },
+    "guidance.background.findingRoute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding route…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando ruta…"
+          }
+        }
+      }
+    },
     "guidance.background.locationOff": {
       "extractionState": "manual",
       "localizations": {
@@ -27180,6 +27197,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cámara"
+          }
+        }
+      }
+    },
+    "guidance.settings.liveUpdates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Updates"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizaciones en directo"
+          }
+        }
+      }
+    },
+    "guidance.settings.liveUpdatesOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off · the next turn won't show in the status bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivadas · el siguiente giro no aparecerá en la barra de estado"
+          }
+        }
+      }
+    },
+    "guidance.settings.liveUpdatesTurnOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
           }
         }
       }
@@ -54486,6 +54554,23 @@
         }
       }
     },
+    "platform.chip.getOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja"
+          }
+        }
+      }
+    },
     "platform.chip.stops": {
       "extractionState": "manual",
       "localizations": {
@@ -54499,6 +54584,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "{n} parada | {n} paradas"
+          }
+        }
+      }
+    },
+    "platform.chip.stopsLeft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} left"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} más"
           }
         }
       }
@@ -69163,13 +69265,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zooms the map"
+            "value": "Like the web"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hace zoom en el mapa"
+            "value": "Como la web"
           }
         }
       }
@@ -69180,13 +69282,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moves the map"
+            "value": "Like Apple Maps"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mueve el mapa"
+            "value": "Como Apple Maps"
+          }
+        }
+      }
+    },
+    "settings.mapSettings.pointer.naturalGoogle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like Google Maps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como Google Maps"
           }
         }
       }
@@ -69197,13 +69316,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trackpad scrolling"
+            "value": "Mouse and trackpad"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desplazamiento con trackpad"
+            "value": "Ratón y trackpad"
           }
         }
       }
@@ -73033,6 +73152,23 @@
         }
       }
     },
+    "watch.departure.counting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counting down"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta atrás activada"
+          }
+        }
+      }
+    },
     "watch.guidance.needsPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -73080,6 +73216,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Luego {road}"
+          }
+        }
+      }
+    },
+    "watch.home.map": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa"
           }
         }
       }
@@ -73267,6 +73420,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Demasiados intentos. Espera un minuto e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.centredOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map, centred on {place}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa, centrado en {place}"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.city": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "city"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ciudad"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.neighbourhood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "neighbourhood"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "barrio"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.region": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "region"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "región"
+          }
+        }
+      }
+    },
+    "watch.map.a11y.zoom.street": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "street level"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nivel de calle"
+          }
+        }
+      }
+    },
+    "watch.map.recentre": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show my location"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar mi ubicación"
+          }
+        }
+      }
+    },
+    "watch.map.zoomIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acercar"
+          }
+        }
+      }
+    },
+    "watch.map.zoomOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alejar"
+          }
+        }
+      }
+    },
+    "watch.nearby.savedStops": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved stops"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paradas guardadas"
+          }
+        }
+      }
+    },
+    "watch.nearby.walk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{duration} walk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{duration} a pie"
           }
         }
       }

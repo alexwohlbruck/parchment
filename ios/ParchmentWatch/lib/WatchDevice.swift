@@ -19,8 +19,17 @@ enum WatchDevice {
     }
 
     static var hello: WatchHello {
-        WatchHello(deviceId: id, model: AppInfo.modelIdentifier, appVersion: AppInfo.version)
+        WatchHello(deviceId: id, model: AppInfo.modelIdentifier, appVersion: AppInfo.version, screen: screen)
     }
+
+    static var screen: WatchScreen {
+        let device = WKInterfaceDevice.current()
+        return WatchScreen(width: device.screenBounds.width, height: device.screenBounds.height, scale: device.screenScale)
+    }
+
+    static var screenScale: Double { WKInterfaceDevice.current().screenScale }
+
+    static var reduceMotion: Bool { WKAccessibilityIsReduceMotionEnabled() }
 
     static func play(_ haptic: WatchHaptic) {
         let type: WKHapticType = switch haptic {

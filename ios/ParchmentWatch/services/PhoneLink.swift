@@ -25,16 +25,13 @@ final class PhoneLink: NSObject {
               let message = try? WatchMessage.command(command).encoded() else { return nil }
         return await withCheckedContinuation { continuation in
             let once = Once(continuation)
-            session.sendMessage(message, replyHandler: { reply in
-                guard case .reply(let answer) = WatchMessage(reply) else { return once(nil) }
-                once(answer)
-            }, errorHandler: { _ in once(nil) })
+            session.sendMessage(message, replyHandler: once.reply, errorHandler: once.failed)
         }
     }
 
-    /// Tells a signed-in phone this watch is here, so it can sign it in without a tap.
+    /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and learns its screen size.
     private func sayHello() {
-        guard let session, !WatchSessionStore.shared.isSignedIn, let message = try? WatchMessage.hello(WatchDevice.hello).encoded() else { return }
+        guard let session, let message = try? WatchMessage.hello(WatchDevice.hello).encoded() else { return }
         session.transferUserInfo(message)
     }
 
@@ -44,6 +41,8 @@ final class PhoneLink: NSObject {
         case .signOut: WatchSessionStore.shared.wipe()
         case .context(let context): WatchContextStore.shared.receive(context)
         case .guidance(let state): GuidanceMirrorStore.shared.receive(state)
+        case .steps(let steps): GuidanceMirrorStore.shared.steps = steps
+        case .routeLine(let line): GuidanceMirrorStore.shared.phoneLine = line
         default: break
         }
     }
@@ -56,6 +55,13 @@ final class PhoneLink: NSObject {
             receive(message)
         }
         if let guidance = (payload["guidance"] as? [String: Any]).flatMap(WatchMessage.init) { receive(guidance) }
+        if let steps = (payload["steps"] as? [String: Any]).flatMap(WatchMessage.init) { receive(steps) }
+        if let line = (payload["routeLine"] as? [String: Any]).flatMap(WatchMessage.init) { receive(line) }
+    }
+
+    private func receiveFile(_ url: URL, metadata: [String: Any]?) {
+        guard let image = WatchImage(metadata: metadata) else { return }
+        ImageStore.shared.receive(url, key: image.key)
     }
 }
 
@@ -90,6 +96,17 @@ extension PhoneLink: WCSessionDelegate {
         guard let message = WatchMessage(message) else { return }
         Task { @MainActor in self.receive(message) }
     }
+
+    /// The file is removed once this returns, so it's copied before leaving the delegate's queue.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        let copy = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        guard (try? FileManager.default.copyItem(at: file.fileURL, to: copy)) != nil else { return }
+        let metadata = SendablePayload(file.metadata ?? [:])
+        Task { @MainActor in
+            self.receiveFile(copy, metadata: metadata.value)
+            try? FileManager.default.removeItem(at: copy)
+        }
+    }
 }
 
 /// WatchConnectivity's dictionaries hold only property-list values, which are safe to hand to the main actor.
@@ -111,4 +128,14 @@ private nonisolated final class Once: @unchecked Sendable {
             continuation = nil
         }
     }
+
+    /// WatchConnectivity calls these on its own queue, so they mustn't inherit the caller's main-actor isolation.
+    var reply: @Sendable ([String: Any]) -> Void {
+        { message in
+            guard case .reply(let answer) = WatchMessage(message) else { return self(nil) }
+            self(answer)
+        }
+    }
+
+    var failed: @Sendable (Error) -> Void { { _ in self(nil) } }
 }

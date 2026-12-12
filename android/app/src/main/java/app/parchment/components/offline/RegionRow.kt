@@ -163,9 +163,11 @@ private fun detail(region: OfflineRegion, percent: Int): String = when (region.s
     OfflineRegionStatus.Failed -> t("offlineMaps.region.failed", mapOf("count" to region.failed), count = region.failed)
     OfflineRegionStatus.Ready -> {
         val size = formatBytes(region.bytes.toDouble())
+        val keepUntil = region.keepUntil
+        val timetableUntil = region.timetableUntil
         when {
-            region.keepUntil != null -> t("offlineMaps.region.keepUntil", mapOf("size" to size, "date" to KeepUntilLabel.short(region.keepUntil)))
-            region.timetableUntil != null -> t("offlineMaps.region.readyTransit", mapOf("size" to size, "date" to KeepUntilLabel.short(region.timetableUntil)))
+            keepUntil != null -> t("offlineMaps.region.keepUntil", mapOf("size" to size, "date" to KeepUntilLabel.short(keepUntil)))
+            timetableUntil != null -> t("offlineMaps.region.readyTransit", mapOf("size" to size, "date" to KeepUntilLabel.short(timetableUntil)))
             else -> {
                 val updated = runCatching { KeepUntilLabel.short(Instant.parse(region.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate()) }.getOrDefault("")
                 t("offlineMaps.region.ready", mapOf("size" to size, "date" to updated))

@@ -44,10 +44,16 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.units.formatDistance
 import app.parchment.wear.R
+import app.parchment.lib.watch.thinLine
 import app.parchment.wear.components.LineBullet
+import app.parchment.wear.components.ListText
+import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapPin
+import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.modeIcon
 import app.parchment.wear.components.t
+import app.parchment.wear.lib.directions.RouteStep
 import app.parchment.wear.lib.directions.TravelMode
 import java.text.DateFormat
 import java.time.Duration
@@ -59,7 +65,13 @@ private fun clock(instant: Instant): String = DateFormat.getTimeInstance(DateFor
 
 /** The route overview (31b): how long, how, and Start, which hands guidance to the phone. */
 @Composable
-fun RouteOverviewScreen(model: RouteViewModel, phoneInReach: Boolean, openSteps: () -> Unit, started: () -> Unit) {
+fun RouteOverviewScreen(
+    model: RouteViewModel,
+    phoneInReach: Boolean,
+    map: MapSlot,
+    openSteps: () -> Unit,
+    started: () -> Unit,
+) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var needsPhone by remember { mutableStateOf(false) }
@@ -98,14 +110,14 @@ fun RouteOverviewScreen(model: RouteViewModel, phoneInReach: Boolean, openSteps:
                 )
             }
             model.place.collection?.let { collection ->
-                item { Caption(collection, spec) }
+                item { ListText(collection, spec) }
             }
             item { ModePicker(ui.mode, model::select, Modifier.transformedHeight(this, spec)) }
             val plan = ui.plan
             when {
                 ui.loading -> item { CircularProgressIndicator(Modifier.size(32.dp).transformedHeight(this, spec)) }
-                ui.error == RouteError.Offline -> item { Caption(stringResource(R.string.watch__offline__times), spec) }
-                ui.error != null || plan == null -> item { Caption(stringResource(R.string.directions__noRoutes), spec) }
+                ui.error == RouteError.Offline -> item { ListText(stringResource(R.string.watch__offline__times), spec) }
+                ui.error != null || plan == null -> item { ListText(stringResource(R.string.directions__noRoutes), spec) }
                 else -> {
                     item {
                         Text(
@@ -115,23 +127,42 @@ fun RouteOverviewScreen(model: RouteViewModel, phoneInReach: Boolean, openSteps:
                             textAlign = TextAlign.Center,
                         )
                     }
-                    plan.arriveAt?.let { at -> item { Caption(t(R.string.guidance__background__eta, "time" to clock(at)), spec) } }
+                    plan.arriveAt?.let { at -> item { ListText(t(R.string.guidance__background__eta, "time" to clock(at)), spec) } }
                     plan.firstRide?.let { ride ->
                         item {
                             Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                FlowRow(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
                                     plan.lines.forEach { LineBullet(it.name, it.colour, it.textColour) }
                                 }
-                                Text(t(R.string.guidance__recovery__fromAt, "stop" to ride.stop.orEmpty(), "time" to clock(ride.departAt)), style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    t(R.string.guidance__recovery__fromAt, "stop" to ride.stop.orEmpty(), "time" to clock(ride.departAt)),
+                                    Modifier.fillMaxWidth(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                )
                                 plan.leaveBy?.let { leave ->
                                     val minutes = Duration.between(Instant.now(), leave).toMinutes()
                                     if (minutes in 1..60) {
                                         val duration = formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes))
-                                        Text(t(R.string.platform__widget__leaveBy__leaveIn, "duration" to duration), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                        Text(
+                                            t(R.string.platform__widget__leaveBy__leaveIn, "duration" to duration),
+                                            Modifier.fillMaxWidth(),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textAlign = TextAlign.Center,
+                                        )
                                     }
                                 }
                             }
                         }
+                    }
+                    item {
+                        val place = model.place
+                        map(MapContent(listOf(MapPin(place.id, place.name, place.lat, place.lng, place.kind, place.colour)), thinLine(plan.geometry), focus = place.id.takeIf { plan.geometry.size < 2 }), Modifier.transformedHeight(this, spec))
                     }
                     item {
                         Button(
@@ -145,14 +176,9 @@ fun RouteOverviewScreen(model: RouteViewModel, phoneInReach: Boolean, openSteps:
                     }
                 }
             }
-            if (needsPhone) item { Caption(stringResource(R.string.watch__guidance__needsPhone), spec) }
+            if (needsPhone) item { ListText(stringResource(R.string.watch__guidance__needsPhone), spec) }
         }
     }
-}
-
-@Composable
-private fun TransformingLazyColumnItemScope.Caption(text: String, spec: TransformationSpec) {
-    Text(text, Modifier.fillMaxWidth().transformedHeight(this, spec), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
 }
 
 /** Four icon toggles in a stock button group, the selected mode checked; TalkBack reads each mode's name. */
@@ -172,11 +198,9 @@ private fun ModePicker(selected: TravelMode, select: (TravelMode) -> Unit, modif
     }
 }
 
-/** The plan's maneuvers: glyph, instruction and the distance to the next. */
+/** A route's maneuvers: glyph, instruction and the distance to the next; the overview's plan or the phone's guided route. */
 @Composable
-fun StepsScreen(model: RouteViewModel, metric: Boolean) {
-    val ui by model.ui.collectAsStateWithLifecycle()
-    val steps = ui.plan?.steps.orEmpty()
+fun StepsScreen(steps: List<RouteStep>, metric: Boolean) {
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
@@ -189,10 +213,16 @@ fun StepsScreen(model: RouteViewModel, metric: Boolean) {
             items(steps.size) { index ->
                 val step = steps[index]
                 Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    ManeuverGlyph(step.kind, contentDescription = null, Modifier.size(24.dp))
-                    Text(step.text, style = MaterialTheme.typography.bodyMedium)
+                    ManeuverGlyph(step.kind, contentDescription = null, Modifier.size(24.dp).align(Alignment.CenterHorizontally))
+                    Text(step.text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     step.distanceMeters?.takeIf { it > 0 }?.let {
-                        Text(formatDistance(it, metric), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            formatDistance(it, metric),
+                            Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }

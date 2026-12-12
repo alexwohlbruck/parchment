@@ -2,14 +2,33 @@
 
 ### Added
 
+* Mac, iPad and Android with a mouse: choose how the map handles your mouse and trackpad, like Apple or Google Maps or like the web, where right-click and drag turns and tilts the map.
+* Apple Watch and Wear OS: see what's leaving the stops near you with live countdowns, check your saved stops, and get a reminder before your train.
+* Apple Watch and Wear OS: search by voice or keyboard, or tap a category like Coffee or Groceries, then get directions to any result.
+* Apple Watch and Wear OS: see where friends sharing with you are, and get directions to them.
+* Apple Watch and Wear OS: complications, Smart Stack widgets and tiles for when to leave, the way home and the next departures nearby.
+* Apple Watch and Wear OS: your phone's directions stay on your wrist, with a tap before each turn and Mute and End at hand.
+* Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
+* Apple Watch: the turn list is a tap away during directions.
+* iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
+* Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
+* Apple Watch and Wear OS: a live map. Drag to look around, turn the crown to zoom, and see where you are, your route, your places and your friends.
+
 ### Changed
 
+* Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 * Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, and the map controls grouped down the right edge with a 3D button.
 
 ### Fixed
 
+* Mac and iPad: zooming with the scroll wheel or trackpad keeps the place under the pointer still, including when the map is tilted.
 * iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
+* iPhone, iPad, Mac and Android: switching to dark mode with 3D terrain on no longer leaves patches of the map in the light style.
+* iPhone: Sessions shows your Apple Watch by name, with a watch icon.
+* Wear OS: a route's departure and its steps no longer run off the edge of round watches.
+* Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
+* Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
 
 ## [0.29.0] - 2026-12-11
 

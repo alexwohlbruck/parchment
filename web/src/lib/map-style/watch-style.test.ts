@@ -57,6 +57,10 @@ describe('watchStyle', () => {
     expect(label.layout['text-size']).toBeCloseTo(13.8)
     expect(label.layout['icon-size']).toBeCloseTo(1.15)
   })
+
+  it('keeps labels off tile edges, so none is cut at a seam', () => {
+    expect((watch.layers as any[]).find(l => l.id === 'label').layout['symbol-avoid-edges']).toBe(true)
+  })
 })
 
 describe('watchBackground', () => {

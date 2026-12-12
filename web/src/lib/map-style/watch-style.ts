@@ -54,7 +54,8 @@ function watchLayer(layer: LayerSpecification): LayerSpecification {
   const l = layer as LayerSpecification & { layout?: Record<string, Value>; paint?: Record<string, Value>; 'source-layer'?: string }
   if (l.type === 'symbol') {
     const layout = scaled(scaled(l.layout, 'text-size', DEFAULT_TEXT_SIZE, WATCH_LABEL_SCALE), 'icon-size', DEFAULT_ICON_SIZE, WATCH_LABEL_SCALE)
-    return { ...l, layout } as LayerSpecification
+    // A label whose anchor is in the next tile isn't in this tile's data, so one crossing the edge would be cut.
+    return { ...l, layout: { ...layout, 'symbol-avoid-edges': true } } as LayerSpecification
   }
   if (l.type === 'line' && l['source-layer'] === 'transportation') {
     return { ...l, paint: scaled(l.paint, 'line-width', DEFAULT_LINE_WIDTH, WATCH_ROAD_SCALE) } as LayerSpecification

@@ -19,7 +19,7 @@ struct GuidanceLiveActivityWidget: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Group {
-                        if let line = transit?.line { ActivityBullet(line: line, size: .lg) } else { Maneuver(state: state, size: 40) }
+                        if let line = transit?.line { ActivityBullet(line: line, size: .lg).fixedSize() } else { Maneuver(state: state, size: 40) }
                     }
                     .padding(.leading, 4)
                 }
@@ -37,7 +37,7 @@ struct GuidanceLiveActivityWidget: Widget {
                     .padding(.top, 4)
                 }
             } compactLeading: {
-                if let line = transit?.line { ActivityBullet(line: line) } else { Maneuver(state: state, size: 20) }
+                if let line = transit?.line { IslandBullet(line: line) } else { Maneuver(state: state, size: 20) }
             } compactTrailing: {
                 CompactTrailing(state: state, transit: transit).font(.caption.bold()).frame(maxWidth: 56)
             } minimal: {
@@ -117,7 +117,7 @@ private struct SmallCard: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            if let line = transit?.line { ActivityBullet(line: line) } else { Maneuver(state: state, size: 28) }
+            if let line = transit?.line { IslandBullet(line: line, dot: 20) } else { Maneuver(state: state, size: 28) }
             CompactTrailing(state: state, transit: transit).font(.headline)
         }
         .padding(8)
@@ -201,11 +201,11 @@ private struct Minimal: View {
     var body: some View {
         if let transit {
             if !transit.isRiding, let departure = transit.state.departure {
-                CountdownRing(date: departure) { ActivityBullet(line: transit.line).scaleEffect(0.6) }
+                CountdownRing(date: departure) { IslandBullet(line: transit.line).scaleEffect(0.6) }
             } else {
                 let total = transit.state.stopsTotal ?? 0
                 ProgressRing(progress: total > 0 ? Double(transit.state.stopsPassed ?? 0) / Double(total) : nil) {
-                    ActivityBullet(line: transit.line).scaleEffect(0.6)
+                    IslandBullet(line: transit.line).scaleEffect(0.6)
                 }
             }
         } else {

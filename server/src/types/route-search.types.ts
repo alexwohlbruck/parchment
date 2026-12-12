@@ -21,4 +21,9 @@ export interface AlongRouteResult {
 }
 
 /** The categories offered for searching ahead, in display order for each way of travelling. */
-export type AlongRouteCategories = Record<RerouteMode, CategoryResult[]>
+export type AlongRouteCategories = Record<RerouteMode, AlongRouteCategory[]>
+
+export type AlongRouteCategory = CategoryResult & {
+  /** A few words that fit a chip, in sentence case. */
+  shortName: string
+}

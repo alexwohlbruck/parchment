@@ -1,7 +1,6 @@
 package app.parchment.lib.guidance
 
 import app.parchment.lib.directions.canonicalMode
-import app.parchment.types.CategoryResult
 import kotlinx.serialization.Serializable
 
 /**
@@ -10,13 +9,24 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class AlongRouteCategories(
-    val driving: List<CategoryResult> = emptyList(),
-    val cycling: List<CategoryResult> = emptyList(),
-    val walking: List<CategoryResult> = emptyList(),
+    val driving: List<AlongRouteCategory> = emptyList(),
+    val cycling: List<AlongRouteCategory> = emptyList(),
+    val walking: List<AlongRouteCategory> = emptyList(),
 ) {
-    fun categoriesFor(mode: String): List<CategoryResult> = when (canonicalMode(mode)) {
+    fun categoriesFor(mode: String): List<AlongRouteCategory> = when (canonicalMode(mode)) {
         "cycling" -> cycling
         "walking" -> walking
         else -> driving
     }
 }
+
+/** One option, with the server's short chip label (`shortName`) beside its regular search name. */
+@Serializable
+data class AlongRouteCategory(
+    val id: String,
+    val name: String,
+    val shortName: String,
+    val iconName: String? = null,
+    val iconPack: String? = null,
+    val iconCategory: String? = null,
+)

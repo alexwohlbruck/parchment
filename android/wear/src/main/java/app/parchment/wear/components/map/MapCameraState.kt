@@ -12,7 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.parchment.lib.map.Inertia
-import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.WorldCamera
 import app.parchment.lib.map.ScreenPoint
 import app.parchment.lib.map.Viewport
 import kotlin.math.hypot
@@ -22,7 +22,7 @@ import kotlin.math.hypot
  * without recomposing. Animations run under one mutex: a new touch cancels a coast or a zoom at once.
  */
 @Stable
-class MapCameraState(initial: MapCamera, following: Boolean) {
+class MapCameraState(initial: WorldCamera, following: Boolean) {
     var camera by mutableStateOf(initial)
     var following by mutableStateOf(following)
     /** A finger is dragging the map. */
@@ -80,7 +80,7 @@ class MapCameraState(initial: MapCamera, following: Boolean) {
     }
 
     /** Glides the centre to [to] and the zoom to [zoom] together. */
-    suspend fun animateTo(to: MapCamera, durationMs: Int = ZOOM_MS) = motion.mutate {
+    suspend fun animateTo(to: WorldCamera, durationMs: Int = ZOOM_MS) = motion.mutate {
         val from = camera
         if (durationMs == 0) {
             camera = to.clamped()
@@ -90,7 +90,7 @@ class MapCameraState(initial: MapCamera, following: Boolean) {
         try {
             Animatable(0f).animateTo(1f, tween(durationMs)) {
                 val t = value.toDouble()
-                camera = MapCamera(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.zoom + (to.zoom - from.zoom) * t).clamped()
+                camera = WorldCamera(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.zoom + (to.zoom - from.zoom) * t).clamped()
             }
         } finally {
             animating = false

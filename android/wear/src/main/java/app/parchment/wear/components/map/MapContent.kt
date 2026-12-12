@@ -1,7 +1,7 @@
 package app.parchment.wear.components.map
 
 import app.parchment.lib.map.GeoBounds
-import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.WorldCamera
 import app.parchment.lib.map.Viewport
 import app.parchment.lib.map.fitCamera
 import app.parchment.types.Coordinates
@@ -20,8 +20,8 @@ data class MapContent(
     val frame: GeoBounds? = null,
     val follow: Boolean = focus == null && route.isEmpty() && pins.isEmpty() && frame == null,
 ) {
-    fun initialCamera(viewport: Viewport, paddingPx: Double): MapCamera? {
-        pins.firstOrNull { it.id == focus }?.let { return MapCamera.centredOn(it.lat, it.lng, FOCUS_ZOOM) }
+    fun initialCamera(viewport: Viewport, paddingPx: Double): WorldCamera? {
+        pins.firstOrNull { it.id == focus }?.let { return WorldCamera.centredOn(it.lat, it.lng, FOCUS_ZOOM) }
         val framed = frame?.let { listOf(Coordinates(it.south, it.west), Coordinates(it.north, it.east)) }.orEmpty()
         val points = route.map { Coordinates(it[1], it[0]) } + pins.map { Coordinates(it.lat, it.lng) } + framed
         return fitCamera(points, viewport, paddingPx, maxZoom = FOCUS_ZOOM)

@@ -9,7 +9,7 @@ import androidx.compose.ui.draw.clip
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
-import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.WorldCamera
 import app.parchment.wear.services.location.MapFix
 import app.parchment.wear.services.map.TileLoader
 import app.parchment.wear.stores.ImageStore
@@ -32,7 +32,7 @@ fun MapPreview(
     modifier: Modifier = Modifier,
     transformation: SurfaceTransformation? = null,
 ) {
-    val state = remember(content) { MapCameraState(MapCamera(0.5, 0.5, UNPLACED_ZOOM), following = content.follow) }
+    val state = remember(content) { MapCameraState(WorldCamera(0.5, 0.5, UNPLACED_ZOOM), following = content.follow) }
     Card(onClick = open, modifier = modifier.fillMaxWidth(), transformation = transformation) {
         MapCanvas(
             state, content, loader, fix, images, metric,

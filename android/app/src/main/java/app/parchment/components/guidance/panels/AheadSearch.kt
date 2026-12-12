@@ -146,7 +146,7 @@ fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFou
         GuidancePanelHeader(t(if (roaming) "guidance.free.ahead.title" else "guidance.ahead.title"), onBack)
         QueryField(query, t(if (roaming) "guidance.free.ahead.placeholder" else "guidance.ahead.placeholder"), onSubmit = { submit(focus) }, onClear = { query.clearText() })
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             categories?.categoriesFor(travelMode).orEmpty().forEach { category ->
@@ -158,7 +158,7 @@ fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFou
                         focus.clearFocus()
                         run(categories = listOf(category.id))
                     },
-                    label = { Text(category.name) },
+                    label = { Text(category.shortName) },
                     leadingIcon = { CategoryChipIcon(category.iconName, category.iconPack, category.iconCategory) },
                 )
             }

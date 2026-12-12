@@ -181,10 +181,15 @@ export const categorySchema = t.Object({
   aliases: t.Optional(t.Array(t.String())),
 })
 
+const alongRouteCategorySchema = t.Composite([
+  categorySchema,
+  t.Object({ shortName: t.String({ description: 'A few words that fit a chip, in sentence case, such as "Gas".' }) }),
+])
+
 export const alongRouteCategoriesResponseSchema = t.Object({
-  driving: t.Array(categorySchema),
-  cycling: t.Array(categorySchema),
-  walking: t.Array(categorySchema),
+  driving: t.Array(alongRouteCategorySchema),
+  cycling: t.Array(alongRouteCategorySchema),
+  walking: t.Array(alongRouteCategorySchema),
 })
 
 export const categoriesResponseSchema = t.Object({

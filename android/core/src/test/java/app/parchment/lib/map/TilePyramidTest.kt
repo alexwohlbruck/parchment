@@ -16,7 +16,7 @@ class TilePyramidTest {
 
     @Test fun `cover at a fractional zoom spans the whole viewport`() {
         listOf(12.0, 12.3, 12.5, 12.71, 13.49).forEach { zoom ->
-            val camera = MapCamera.centredOn(40.7527, -73.9772, zoom)
+            val camera = WorldCamera.centredOn(40.7527, -73.9772, zoom)
             val z = TilePyramid.idealZoom(zoom)
             val placed = TilePyramid.place(TilePyramid.cover(camera, viewport, z), camera, viewport)
             val size = placed.first().size
@@ -31,7 +31,7 @@ class TilePyramidTest {
     }
 
     @Test fun `cover lists the centre tile first`() {
-        val camera = MapCamera.centredOn(40.7527, -73.9772, 15.0)
+        val camera = WorldCamera.centredOn(40.7527, -73.9772, 15.0)
         val first = TilePyramid.cover(camera, viewport, 15).first()
         val centre = worldOf(40.7527, -73.9772)
         assertEquals((centre.x * (1 shl 15)).toInt(), first.x)
@@ -39,7 +39,7 @@ class TilePyramidTest {
     }
 
     @Test fun `cover skips rows beyond the poles and wraps columns`() {
-        val camera = MapCamera(0.0, 0.0, 2.0)
+        val camera = WorldCamera(0.0, 0.0, 2.0)
         val tiles = TilePyramid.cover(camera, viewport, 2)
         assertTrue(tiles.all { it.y in 0..3 })
         assertTrue(tiles.any { it.x < 0 })
@@ -80,7 +80,7 @@ class TilePyramidTest {
     }
 
     @Test fun `fetch order puts visible, then parents, then the ring when still`() {
-        val camera = MapCamera.centredOn(40.7527, -73.9772, 15.2)
+        val camera = WorldCamera.centredOn(40.7527, -73.9772, 15.2)
         val visible = TilePyramid.cover(camera, viewport, 15)
         val moving = TilePyramid.fetchOrder(camera, viewport, 15, still = false)
         assertEquals(visible, moving.take(visible.size))
@@ -93,7 +93,7 @@ class TilePyramidTest {
     }
 
     @Test fun `movement in tiles handles the antimeridian`() {
-        assertEquals(2.0, TilePyramid.movedTiles(MapCamera(0.5, 0.5, 10.0), MapCamera(0.5 + 2.0 / 1024, 0.5, 10.0), 10), 1e-9)
-        assertEquals(1.0, TilePyramid.movedTiles(MapCamera(1 - 1.0 / 2048, 0.5, 11.0), MapCamera(0.0, 0.5, 11.0), 11), 1e-6)
+        assertEquals(2.0, TilePyramid.movedTiles(WorldCamera(0.5, 0.5, 10.0), WorldCamera(0.5 + 2.0 / 1024, 0.5, 10.0), 10), 1e-9)
+        assertEquals(1.0, TilePyramid.movedTiles(WorldCamera(1 - 1.0 / 2048, 0.5, 11.0), WorldCamera(0.0, 0.5, 11.0), 11), 1e-6)
     }
 }

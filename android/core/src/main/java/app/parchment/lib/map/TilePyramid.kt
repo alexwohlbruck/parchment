@@ -51,7 +51,7 @@ object TilePyramid {
     fun idealZoom(zoom: Double, minZoom: Int = 0, maxZoom: Int = 18): Int = zoom.roundToInt().coerceIn(minZoom, maxZoom)
 
     /** Every tile at level [z] that touches the viewport, nearest the centre first. Rows outside the map are skipped. */
-    fun cover(camera: MapCamera, viewport: Viewport, z: Int, ring: Int = 0): List<TileId> {
+    fun cover(camera: WorldCamera, viewport: Viewport, z: Int, ring: Int = 0): List<TileId> {
         val count = 1 shl z
         val tilesPerWorld = count.toDouble()
         val scale = camera.worldScale(viewport)
@@ -71,7 +71,7 @@ object TilePyramid {
     private fun ceilExclusive(v: Double): Int = kotlin.math.ceil(v).toInt() - 1
 
     /** Screen squares for [tiles] under [camera]. */
-    fun place(tiles: List<TileId>, camera: MapCamera, viewport: Viewport): List<PlacedTile> = tiles.map { tile ->
+    fun place(tiles: List<TileId>, camera: WorldCamera, viewport: Viewport): List<PlacedTile> = tiles.map { tile ->
         val size = viewport.tileSizePx * 2.0.pow(camera.zoom - tile.z)
         val origin = tile.origin()
         val scale = camera.worldScale(viewport)
@@ -108,7 +108,7 @@ object TilePyramid {
      * What to fetch, in priority order (31i *Tile loading* step 3): the visible tiles at [z] nearest the centre first,
      * the parent level over the viewport, then, when the map is [still], a ring one tile beyond. Canonical and distinct.
      */
-    fun fetchOrder(camera: MapCamera, viewport: Viewport, z: Int, still: Boolean, minZoom: Int = 0): List<TileId> {
+    fun fetchOrder(camera: WorldCamera, viewport: Viewport, z: Int, still: Boolean, minZoom: Int = 0): List<TileId> {
         val visible = cover(camera, viewport, z)
         val parents = if (z - 1 >= minZoom) cover(camera, viewport, z - 1) else emptyList()
         val ring = if (still) cover(camera, viewport, z, ring = 1) - visible.toSet() else emptyList()
@@ -116,11 +116,11 @@ object TilePyramid {
     }
 
     /** The tiles worth keeping in flight: visible and ring at [z], and the parent level. */
-    fun keep(camera: MapCamera, viewport: Viewport, z: Int, minZoom: Int = 0): Set<TileId> =
+    fun keep(camera: WorldCamera, viewport: Viewport, z: Int, minZoom: Int = 0): Set<TileId> =
         (cover(camera, viewport, z, ring = 1) + if (z - 1 >= minZoom) cover(camera, viewport, z - 1) else emptyList()).map { it.canonical() }.toSet()
 
     /** How far the centre moved between two cameras, in tiles at level [z]. */
-    fun movedTiles(from: MapCamera, to: MapCamera, z: Int): Double {
+    fun movedTiles(from: WorldCamera, to: WorldCamera, z: Int): Double {
         val n = (1 shl z).toDouble()
         var dx = abs(to.x - from.x)
         if (dx > 0.5) dx = 1 - dx

@@ -6,7 +6,7 @@ import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.WorldCamera
 import app.parchment.lib.map.RasterManifest
 import app.parchment.lib.map.TileId
 import app.parchment.lib.map.TilePyramid
@@ -32,7 +32,7 @@ import java.io.File
 class LoadedTile(val image: ImageBitmap, val atMs: Long, val stale: Boolean)
 
 /** What one map wants this moment (31i *Tile loading* steps 3–5). */
-data class TileWants(val order: List<TileId>, val decode: Set<TileId>, val keep: Set<TileId>, val camera: MapCamera, val z: Int)
+data class TileWants(val order: List<TileId>, val decode: Set<TileId>, val keep: Set<TileId>, val camera: WorldCamera, val z: Int)
 
 /**
  * Fetches, caches and decodes tiles for whichever map is on screen. Decoded tiles live in a 24-tile memory LRU;
@@ -62,7 +62,7 @@ class TileLoader(
     /** The camera's latest ask, replayed when the style is set and when the map is shown again after [trim]. */
     private var lastWants: TileWants? = null
     private var current: Pair<String, Int>? = null
-    private var sweptAt: MapCamera? = null
+    private var sweptAt: WorldCamera? = null
     @Volatile private var pausedUntilMs = 0L
 
     fun tile(id: TileId): LoadedTile? = memory.get(id)

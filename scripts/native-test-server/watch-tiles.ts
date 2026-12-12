@@ -14,6 +14,7 @@ export const MANIFEST = {
   template: '/tiles/raster/{version}/{variant}/{scale}/{z}/{x}/{y}.png',
   background: { 'watch-light': '#e8e4dc', 'watch-dark': '#1c1c1e' },
   attribution: 'Test tiles',
+  credits: ['Test tiles'],
 }
 
 /**
@@ -25,7 +26,7 @@ export async function renderedResponse(path: string, accept: string | null, rend
     const res = await fetch(`${renderer}/manifest`)
     if (!res.ok) return new Response('renderer unavailable', { status: 503, headers: { 'retry-after': '5' } })
     const { version, variants, background } = (await res.json()) as { version: string; variants: string[]; background: Record<string, string> }
-    return Response.json({ ...MANIFEST, version, variants, background, template: MANIFEST.template.replace('.png', '.webp'), attribution: '© OpenStreetMap contributors' })
+    return Response.json({ ...MANIFEST, version, variants, background, template: MANIFEST.template.replace('.png', '.webp'), attribution: '© OpenStreetMap contributors', credits: ['© OpenStreetMap contributors', '© MapTiler'] })
   }
   const format = accept && !/image\/webp|\*\/\*/.test(accept) ? '.png' : '$1'
   const res = await fetch(`${renderer}${path.replace('/tiles/raster/', '/tiles/').replace(/(\.webp|\.png)$/, format)}`)

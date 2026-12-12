@@ -13,6 +13,7 @@ const MANIFEST = {
   template: '/tiles/raster/{version}/{variant}/{scale}/{z}/{x}/{y}.webp',
   background: { 'watch-light': '#f2f0eb', 'watch-dark': '#202734' },
   attribution: '© OpenStreetMap contributors',
+  credits: ['© OpenStreetMap contributors', '© MapTiler'],
 }
 
 let manifest: typeof MANIFEST | null = MANIFEST

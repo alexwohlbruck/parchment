@@ -19,6 +19,8 @@ const RENDER_HOST = () => process.env.RENDER_HOST || 'http://parchment-render:50
 const MANIFEST_TTL_MS = 30_000
 const TILE_TIMEOUT_MS = 20_000
 export const RASTER_ATTRIBUTION = '© OpenStreetMap contributors'
+/** OpenStreetMap for the data, MapTiler for the cartography the watch styles derive from. */
+export const RASTER_CREDITS = [RASTER_ATTRIBUTION, '© MapTiler']
 
 interface RenderManifest {
   version: string
@@ -58,6 +60,7 @@ export async function getRasterManifest(): Promise<RasterManifest | null> {
     template: RASTER_TEMPLATE,
     background: Object.fromEntries(Object.entries(manifest.background).filter((entry): entry is [string, string] => !!entry[1])),
     attribution: RASTER_ATTRIBUTION,
+    credits: RASTER_CREDITS,
   }
 }
 

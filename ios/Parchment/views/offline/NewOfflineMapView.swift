@@ -5,10 +5,8 @@ import SwiftUI
 /// include and shows what it will take.
 struct NewOfflineMapView: View {
     @Environment(Router.self) private var router
-    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
-    private static let nameTimeout: Duration = .seconds(3)
     private static let sampleDebounce: Duration = .milliseconds(500)
     private static let moreLayerHues: [PaletteHue] = [.violet, .amber, .sky, .magenta, .olive, .periwinkle]
 
@@ -298,23 +296,9 @@ struct NewOfflineMapView: View {
             if let editingId {
                 await store.edit(editingId, input)
             } else {
-                _ = await store.create(input, name: await Self.name(at: bounds.center, places: scope.places))
+                _ = await store.create(input, name: await OfflineAreaNamer.name(at: bounds.center, api: .shared, taken: store.areas.map(\.name), timeout: 3))
             }
             if router.contentStack.dropLast().last == .offlineMaps { router.back() } else { router.replace(with: .offlineMaps) }
         }
-    }
-
-    /// The locality under the frame's centre, else its neighbourhood or region; the default after 3 s or a failure.
-    private static func name(at point: Coordinates, places: PlaceService) async -> String {
-        let lookup = Task { try? await places.reverseGeocode(point) }
-        let timeout = Task {
-            try? await Task.sleep(for: nameTimeout)
-            lookup.cancel()
-        }
-        let place = await lookup.value
-        timeout.cancel()
-        let address = place?.address?.value
-        return [address?.locality, address?.neighborhood, address?.region].compactMap { $0?.nilIfEmpty }.first
-            ?? t("offlineMaps.new.defaultName")
     }
 }

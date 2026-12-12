@@ -2,10 +2,12 @@ import type {
   LocationHistory,
   LocationHistoryDailyStats,
   LocationHistoryEntry,
+  LocationHistorySegment,
   LocationHistoryTransitLeg,
   PlaceVisitHistory,
 } from '../../../server/src/types/location-history.types'
 import { TravelMode, type Coordinate } from '../../../server/src/types/unified-routing.types'
+import { flightArc } from '../../../server/src/lib/location/flight-detection'
 import { IntegrationId } from '../../../server/src/types/integration.enums'
 import { AMELIES, DISCOVERY_PLACE, HOME, OPTIMIST_HALL } from './locations'
 import { recordedPlace, recordedTrips } from './places'
@@ -60,8 +62,8 @@ function entries(key: string, zone: string) {
     stop: (id: string, name: string, from: Date, to: Date, coordinate: Coordinate): LocationHistoryEntry => ({
       type: 'stop', id: `${key}-${id}`, name, address: null, coordinate, startTime: iso(from), endTime: iso(to), duration: (to.getTime() - from.getTime()) / 1000,
     }),
-    move: (id: string, mode: TravelMode, from: Date, to: Date, distance: number, geometry: Coordinate[], transitLegs?: LocationHistoryTransitLeg[]): LocationHistoryEntry => ({
-      type: 'segment', id: `${key}-${id}`, mode, startTime: iso(from), endTime: iso(to), duration: (to.getTime() - from.getTime()) / 1000, distance, geometry, ...(transitLegs && { transitLegs }),
+    move: (id: string, mode: TravelMode, from: Date, to: Date, distance: number, geometry: Coordinate[], extra?: Partial<LocationHistorySegment>): LocationHistoryEntry => ({
+      type: 'segment', id: `${key}-${id}`, mode, startTime: iso(from), endTime: iso(to), duration: (to.getTime() - from.getTime()) / 1000, distance, geometry, ...extra,
     }),
   }
 }
@@ -91,7 +93,7 @@ function weekday(key: string, zone: string): LocationHistoryEntry[] {
     move('walk-bakery', TravelMode.WALKING, at(8, 5), at(8, 10), 380, [HOME, bakery]),
     stop('bakery', 'Amelie’s French Bakery and Cafe', at(8, 10), at(8, 40), bakery),
     move('walk-in', TravelMode.WALKING, at(8, 40), at(8, 52), walkIn.distance, walkIn.geometry),
-    move('ride', TravelMode.TRANSIT, rideFrom, rideTo, ride.distance, ride.geometry, [leg]),
+    move('ride', TravelMode.TRANSIT, rideFrom, rideTo, ride.distance, ride.geometry, { transitLegs: [leg] }),
     move('walk-out', TravelMode.WALKING, rideTo, at(9, 22), walkOut.distance, walkOut.geometry),
     stop('museum', 'Discovery Place Science', at(9, 22), at(12, 30), museum),
     move('bike', TravelMode.CYCLING, at(12, 34), at(12, 49), 3300, [museum, { lat: 35.2335, lng: -80.8338 }, { lat: 35.2382, lng: -80.8237 }, hall]),
@@ -129,7 +131,7 @@ function sunday(key: string, zone: string): LocationHistoryEntry[] {
   return [
     stop('home-am', 'Home', at(9, 0), at(10, 40), HOME),
     move('walk-station', TravelMode.WALKING, at(10, 40), at(10, 57), 1150, [HOME, BLUE_LINE.from.coordinate]),
-    move('subway', TravelMode.TRANSIT, at(10, 57), at(11, 9), 3300, BLUE_LINE.shape, [leg]),
+    move('subway', TravelMode.TRANSIT, at(10, 57), at(11, 9), 3300, BLUE_LINE.shape, { transitLegs: [leg] }),
     move('walk-museum', TravelMode.WALKING, at(11, 9), at(11, 16), 420, [BLUE_LINE.to.coordinate, museum]),
     stop('museum', 'Discovery Place Science', at(11, 16), at(14, 30), museum),
     move('bike-home', TravelMode.CYCLING, at(14, 35), at(14, 58), 5100, [museum, { lat: 35.2382, lng: -80.8237 }, HOME]),
@@ -137,7 +139,32 @@ function sunday(key: string, zone: string): LocationHistoryEntry[] {
   ]
 }
 
-const isSunday = (key: string) => new Date(`${key}T12:00:00Z`).getUTCDay() === 0
+const ROGERS_AVE = { lat: 40.6762, lng: -73.953 }
+const LGA = { lat: 40.7772, lng: -73.8726 }
+const CLT = { lat: 35.2151, lng: -80.9448 }
+
+/** A night in Brooklyn next door to a church, named by its address, then a flight home from LaGuardia. */
+function flightDay(key: string, zone: string): LocationHistoryEntry[] {
+  const { at, stop, move } = entries(key, zone)
+  const home = { ...stop('home-pm', 'Home', at(11, 5), at(23, 0), HOME), bookmarkId: 'bookmark-home' }
+  return [
+    { ...stop('rogers', '139 Rogers Avenue', at(0, 0), at(6, 30), ROGERS_AVE), address: { formatted: 'Brooklyn' } },
+    move('drive-lga', TravelMode.DRIVING, at(6, 30), at(7, 20), 16_400, [ROGERS_AVE, { lat: 40.7347, lng: -73.9002 }, LGA]),
+    move('flight', TravelMode.FLIGHT, at(8, 5), at(10, 15), 870_000, flightArc(LGA, CLT), {
+      flight: { from: { name: 'LaGuardia Airport', code: 'LGA' }, to: { name: 'Charlotte Douglas International Airport', code: 'CLT' } },
+    }),
+    move('drive-home', TravelMode.DRIVING, at(10, 30), at(11, 5), 19_800, [CLT, { lat: 35.2271, lng: -80.8431 }, HOME]),
+    home,
+  ]
+}
+
+const weekdayOf = (key: string) => new Date(`${key}T12:00:00Z`).getUTCDay()
+
+function day(key: string, zone: string): LocationHistoryEntry[] {
+  if (weekdayOf(key) === 0) return sunday(key, zone)
+  if (weekdayOf(key) === 6) return flightDay(key, zone)
+  return weekday(key, zone)
+}
 
 function stats(start: Date, end: Date, zone: string): LocationHistoryDailyStats[] {
   return eachDay(start, end, zone).map((date, i) => {
@@ -147,14 +174,14 @@ function stats(start: Date, end: Date, zone: string): LocationHistoryDailyStats[
   })
 }
 
-/** Every weekday and Saturday has the same outing, and Sunday a subway ride, so any range shows a full timeline. */
+/** Every weekday has the same outing, Saturday a flight home and Sunday a subway ride, so any range shows a full timeline. */
 export function locationHistory(query: URLSearchParams): LocationHistory {
   const zone = query.get('timezone') || 'America/New_York'
   const start = new Date(query.get('start') ?? Date.now() - DAY)
   const end = new Date(query.get('end') ?? Date.now())
   const now = Date.now()
   const entries = eachDay(start, end, zone)
-    .flatMap((key) => (isSunday(key) ? sunday(key, zone) : weekday(key, zone)))
+    .flatMap((key) => day(key, zone))
     .filter((entry) => Date.parse(entry.startTime) < now && Date.parse(entry.endTime) > start.getTime() && Date.parse(entry.startTime) < end.getTime())
   const statsStart = new Date(query.get('statsStart') ?? start)
   const statsEnd = new Date(query.get('statsEnd') ?? end)

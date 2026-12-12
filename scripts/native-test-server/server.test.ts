@@ -244,6 +244,14 @@ describe('timeline and ask', () => {
     expect(await json('/location-history?start=2026-12-06T05:00:00Z&end=2026-12-07T05:00:00Z&timezone=America/New_York')).toEqual(day)
   })
 
+  test('Saturday flies home from LaGuardia after a night on Rogers Avenue', async () => {
+    const day = await json('/location-history?start=2026-12-05T05:00:00Z&end=2026-12-06T05:00:00Z&timezone=America/New_York')
+    const flight = day.entries.find((e: { mode?: string }) => e.mode === 'flight')
+    expect(flight.flight.from.code).toBe('LGA')
+    expect(flight.geometry.length).toBeGreaterThan(10)
+    expect(day.entries.filter((e: { type: string }) => e.type === 'stop').map((e: { name: string }) => e.name)).toEqual(['139 Rogers Avenue', 'Home'])
+  })
+
   test('Dawarich credentials are sealed for the app to open', async () => {
     const dawarich = (await json('/integrations/configured')).find((i: { integrationId: string }) => i.integrationId === 'dawarich')
     expect(dawarich.scheme).toBe('user-e2ee')

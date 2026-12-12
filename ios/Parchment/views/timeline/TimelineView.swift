@@ -17,7 +17,7 @@ struct TimelineView: View {
         content
             .navigationTitle("timeline.title")
             .toolbar {
-                if isActive && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
+                if gate == .open && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button("locationRecording.timelineEntry", systemImage: "record.circle") {
@@ -30,7 +30,7 @@ struct TimelineView: View {
                 }
                 SheetCloseRoom()
             }
-            .task(id: integrations.isLocationHistoryActive) { start() }
+            .task(id: gate) { start() }
             .onChange(of: store.drawing) { _, drawing in
                 if let points = drawing?.points, !points.isEmpty { map.fit(points, maxZoom: 15) }
             }
@@ -38,9 +38,12 @@ struct TimelineView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if !hasAccess {
+        switch gate {
+        case .locked:
             unavailable("subscription.upgradeBanner.title", "subscription.upgradeBanner.description", systemImage: "lock")
-        } else if !isActive {
+        case .waiting:
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .noIntegration:
             ContentUnavailableView {
                 Label("timeline.noIntegration.title", systemImage: "clock.arrow.circlepath")
             } description: {
@@ -49,7 +52,7 @@ struct TimelineView: View {
                 Button("timeline.noIntegration.configure") { router.push(.integrations(capability: "locationHistory")) }
                     .buttonStyle(.borderedProminent)
             }
-        } else {
+        case .open:
             list
         }
     }
@@ -149,13 +152,16 @@ struct TimelineView: View {
         isFixture || auth.permissions.isEmpty || auth.hasPermission(.only(.locationSharing))
     }
 
-    private var isActive: Bool { isFixture || integrations.isLocationHistoryActive }
+    private var gate: TimelineGate {
+        TimelineGate.of(hasAccess: hasAccess, integrationsSettled: integrations.isSettled,
+                        locationHistoryActive: isFixture || integrations.isLocationHistoryActive)
+    }
 
     private func start() {
         #if DEBUG
         if isFixture { return store.showFixture(TimelineFixture.history) }
         #endif
-        guard hasAccess, isActive else { return store.clear() }
+        guard gate == .open else { return store.clear() }
         if case .timeline(let day) = route, let range = TimelineRanges.day(query: day) {
             store.setRange(range)
         } else {

@@ -504,7 +504,7 @@ class AppContainer(context: Context) {
     val feedbackSubmitted = MutableStateFlow<app.parchment.components.feedback.FeedbackSubmitted?>(null)
     val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
     val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
-    val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)
+    val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update, integrationsStore::settle)
     val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"))
     val centrePinStore = CentrePinStore()
     val osmAccount = OsmAccountService(api) { serverStore.selected.value }

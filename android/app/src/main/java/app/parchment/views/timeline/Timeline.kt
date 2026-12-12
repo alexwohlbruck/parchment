@@ -45,6 +45,7 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.integrations.DawarichConfig
 import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.timeline.TimelineDays
+import app.parchment.lib.timeline.TimelineGate
 import app.parchment.lib.timeline.TimelineRanges
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
@@ -71,14 +72,15 @@ fun Timeline(route: Route.Timeline) {
     val state by store.state.collectAsStateWithLifecycle()
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val records by container.integrationsStore.records.collectAsStateWithLifecycle()
+    val settled by container.integrationsStore.settled.collectAsStateWithLifecycle()
     val account by container.accountScope.current.collectAsStateWithLifecycle()
     val recording by container.locationRecordingStore.settings.collectAsStateWithLifecycle()
     val fixture = container.timelineFixture
     val hasAccess = fixture || permissions.isEmpty() || PermissionId.LOCATION_SHARING.id in permissions
-    val active = fixture || IntegrationsStore.isLocationHistoryActive(records)
+    val gate = TimelineGate.of(hasAccess, fixture || settled, fixture || IntegrationsStore.isLocationHistoryActive(records))
 
-    LaunchedEffect(hasAccess, active, account?.account) {
-        if (!hasAccess || !active) return@LaunchedEffect store.clear()
+    LaunchedEffect(gate, account?.account) {
+        if (gate != TimelineGate.Open) return@LaunchedEffect store.clear()
         val day = TimelineRanges.day(route.day)
         if (day != null) store.setRange(day) else store.load()
     }
@@ -98,17 +100,18 @@ fun Timeline(route: Route.Timeline) {
     val openIntegrations = { navigator.navigate(Route.Integrations(capability = "locationHistory")) }
     Column(Modifier.fillMaxWidth()) {
         SheetHeader(t("timeline.title")) {
-            if (active && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
+            if (gate == TimelineGate.Open && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
         }
-        when {
-            !hasAccess -> UpgradeMessage()
-            !active -> TimelineMessage(
+        when (gate) {
+            TimelineGate.Locked -> UpgradeMessage()
+            TimelineGate.Waiting -> Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            TimelineGate.NoIntegration -> TimelineMessage(
                 R.drawable.ic_history,
                 t("timeline.noIntegration.title"),
                 t("timeline.noIntegration.description"),
                 t("timeline.noIntegration.details"),
             ) { Button(onClick = openIntegrations) { Text(t("timeline.noIntegration.configure")) } }
-            else -> TimelineList(state, onIntegrations = openIntegrations, onStop = { map.flyTo(it, STOP_ZOOM) })
+            TimelineGate.Open -> TimelineList(state, onIntegrations = openIntegrations, onStop = { map.flyTo(it, STOP_ZOOM) })
         }
     }
 }

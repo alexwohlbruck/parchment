@@ -182,13 +182,16 @@ final class MapTileStore {
     }
 
     private func load(_ tile: TileID, with loader: RasterTileLoader) async {
-        if let cached = await loader.cached(tile) {
+        if let cached = await loader.cached(tile), Self.drawsCached(cached.packId) {
             guard !Task.isCancelled else { return }
             arrived(tile, image: cached.image, fade: false)
             if let pack = cached.packId { OfflineAreasStore.shared.touch(pack: pack) }
             if cached.isCurrent { return finished(tile) }
         }
         do {
+            #if DEBUG
+            if LaunchFixture.tilesOffline { throw URLError(.notConnectedToInternet) }
+            #endif
             let image = try await loader.fetch(tile)
             guard !Task.isCancelled else { return }
             isOffline = false
@@ -221,7 +224,7 @@ final class MapTileStore {
         for _ in 0..<pyramid.ancestorDepth {
             guard let ancestor = parent else { return }
             if memory.contains(ancestor) { return }
-            if let cached = await loader.cached(ancestor) { return arrived(ancestor, image: cached.image, fade: false) }
+            if let cached = await loader.cached(ancestor), Self.drawsCached(cached.packId) { return arrived(ancestor, image: cached.image, fade: false) }
             parent = ancestor.parent
         }
     }
@@ -268,6 +271,14 @@ final class MapTileStore {
         let point = CGSize(width: 1, height: 1)
         let slots = pyramid.cover(camera, viewport: point, level: pyramid.level(for: camera.zoom))
         return !pyramid.draws(for: slots, isAvailable: isAvailable).isEmpty
+    }
+
+    /// `-watch-tiles-offline` draws only saved areas, as a watch that never browsed here would.
+    private static func drawsCached(_ packId: String?) -> Bool {
+        #if DEBUG
+        if LaunchFixture.tilesOffline { return packId != nil }
+        #endif
+        return true
     }
 
     nonisolated static func isConnectivity(_ error: Error) -> Bool {

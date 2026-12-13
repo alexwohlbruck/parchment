@@ -1,7 +1,21 @@
 import { describe, expect, test } from 'bun:test'
-import { labelFromPlaces, matchSavedPlace, mergeSavedStays, type SavedPlace } from './stop-name'
+import { labelFromPlaces, matchSavedPlace, mergeSavedStays, nameAirportStays, type SavedPlace } from './stop-name'
 import {
   ADDRESS_POINT,
+  CAFE,
+  CAFE_STAY,
+  CORNER_BUILDING,
+  LGA_AIRPORT,
+  LGA_ATM,
+  LGA_BRIDGE,
+  LGA_STAY,
+  LGA_TERMINAL_B,
+  MALL,
+  MALL_SHOPS,
+  MALL_STAY,
+  STATION,
+  STATION_STAY,
+  TICKET_MACHINE,
   CHURCH,
   CHURCH_NODE,
   HOME,
@@ -68,12 +82,103 @@ describe('labelFromPlaces', () => {
   })
 
   test('skips areas too large to say what the stay was at', () => {
-    const park = area('way/9', 'Prospect Park', 'leisure/park', { south: 40.65, north: 40.68, west: -73.98, east: -73.95 })
-    expect(labelFromPlaces(STAY, [park, ...PLACES_AT_STAY])).toMatchObject({ name: '139 Rogers Avenue' })
+    const park = area('way/9', 'Gateway National Recreation Area', 'leisure/park', { south: 40.55, north: 40.7, west: -74.05, east: -73.9 })
+    const district = area('way/10', 'Crown Heights', 'landuse/residential', { south: 40.66, north: 40.69, west: -73.97, east: -73.94 })
+    expect(labelFromPlaces(STAY, [park, district, ...PLACES_AT_STAY])).toMatchObject({ name: '139 Rogers Avenue' })
   })
 
   test('returns nothing when no address or place is close', () => {
     expect(labelFromPlaces(STAY, [CHURCH_NODE])).toBeNull()
+  })
+})
+
+describe('labelFromPlaces at venues', () => {
+  const FIVE_MIN = 5 * 60
+
+  test('names a stay at LaGuardia Terminal B by the airport and terminal, never the ATM', () => {
+    const label = labelFromPlaces(LGA_STAY, [LGA_ATM, LGA_TERMINAL_B, LGA_AIRPORT], { duration: FIVE_MIN })
+    expect(label).toEqual({ kind: 'place', name: 'LaGuardia Airport · Terminal B', locality: null })
+  })
+
+  test('names the airport when only its outline is mapped, skipping the pedestrian bridge', () => {
+    const label = labelFromPlaces(LGA_STAY, [LGA_ATM, LGA_BRIDGE, LGA_AIRPORT], { duration: FIVE_MIN })
+    expect(label).toMatchObject({ name: 'LaGuardia Airport' })
+  })
+
+  test('names a stay among the shops of a mall by the mall', () => {
+    expect(labelFromPlaces(MALL_STAY, [...MALL_SHOPS, MALL], { duration: 3600 })).toMatchObject({ name: 'Atlantic Terminal Mall' })
+  })
+
+  test('names a café alone in an unnamed building by the café', () => {
+    expect(labelFromPlaces(CAFE_STAY, [CAFE, CORNER_BUILDING], { duration: FIVE_MIN })).toMatchObject({
+      kind: 'place',
+      name: 'Little Roo',
+    })
+  })
+
+  test('names a stay at a station by the station, not its ticket machine', () => {
+    expect(labelFromPlaces(STATION_STAY, [TICKET_MACHINE, STATION], { duration: FIVE_MIN })).toMatchObject({ name: 'Jamaica' })
+  })
+
+  test('names an unnamed building with nothing in it by its address', () => {
+    expect(labelFromPlaces(STAY, [HOUSE, ADDRESS_POINT])).toEqual({ kind: 'address', name: '139 Rogers Avenue', locality: 'Brooklyn' })
+  })
+
+  test('never names a stay by a fixture, even alone in its building', () => {
+    const atm = point('node/4', 'Chase', 'amenity/atm', { lat: 40.68012, lng: -73.95009 })
+    expect(labelFromPlaces(CAFE_STAY, [atm, CORNER_BUILDING])).toMatchObject({ kind: 'address', name: '1 Franklin Avenue' })
+  })
+
+  test('picks one of several businesses in a building only for a long stay right at it', () => {
+    const deli = point('node/5', 'Corner Deli', 'shop/convenience', { lat: 40.68005, lng: -73.9502 })
+    const places = [CAFE, deli, CORNER_BUILDING]
+    expect(labelFromPlaces(CAFE_STAY, places, { duration: FIVE_MIN })).toMatchObject({ kind: 'address' })
+    expect(labelFromPlaces(CAFE_STAY, places, { duration: 45 * 60 })).toMatchObject({ name: 'Little Roo' })
+  })
+})
+
+describe('nameAirportStays', () => {
+  const stay = (id: string, name: string, coordinate: { lat: number; lng: number }, bookmarkId?: string): LocationHistoryEntry => ({
+    type: 'stop',
+    id,
+    name,
+    address: null,
+    coordinate,
+    startTime: '',
+    endTime: '',
+    duration: 600,
+    bookmarkId,
+  })
+  const flight: LocationHistoryEntry = {
+    type: 'segment',
+    id: 'f',
+    mode: TravelMode.FLIGHT,
+    startTime: '',
+    endTime: '',
+    duration: 4560,
+    distance: 850_000,
+    geometry: [
+      { lat: 40.7769, lng: -73.874 },
+      { lat: 35.214, lng: -80.9431 },
+    ],
+    flight: { from: { name: 'LaGuardia Airport', code: 'LGA' }, to: { name: 'Charlotte Douglas International Airport', code: 'CLT' } },
+  }
+
+  test('names the stays either side of a flight by its airports', () => {
+    const entries = [stay('a', 'Kate Spade New York', LGA_STAY), flight, stay('b', 'Hudson', { lat: 35.2145, lng: -80.944 })]
+    nameAirportStays(entries)
+    expect(entries.map((e) => e.type === 'stop' && e.name)).toEqual([
+      'LaGuardia Airport',
+      false,
+      'Charlotte Douglas International Airport',
+    ])
+  })
+
+  test('keeps saved places, terminal names, and stays more than a walk away', () => {
+    const drive: LocationHistoryEntry = { ...flight, id: 'd', mode: TravelMode.DRIVING, distance: 2_500, flight: undefined }
+    const entries = [stay('h', 'Hotel', { lat: 40.77, lng: -73.86 }), drive, stay('a', 'LaGuardia Airport · Terminal B', LGA_STAY), flight, stay('b', 'Home', { lat: 35.2145, lng: -80.944 }, 'bm')]
+    nameAirportStays(entries)
+    expect(entries.map((e) => e.type === 'stop' && e.name)).toEqual(['Hotel', false, 'LaGuardia Airport · Terminal B', false, 'Home'])
   })
 })
 

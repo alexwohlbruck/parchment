@@ -1948,7 +1948,8 @@
       "cycling": "Cycled {distance}",
       "walking": "Walked {distance}",
       "transit": "Rode transit {distance}",
-      "flight": "Flight"
+      "flight": "Flight",
+      "unknown": "Traveled {distance}"
     },
     "ride": {
       "stations": "{from} → {to}",

@@ -103,7 +103,9 @@ struct KeyRotationTests {
                                          encryptedData: sealed.ciphertext, nonce: sealed.nonce)
         var garbled = incoming
         garbled.id = "i2"
-        garbled.encryptedData = sealed.ciphertext.replacingOccurrences(of: "A", with: "B")
+        var flipped = Data(base64Encoded: sealed.ciphertext)!
+        flipped[0] ^= 0xFF
+        garbled.encryptedData = flipped.base64EncodedString()
         let rows = KeyRotation.incomingShares([incoming, garbled], oldPrivateKey: keys(oldSeed).encryptionPrivateKey,
                                               newPrivateKey: keys(newSeed).encryptionPrivateKey,
                                               senderKeys: ["bob@here": keys(friendSeed).encryptionPublicKey])

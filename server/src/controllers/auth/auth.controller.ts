@@ -31,7 +31,6 @@ import {
   revokeSession,
   setSessionKeyScope,
 } from '../../services/auth/user-sessions.service'
-import { SESSION_KEY_SCOPES } from '../../types/auth.types'
 import {
   getCurrentAccount,
   getSessionAccess,
@@ -601,7 +600,7 @@ app.group('/sessions', (app) => {
       },
       {
         body: t.Object({
-          scope: t.Nullable(t.UnionEnum(SESSION_KEY_SCOPES, { description: '`watch-read`, or null once the keys are wiped.' })),
+          scope: t.Nullable(t.Literal('watch-read', { description: '`watch-read`, or null once the keys are wiped.' })),
         }),
         response: { 403: messageSchema },
         detail: {
@@ -635,7 +634,7 @@ app.group('/sessions', (app) => {
             ),
             model: t.Nullable(t.String({ description: "The watch model; set only on a paired watch's session." })),
             keyScope: t.Nullable(
-              t.UnionEnum(SESSION_KEY_SCOPES, { description: '`watch-read` while a watch holds the user\'s read keys.' }),
+              t.Literal('watch-read', { description: '`watch-read` while a watch holds the user\'s read keys.' }),
             ),
           }),
         ),

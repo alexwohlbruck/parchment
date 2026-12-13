@@ -63,8 +63,7 @@ export interface SessionSummary {
   keyScope: SessionKeyScope | null
 }
 
-export const SESSION_KEY_SCOPES = ['watch-read'] as const
-export type SessionKeyScope = (typeof SESSION_KEY_SCOPES)[number]
+export type SessionKeyScope = 'watch-read'
 
 /** A watch waiting on a sign-in code, as the approval page shows it. */
 export interface DeviceCodeRequest {

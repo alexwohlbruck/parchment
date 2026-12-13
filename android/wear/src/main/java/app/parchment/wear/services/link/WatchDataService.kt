@@ -59,6 +59,7 @@ class WatchDataService : WearableListenerService() {
                     container.haptics.play(state, container.store.context.value?.settings?.haptics ?: true)
                 }
                 WatchPaths.ROUTE -> WatchCodec.steps(bytes)?.let(container.store::setSteps)
+                WatchPaths.KEYS -> WatchCodec.keys(bytes)?.let { envelope -> container.scope.launch { container.keys.receive(envelope) } }
                 WatchPaths.SESSION -> WatchCodec.session(bytes)?.let { session ->
                     container.sessions.adopt(session)
                     Wearable.getDataClient(this).deleteDataItems(item.uri)

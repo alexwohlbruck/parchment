@@ -50,7 +50,7 @@ import app.parchment.wear.components.map.MapContent
 import app.parchment.wear.components.map.MapPin
 import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.components.placeIcon
-import app.parchment.wear.lib.library.WatchCollection
+import app.parchment.lib.watch.WatchCollection
 import app.parchment.wear.lib.place.HoursDay
 import app.parchment.wear.lib.place.SaveTarget
 

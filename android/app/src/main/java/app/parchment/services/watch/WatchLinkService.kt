@@ -111,6 +111,8 @@ class WatchLinkService(private val context: Context, private val container: AppC
     private val sentAvatars = mutableMapOf<String, Long>()
     private val pending = ConcurrentHashMap<String, CompletableDeferred<WatchReply>>()
     private var positions = emptyList<TimedPosition>()
+    /** The phone guided a trip being shared (31o), so its end is the phone's to report. */
+    private var arrivalOnPhone = false
 
     private val _watchGuiding = MutableStateFlow(false)
     /** The watch owns guidance (31k): the phone shows *Guiding on your watch* with *Continue here*. */
@@ -156,6 +158,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
                 .collect { it?.let { context -> putContext(context); sendAvatars(context) } }
         }
         scope.launch { mirrorRoute() }
+        container.watchKeys.start()
         scope.launch {
             container.guidanceStore.state.collect { state ->
                 val at = state.progress?.puck?.position ?: return@collect
@@ -245,11 +248,20 @@ class WatchLinkService(private val context: Context, private val container: AppC
         var sent: WatchGuidanceState? = null
         var sentAtMs = 0L
         combine(container.guidanceStore.state, cue, watches) { state, cue, nodes -> Triple(state, cue, nodes) }.conflate().collect { (state, latestCue, nodes) ->
-            if (nodes.isEmpty() || (!state.isActive && sent?.active != true)) return@collect
             val now = System.currentTimeMillis()
             val muted = container.guidanceStore.isMuted
-            val next = if (state.isActive) watchGuidanceState(state, notifications.content(state, muted), muted, container.strings, latestCue, now)
-            else WatchGuidanceState(active = false, headline = "", sentAt = now)
+            val built = if (state.isActive) watchGuidanceState(state, notifications.content(state, muted), muted, container.strings, latestCue, now) else null
+            container.arrivalShare.trip.value?.let { trip ->
+                if (built != null) {
+                    arrivalOnPhone = true
+                    container.arrivalShare.guidanceUpdated(built.arrivesAt ?: trip.arrivesAt, built.arrived, active = true)
+                } else if (arrivalOnPhone && !_watchGuiding.value) {
+                    arrivalOnPhone = false
+                    container.arrivalShare.guidanceUpdated(trip.arrivesAt, arrived = false, active = false)
+                }
+            }
+            if (nodes.isEmpty() || (!state.isActive && sent?.active != true)) return@collect
+            val next = built ?: WatchGuidanceState(active = false, headline = "", sentAt = now)
             val changed = sent == null || next.active != sent?.active || next.cue != sent?.cue || next.maneuverIcon != sent?.maneuverIcon ||
                 next.headline != sent?.headline || next.muted != sent?.muted || next.transit?.stage != sent?.transit?.stage
             val gap = if (watchActive.value) MIN_GAP_MS else IDLE_GAP_MS
@@ -293,6 +305,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
 
     private suspend fun signOutWatches() {
         handed.edit { remove(HANDED) }
+        container.watchKeys.forget()
         watches.value.forEach { node -> runCatching { messages.sendMessage(node.id, WatchPaths.SIGN_OUT, ByteArray(0)).await() } }
         listOf(WatchPaths.CONTEXT, WatchPaths.GUIDANCE, WatchPaths.SESSION).forEach { path ->
             runCatching { data.deleteDataItems(android.net.Uri.Builder().scheme("wear").path(path).build()).await() }
@@ -313,6 +326,8 @@ class WatchLinkService(private val context: Context, private val container: AppC
         is WatchCommand.AddMarkedLocation -> markedLocations.save(command.location)
         is WatchCommand.Handoff -> takeOver(command)
         is WatchCommand.Ownership -> ownership(command.owner)
+        is WatchCommand.ShareArrival -> if (command.arrival.isStale(System.currentTimeMillis())) WatchReply(false, WatchError.failed)
+        else WatchReply(true).also { scope.launch { container.arrivalShare.apply(command.arrival) } }
     }
 
     /** The watch hands its trip over: plan to where it was going, in its mode, from here. */
@@ -334,8 +349,8 @@ class WatchLinkService(private val context: Context, private val container: AppC
             val guiding = container.guidanceStore.state.value.isActive
             val yields = !guiding || stayedPut(positions, System.currentTimeMillis())
             if (yields) {
-                if (guiding) container.guidanceStore.stop()
                 _watchGuiding.value = true
+                if (guiding) container.guidanceStore.stop()
             }
             WatchReply(yields)
         }

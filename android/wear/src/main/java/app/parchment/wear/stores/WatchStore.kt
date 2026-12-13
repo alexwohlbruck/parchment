@@ -7,6 +7,7 @@ import app.parchment.lib.watch.WatchPlace
 import app.parchment.lib.watch.WatchRecent
 import app.parchment.lib.watch.WatchRouteSteps
 import app.parchment.services.storage.SecureStore
+import app.parchment.wear.lib.library.PrivateData
 import app.parchment.wear.lib.library.ServerLibrary
 import app.parchment.wear.lib.library.mergeContexts
 import app.parchment.wear.lib.library.withRecent
@@ -30,6 +31,8 @@ class WatchStore(private val secure: SecureStore?) {
 
     private val _recents = MutableStateFlow(secure?.read(RECENTS)?.let { runCatching { json.decodeFromString(recentsSerializer, it) }.getOrNull() }.orEmpty())
 
+    private var opened = PrivateData()
+
     private val _context = MutableStateFlow(merged())
     val context: StateFlow<WatchContext?> = _context.asStateFlow()
 
@@ -52,6 +55,12 @@ class WatchStore(private val secure: SecureStore?) {
     fun setServer(library: ServerLibrary) {
         _server.value = library
         secure?.write(SERVER, json.encodeToString(ServerLibrary.serializer(), library))
+        remerge()
+    }
+
+    /** What 31m's keys opened, kept in memory only. */
+    fun setPrivate(data: PrivateData) {
+        opened = data
         remerge()
     }
 
@@ -84,11 +93,12 @@ class WatchStore(private val secure: SecureStore?) {
         _recents.value = emptyList()
         _guidance.value = null
         _steps.value = null
+        opened = PrivateData()
         listOf(CONTEXT, SERVER, RECENTS).forEach { secure?.remove(it) }
         remerge()
     }
 
-    private fun merged() = mergeContexts(_phone.value, _server.value, _recents.value)
+    private fun merged() = mergeContexts(_phone.value, _server.value, _recents.value, opened)
 
     private fun remerge() {
         _context.value = merged()

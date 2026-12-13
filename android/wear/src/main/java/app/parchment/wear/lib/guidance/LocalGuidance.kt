@@ -111,6 +111,7 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         nextHeadline = then?.let { bannerRoad(it.instruction, it.kind, tick.destinationName, t) },
         nextManeuverIcon = then?.kind?.id,
         arrivalTime = remaining?.let { t("guidance.background.eta", mapOf("time" to clock(tick.nowMs + (it * 1000).toLong()))) },
+        arrivesAt = remaining?.let { tick.nowMs + (it * 1000).toLong() },
         remainingText = remaining?.let { formatDurationLong(it, t("directions.duration.hoursLong"), t("directions.duration.minutes")) },
         progress = puck?.let { p -> tick.route.length.takeIf { it > 0 }?.let { ((p.s / it) * 100).toInt().coerceIn(0, 100) } },
         transit = stage?.let { localTransit(it, tick.ride) },

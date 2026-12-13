@@ -1,6 +1,4 @@
-import { cssColorToHex } from '@/lib/color/color-convert'
-
-export type Rgba = readonly [number, number, number, number]
+import { cssColorToRgba, type Rgba } from '@/lib/map/immersive/rgba'
 
 const TRANSPARENT: Rgba = [0, 0, 0, 0]
 const FALLBACK: Rgba = [0.45, 0.45, 0.5, 1]
@@ -11,25 +9,6 @@ export interface TranslatedLayer {
   polylineStyle: { color: Rgba; widthPoints: number }
   pointStyle: { color: Rgba; radiusPoints: number; strokeColor: Rgba; strokeWidthPoints: number }
   zoomRange?: readonly [number, number]
-}
-
-function hexToRgba(hex: string): Rgba | null {
-  const digits = hex.replace('#', '')
-  const full = digits.length <= 4 ? [...digits].map(d => d + d).join('') : digits
-  if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(full)) return null
-  const channel = (i: number) => parseInt(full.slice(i, i + 2), 16) / 255
-  return [channel(0), channel(2), channel(4), full.length === 8 ? channel(6) : 1]
-}
-
-export function cssColorToRgba(value: string): Rgba | null {
-  const rgb = value.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)$/i)
-  if (rgb) {
-    const alpha = rgb[4] === undefined ? 1 : rgb[4].endsWith('%') ? parseFloat(rgb[4]) / 100 : Number(rgb[4])
-    return [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255, alpha]
-  }
-  if (value.startsWith('#')) return hexToRgba(value)
-  const hex = cssColorToHex(value)
-  return hex ? hexToRgba(hex) : null
 }
 
 /** A literal paint value; expressions resolve to undefined, since the engine has no data-driven styling. */

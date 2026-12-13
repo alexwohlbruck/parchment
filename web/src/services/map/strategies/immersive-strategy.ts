@@ -1,4 +1,4 @@
-import { ImmersiveMapSettings } from '@artembobkin/immersive-map'
+import { ImmersiveMapSettings, ImmersiveMapTilesService } from '@artembobkin/immersive-map'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { ImmersiveMapFacade, ImmersiveMarker } from '@/services/map/strategies/immersive-map-facade'
 import { mapEventBus } from '@/lib/event-bus'
@@ -8,16 +8,30 @@ import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { immersiveZoomFromMaplibre } from '@/lib/map/immersive/immersive-camera'
 import { translateLayer } from '@/lib/map/immersive/layer-translation'
 import { plainClone } from '@/lib/clone'
+import { applyParchmentLook, SUN_SHADOW_MIN_ALTITUDE, sunLightDirection } from '@/lib/map/immersive/parchment-theme'
+import { themeGlobe, themeShading, themeSky, themeTokens, themeTypography } from '@/lib/map-style/themes'
+import { globePalette } from '@/lib/map-style/globe-layers'
+import { FALLBACK_CATEGORY_COLORS, type FlavorId, type PlaceCategoryId } from '@/lib/map-style/tokens'
+import { flavorShading } from '@/lib/map/lighting/building-shade'
+import { sunPosition } from '@/lib/map/lighting/sun-position'
+import { mapTime, onMapTimeChange } from '@/services/map/map-time.service'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import {
   type Layer,
   type LngLat,
   type MapSettings,
+  type MapStyleId,
   MapProjection,
   MapTheme,
+  ShadowMode,
 } from '@/types/map.types'
 
 /** Past this zoom the engine always draws extruded buildings; above any zoom the app uses, it draws none. */
 const NO_BUILDINGS_ZOOM = 99
+const BUILDINGS_ZOOM = 14
+/** How often the sun moves on with the clock. */
+const SUN_UPDATE_MS = 60_000
+const SUN_STEP = Math.PI / 360
 
 interface GeoJSONSourceSpec {
   type: string
@@ -35,6 +49,8 @@ export class ImmersiveStrategy extends MapStrategy {
   private sources = new Map<string, { spec: GeoJSONSourceSpec; revision: number }>()
   private layerSpecs = new Map<string, Layer>()
   private stopLongPress?: () => void
+  private stopSun: (() => void)[] = []
+  private sunKey = ''
 
   constructor(container: HTMLElement, options: MapSettings, language?: string) {
     super(container, options)
@@ -68,13 +84,62 @@ export class ImmersiveStrategy extends MapStrategy {
     this.mapInstance.on('contextmenu', e => {
       this.emitContextMenu(e.lngLat, e.point, eventPointerType(e.originalEvent))
     })
+
+    const timer = setInterval(() => this.updateSun(), SUN_UPDATE_MS)
+    this.stopSun.push(() => clearInterval(timer), onMapTimeChange(() => this.updateSun()))
+    this.mapInstance.on('moveend', () => this.updateSun())
+  }
+
+  private get flavor(): FlavorId {
+    return this.options.theme === MapTheme.DARK ? 'dark' : 'light'
+  }
+
+  /** Parchment's palette, air and shadow colour for the map style and flavor in use. */
+  private withLook(settings: ImmersiveMapSettings) {
+    const flavor = this.flavor
+    const style = this.options.mapStyle
+    const palette = useCategoryPaletteStore().categoryColors(flavor === 'dark')
+    return settings.night(flavor === 'dark').edit(draft => applyParchmentLook(draft, {
+      tokens: themeTokens(style, flavor),
+      sky: themeSky(style, flavor),
+      categoryColors: { ...FALLBACK_CATEGORY_COLORS[flavor], ...palette } as Record<PlaceCategoryId, string>,
+      shadowColor: { ...flavorShading(flavor), ...themeShading(style, flavor) }.shadowColor,
+      typography: themeTypography(style),
+      globe: globePalette(flavor, themeGlobe(style, flavor)),
+    }))
+  }
+
+  /** The light from where the sun stands over the map at the map's time; no shadows once it has set. */
+  private withSun(settings: ImmersiveMapSettings, at: LngLat) {
+    const { azimuth, altitude } = sunPosition(mapTime(), at.lat, at.lng)
+    const shadows = this.options.shadows !== ShadowMode.OFF && altitude > SUN_SHADOW_MIN_ALTITUDE
+    return settings
+      .sceneLight({ direction: sunLightDirection(azimuth, altitude) })
+      .shadows({ isEnabled: shadows })
+  }
+
+  /** Re-lights only once the sun has moved a step, since a pan rarely moves it at all. */
+  private updateSun() {
+    const at = this.mapInstance.getCenter()
+    const { azimuth, altitude } = sunPosition(mapTime(), at.lat, at.lng)
+    const key = `${Math.round(azimuth / SUN_STEP)}:${Math.round(altitude / SUN_STEP)}:${this.options.shadows}`
+    if (key === this.sunKey) return
+    this.sunKey = key
+    this.apply(s => this.withSun(s, at))
+  }
+
+  /** 3D buildings, with the engine's hosted landmark models standing in for the buildings it has them for. */
+  private withBuildings(settings: ImmersiveMapSettings, shown: boolean) {
+    return settings
+      .buildingExtrusion({ buildingsMinimumZoom: shown ? BUILDINGS_ZOOM : NO_BUILDINGS_ZOOM })
+      .modelArchive(shown ? ImmersiveMapTilesService.modelArchiveURL : null)
   }
 
   private settingsFor(options: MapSettings, language?: string) {
-    return ImmersiveMapSettings.default
-      .night(options.theme === MapTheme.DARK)
+    const [lng, lat] = resolveMapCenter(options.camera?.center)
+    const looked = this.withLook(ImmersiveMapSettings.default)
+    return this.withSun(this.withBuildings(looked, options.buildings3d !== false), { lng, lat })
       .globe({ isEnabled: options.projection === MapProjection.GLOBE })
-      .buildingExtrusion({ buildingsMinimumZoom: options.buildings3d === false ? NO_BUILDINGS_ZOOM : undefined })
       .groundRelief({ isEnabled: !!options.terrain3d })
       .trees({ isEnabled: options.objects3d !== false })
       .labels({ isEnabled: this.labelsShown(options) })
@@ -93,7 +158,17 @@ export class ImmersiveStrategy extends MapStrategy {
 
   setMapTheme(theme: MapTheme) {
     this.options.theme = theme
-    this.apply(s => s.night(theme === MapTheme.DARK))
+    this.apply(s => this.withLook(s))
+  }
+
+  setMapStyle(styleId: MapStyleId) {
+    this.options.mapStyle = styleId
+    this.apply(s => this.withLook(s))
+  }
+
+  setShadowMode(mode: ShadowMode) {
+    this.options.shadows = mode
+    this.updateSun()
   }
 
   setMapProjection(projection: MapProjection) {
@@ -106,7 +181,7 @@ export class ImmersiveStrategy extends MapStrategy {
   }
 
   setMap3dBuildings(value: boolean) {
-    this.apply(s => s.buildingExtrusion({ buildingsMinimumZoom: value ? 14 : NO_BUILDINGS_ZOOM }))
+    this.apply(s => this.withBuildings(s, value))
   }
 
   setMap3dObjects(value: boolean) {
@@ -229,6 +304,7 @@ export class ImmersiveStrategy extends MapStrategy {
   destroy() {
     this.destroyPoiClickHandling()
     this.stopLongPress?.()
+    for (const stop of this.stopSun) stop()
     for (const id of [...this.markers.keys()]) this.removeMarker(id)
     this.mapInstance.remove()
   }

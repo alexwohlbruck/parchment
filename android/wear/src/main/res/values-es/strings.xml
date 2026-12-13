@@ -4260,6 +4260,7 @@
     <string name="timeline__modes__driving">Condujiste {distance}</string>
     <string name="timeline__modes__flight">Vuelo</string>
     <string name="timeline__modes__transit">Viajaste en transporte {distance}</string>
+    <string name="timeline__modes__unknown">Recorriste {distance}</string>
     <string name="timeline__modes__walking">Caminaste {distance}</string>
     <string name="timeline__next">Siguiente</string>
     <string name="timeline__noEvents">No hay historial de ubicación para este rango</string>

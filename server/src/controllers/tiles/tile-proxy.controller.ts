@@ -29,6 +29,7 @@ import {
   proxyTileRequest,
 } from '../../services/tiles/provider-tile-proxy.service'
 import {
+  proxyBasemapZoomRange,
   proxyBridgeIndex,
   proxyBridgeModel,
   proxyLandmarks,
@@ -200,6 +201,15 @@ app.get(
   },
   { detail: { tags: ['Proxy'], summary: 'Proxy bridge deck mesh indexes', description: 'The precomputed deck meshes a zoom-14 tile meets, with their bounds, from Barrelman; revalidated by ETag.' } },
 )
+
+app.get('/barrelman/basemap.json', () => proxyBasemapZoomRange(), {
+  detail: {
+    tags: ['Proxy'],
+    summary: "The basemap's zoom range",
+    description:
+      "Barrelman's basemap TileJSON reduced to `tilejson`, `minzoom` and `maxzoom`, so the map knows how deep the basemap is rendered. A 404 means the tile server publishes no TileJSON.",
+  },
+})
 
 app.get(
   '/barrelman/:source/:z/:x/:y',

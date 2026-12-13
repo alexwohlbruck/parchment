@@ -180,6 +180,37 @@ export async function proxyBridgeModel(
   }
 }
 
+/** Barrelman's basemap TileJSON reduced to its zoom range; its tile URLs are never passed on. */
+export async function proxyBasemapZoomRange(): Promise<Response> {
+  const config = resolveBarrelmanConfig()
+  if (!config?.host)
+    return new Response('Barrelman not configured', { status: 501 })
+  try {
+    const response = await fetch(new URL('/tiles/basemap.json', config.host), {
+      headers: config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {},
+    })
+    // A Barrelman without TileJSON answers 404, which the map reads as z14.
+    if (!response.ok)
+      return new Response(null, {
+        status: response.status,
+        headers: { 'cache-control': 'no-store' },
+      })
+    const { minzoom, maxzoom } = (await response.json()) as {
+      minzoom?: number
+      maxzoom?: number
+    }
+    return new Response(JSON.stringify({ tilejson: '3.0.0', minzoom, maxzoom }), {
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': 'public, max-age=300',
+      },
+    })
+  } catch (error) {
+    logError('Basemap TileJSON proxy error', error)
+    return new Response('Proxy error', { status: 502 })
+  }
+}
+
 export async function proxyBridgeIndex(
   tile: { z: string; x: string; y: string },
   requestHeaders: { ifNoneMatch?: string; acceptEncoding?: string },

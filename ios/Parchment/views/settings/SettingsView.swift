@@ -32,17 +32,20 @@ struct SettingsView: View {
         }
     }
 
-    /// The root list beside the selected page, as iPadOS Settings; Account is selected on open (24b).
+    /// The root list beside the selected page, as iPadOS Settings; Account is selected on open (24b). Both columns
+    /// stay shown, and Close is the detail's last bar item, at the modal's top-trailing corner.
     private var split: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: selection) { rootContent }
                 .listStyle(.insetGrouped)
-                .modifier(RootChrome(query: $query, dismiss: dismiss))
+                .modifier(RootChrome(query: $query, dismiss: dismiss, closes: false))
+                .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack(path: detailPath) {
                 SettingsRouteView(route: selection.wrappedValue ?? .account())
+                    .sheetCloseToolbar()
                     .navigationDestination(for: AppRoute.self) { route in
-                        SettingsRouteView(route: route)
+                        SettingsRouteView(route: route).sheetCloseToolbar()
                     }
             }
             .id(selection.wrappedValue)
@@ -156,6 +159,8 @@ struct SettingsView: View {
 private struct RootChrome: ViewModifier {
     @Binding var query: String
     var dismiss: DismissAction
+    /// The split view's sidebar leaves Close to the detail column.
+    var closes = true
 
     func body(content: Content) -> some View {
         content
@@ -164,7 +169,7 @@ private struct RootChrome: ViewModifier {
                         prompt: Text("settings.search.placeholder"))
             .toolbar {
                 // The Mac's Settings window closes from its title bar.
-                if !AppPlatform.isMac {
+                if closes, !AppPlatform.isMac {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { dismiss() }
                     }

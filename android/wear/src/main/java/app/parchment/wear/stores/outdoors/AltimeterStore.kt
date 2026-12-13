@@ -1,26 +1,17 @@
 package app.parchment.wear.stores.outdoors
 
 import android.annotation.SuppressLint
-import android.content.SharedPreferences
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.location.Location
-import app.parchment.lib.outdoors.WatchMapStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The map's look (31n), and the height the barometer reads for the Outdoors map. */
-class OutdoorsStore(private val prefs: SharedPreferences, private val sensors: SensorManager?, private val lastLocation: suspend () -> Location?) {
-    private val _chosen = MutableStateFlow(prefs.getString(STYLE, null)?.let { runCatching { WatchMapStyle.valueOf(it) }.getOrNull() } ?: WatchMapStyle.standard)
-    val chosen: StateFlow<WatchMapStyle> = _chosen.asStateFlow()
-    private var tripStyle: WatchMapStyle? = null
-    private val _style = MutableStateFlow(_chosen.value)
-    /** What maps draw: a trip's Outdoors, else the choice. */
-    val style: StateFlow<WatchMapStyle> = _style.asStateFlow()
-
+/** The height the barometer reads while the map is open, for marking where you stand (31n). */
+class AltimeterStore(private val sensors: SensorManager?, private val lastLocation: suspend () -> Location?) {
     private val _elevation = MutableStateFlow<Double?>(null)
     /** Metres above sea level, while a map wants it. */
     val elevation: StateFlow<Double?> = _elevation.asStateFlow()
@@ -41,18 +32,6 @@ class OutdoorsStore(private val prefs: SharedPreferences, private val sensors: S
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-    }
-
-    fun choose(style: WatchMapStyle) {
-        _chosen.value = style
-        tripStyle = null
-        prefs.edit().putString(STYLE, style.name).apply()
-        _style.value = style
-    }
-
-    fun setTripStyle(style: WatchMapStyle?) {
-        tripStyle = style
-        _style.value = style ?: _chosen.value
     }
 
     /** The barometer, corrected at the first fix by its height above sea level. */
@@ -83,8 +62,4 @@ class OutdoorsStore(private val prefs: SharedPreferences, private val sensors: S
     }
 
     private fun barometricAltitude(hPa: Double) = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, hPa.toFloat()).toDouble()
-
-    private companion object {
-        const val STYLE = "map-style"
-    }
 }

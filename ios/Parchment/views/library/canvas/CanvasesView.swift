@@ -20,12 +20,8 @@ struct CanvasesView: View {
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("canvases.search.placeholder"))
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("canvases.actions.new", systemImage: "plus") { actions.create() }
-            }
-            SheetCloseRoom()
+        .pageBar(search: $query, prompt: "canvases.search.placeholder") {
+            Button("canvases.actions.new", systemImage: "plus") { actions.create() }
         }
         .canvasActions(actions)
         .task { await store.refresh() }

@@ -42,18 +42,14 @@ struct NoteDetailView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let note, account.isConnected || account.isConnectOffered { composer(note) }
             }
-            .navigationTitle(t("notes.noteTitle", ["id": id]))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .pageBar(title: Text(verbatim: t("notes.noteTitle", ["id": id]))) {
                 if let note {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("notes.viewOnOsm", systemImage: "arrow.up.forward.square") {
-                            openURL(account.osmWebURL.appending(path: "note/\(note.id)"))
-                        }
+                    Button("notes.viewOnOsm", systemImage: "arrow.up.forward.square") {
+                        openURL(account.osmWebURL.appending(path: "note/\(note.id)"))
                     }
                 }
-                SheetCloseRoom()
             }
+            .navigationBarTitleDisplayMode(.inline)
             .task(id: id) { await load() }
             .onDisappear {
                 if map.selectedPlace?.owner == route { map.selectedPlace = nil }

@@ -16,19 +16,15 @@ struct LayersView: View {
         }
         .listStyle(.plain)
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("layers.search.placeholder"))
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if !topItems.isEmpty && query.isEmpty { EditButton() }
-                Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
-                Menu {
-                    Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { router.push(.layerEditorNew()) }
-                    Button("layers.actions.newGroup", systemImage: "folder.badge.plus") { actions.groupForm = .create }
-                } label: {
-                    Label("layers.actions.new", systemImage: "plus")
-                }
+        .pageBar(search: $query, prompt: "layers.search.placeholder") {
+            if !topItems.isEmpty && query.isEmpty { EditButton() }
+            Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
+            Menu {
+                Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { router.push(.layerEditorNew()) }
+                Button("layers.actions.newGroup", systemImage: "folder.badge.plus") { actions.groupForm = .create }
+            } label: {
+                Label("layers.actions.new", systemImage: "plus")
             }
-            SheetCloseRoom()
         }
         .layerActions(actions)
         .refreshable { await layers.reload() }

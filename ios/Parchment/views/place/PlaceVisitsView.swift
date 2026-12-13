@@ -26,7 +26,7 @@ struct PlaceVisitsView: View {
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
-        .navigationTitle("place.tabs.visits")
+        .pageBar(title: Text("place.tabs.visits"))
         .toolbarTitleDisplayMode(.inline)
     }
 

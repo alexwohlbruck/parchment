@@ -73,7 +73,7 @@ struct ArchiveView: View {
                 .canvasActions(canvasActions)
             }
         }
-        .navigationTitle(title)
+        .pageBar(title: Text(title))
         .navigationBarTitleDisplayMode(.inline)
     }
 

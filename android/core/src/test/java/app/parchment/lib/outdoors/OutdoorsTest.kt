@@ -25,21 +25,6 @@ private fun walk(vararg legs: Pair<Double, Double>): List<Coordinates> {
     return points
 }
 
-class WatchMapStyleTest {
-    private val all = listOf("watch-light", "watch-dark", "outdoors-light", "outdoors-dark", "outdoors-light-ft", "outdoors-dark-ft")
-
-    @Test fun `outdoors picks the feet copy for imperial units`() {
-        assertEquals("outdoors-dark-ft", WatchMapStyle.outdoors.variant(all, dark = true, imperial = true, standard = "watch-dark"))
-        assertEquals("outdoors-light", WatchMapStyle.outdoors.variant(all, dark = false, imperial = false, standard = "watch-light"))
-    }
-
-    @Test fun `missing variants fall back to metric, then to the standard map`() {
-        assertEquals("outdoors-dark", WatchMapStyle.outdoors.variant(listOf("watch-dark", "outdoors-dark"), dark = true, imperial = true, standard = "watch-dark"))
-        assertEquals("watch-dark", WatchMapStyle.outdoors.variant(listOf("watch-dark"), dark = true, imperial = false, standard = "watch-dark"))
-        assertEquals("watch-dark", WatchMapStyle.standard.variant(all, dark = true, imperial = true, standard = "watch-dark"))
-    }
-}
-
 class RouteElevationTest {
     private val hill = RouteElevation(listOf(0.0, 100.0, 200.0, 300.0), listOf(100.0, 140.0, 180.0, 120.0), 80.0, 60.0)
 
@@ -183,8 +168,8 @@ class OutdoorsTripTest {
         ),
     )
 
-    @Test fun `a walk mostly on paths and tracks switches to outdoors`() {
-        assertEquals(WatchMapStyle.outdoors, WatchMapStyle.forTrip(walk(Triple(0.0, 100.0, "residential"), Triple(100.0, 400.0, "path"), Triple(400.0, 600.0, "track"))))
-        assertNull(WatchMapStyle.forTrip(walk(Triple(0.0, 400.0, "residential"), Triple(400.0, 600.0, "path"))))
+    @Test fun `a walk mostly on paths and tracks is a trail walk`() {
+        assertTrue(TrailWalk.matches(walk(Triple(0.0, 100.0, "residential"), Triple(100.0, 400.0, "path"), Triple(400.0, 600.0, "track"))))
+        assertFalse(TrailWalk.matches(walk(Triple(0.0, 400.0, "residential"), Triple(400.0, 600.0, "path"))))
     }
 }

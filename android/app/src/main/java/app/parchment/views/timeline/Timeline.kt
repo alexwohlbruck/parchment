@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.library.bookmarks.rememberOpenSavedPlace
 import app.parchment.components.timeline.DailyDistanceChart
 import app.parchment.components.timeline.TimelineDayHeader
 import app.parchment.components.timeline.TimelineMessage
@@ -47,6 +48,7 @@ import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.timeline.TimelineDays
 import app.parchment.lib.timeline.TimelineGate
 import app.parchment.lib.timeline.TimelineRanges
+import app.parchment.lib.timeline.TimelineStopTarget
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
@@ -54,6 +56,7 @@ import app.parchment.stores.UnitSystem
 import app.parchment.stores.integrations.IntegrationsStore
 import app.parchment.stores.timeline.TimelineFailure
 import app.parchment.types.LocationHistoryEntry
+import app.parchment.types.LocationHistoryStop
 import app.parchment.types.PermissionId
 
 private const val FIT_MAX_ZOOM = 15.0
@@ -98,6 +101,13 @@ fun Timeline(route: Route.Timeline) {
     }
 
     val openIntegrations = { navigator.navigate(Route.Integrations(capability = "locationHistory")) }
+    val openSavedPlace = rememberOpenSavedPlace(navigator)
+    val openStop = { stop: LocationHistoryStop ->
+        when (val target = TimelineStopTarget.of(stop) { id -> container.bookmarksStore.bookmarks.value.firstOrNull { it.id == id } }) {
+            is TimelineStopTarget.SavedPlace -> openSavedPlace(target.bookmark)
+            is TimelineStopTarget.Point -> map.flyTo(target.coordinate, STOP_ZOOM)
+        }
+    }
     Column(Modifier.fillMaxWidth()) {
         SheetHeader(t("timeline.title")) {
             if (gate == TimelineGate.Open && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
@@ -111,7 +121,7 @@ fun Timeline(route: Route.Timeline) {
                 t("timeline.noIntegration.description"),
                 t("timeline.noIntegration.details"),
             ) { Button(onClick = openIntegrations) { Text(t("timeline.noIntegration.configure")) } }
-            TimelineGate.Open -> TimelineList(state, onIntegrations = openIntegrations, onStop = { map.flyTo(it, STOP_ZOOM) })
+            TimelineGate.Open -> TimelineList(state, onIntegrations = openIntegrations, onStop = openStop)
         }
     }
 }
@@ -120,7 +130,7 @@ fun Timeline(route: Route.Timeline) {
 private fun TimelineList(
     state: app.parchment.stores.timeline.TimelineState,
     onIntegrations: () -> Unit,
-    onStop: (app.parchment.types.Coordinates) -> Unit,
+    onStop: (LocationHistoryStop) -> Unit,
 ) {
     val container = LocalAppContainer.current
     val store = container.timelineStore
@@ -159,7 +169,7 @@ private fun TimelineList(
                 if (!single) stickyHeader(key = "day:${day.key}") { TimelineDayHeader(TimelineDays.dayTitle(day.key, translate), day.summary, metric) }
                 items(day.entries, key = { "${day.key}:${it.key}" }) { entry ->
                     when (entry) {
-                        is LocationHistoryEntry.Stop -> TimelineStopRow(entry.stop, day.key, onClick = { onStop(entry.stop.coordinate) }, modifier = Modifier.animateItem())
+                        is LocationHistoryEntry.Stop -> TimelineStopRow(entry.stop, day.key, onClick = { onStop(entry.stop) }, modifier = Modifier.animateItem())
                         is LocationHistoryEntry.Segment -> TimelineSegmentRow(entry.segment, day.key, metric, modifier = Modifier.animateItem())
                     }
                 }

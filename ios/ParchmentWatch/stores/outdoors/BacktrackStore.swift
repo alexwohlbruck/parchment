@@ -50,9 +50,9 @@ final class BacktrackStore {
         WatchRouter.shared.showGuidance()
     }
 
-    /// Recording starts by itself when the watch guides a walk on the Outdoors map.
-    func guidanceStarted(mode: String, retrace: Bool) {
-        guard !retrace, !isRecording, TravelMode.canonical(mode) == "walking", OutdoorsStore.shared.style == .outdoors else { return }
+    /// Recording starts by itself when the watch guides a walk mostly on trails.
+    func guidanceStarted(mode: String, retrace: Bool, trailWalk: Bool) {
+        guard !retrace, !isRecording, TravelMode.canonical(mode) == "walking", trailWalk else { return }
         start()
     }
 

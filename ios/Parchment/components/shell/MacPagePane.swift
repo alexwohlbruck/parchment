@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The open page on the Mac, as Maps' place and directions cards: a Liquid Glass pane floating over the map beside the
-/// sidebar, with back and close in its own bar.
+/// sidebar, with back, the page's title, search and actions, and close in its own header (`PaneBar`).
 ///
 /// The page is hosted in a controller of its own so its environment and safe area are the pane's, not the window's.
 struct MacPagePane: View {
@@ -12,38 +12,12 @@ struct MacPagePane: View {
     @Environment(\.isNarrowWindow) private var narrow
 
     var body: some View {
-        VStack(spacing: 0) {
-            bar
-            PaneHost(root: PaneStack(), columns: PaneEnvironment(scope: scope, layout: layout, narrow: narrow))
-        }
-        .frame(width: MacSidebarMetrics.paneWidth)
+        PaneHost(root: PaneStack(), columns: PaneEnvironment(scope: scope, layout: layout, narrow: narrow))
+            .frame(width: MacSidebarMetrics.paneWidth)
             .clipShape(.rect(cornerRadius: MacSidebarMetrics.paneRadius))
             .glassEffect(.regular, in: .rect(cornerRadius: MacSidebarMetrics.paneRadius))
             .padding(MacSidebarMetrics.paneInset)
             .accessibilityAction(.escape) { router.canGoBack ? router.back() : router.home() }
-    }
-
-    private static let barHeight: CGFloat = 44
-
-    /// Maps' card header: back, the page's title when the page doesn't draw its own, and close.
-    private var bar: some View {
-        HStack(spacing: 8) {
-            if router.contentStack.count > 1 {
-                Button("general.back", systemImage: "chevron.backward") { router.back() }
-            }
-            if let title = router.contentStack.last.flatMap(SidebarItem.init(route:))?.title {
-                Text(title).font(.title2.bold()).lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            Button(role: .close) { router.home() }
-                .help(Text("general.close"))
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
-        .tint(.primary)
-        .padding(.horizontal, 12)
-        .frame(height: Self.barHeight)
     }
 }
 
@@ -56,6 +30,7 @@ private struct PaneStack: View {
         if let route = router.contentStack.last {
             NavigationStack(path: links) {
                 MapRouteView(route: route)
+                    .modifier(PaneHeader(fallbackTitle: SidebarItem(route: route)?.title))
                     .containerBackground(.clear, for: .navigation)
                     .navigationDestination(for: AppRoute.self) { _ in EmptyView() }
             }
@@ -67,6 +42,22 @@ private struct PaneStack: View {
 
     private var links: Binding<[AppRoute]> {
         Binding(get: { [] }, set: { pushed in pushed.last.map(router.push) })
+    }
+}
+
+/// Room at the top of the page for the card's header, which draws what the page declared with `pageBar`.
+private struct PaneHeader: ViewModifier {
+    let fallbackTitle: LocalizedStringKey?
+    @State private var hasSearch = false
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaBar(edge: .top, spacing: 0) {
+                Color.clear.frame(height: PaneBar.rowHeight + (hasSearch ? PaneBar.searchHeight : 0))
+            }
+            .overlayPreferenceValue(PaneBarKey.self, alignment: .top) { PaneBar(content: $0, fallbackTitle: fallbackTitle) }
+            .onPreferenceChange(PaneBarHasSearchKey.self) { hasSearch = $0 }
     }
 }
 
@@ -84,6 +75,7 @@ private struct PaneEnvironment: ViewModifier {
             .environment(\.pageSurface, AnyShapeStyle(.clear))
             .environment(\.groupedPageSurface, AnyShapeStyle(.clear))
             .environment(\.isOnGlass, true)
+            .environment(\.isInPagePane, true)
             .scrollContentBackground(.hidden)
             .tint(Theme.primary)
             .scrollIndicators(.never, axes: .horizontal)
@@ -99,6 +91,8 @@ private struct PaneHost<Root: View, Columns: ViewModifier>: UIViewControllerRepr
     func makeUIViewController(context: Context) -> UIHostingController<ModifiedContent<Root, Columns>> {
         let host = UIHostingController(rootView: root.modifier(columns))
         host.view.backgroundColor = .clear
+        // The pane starts under the window's titlebar; its header, not the titlebar's inset, clears the top.
+        host.safeAreaRegions = []
         return host
     }
 

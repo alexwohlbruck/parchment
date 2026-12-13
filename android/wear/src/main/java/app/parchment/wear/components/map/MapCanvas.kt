@@ -107,7 +107,6 @@ fun MapCanvas(
     longPress: (() -> Unit)? = null,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val style = LocalMapStyle.current
     val manifest by loader.manifest.collectAsState()
     val updates = loader.updates.collectAsState()
     val density = LocalDensity.current
@@ -116,7 +115,7 @@ fun MapCanvas(
     val scope = rememberCoroutineScope()
     val reduceMotion = remember { !ValueAnimator.areAnimatorsEnabled() }
     val lowRes = remember { context.packageManager.hasSystemFeature(LOW_RES_ROTARY) }
-    val variant = manifest?.let { style.variant(it.variants, dark, imperial = !metric, standard = it.variant(dark)) }
+    val variant = manifest?.variant(dark)
     val scale = manifest?.scaleFor(density.density) ?: 1
     val background = manifest?.background?.get(variant)?.let(::parseCssColor)?.let { Color(it) } ?: MaterialTheme.colorScheme.background
     val unsaved = MaterialTheme.colorScheme.surfaceContainerHigh

@@ -385,6 +385,9 @@ private func close(_ a: CGPoint, _ b: CGPoint, _ tolerance: Double = 1e-6) -> Bo
 
     @Test func picksTheDarkVariantAndTheScreenScale() {
         #expect(manifest.preferredVariant == "watch-dark")
+        var topo = manifest
+        topo.variants = ["outdoors-dark", "outdoors-dark-ft", "watch-light", "watch-dark"]
+        #expect(topo.preferredVariant == "watch-dark")
         #expect(manifest.scale(for: 2) == 2)
         #expect(manifest.scale(for: 1) == 1)
         #expect(manifest.scale(for: 3) == 2)

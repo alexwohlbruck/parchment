@@ -37,7 +37,7 @@ struct TransitRouteDetailView: View {
             case .unavailable(let offline): unavailable(offline: offline)
             }
         }
-        .navigationTitle(model.route.map(Self.name) ?? "")
+        .pageBar(title: Text(verbatim: model.route.map(Self.name) ?? ""))
         .toolbar(model.phase == .loaded ? .hidden : .automatic, for: .navigationBar)
         .toolbar { SheetCloseRoom() }
         .presentationBackground(Color(.systemBackground))

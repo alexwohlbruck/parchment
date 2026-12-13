@@ -23,14 +23,10 @@ struct OfflineMapsView: View {
                 list
             }
         }
-        .navigationTitle("offlineMaps.title")
-        .toolbar {
+        .pageBar(title: Text("offlineMaps.title")) {
             if !store.regions.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("offlineMaps.create", systemImage: "plus") { router.push(.offlineMapsNew) }
-                }
+                Button("offlineMaps.create", systemImage: "plus") { router.push(.offlineMapsNew) }
             }
-            SheetCloseRoom()
         }
         .alert("offlineMaps.rename.title", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("offlineMaps.rename.title", text: $name)

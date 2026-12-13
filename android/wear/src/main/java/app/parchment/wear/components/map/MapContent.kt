@@ -1,16 +1,11 @@
 package app.parchment.wear.components.map
 
-import androidx.compose.runtime.staticCompositionLocalOf
 import app.parchment.lib.map.GeoBounds
 import app.parchment.lib.outdoors.MarkedLocation
-import app.parchment.lib.outdoors.WatchMapStyle
 import app.parchment.lib.map.WorldCamera
 import app.parchment.lib.map.Viewport
 import app.parchment.lib.map.fitCamera
 import app.parchment.types.Coordinates
-
-/** The map style maps draw in (31n), set once for the app so previews and the full map share a tile variant. */
-val LocalMapStyle = staticCompositionLocalOf { WatchMapStyle.standard }
 
 /** A pin on the map: a place with its icon in its colour, or a friend with their picture (exception E4). */
 data class MapPin(val id: String, val name: String, val lat: Double, val lng: Double, val kind: String? = null, val colour: String? = null, val avatarKey: String? = null) {

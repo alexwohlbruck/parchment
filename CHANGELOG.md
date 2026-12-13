@@ -28,7 +28,6 @@
 * Wear OS 7: during directions, the watch's status chip shows the distance to your next turn or counts down to your bus, with the trip's progress bar.
 * Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
 * Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
-* Apple Watch and Wear OS: an Outdoors map with contours and relief, and your elevation while you look at it.
 * Apple Watch and Wear OS: walking and cycling routes show how much you'll climb and descend, and during the trip, how far to the top.
 * Apple Watch and Wear OS: touch and hold the map to mark where you are. Marks sync to a private Marked locations collection through your phone.
 * Apple Watch and Wear OS: record the path you walk and retrace it back to the start, even with no signal.
@@ -40,6 +39,7 @@
 * Apple Watch: search has 8 quick categories, and Siri can start directions home, to a saved place, or show what's leaving nearby.
 * Apple Watch: save map areas for no connection, from the watch's map or your iPhone's offline maps. They download on Wi-Fi while charging, and the map along your route is kept for the trip.
 * Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
+* Timeline: tap a stay at one of your saved places to open that place.
 
 ### Changed
 
@@ -101,8 +101,12 @@
 * In New York, places and saved map areas name the neighbourhood you're in, like Lower East Side, instead of its community board.
 * Directions opened as the app starts show the route, instead of sometimes staying on the globe.
 * Wear OS: the map's info button and the "Not saved for offline" note no longer sit under the save-area button.
-* Apple Watch: on the Outdoors map, the info button moves above your elevation instead of covering it.
 * Mac: the About link at the bottom of the sidebar sits in its own footer instead of over your recents.
+* Mac: your account photo in Settings shows as your photo again, not a coloured square.
+* Mac: library lists and collections keep their title, search and buttons inside the card instead of across the top of the window.
+* Mac: the sidebar's search field keeps what you searched for while its results are open.
+* Place photos from Wikipedia load quickly instead of staying a grey box.
+* Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
 
 ## [0.29.0] - 2026-12-11
 

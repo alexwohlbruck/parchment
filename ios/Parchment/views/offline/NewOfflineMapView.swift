@@ -84,7 +84,7 @@ struct NewOfflineMapView: View {
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom, spacing: 0) { footer }
-        .navigationTitle(editing.map { Text(verbatim: $0.name) } ?? Text("offlineMaps.new.title"))
+        .pageBar(title: editing.map { Text(verbatim: $0.name) } ?? Text("offlineMaps.new.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .sheet(isPresented: $pickingDate) {

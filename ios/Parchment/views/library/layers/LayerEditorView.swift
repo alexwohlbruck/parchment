@@ -74,7 +74,14 @@ struct LayerEditorView: View {
             .padding(.vertical, 8)
             .background(.bar)
         }
-        .navigationTitle(Text(isEditing ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle"))
+        .pageBar(title: Text(isEditing ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle")) {
+            if saving {
+                ProgressView()
+            } else {
+                Button(role: .confirm, action: save)
+                    .accessibilityLabel(Text("general.save"))
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isDirty)
         .toolbar {
@@ -84,15 +91,6 @@ struct LayerEditorView: View {
                         .accessibilityLabel(Text("general.back"))
                 }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if saving {
-                    ProgressView()
-                } else {
-                    Button(role: .confirm, action: save)
-                        .accessibilityLabel(Text("general.save"))
-                }
-            }
-            SheetCloseRoom()
         }
         .confirmationDialog(Text("general.unsavedChanges.title"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button("general.unsavedChanges.discard", role: .destructive) { router.back() }

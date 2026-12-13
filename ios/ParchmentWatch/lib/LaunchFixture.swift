@@ -20,6 +20,9 @@ enum LaunchFixture {
 
     private static var submitted: Set<String> = []
 
+    /// `-watch-tiles-offline YES`: tile requests fail as with no connection and only saved areas draw from disk.
+    static var tilesOffline: Bool { UserDefaults.standard.bool(forKey: "watch-tiles-offline") }
+
     /// True the first time a boolean launch argument is set, so a debug action runs once per launch.
     static func once(_ key: String) -> Bool {
         guard UserDefaults.standard.bool(forKey: key), !submitted.contains(key) else { return false }

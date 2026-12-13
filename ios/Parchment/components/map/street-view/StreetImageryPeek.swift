@@ -59,13 +59,13 @@ struct StreetImageryPeek: View {
             let origin = reduceMotion || frame.isEmpty ? nil : StreetPeekOrigin(frame: frame, thumbUrl: preview.thumbUrl)
             streetView.open(StreetViewRequest(imageId: preview.imageId, position: preview.point, target: target), from: origin)
         } label: {
-            AsyncImage(url: URL(string: preview.thumbUrl), transaction: Transaction(animation: .easeOut(duration: 0.5))) { phase in
+            RemoteImage(url: URL(string: preview.thumbUrl)) { phase in
                 switch phase {
                 case .success(let image):
-                    image.resizable().scaledToFill().transition(.opacity.combined(with: .scale(scale: 1.04)))
+                    image.resizable().scaledToFill()
                 case .failure:
                     Color.clear.onAppear { failed = true }
-                default:
+                case .loading:
                     Color(.secondarySystemFill)
                 }
             }

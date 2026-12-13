@@ -30,18 +30,14 @@ struct RoutesView: View {
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.routes"))
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                LibrarySortMenu(sort: $sort, fields: [.name, .updatedAt, .distance])
-                Menu {
-                    Button("library.routeImport.draw", systemImage: "pencil.and.scribble") { router.push(.routeBuilder) }
-                    Button("library.routeImport.action", systemImage: "square.and.arrow.down") { picking = true }
-                } label: {
-                    Label("library.actions.newRoute", systemImage: "plus")
-                }
+        .pageBar(search: $query, prompt: "library.search.routes") {
+            LibrarySortMenu(sort: $sort, fields: [.name, .updatedAt, .distance])
+            Menu {
+                Button("library.routeImport.draw", systemImage: "pencil.and.scribble") { router.push(.routeBuilder) }
+                Button("library.routeImport.action", systemImage: "square.and.arrow.down") { picking = true }
+            } label: {
+                Label("library.actions.newRoute", systemImage: "plus")
             }
-            SheetCloseRoom()
         }
         .routeActions(actions)
         .fileImporter(isPresented: $picking, allowedContentTypes: RouteImportSheet.types) { result in

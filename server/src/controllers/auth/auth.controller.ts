@@ -29,6 +29,7 @@ import {
 import {
   listSessionSummaries,
   revokeSession,
+  setSessionKeyScope,
 } from '../../services/auth/user-sessions.service'
 import {
   getCurrentAccount,
@@ -589,6 +590,32 @@ app.group('/sessions', (app) => {
       },
     )
 
+    guarded.put(
+      'current/key-scope',
+      async ({ session, body, set, status, t }) => {
+        if (!(await setSessionKeyScope(session.id, body.scope))) {
+          return status(403, { message: t('errors.auth.keyScopeWatchOnly') })
+        }
+        set.status = 204
+      },
+      {
+        body: t.Object({
+          scope: t.Nullable(t.Literal('watch-read', { description: '`watch-read`, or null once the keys are wiped.' })),
+        }),
+        response: { 403: messageSchema },
+        detail: {
+          tags: ['Auth'],
+          summary: 'Record the keys a watch holds',
+          responses: { 204: NO_CONTENT },
+          description:
+            'Called by a watch after it stores, or wipes, the read keys its phone sent over the paired link (31m): ' +
+            'the user\'s encryption key, personal and metadata keys and collection keys, never the seed or signing key. ' +
+            'The keys themselves never reach the server. `GET /auth/sessions` then shows the watch with `keyScope: "watch-read"`. ' +
+            'Answers 403 for any session that isn\'t a watch\'s.',
+        },
+      },
+    )
+
     guarded.get(
       '/',
       async ({ user, request }) =>
@@ -606,6 +633,9 @@ app.group('/sessions', (app) => {
               t.UnionEnum(COMPANION_PLATFORMS, { description: "Set only on a paired watch's session." }),
             ),
             model: t.Nullable(t.String({ description: "The watch model; set only on a paired watch's session." })),
+            keyScope: t.Nullable(
+              t.Literal('watch-read', { description: '`watch-read` while a watch holds the user\'s read keys.' }),
+            ),
           }),
         ),
         detail: {
@@ -613,7 +643,8 @@ app.group('/sessions', (app) => {
           summary: 'Get all sessions for current user',
           description:
             'Each `id` is a hash of the session, never the session token itself. ' +
-            'A paired watch\'s session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session.',
+            'A paired watch\'s session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session. ' +
+            '`keyScope` is `watch-read` while that watch can read private data.',
         },
       },
     )

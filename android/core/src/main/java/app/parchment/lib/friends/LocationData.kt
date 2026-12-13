@@ -1,6 +1,7 @@
 package app.parchment.lib.friends
 
 import app.parchment.lib.identity.JsJson
+import app.parchment.lib.watch.SharedArrival
 import app.parchment.types.Coordinates
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -23,6 +24,8 @@ data class LocationData(
     val timestamp: Double,
     val battery: Double? = null,
     val batteryCharging: Boolean? = null,
+    /** Share arrival (31o): sent only to the friends the user chose for the trip. */
+    val arrival: SharedArrival? = null,
 ) {
     val coordinates get() = Coordinates(lat, lng)
 
@@ -40,10 +43,22 @@ data class LocationData(
         put("timestamp", timestamp)
         put("battery", battery)
         batteryCharging?.let { fields["batteryCharging"] = JsonPrimitive(it) }
+        arrival?.let {
+            fields["arrival"] = JsonObject(
+                mapOf("name" to JsonPrimitive(it.destination), "at" to JsonPrimitive(it.arrivesAt), "arrived" to JsonPrimitive(it.arrived)),
+            )
+        }
         return JsJson.stringify(JsonObject(fields))
     }
 
     companion object {
+        private fun arrival(json: JsonObject?): SharedArrival? {
+            json ?: return null
+            val name = (json["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+            val at = (json["at"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() } ?: return null
+            return SharedArrival(name, at.toLong(), (json["arrived"] as? JsonPrimitive)?.booleanOrNull ?: false)
+        }
+
         /** `isValidLocationData`: finite coordinates on the globe and a finite timestamp, or null. */
         fun parse(text: String): LocationData? {
             val json = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return null
@@ -54,6 +69,7 @@ data class LocationData(
             return LocationData(
                 lat, lng, number("accuracy"), number("altitude"), number("altitudeAccuracy"), number("heading"), number("speed"), timestamp,
                 number("battery"), (json["batteryCharging"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull,
+                arrival(json["arrival"] as? JsonObject),
             )
         }
     }

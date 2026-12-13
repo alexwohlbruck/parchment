@@ -1,6 +1,16 @@
 package app.parchment.wear
 
+import android.app.KeyguardManager
 import android.content.Context
+import app.parchment.lib.watch.WatchKeyVault
+import app.parchment.lib.watch.WatchKeyWipe
+import app.parchment.lib.watch.WatchLinkKey
+import app.parchment.lib.watch.WatchSecrets
+import app.parchment.wear.lib.library.PrivateData
+import app.parchment.wear.stores.WatchKeysStore
+import app.parchment.wear.stores.guidance.ArrivalRelay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.api.ServerPreset
 import app.parchment.lib.watch.WatchCommand
@@ -119,7 +129,21 @@ class WearContainer(context: Context) {
     val offlineDownloads = OfflineDownloads(offline, offlineTiles, PackClient({ tileServer ?: api.baseUrl }, sessions::token), tiles::loadManifest)
     val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, library, translate)
     private val push = WatchPushService(context, api, BuildConfig.VERSION_NAME)
+    private val keyguard = context.getSystemService(KeyguardManager::class.java)
+    /** Keys are kept only behind a secure lock screen (31m). */
+    fun canKeepSecrets(): Boolean = keyguard?.isDeviceSecure == true
+    private val keySecrets = object : WatchSecrets {
+        override fun read(key: String) = sealed.read(key)
+        override fun write(key: String, value: String) = sealed.write(key, value)
+        override fun remove(key: String) = sealed.remove(key)
+    }
+    val keys: WatchKeysStore = WatchKeysStore(
+        WatchKeyVault(keySecrets, ::canKeepSecrets), api, { sessions.session.value != null }, { auth.deviceId }, ::announceLinkKey,
+    )
+    val arrival = ArrivalRelay(phone)
     val auth = WatchAuthService(api, sessions, store, phone, { signInServer }, BuildConfig.VERSION_NAME, ::installId) {
+        scope.launch { keys.wipe(WatchKeyWipe.signedOut) }
+        arrival.wipe()
         guide.session.stop()
         images.clear()
         tiles.wipe()
@@ -138,11 +162,29 @@ class WearContainer(context: Context) {
         sessions.session.value?.let { api.baseUrl = it.server }
         scope.launch { sessions.session.collect { session -> session?.let { api.baseUrl = it.server } } }
         api.onUnauthorized = { scope.launch { unauthorized() } }
+        phone.onPhoneGone = { keys.wipe(WatchKeyWipe.unpaired) }
         phone.start()
         guide.start()
+        scope.launch { phone.localNodeId.first { it != null }.let { announceLinkKey() } }
+        scope.launch {
+            combine(keys.friends, keys.collections, keys.recents) { friends, collections, recents ->
+                PrivateData(friends, collections.filter { it.sharedBy == null }.flatMap { it.places }, recents)
+            }.collect(store::setPrivate)
+        }
         backtrack.expire()
         if (backtrack.isRecording) BacktrackService.start(context)
-        scope.launch { phone.phone.map { it != null }.distinctUntilChanged().collect { if (it) marked.flush() } }
+        scope.launch {
+            phone.phone.map { it != null }.distinctUntilChanged().collect { reachable ->
+                if (reachable) {
+                    marked.flush()
+                    arrival.flush()
+                }
+            }
+        }
+        scope.launch {
+            combine(guide.session.state, store.guidance) { local, received -> local?.state ?: received?.state }
+                .distinctUntilChanged().collect { arrival.guidanceChanged(it) }
+        }
         scope.launch {
             guide.session.state.map { it != null && !it.retrace }.distinctUntilChanged().collect { guiding ->
                 if (guiding && canonicalMode(guide.session.mode) == "walking" && guide.session.isTrailWalk && !backtrack.isRecording) {
@@ -183,10 +225,20 @@ class WearContainer(context: Context) {
             sessions.session.map { it?.token }.distinctUntilChanged().collect { token ->
                 if (token != null) {
                     launch { library.refresh() }
+                    launch {
+                        keys.signedIn()
+                        keys.refreshLibrary()
+                    }
                     registerPush()
                 }
             }
         }
+    }
+
+    /** Puts this watch's link key for the phone; none without a screen lock, so no keys are sent. */
+    private suspend fun announceLinkKey() {
+        val key = keys.linkPublicKey ?: return
+        phone.putLinkKey(WatchLinkKey(auth.deviceId, key))
     }
 
     /** *Record my path*: the recording and the foreground service that keeps it going. */

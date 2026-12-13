@@ -40,6 +40,9 @@
 * Apple Watch: save map areas for no connection, from the watch's map or your iPhone's offline maps. They download on Wi-Fi while charging, and the map along your route is kept for the trip.
 * Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
 * Timeline: tap a stay at one of your saved places to open that place.
+* Apple Watch and Wear OS: friends, private collections and recent places show on your watch even with your phone left behind. Your phone sends the keys by itself, and you can turn this off in Navigation settings.
+* Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
+* See which watch can read your private data in Sessions.
 
 ### Changed
 
@@ -107,6 +110,7 @@
 * Mac: the sidebar's search field keeps what you searched for while its results are open.
 * Place photos from Wikipedia load quickly instead of staying a grey box.
 * Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
+* Apple Watch: after signing out on the watch, the last account's friends and places no longer come back the next time the app opens.
 
 ## [0.29.0] - 2026-12-11
 

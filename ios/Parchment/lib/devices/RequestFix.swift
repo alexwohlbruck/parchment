@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// *The device's answer* steps 2–4: which fix answers a request, under the hourly budget and Low Power Mode. Shared by
 /// the app and the Location Push Service Extension.

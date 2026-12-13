@@ -151,6 +151,11 @@ struct FriendDetailView: View {
             } else if let location {
                 Button { request?.open() } label: { statusPill(location) }
                     .buttonStyle(.plain)
+                if let arrival = FriendArrival.text(location.location.arrival, name: friend.displayName, now: sharing.tick) {
+                    Label(arrival, systemImage: "flag.checkered")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             HStack(spacing: 10) {
                 Button {

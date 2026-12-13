@@ -14,6 +14,9 @@ final class PhoneLink: NSObject {
     /// The paired phone has Parchment installed.
     private(set) var hasPhoneApp = false
 
+    /// The paired phone had Parchment when last seen, so its removal (or unpairing) wipes 31m's keys even across launches.
+    private static let hadPhoneAppKey = "watch.hadPhoneApp"
+
     /// A command the phone hasn't answered by then is given up, so the screen takes the server path.
     static let replyTimeout: Duration = .seconds(2)
 
@@ -46,21 +49,34 @@ final class PhoneLink: NSObject {
 
     private func update(reachable: Bool, hasPhoneApp: Bool) {
         let changed = reachable != isReachable
+        let phoneAppRemoved = UserDefaults.standard.bool(forKey: Self.hadPhoneAppKey) && !hasPhoneApp
         isReachable = reachable
         self.hasPhoneApp = hasPhoneApp
+        UserDefaults.standard.set(hasPhoneApp, forKey: Self.hadPhoneAppKey)
+        if phoneAppRemoved, WatchKeysStore.shared.hasKeys { WatchKeysStore.shared.wipe(.unpaired) }
         if reachable {
+            sayHello(now: true)
             Task {
                 await WatchRecentsStore.shared.flush()
                 await MarkedLocationsStore.shared.flush()
+                await ArrivalRelay.shared.flush()
             }
         }
         if changed { WatchGuide.shared.reachabilityChanged(reachable) }
     }
 
-    /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and learns its screen size.
-    private func sayHello() {
-        guard let session, let message = try? WatchMessage.hello(WatchDevice.hello).encoded() else { return }
-        session.transferUserInfo(message)
+    /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and sends its read keys (31m) to
+    /// the link key named here.
+    /// Queued for a phone out of reach; `now` sends it live instead, as queued transfers can wait until the phone app next launches.
+    func sayHello(now: Bool = false) {
+        var hello = WatchDevice.hello
+        hello.keysPublicKey = WatchKeysStore.shared.linkPublicKey
+        guard let session, let message = try? WatchMessage.hello(hello).encoded() else { return }
+        if now, session.isReachable {
+            session.sendMessage(message, replyHandler: nil, errorHandler: nil)
+        } else {
+            session.transferUserInfo(message)
+        }
     }
 
     private func receive(_ message: WatchMessage) {
@@ -72,6 +88,8 @@ final class PhoneLink: NSObject {
         case .steps(let steps): GuidanceMirrorStore.shared.steps = steps
         case .routeLine(let line): GuidanceMirrorStore.shared.phoneLine = line
         case .route(let route): WatchGuide.shared.received(route)
+        case .keys(let envelope): Task { await WatchKeysStore.shared.receive(envelope) }
+        case .keysRevoked: WatchKeysStore.shared.wipe(.turnedOff)
         default: break
         }
     }

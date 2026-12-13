@@ -11,6 +11,8 @@ struct ParchmentWatchApp: App {
 
     init() {
         WatchSessionStore.shared.onSignedOut = {
+            WatchKeysStore.shared.wipe(.signedOut)
+            ArrivalRelay.shared.wipe()
             WatchContextStore.shared.wipe()
             TravelTimesStore.shared.wipe()
             GuidanceMirrorStore.shared.clear()

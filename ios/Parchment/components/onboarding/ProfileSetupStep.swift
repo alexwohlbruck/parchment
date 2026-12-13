@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `ProfileSetupStep.vue`: photo, names and username, saved on Continue.

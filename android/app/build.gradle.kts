@@ -122,7 +122,6 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-    implementation(libs.tink.android)
     implementation(libs.zxing.core)
     implementation(libs.play.services.code.scanner)
     implementation(libs.play.services.location)

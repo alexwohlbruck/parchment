@@ -95,4 +95,14 @@ class WatchLibraryTest {
         assertEquals("maya" to false, built[1].sharedBy to built[1].writable)
         assertEquals(listOf("Diner"), built[1].places.map { it.name })
     }
+
+    @Test fun `31m's keys stand in for the phone's friends, private places and synced recents`() {
+        val friend = WatchFriend("maya@parchment.test", "Maya", 1.0, 2.0, updatedAt = 1)
+        val place = WatchPlace("p1", "Haberdish", 35.24, -80.8)
+        val recent = WatchRecent("place", "Newer", lat = 3.0, lng = 4.0)
+        val merged = mergeContexts(null, ServerLibrary(), emptyList(), PrivateData(listOf(friend), listOf(place), listOf(recent)))!!
+        assertEquals(listOf(friend), merged.friends)
+        assertEquals(listOf(place), merged.favourites)
+        assertEquals(listOf(recent), merged.recents)
+    }
 }

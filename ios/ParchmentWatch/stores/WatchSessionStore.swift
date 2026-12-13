@@ -78,6 +78,7 @@ final class WatchSessionStore {
         api.baseURL = session.server
         api.setSessionToken(session.token, for: session.server)
         askedAfterUnauthorized = false
+        WatchKeysStore.shared.signedIn()
         guard state != .signedIn else { return }
         state = .signingIn(handle: session.handle ?? "")
         Task {

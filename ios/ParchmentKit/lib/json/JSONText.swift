@@ -1,23 +1,22 @@
 import Foundation
-import ParchmentKit
 
 /// JSON text written byte for byte as the web's `JSON.stringify` writes it: its string escapes and
 /// ECMAScript number formatting. `JSONEncoder` escapes `/` and formats numbers its own way, so anything
 /// that is signed, sealed or compared with the web goes through here.
-nonisolated enum JSONText {
+public nonisolated enum JSONText {
     /// Objects without a known field order are written with sorted keys, so the output is stable.
-    static func string(_ value: JSONValue) -> String {
+    public static func string(_ value: JSONValue) -> String {
         var out = ""
         write(value, into: &out)
         return out
     }
 
     /// An object whose fields keep the given order. A nil value is left out, as `undefined` is.
-    static func object(_ fields: [(String, JSONValue?)]) -> String {
+    public static func object(_ fields: [(String, JSONValue?)]) -> String {
         "{" + fields.compactMap { key, value in value.map { quote(key) + ":" + string($0) } }.joined(separator: ",") + "}"
     }
 
-    static func quote(_ text: String) -> String {
+    public static func quote(_ text: String) -> String {
         var out = "\""
         for scalar in text.unicodeScalars {
             switch scalar {
@@ -36,7 +35,7 @@ nonisolated enum JSONText {
     }
 
     /// `Number.prototype.toString`; JSON has no non-finite numbers, so those are `null`.
-    static func number(_ value: Double) -> String {
+    public static func number(_ value: Double) -> String {
         guard value.isFinite else { return "null" }
         if value == 0 { return "0" }
         if value < 0 { return "-" + number(-value) }
@@ -84,7 +83,7 @@ nonisolated enum JSONText {
     }
 
     /// JavaScript sorts strings by UTF-16 code unit; Swift's `<` compares Unicode scalars.
-    static func utf16Order(_ a: String, _ b: String) -> Bool {
+    public static func utf16Order(_ a: String, _ b: String) -> Bool {
         a.utf16.lexicographicallyPrecedes(b.utf16)
     }
 }

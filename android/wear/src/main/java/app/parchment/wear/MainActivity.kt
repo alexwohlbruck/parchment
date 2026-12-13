@@ -1,5 +1,11 @@
 package app.parchment.wear
 
+import android.icu.text.ListFormatter
+import app.parchment.lib.identity.Handle
+import app.parchment.lib.watch.WatchArrival
+import app.parchment.wear.views.guidance.ArrivalFriend
+import app.parchment.wear.views.guidance.ArrivalRow
+import app.parchment.wear.views.guidance.ShareArrivalScreen
 import androidx.compose.ui.res.stringResource
 import app.parchment.wear.views.outdoors.MarkedLocationScreen
 import app.parchment.wear.views.outdoors.MapOptionsScreen
@@ -38,7 +44,7 @@ import app.parchment.lib.map.saveAreaBounds
 import app.parchment.wear.lib.offline.AreaPhase
 import app.parchment.wear.services.offline.PackDownloadWorker
 import app.parchment.wear.views.offline.OfflineMapsScreen
-import app.parchment.wear.lib.library.WatchCollection
+import app.parchment.lib.watch.WatchCollection
 import app.parchment.wear.views.collections.CollectionScreen
 import app.parchment.wear.views.collections.CollectionsScreen
 import app.parchment.wear.views.place.HoursScreen
@@ -263,7 +269,14 @@ private fun SignedIn(
     var placePage by remember { mutableStateOf<PlaceViewModel?>(null) }
     var collection by remember { mutableStateOf<WatchCollection?>(null) }
     val server by container.store.server.collectAsStateWithLifecycle()
-    fun collections() = server?.collections.orEmpty()
+    val keys by container.keys.keys.collectAsStateWithLifecycle()
+    val privateCollections by container.keys.collections.collectAsStateWithLifecycle()
+    val privateAway = !phoneInReach && keys == null
+    val arrivalTrip by container.arrival.trip.collectAsStateWithLifecycle()
+    val arrivalQueued by container.arrival.queued.collectAsStateWithLifecycle()
+    val arrivalFriends = keys?.friendKeys?.map { ArrivalFriend(it.handle, it.name?.ifBlank { null } ?: Handle.alias(it.handle)) }
+        ?: context?.friends.orEmpty().map { ArrivalFriend(it.handle, it.name) }
+    fun collections() = server?.collections.orEmpty() + privateCollections
     fun openPlace(place: WatchPlace) {
         placePage = PlaceViewModel(scope, place, deps::details, { fields, target ->
             container.places.save(fields, target)
@@ -318,7 +331,7 @@ private fun SignedIn(
                     nearestStation = glance.nearby?.stations?.firstOrNull()?.name,
                     leaveBy = leaveBy,
                     images = container.images,
-                    phoneAway = !phoneInReach,
+                    phoneAway = privateAway,
                     watchRecentsOnly = phoneContext == null,
                     collections = collections().size,
                 ),
@@ -426,7 +439,7 @@ private fun SignedIn(
                 delete = { container.offlineAreas.delete(it.id) },
             )
         }
-        composable(SAVED) { SavedPlacesScreen(context, home, phoneAway = !phoneInReach) { openPlace(it) } }
+        composable(SAVED) { SavedPlacesScreen(context, home, phoneAway = privateAway) { openPlace(it) } }
         composable(PLACE) {
             placePage?.let { model ->
                 PlaceScreen(
@@ -451,7 +464,7 @@ private fun SignedIn(
             }
         }
         composable(COLLECTIONS) {
-            CollectionsScreen(collections(), phoneAway = !phoneInReach) {
+            CollectionsScreen(collections(), phoneAway = privateAway) {
                 collection = it
                 nav.navigate(COLLECTION)
             }
@@ -491,8 +504,23 @@ private fun SignedIn(
                 headings = container.location::headings, metric = metric,
                 openSteps = { nav.navigate(GUIDANCE_STEPS) },
                 openVoice = { nav.navigate(VOICE) },
+                arrival = ArrivalRow(
+                    sharingWith = arrivalTrip?.takeIf { it.state == WatchArrival.State.onTheWay }?.let { trip ->
+                        val names = arrivalFriends.associate { Handle.canonical(it.handle) to it.name }
+                        ListFormatter.getInstance().format(trip.handles.map { names[Handle.canonical(it)] ?: Handle.alias(it) })
+                    },
+                    queued = arrivalQueued,
+                    canShare = arrivalFriends.isNotEmpty(),
+                    open = { nav.navigate(SHARE_ARRIVAL) },
+                ),
             ) {
                 nav.popBackStack(HOME, inclusive = false)
+            }
+        }
+        composable(SHARE_ARRIVAL) {
+            ShareArrivalScreen(arrivalFriends) { handles ->
+                (local?.state ?: received?.state)?.let { state -> scope.launch { container.arrival.share(handles, state) } }
+                nav.popBackStack()
             }
         }
         composable(VOICE) {
@@ -534,7 +562,16 @@ private fun SignedIn(
             }
         }
         composable(FRIENDS) {
-            FriendsScreen(context?.friends.orEmpty(), fix, context?.settings?.metric ?: true, container.images, companionOnly = context?.friends.isNullOrEmpty() && !phoneInReach) {
+            LaunchedEffect(keys != null) {
+                while (keys != null) {
+                    container.keys.refreshFriends()
+                    delay(app.parchment.wear.stores.FRIENDS_POLL_MS)
+                }
+            }
+            FriendsScreen(
+                context?.friends.orEmpty(), fix, context?.settings?.metric ?: true, container.images,
+                companionOnly = context?.friends.isNullOrEmpty() && privateAway, noLock = !container.canKeepSecrets(),
+            ) {
                 friend = it
                 nav.navigate(FRIEND)
             }
@@ -563,6 +600,7 @@ private const val STEPS = "steps"
 private const val GUIDANCE = MainActivity.OPEN_GUIDANCE
 private const val GUIDANCE_STEPS = "guidance-steps"
 private const val VOICE = "voice"
+private const val SHARE_ARRIVAL = "share-arrival"
 private const val GUIDE_ON = "guide-on"
 private const val CONTINUE_ON_WATCH = "continue-on-watch"
 private const val ACCOUNT = "account"

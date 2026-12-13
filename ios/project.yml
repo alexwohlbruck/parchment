@@ -333,16 +333,9 @@ targets:
       - path: ParchmentLocationPush
         excludes:
           - Info.plist
-      - path: Parchment/lib/identity/CryptoEnvelope.swift
-      - path: Parchment/lib/identity/KeyDerivation.swift
-      - path: Parchment/lib/identity/Handle.swift
       - path: Parchment/services/devices/LocationPushCache.swift
       - path: Parchment/Localizable.xcstrings
       - path: Parchment/lib/identity/DeviceEncryption.swift
-      - path: Parchment/lib/identity/FriendShare.swift
-      - path: Parchment/lib/identity/FriendEncryption.swift
-      - path: Parchment/lib/json/JSONText.swift
-      - path: Parchment/lib/friends/LocationData.swift
       - path: Parchment/lib/devices/RequestFix.swift
       - path: Parchment/services/devices/RequestLedger.swift
       - path: Parchment/services/devices/OneShotLocator.swift
@@ -383,12 +376,8 @@ targets:
       - path: ParchmentNotificationService
         excludes:
           - Info.plist
-      - path: Parchment/lib/identity/CryptoEnvelope.swift
-      - path: Parchment/lib/identity/KeyDerivation.swift
-      - path: Parchment/lib/identity/Handle.swift
       - path: Parchment/services/devices/LocationPushCache.swift
       - path: Parchment/Localizable.xcstrings
-      - path: Parchment/lib/json/JSONText.swift
     dependencies:
       - target: ParchmentKit
         embed: false

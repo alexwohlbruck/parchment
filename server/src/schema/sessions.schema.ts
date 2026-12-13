@@ -21,6 +21,8 @@ export const sessions = pgTable(
     }),
     /** The watch's own device id, so signing it in again replaces its old session. */
     deviceId: text('device_id'),
+    /** `watch-read`: a watch holding the user's read keys (31m), shown in Sessions. */
+    keyScope: text('key_scope', { enum: ['watch-read'] }),
   },
   (table) => [index('sessions_parent_session_id_idx').on(table.parentSessionId)],
 )

@@ -39,9 +39,15 @@ import app.parchment.wear.lib.i18n.translate
 import app.parchment.wear.stores.ImageStore
 import app.parchment.wear.views.transit.rememberMinuteClock
 
-/** Friends sharing with the user (31f), nearest first, as fresh as the phone's last context; [companionOnly] when none can arrive. */
+/**
+ * Friends sharing with the user (31f), nearest first: decrypted on the watch with 31m's keys, else the phone's last list;
+ * [companionOnly] when none can arrive, and [noLock] when the watch has no screen lock to keep keys behind.
+ */
 @Composable
-fun FriendsScreen(friends: List<WatchFriend>, here: Coordinates?, metric: Boolean, images: ImageStore, companionOnly: Boolean, open: (WatchFriend) -> Unit) {
+fun FriendsScreen(
+    friends: List<WatchFriend>, here: Coordinates?, metric: Boolean, images: ImageStore, companionOnly: Boolean, noLock: Boolean = false,
+    open: (WatchFriend) -> Unit,
+) {
     val now = rememberMinuteClock()
     val context = LocalContext.current
     val translate = remember(context) { context.translate() }
@@ -52,6 +58,7 @@ fun FriendsScreen(friends: List<WatchFriend>, here: Coordinates?, metric: Boolea
         TransformingLazyColumn(state = state, contentPadding = padding) {
             item { Header(stringResource(R.string.friends__title), spec) }
             when {
+                companionOnly && noLock -> item { ListText(stringResource(R.string.watch__keys__noLock), spec) }
                 companionOnly -> item { ListText(stringResource(R.string.watch__companion__friends), spec) }
                 rows.isEmpty() -> item { ListText(stringResource(R.string.platform__widget__friends__none), spec) }
             }

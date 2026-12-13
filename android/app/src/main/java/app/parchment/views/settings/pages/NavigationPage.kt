@@ -83,6 +83,7 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val store = container.navigationPreferencesStore
     val watches by container.watchLink.watches.collectAsState()
+    val keysOnWatch by container.watchKeys.enabled.collectAsState()
     val excluded by store.excludedModes.collectAsStateWithLifecycle()
     val sort by store.sortPreference.collectAsStateWithLifecycle()
     val guidance by store.guidance.collectAsStateWithLifecycle()
@@ -169,6 +170,9 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
                     if (watches.isNotEmpty()) switchRow(
                         t("watch.settings.haptics"), { LucideIcon("Watch", 20.dp) }, guidance.watchHaptics,
                     ) { on -> store.updateGuidance { it.copy(watchHaptics = on) } } else null,
+                    if (watches.isNotEmpty()) switchRow(
+                        t("watch.keys.toggle"), { LucideIcon("Lock", 20.dp) }, keysOnWatch, supporting = t("watch.keys.detail"),
+                    ) { on -> container.watchKeys.setEnabled(on) } else null,
                     liveUpdates,
                 ),
             )

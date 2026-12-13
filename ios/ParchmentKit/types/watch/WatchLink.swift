@@ -5,11 +5,14 @@ public nonisolated struct WatchHello: Codable, Equatable, Sendable {
     public var deviceId: String
     public var model: String
     public var appVersion: String
+    /// The watch's link key (31m), base64; absent when it can't keep secrets, so the phone sends it no keys.
+    public var keysPublicKey: String?
 
-    public init(deviceId: String, model: String, appVersion: String) {
+    public init(deviceId: String, model: String, appVersion: String, keysPublicKey: String? = nil) {
         self.deviceId = deviceId
         self.model = model
         self.appVersion = appVersion
+        self.keysPublicKey = keysPublicKey
     }
 }
 
@@ -56,6 +59,8 @@ public nonisolated enum WatchCommand: Codable, Equatable, Sendable {
     case addRecent(WatchContext.Recent)
     /// A place marked on the watch, for the phone's private *Marked locations* collection (31n).
     case addMarkedLocation(MarkedLocation)
+    /// Share arrival (31o): the phone tells the chosen friends, through its own location sharing.
+    case shareArrival(WatchArrival)
 }
 
 public nonisolated enum WatchReply: Codable, Equatable, Sendable {
@@ -86,11 +91,15 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
     case handoff(WatchHandoff)
     /// 31k: who guides now, answered with a reply.
     case ownership(WatchOwnership)
+    /// 31m: the read keys, sealed to the watch's link key.
+    case keys(WatchKeyEnvelope)
+    /// 31m: *Friends and private places on your watch* was turned off.
+    case keysRevoked
 
     static let kindKey = "kind"
     static let payloadKey = "payload"
 
-    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps, routeLine, route, handoff, ownership }
+    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps, routeLine, route, handoff, ownership, keys, keysRevoked }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -118,6 +127,8 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .route(let route): (.route, try Self.encoder.encode(route))
         case .handoff(let handoff): (.handoff, try Self.encoder.encode(handoff))
         case .ownership(let ownership): (.ownership, try Self.encoder.encode(ownership))
+        case .keys(let envelope): (.keys, try Self.encoder.encode(envelope))
+        case .keysRevoked: (.keysRevoked, nil)
         }
         var message: [String: Any] = [Self.kindKey: kind.rawValue]
         if let payload { message[Self.payloadKey] = payload }
@@ -142,6 +153,8 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .route: guard let value = decode(WatchGuideRoute.self) else { return nil }; self = .route(value)
         case .handoff: guard let value = decode(WatchHandoff.self) else { return nil }; self = .handoff(value)
         case .ownership: guard let value = decode(WatchOwnership.self) else { return nil }; self = .ownership(value)
+        case .keys: guard let value = decode(WatchKeyEnvelope.self) else { return nil }; self = .keys(value)
+        case .keysRevoked: self = .keysRevoked
         }
     }
 

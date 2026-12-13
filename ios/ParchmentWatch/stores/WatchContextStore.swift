@@ -21,6 +21,7 @@ final class WatchContextStore {
 
     private static let phoneFile = "watch-context.json"
     private static let serverFile = "watch-server.json"
+    private static let wipedAtKey = "watch.contextWipedAt"
 
     private let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -40,13 +41,19 @@ final class WatchContextStore {
         rebuild()
     }
 
-    /// The collections the watch can open (31o), kept for offline.
-    var collections: [WatchCollection] { server?.collections ?? [] }
+    /// The collections the watch can open (31o), kept for offline, then the private ones 31m's keys open.
+    var collections: [WatchCollection] { (server?.collections ?? []) + WatchKeysStore.shared.collections }
 
-    /// Whether the recents include the phone's synced list, or only this watch's.
-    var hasPhoneRecents: Bool { !(phone?.recents.isEmpty ?? true) }
+    /// Whether the recents include the synced list, or only this watch's.
+    var hasPhoneRecents: Bool { !(phone?.recents.isEmpty ?? true) || !WatchKeysStore.shared.recents.isEmpty }
+
+    /// 31m's keys opened something, or were wiped.
+    func privateDataChanged() {
+        rebuild()
+    }
 
     func receive(_ context: WatchContext) {
+        if let wipedAt = UserDefaults.standard.object(forKey: Self.wipedAtKey) as? Date, context.sentAt <= wipedAt { return }
         needsPhoneUpdate = false
         guard context != phone else { return }
         if context.offlineAreas != phone?.offlineAreas { OfflineAreasStore.shared.sync(phone: context.offlineAreas) }
@@ -64,11 +71,14 @@ final class WatchContextStore {
         #if DEBUG
         if LaunchFixture.name != nil { return }
         #endif
-        if let server, now.timeIntervalSince(server.fetchedAt) < maxAge { return }
-        guard !refreshing else { return }
+        async let opened: Void = WatchKeysStore.shared.refreshLibrary(maxAge: maxAge, now: now)
+        if let server, now.timeIntervalSince(server.fetchedAt) < maxAge { return await opened }
+        guard !refreshing else { return await opened }
         refreshing = true
         defer { refreshing = false }
         guard let data = await WatchServerSync.fetch(api: api, previous: server?.collections, now: now), WatchSessionStore.shared.isSignedIn else { return }
+        _ = await opened
+        WatchKeysStore.shared.check(kmVersion: data.kmVersion)
         server = data
         try? AppGroup.write(encoder.encode(data), to: Self.serverFile)
         rebuild()
@@ -79,7 +89,9 @@ final class WatchContextStore {
         rebuild()
     }
 
+    /// WatchConnectivity replays the phone's last context at every launch, so one sent before a sign-out stays out.
     func wipe() {
+        UserDefaults.standard.set(Date.now, forKey: Self.wipedAtKey)
         context = nil
         phone = nil
         server = nil
@@ -90,8 +102,10 @@ final class WatchContextStore {
     }
 
     private func rebuild() {
-        let next = WatchStandalone.merge(server: server, phone: phone, recents: recents.recents,
-                                         sessionServer: WatchSessionStore.shared.server)
+        let keys = WatchKeysStore.shared
+        let next = WatchStandalone.merge(server: server, phone: phone, recents: recents.recents, sessionServer: WatchSessionStore.shared.server,
+                                         friends: keys.friends, syncedRecents: keys.recents,
+                                         privatePlaces: keys.collections.filter { $0.sharedBy == nil }.flatMap(\.places))
         guard next != context else { return }
         let frequentsChanged = next?.frequents != context?.frequents
         context = next

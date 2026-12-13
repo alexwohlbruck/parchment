@@ -6,7 +6,10 @@ enum WatchServerSync {
     /// Refreshed on open, and in the background at most this often.
     static let refreshGap: TimeInterval = 6 * 60 * 60
 
-    private struct Identity: Decodable { var handle: String? }
+    private struct Identity: Decodable {
+        var handle: String?
+        var kmVersion: Int?
+    }
     private struct Current: Decodable {
         struct User: Decodable { var alias: String? }
         var user: User
@@ -27,12 +30,14 @@ enum WatchServerSync {
         let places = WatchStandalone.places(bookmarks: bookmarks, frequents: frequents) { t("library.types.\($0)") }
         let settings = await preferences
         let guidance = settings?.navigation?.guidance
-        let identityHandle = await identity?.handle
+        let me = await identity
+        let identityHandle = me?.handle
         let alias = await current?.user.alias
         let handle = identityHandle ?? alias
         return WatchServerData(handle: handle, units: settings?.unitSystem, language: settings?.language,
                                haptics: guidance?.watchHaptics, leaveBy: guidance?.watchLeaveBy, frequents: places.frequents,
-                               favourites: places.favourites, savedStops: places.stops, collections: collections, fetchedAt: now)
+                               favourites: places.favourites, savedStops: places.stops, collections: collections,
+                               kmVersion: me?.kmVersion, fetchedAt: now)
     }
 
     /// The user's collections and those friends share (31o); a shared one's places come from its own page, so they

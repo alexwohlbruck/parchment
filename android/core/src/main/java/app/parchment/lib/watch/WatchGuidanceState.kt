@@ -21,6 +21,8 @@ data class WatchGuidanceState(
     val nextDistanceText: String? = null,
     val nextManeuverIcon: String? = null,
     val arrivalTime: String? = null,
+    /** When it arrives, epoch ms, for Share arrival (31o). */
+    val arrivesAt: Long? = null,
     val remainingText: String? = null,
     /** Percent travelled, 0–100. */
     val progress: Int? = null,

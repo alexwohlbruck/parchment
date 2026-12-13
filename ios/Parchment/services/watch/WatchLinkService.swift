@@ -67,6 +67,7 @@ final class WatchLinkService: NSObject {
         started = true
         session.delegate = self
         session.activate()
+        WatchKeySync.shared.observe()
         #if DEBUG
         if let name = LaunchOptions.watchFixture { startFixture(name) }
         #endif
@@ -103,6 +104,7 @@ final class WatchLinkService: NSObject {
         sendAvatars(feed.friends)
         handOffIfNeeded()
         watchFriends()
+        WatchKeySync.shared.sync()
     }
 
     /// Republishes from the last snapshot, after a setting the watch reads changes.
@@ -159,10 +161,34 @@ final class WatchLinkService: NSObject {
         friendsTask = nil
         defaults.removeObject(forKey: Self.handedKey)
         defaults.removeObject(forKey: Self.avatarsKey)
+        WatchKeySync.shared.forget()
         guard hasWatch, let session, let message = try? WatchMessage.signOut.encoded() else { return }
         session.transferUserInfo(message)
         try? session.updateApplicationContext([:])
     }
+
+    /// Queued for guaranteed delivery, in order, whether or not the watch is in reach; false with no watch.
+    @discardableResult
+    func transfer(_ message: WatchMessage) -> Bool {
+        guard hasWatch, let session, let encoded = try? message.encoded() else { return false }
+        session.transferUserInfo(encoded)
+        return true
+    }
+
+    /// Live while the watch is in reach, else queued as `transfer` does; a live send that fails is queued instead.
+    @discardableResult
+    func deliver(_ message: WatchMessage) -> Bool {
+        guard hasWatch, let session, let encoded = try? message.encoded() else { return false }
+        guard session.isReachable else { return transfer(message) }
+        let box = SendablePayload(encoded)
+        session.sendMessage(encoded, replyHandler: nil) { _ in
+            Task { @MainActor in _ = WCSession.default.transferUserInfo(box.value) }
+        }
+        return true
+    }
+
+    /// The paired watch's id, once it has said hello.
+    var watchDeviceId: String? { defaults.string(forKey: Self.deviceIdKey) }
 
     private func sendApplicationContext() {
         guard hasWatch, let session else { return }
@@ -228,6 +254,7 @@ final class WatchLinkService: NSObject {
     /// once a second while the watch app is in front, once a minute when it isn't.
     func publishGuidance(_ content: GuidanceActivityAttributes.ContentState, destination: String, mode: String,
                          then: (maneuver: String, road: String?)? = nil) {
+        ArrivalShareStore.shared.guidanceUpdated(arrivesAt: content.arrival, arrived: content.status == .arrived, active: true)
         guard hasWatch else { return }
         let state = WatchGuidanceState(content, destination: destination, mode: mode, then: then, cue: pendingCue, sentAt: .now)
         let changed = state.status != guidance?.status || state.cue != nil
@@ -242,6 +269,9 @@ final class WatchLinkService: NSObject {
     }
 
     func guidanceEnded() {
+        if !WatchOwnershipStore.shared.watchGuiding, let arrivesAt = ArrivalShareStore.shared.trip?.arrivesAt {
+            ArrivalShareStore.shared.guidanceUpdated(arrivesAt: arrivesAt, arrived: false, active: false)
+        }
         trip = UUID().uuidString
         sentSteps = []
         lineSource = []
@@ -296,6 +326,7 @@ final class WatchLinkService: NSObject {
         case .watch:
             if GuidanceStore.shared.isActive {
                 guard WatchGuidancePolicy.phoneYields(track, now: .now) else { return .error(.refused) }
+                WatchOwnershipStore.shared.set(watchGuiding: true)
                 GuidanceStore.shared.stop(silently: true)
             }
             WatchOwnershipStore.shared.set(watchGuiding: true)
@@ -378,6 +409,10 @@ final class WatchLinkService: NSObject {
             return .ok
         case .addMarkedLocation(let marked):
             return await WatchMarkedLocations.save(marked)
+        case .shareArrival(let arrival):
+            guard !arrival.isStale(now: .now) else { return .error(.refused) }
+            Task { await ArrivalShareStore.shared.apply(arrival) }
+            return .ok
         }
     }
 
@@ -406,6 +441,7 @@ final class WatchLinkService: NSObject {
         case .hello(let hello):
             remember(hello)
             handOffIfNeeded()
+            WatchKeySync.shared.received(hello)
         case .command(let command):
             Task { _ = await handle(command) }
         default:
@@ -456,7 +492,11 @@ extension WatchLinkService: WCSessionDelegate {
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-        Task { @MainActor in self.handOffIfNeeded() }
+        let paired = session.isPaired
+        Task { @MainActor in
+            if !paired { WatchKeySync.shared.forget() }
+            self.handOffIfNeeded()
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

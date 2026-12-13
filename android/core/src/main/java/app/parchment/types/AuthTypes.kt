@@ -45,6 +45,8 @@ data class SessionSummary(
     val expiresAt: String? = null,
     val ipv4: String? = null,
     val userAgent: String? = null,
+    /** `watch-read` while a watch holds the user's read keys (31m). */
+    val keyScope: String? = null,
 )
 
 /** `POST users/me/avatar`: the new picture's absolute URL. */

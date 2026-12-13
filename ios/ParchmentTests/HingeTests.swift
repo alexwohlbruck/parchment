@@ -89,7 +89,7 @@ struct HingeTests {
 
     @Test func aShortWideCardsHalfRisesToTwoThirds() {
         let open = FloatingSheetMetrics.Heights(peek: 80, half: nil, available: 611, wide: true)
-        #expect(open.half == CGFloat(611 * 2 / 3))
+        #expect(open.half == CGFloat(611) * 2 / 3)
         let measured = FloatingSheetMetrics.Heights(peek: 80, half: 500, available: 611, wide: true)
         #expect(measured.half == 500)
     }

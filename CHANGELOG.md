@@ -104,6 +104,9 @@
 * Apple Watch: on the Outdoors map, the info button moves above your elevation instead of covering it.
 * Mac: the About link at the bottom of the sidebar sits in its own footer instead of over your recents.
 * Mac: your account photo in Settings shows as your photo again, not a coloured square.
+* Mac: library lists and collections keep their title, search and buttons inside the card instead of across the top of the window.
+* Mac: the sidebar's search field keeps what you searched for while its results are open.
+* Place photos from Wikipedia load quickly instead of staying a grey box.
 
 ## [0.29.0] - 2026-12-11
 

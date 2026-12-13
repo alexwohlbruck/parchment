@@ -39,7 +39,7 @@ struct FriendDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(friend?.displayName ?? "")
+        .pageBar(title: Text(verbatim: friend?.displayName ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .removeFriendConfirmation($removing) { router.replace(with: .lookout) }

@@ -68,12 +68,10 @@ struct TripDetailView: View {
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
         .presentationBackground(Color(.systemBackground))
-        .navigationTitle(trip.map { _ in SavedTrips.title(request) } ?? "")
-        .toolbarTitleDisplayMode(.inline)
-        .toolbar {
+        .pageBar(title: Text(verbatim: trip.map { _ in SavedTrips.title(request) } ?? "")) {
             if let trip { actions(trip) }
-            SheetCloseRoom()
         }
+        .toolbarTitleDisplayMode(.inline)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
             updatePeek()
@@ -267,9 +265,9 @@ struct TripDetailView: View {
         if query.pt != pt { router.setQuery(shared, for: route) }
     }
 
-    @ToolbarContentBuilder
-    private func actions(_ trip: TripOption) -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+    @ViewBuilder
+    private func actions(_ trip: TripOption) -> some View {
+        Group {
             if let link, link.key == savedKey(trip) {
                 ShareLink(item: link.url, subject: Text(verbatim: title), message: Text(verbatim: title)) {
                     Label("general.share", systemImage: "square.and.arrow.up")

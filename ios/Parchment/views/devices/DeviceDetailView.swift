@@ -30,7 +30,7 @@ struct DeviceDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(device?.displayName ?? "")
+        .pageBar(title: Text(verbatim: device?.displayName ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .removeDeviceConfirmation($removing) { router.replace(with: .lookout) }

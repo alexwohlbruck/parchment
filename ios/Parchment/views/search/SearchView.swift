@@ -40,7 +40,7 @@ struct SearchView: View {
         .animation(.smooth, value: places.map(\.id))
         .scrollContentBackground(.hidden)
         .overlay { emptyState }
-        .navigationTitle(title)
+        .pageBar(title: Text(verbatim: title))
         .navigationSubtitle(subtitle)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentSize.height - geometry.containerSize.height - geometry.contentOffset.y < Self.loadMargin

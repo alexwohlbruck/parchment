@@ -236,3 +236,9 @@ The pane hosts its navigation stack in a `UIHostingController` of its own: decla
 - **Directions tile.** It wasn't disabled: Catalyst washes the accent-tinted glass out to grey in light mode in a window that isn't key. On the Mac the prominent tile is a solid accent fill.
 - **Captures** use the shared test server (`scripts/native-test-server`, Charlotte data, a full-privilege premium admin). Its category search is a stub, so the search shot is a name search ("Amelie").
 
+
+### Card headers (2026-12-13)
+
+SwiftUI on Catalyst moves a card page's `.navigationTitle`, `.toolbar` items and `.searchable` field into the window's toolbar, whatever navigation controller hosts the page: the search field ran the width of the window, the actions sat over the account photo and a collection never showed its name. Neither an iPad-style navigation bar nor a navigation controller of the pane's own kept them in the card.
+
+Pages declare them with `pageBar(title:search:prompt:actions:)` (`components/shell/PageBar.swift`) instead. On iPhone and iPad it applies the same `.navigationTitle`, `.searchable` drawer and trailing `ToolbarItemGroup` (with `SheetCloseRoom`) as before. In `MacPagePane` it hands them up as a preference to `PaneBar`, Maps' card header: back, title, the page's actions as plain glyphs (Catalyst draws a bordered `Menu` as a wide pop-up bezel), close, and a `UISearchTextField` beneath. Lookout, the canvas editor and the public canvas still use `.toolbar` (separate items or a principal header) and keep their actions in the window toolbar on the Mac.

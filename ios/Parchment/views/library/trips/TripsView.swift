@@ -24,7 +24,7 @@ struct TripsView: View {
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.trips"))
+        .pageBar(search: $query, prompt: "library.search.trips")
         .tripActions(actions)
         .task { await store.refresh() }
         .refreshable { await store.refresh() }

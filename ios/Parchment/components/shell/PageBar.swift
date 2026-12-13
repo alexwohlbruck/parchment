@@ -1,0 +1,198 @@
+import SwiftUI
+import UIKit
+
+extension EnvironmentValues {
+    /// The page is in the Mac's floating card (`MacPagePane`), whose bar draws its title, search and actions.
+    @Entry var isInPagePane = false
+}
+
+extension View {
+    /// A page's title, search and trailing actions. iPhone and iPad put them in the navigation bar; the Mac's card
+    /// draws them in its own header, since Catalyst would move a card page's navigation bar into the window toolbar.
+    func pageBar<Actions: View>(title: Text? = nil, search: Binding<String>? = nil, prompt: LocalizedStringResource? = nil,
+                                @ViewBuilder actions: () -> Actions) -> some View {
+        modifier(PageBarModifier(title: title, search: search, prompt: prompt, actions: actions()))
+    }
+
+    func pageBar(title: Text? = nil, search: Binding<String>? = nil, prompt: LocalizedStringResource? = nil) -> some View {
+        modifier(PageBarModifier(title: title, search: search, prompt: prompt, actions: Optional<EmptyView>.none))
+    }
+}
+
+/// What a page declares for the card's header. An inner page's fields win over its container's.
+struct PaneBarContent {
+    var title: Text?
+    var search: Search?
+    var actions: AnyView?
+
+    struct Search {
+        var text: Binding<String>
+        var prompt: String
+    }
+
+    func filling(from outer: PaneBarContent) -> PaneBarContent {
+        PaneBarContent(title: title ?? outer.title, search: search ?? outer.search, actions: actions ?? outer.actions)
+    }
+}
+
+struct PaneBarKey: PreferenceKey {
+    static let defaultValue = PaneBarContent()
+    static func reduce(value: inout PaneBarContent, nextValue: () -> PaneBarContent) {
+        value = value.filling(from: nextValue())
+    }
+}
+
+/// Whether the page has a search field, which sets the header's height before its contents are known.
+struct PaneBarHasSearchKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+private struct PageBarModifier<Actions: View>: ViewModifier {
+    let title: Text?
+    let search: Binding<String>?
+    let prompt: LocalizedStringResource?
+    let actions: Actions?
+
+    @Environment(\.isInPagePane) private var inPane
+
+    func body(content: Content) -> some View {
+        if inPane {
+            content
+                .transformPreference(PaneBarKey.self) { inner in inner = inner.filling(from: declared) }
+                .transformPreference(PaneBarHasSearchKey.self) { $0 = $0 || search != nil }
+        } else {
+            content
+                .modifier(SearchableIfSet(text: search, prompt: prompt))
+                .modifier(NavigationTitleIfSet(title: title))
+                .modifier(TrailingToolbarIfSet(actions: actions))
+        }
+    }
+
+    private var declared: PaneBarContent {
+        PaneBarContent(title: title, search: search.map { PaneBarContent.Search(text: $0, prompt: prompt.map { String(localized: $0) } ?? "") },
+                       actions: actions.map { AnyView($0) })
+    }
+}
+
+private struct SearchableIfSet: ViewModifier {
+    let text: Binding<String>?
+    let prompt: LocalizedStringResource?
+
+    func body(content: Content) -> some View {
+        if let text {
+            content.searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt.map { Text($0) })
+        } else {
+            content
+        }
+    }
+}
+
+private struct NavigationTitleIfSet: ViewModifier {
+    let title: Text?
+
+    func body(content: Content) -> some View {
+        if let title { content.navigationTitle(title) } else { content }
+    }
+}
+
+private struct TrailingToolbarIfSet<Actions: View>: ViewModifier {
+    let actions: Actions?
+
+    func body(content: Content) -> some View {
+        if let actions {
+            content.toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) { actions }
+                SheetCloseRoom()
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Maps' card header: back, the page's title and actions, close, and the page's search field beneath.
+struct PaneBar: View {
+    let content: PaneBarContent
+    let fallbackTitle: LocalizedStringKey?
+
+    @Environment(Router.self) private var router
+
+    static let rowHeight: CGFloat = 44
+    static let searchHeight: CGFloat = 40
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                if router.contentStack.count > 1 {
+                    Button("general.back", systemImage: "chevron.backward") { router.back() }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.circle)
+                }
+                title.font(.title2.bold()).lineLimit(1)
+                Spacer(minLength: 0)
+                // Catalyst draws a bordered menu as a wide pop-up bezel, so the page's actions are plain glyphs.
+                content.actions.buttonStyle(.borderless)
+                Button(role: .close) { router.home() }
+                    .help(Text("general.close"))
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.circle)
+            }
+            .labelStyle(.iconOnly)
+            .tint(.primary)
+            .frame(height: Self.rowHeight)
+
+            if let search = content.search {
+                PaneSearchField(text: search.text, prompt: search.prompt)
+                    .frame(height: Self.searchHeight - 4)
+                    .padding(.bottom, 4)
+            }
+        }
+        .padding(.horizontal, 12)
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        if let title = content.title {
+            title
+        } else if let fallbackTitle {
+            Text(fallbackTitle)
+        }
+    }
+}
+
+/// The system search field, as Maps' cards have it.
+private struct PaneSearchField: UIViewRepresentable {
+    @Binding var text: String
+    let prompt: String
+
+    func makeUIView(context: Context) -> UISearchTextField {
+        let field = UISearchTextField()
+        field.returnKeyType = .search
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: UISearchTextField, context: Context) {
+        context.coordinator.text = $text
+        if field.text != text { field.text = text }
+        field.placeholder = prompt
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var text: Binding<String>
+
+        init(text: Binding<String>) { self.text = text }
+
+        @objc func changed(_ field: UISearchTextField) { text.wrappedValue = field.text ?? "" }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return true
+        }
+    }
+}

@@ -27,7 +27,7 @@ struct VehicleDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(vehicle.map(Vehicles.displayName) ?? "")
+        .pageBar(title: Text(verbatim: vehicle.map(Vehicles.displayName) ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .task(id: id) {

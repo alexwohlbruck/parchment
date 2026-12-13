@@ -24,7 +24,7 @@ struct SheetCloseDeclaredKey: PreferenceKey {
 
 extension View {
     /// Close is already among this page's bar items.
-    func declaresSheetClose() -> some View { preference(key: SheetCloseDeclaredKey.self, value: true) }
+    func declaresSheetClose(_ declared: Bool = true) -> some View { preference(key: SheetCloseDeclaredKey.self, value: declared) }
 
     /// Close as the page's last bar item, unless the page put one after its own items.
     func sheetCloseToolbar() -> some View { modifier(SheetCloseToolbar()) }

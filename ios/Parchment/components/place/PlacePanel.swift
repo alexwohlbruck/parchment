@@ -65,6 +65,8 @@ struct PlacePanel: View {
         }
         .navigationTitle(slots?.title ?? place.map(PlaceHeader.title) ?? "")
         .toolbar(place == nil ? .automatic : .hidden, for: .navigationBar)
+        // Once loaded, the card's own header carries Close.
+        .declaresSheetClose(place != nil)
         .environment(\.copyText) { text, message in
             UIPasteboard.general.string = text
             copyCount += 1
@@ -145,6 +147,7 @@ struct PlacePanel: View {
                 .padding(.bottom, 4)
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
+        .modifier(ColumnCloseButton(headerTop: 12 - 8))
         .onChange(of: relatedGroups(place), initial: true) { _, groups in
             for entry in groups { RelatedPlacesStore.shared.set(entry.group, place: route, tab: entry.tab) }
             guard let tab = pendingTab, groups.contains(where: { $0.tab == tab }) else { return }

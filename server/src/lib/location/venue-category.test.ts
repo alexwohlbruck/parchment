@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import { isDestinationPoint, isFixture, tagsOf, venueKind } from './venue-category'
 
+type Tags = Record<string, string>
+
 describe('venueKind', () => {
   test('knows airports and their terminals apart from other venues', () => {
     expect(venueKind({ aeroway: 'aerodrome' })).toBe('airport')
     expect(venueKind({ aeroway: 'terminal' })).toBe('terminal')
-    for (const tags of [{ shop: 'mall' }, { railway: 'station' }, { amenity: 'university' }, { leisure: 'stadium' }, { tourism: 'museum' }])
+    for (const tags of <Tags[]>[{ shop: 'mall' }, { railway: 'station' }, { amenity: 'university' }, { leisure: 'stadium' }, { tourism: 'museum' }])
       expect(venueKind(tags)).toBe('venue')
   })
 
@@ -16,12 +18,12 @@ describe('venueKind', () => {
 
 describe('isDestinationPoint', () => {
   test('counts shops, food and drink, offices and clinics', () => {
-    for (const tags of [{ shop: 'clothes' }, { amenity: 'cafe' }, { office: 'company' }, { healthcare: 'dentist' }, { leisure: 'fitness_centre' }])
+    for (const tags of <Tags[]>[{ shop: 'clothes' }, { amenity: 'cafe' }, { office: 'company' }, { healthcare: 'dentist' }, { leisure: 'fitness_centre' }])
       expect(isDestinationPoint(tags)).toBe(true)
   })
 
   test('never counts fixtures, whatever brand they carry', () => {
-    for (const tags of [
+    for (const tags of <Tags[]>[
       { amenity: 'atm', brand: 'Bank of America' },
       { amenity: 'vending_machine' },
       { amenity: 'toilets' },

@@ -318,12 +318,18 @@ private struct MacMapWindow: ViewModifier {
         if AppPlatform.isMac {
             content
                 .macWindow(minimum: CGSize(width: 800, height: 600), toolbar: true)
-                .onChange(of: settings.isSettingsOpen, initial: true) { _, open in
-                    if open, !SettingsWindow.isOpen, WindowRegistry.shared.active === scope { openWindow(id: SettingsWindow.id) }
-                }
+                .onChange(of: settings.isSettingsOpen, initial: true) { openSettings() }
+                // A launch into Settings asks before this window has registered; it opens once the window is active.
+                .onChange(of: isActive) { openSettings() }
         } else {
             content
         }
+    }
+
+    private var isActive: Bool { WindowRegistry.shared.scopes.last === scope }
+
+    private func openSettings() {
+        if settings.isSettingsOpen, !SettingsWindow.isOpen, WindowRegistry.shared.active === scope { openWindow(id: SettingsWindow.id) }
     }
 }
 

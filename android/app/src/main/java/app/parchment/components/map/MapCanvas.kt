@@ -13,7 +13,9 @@ import app.parchment.components.sheet.FLOATING_MARGIN
 import app.parchment.components.sheet.rememberFloatingCard
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.components.map.markers.LiveFamily
 import app.parchment.components.map.markers.UserLocationDotEffect
+import app.parchment.components.map.markers.liveMarkAt
 import app.parchment.lib.directions.RouteProfileType
 import android.annotation.SuppressLint
 import android.content.Context
@@ -310,6 +312,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Called with a place id when a search result's badge is tapped. */
     var onSearchResultTap: ((String) -> Unit)? = null
+
+    /** Each drawn family of live marks' tap handler, called with the tapped mark's id. */
+    internal val liveMarkTaps = mutableMapOf<LiveFamily, (String) -> Unit>()
 
     internal var density = 1f
 
@@ -1018,6 +1023,12 @@ fun MapCanvas(
                     val tap = map.poiAt(screen, density, state.clickableLayers)
                     onTap(tap?.first, tap?.second ?: Coordinates(latLng.latitude, latLng.longitude))
                     return@addOnMapClickListener true
+                }
+                map.liveMarkAt(screen, density)?.let { (family, id) ->
+                    state.liveMarkTaps[family]?.let { onTap ->
+                        onTap(id)
+                        return@addOnMapClickListener true
+                    }
                 }
                 if (state.onPriorityTap?.invoke(screen) == true) return@addOnMapClickListener true
                 state.onUserDotTap?.let { onTap ->

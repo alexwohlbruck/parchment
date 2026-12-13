@@ -39,7 +39,6 @@ struct RouteBuilderView: View {
         .scrollContentBackground(.hidden)
         .pageBar(title: Text(store.editingRouteId == nil ? "library.routeBuilder.title.create" : "library.routeBuilder.title.edit"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .sheet(isPresented: $saving) {
             RouteSaveSheet(store: store) { saved in
                 saving = false

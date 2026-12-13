@@ -52,6 +52,7 @@ struct CanvasEditorView: View {
         default:
             stack(editor)
                 .toolbar { toolbar(editor) }
+                .declaresSheetClose()
                 .sheet(item: Binding(get: { editor.exported.map(ExportedFile.init) }, set: { if $0 == nil { editor.exported = nil } })) { file in
                     ActivityView(url: file.url, title: editor.title).presentationDetents([.medium, .large])
                 }
@@ -143,7 +144,7 @@ struct CanvasEditorView: View {
                 }
             }
         }
-        SheetCloseRoom()
+        SheetCloseItem()
     }
 }
 

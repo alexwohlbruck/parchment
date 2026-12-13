@@ -41,7 +41,6 @@ struct FriendDetailView: View {
         }
         .pageBar(title: Text(verbatim: friend?.displayName ?? ""))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .removeFriendConfirmation($removing) { router.replace(with: .lookout) }
         .task(id: handle) { await load() }
         .onChange(of: location?.location.coordinates) { old, new in

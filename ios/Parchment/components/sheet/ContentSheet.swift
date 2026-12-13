@@ -35,7 +35,7 @@ struct ContentSheet: View {
             page(router.contentStack.first ?? .map)
                 .navigationDestination(for: AppRoute.self, destination: page)
         }
-        .sheetDetents(Set(snapPoints.map(\.detent)), selection: $detent)
+        .sheetDetents(snapPoints.map(\.detent), selection: $detent)
         .presentationBackgroundInteraction(.enabled(upThrough: meta.lastBelowFull.detent))
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(!meta.dismissable)
@@ -44,7 +44,6 @@ struct ContentSheet: View {
         }
         .onChange(of: router.contentStack) { _, stack in zoom.keep(stack) }
         .environment(\.pushZoomNamespace, pushZoom)
-        .overlay(alignment: .topTrailing) { SheetCloseButton() }
         .accessibilityAction(.escape) { router.canGoBack ? router.back() : router.home() }
         .onChange(of: snapPoints[0]) { old, new in
             if detent == old.detent { detent = new.detent }
@@ -70,6 +69,7 @@ struct ContentSheet: View {
 
     private func page(_ route: AppRoute) -> some View {
         MapRouteView(route: route)
+            .sheetCloseToolbar()
             .toolbarTitleDisplayMode(.inlineLarge)
             .pushZoomTransition(for: route, in: pushZoom)
     }

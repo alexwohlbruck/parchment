@@ -67,7 +67,6 @@ struct TripDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .presentationBackground(Color(.systemBackground))
         .pageBar(title: Text(verbatim: trip.map { _ in SavedTrips.title(request) } ?? "")) {
             if let trip { actions(trip) }
         }

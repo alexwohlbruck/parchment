@@ -38,6 +38,7 @@ struct LookoutView: View {
         .refreshable { await refresh() }
         .navigationTitle("lookout.title")
         .toolbar { toolbar }
+        .declaresSheetClose()
         .sheet(isPresented: $adding) { AddFriendSheet() }
         .sheet(item: $identityFlow, onDismiss: { Task { await refresh() } }) { RecoveryWordsSheet(mode: $0) }
         .removeFriendConfirmation($removing)
@@ -91,7 +92,7 @@ struct LookoutView: View {
                 }
             }
         }
-        SheetCloseRoom()
+        SheetCloseItem()
     }
 
     private var upgrade: some View {

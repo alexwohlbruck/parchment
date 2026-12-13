@@ -44,6 +44,7 @@ struct FloatingSheet: View {
                 .containerBackground(.clear, for: .navigation)
                 .navigationDestination(for: AppRoute.self) { route in
                     MapRouteView(route: route)
+                        .sheetCloseToolbar()
                         .toolbarTitleDisplayMode(.inlineLarge)
                         .containerBackground(.clear, for: .navigation)
                         .pushZoomTransition(for: route, in: pushZoom)
@@ -52,9 +53,6 @@ struct FloatingSheet: View {
         .environment(\.pushZoomNamespace, pushZoom)
         .environment(\.pageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.clear))
         .environment(\.groupedPageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemGroupedBackground)) : AnyShapeStyle(.clear))
-        .overlay(alignment: .topTrailing) {
-            if router.isContentOpen { SheetCloseButton() }
-        }
         .frame(width: width, height: height, alignment: .top)
         .background { background }
         .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
@@ -107,8 +105,7 @@ struct FloatingSheet: View {
         if reduceTransparency {
             Color(uiColor: .systemBackground)
         } else {
-            Color.clear.glassEffect(.regular.tint(Color(uiColor: .systemBackground).opacity(0.7)),
-                                    in: .rect(cornerRadius: Self.corner, style: .continuous))
+            Color.clear.glassEffect(.regular, in: .rect(cornerRadius: Self.corner, style: .continuous))
         }
     }
 
@@ -156,7 +153,7 @@ struct FloatingSheet: View {
             owns: { !pinned && detent != .peek && $0.y - cardTop(heights) >= Self.handleZone },
             canExpand: { detent != .full },
             canShrink: { detent != .peek },
-            begin: {
+            begin: { _ in
                 dragByContent = true
                 dragStart = heights[detent]
             },

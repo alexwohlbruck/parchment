@@ -29,7 +29,6 @@ struct VehicleDetailView: View {
         }
         .pageBar(title: Text(verbatim: vehicle.map(Vehicles.displayName) ?? ""))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .task(id: id) {
             if !store.hasLoaded { await store.refresh() }
             guard let vehicle else { return router.replace(with: .lookout) }

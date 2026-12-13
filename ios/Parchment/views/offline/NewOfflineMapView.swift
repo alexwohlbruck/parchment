@@ -86,7 +86,6 @@ struct NewOfflineMapView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { footer }
         .pageBar(title: editing.map { Text(verbatim: $0.name) } ?? Text("offlineMaps.new.title"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .sheet(isPresented: $pickingDate) {
             KeepUntilDateSheet(initial: keepUntil) { keepUntil = $0 }
         }

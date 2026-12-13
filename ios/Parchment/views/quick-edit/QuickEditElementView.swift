@@ -44,7 +44,6 @@ struct QuickEditElementView: View {
         }
         .navigationTitle("quickEdit.editPlace")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .task(id: route) { await load() }
         .onDisappear { pin.hide(for: route) }
     }

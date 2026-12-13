@@ -37,8 +37,9 @@ struct PublicCanvasView: View {
                     Button { frame(CanvasBody(canvas.body)) } label: { Label("canvases.public.recenter", systemImage: "scope") }
                 }
             }
-            SheetCloseRoom()
+            SheetCloseItem()
         }
+        .declaresSheetClose()
         .task(id: token) { await load() }
         .onDisappear {
             map.publicCanvas = nil

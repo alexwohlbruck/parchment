@@ -143,6 +143,7 @@ struct PlaceTitleRow<Leading: View>: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(Router.self) private var router
+    @Environment(\.isInPagePane) private var inPane
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -166,11 +167,17 @@ struct PlaceTitleRow<Leading: View>: View {
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
-                .frame(width: SheetCloseButton.size, height: SheetCloseButton.size)
+                .frame(width: CardCloseButton.size, height: CardCloseButton.size)
                 .padding(.vertical, -Self.overhang)
                 .accessibilityLabel(Text("general.back"))
             }
-            Color.clear.frame(width: SheetCloseButton.size, height: SheetCloseButton.size - Self.overhang * 2).accessibilityHidden(true)
+            // The Mac's card header carries Close already.
+            if inPane {
+                Color.clear.frame(width: CardCloseButton.size, height: CardCloseButton.size - Self.overhang * 2).accessibilityHidden(true)
+            } else {
+                CardCloseButton { router.home() }
+                    .padding(.vertical, -Self.overhang)
+            }
         }
         .padding(.top, Self.overhang)
     }

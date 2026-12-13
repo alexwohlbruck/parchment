@@ -7,6 +7,7 @@ const getBookmarks = mock(async (): Promise<any[]> => [])
 const reverseGeocode = mock(async () => ({ results: PLACES_AT_STAY, integrationId: 'barrelman' }))
 mock.module('../library/bookmarks.service', () => ({ getBookmarks }))
 mock.module('../search/geocoding.service', () => ({ reverseGeocode }))
+mock.module('../place/arrival-points.service', () => ({ containingAreas: async () => [] }))
 mock.module('../search/search.service', () => ({ searchByCategory: async () => [] }))
 
 const { nameStops } = await import('./stop-names.service')

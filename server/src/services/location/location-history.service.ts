@@ -10,7 +10,7 @@ import {
   reportIntegrationFailure,
   reportIntegrationSuccess,
 } from '../integrations/core/integration-health.service'
-import { mergeSavedStays } from '../../lib/location/stop-name'
+import { mergeSavedStays, nameAirportStays } from '../../lib/location/stop-name'
 import { labelFlights } from './flights.service'
 import { nameStops, type FrequentLabels } from './stop-names.service'
 import { labelTransitTrips } from './transit-trips.service'
@@ -69,6 +69,7 @@ export function fetchLocationHistory(
       nameStops(userId, history, frequentLabels),
       labelFlights(history, loadTrace).then(() => loadTrace && labelTransitTrips(userId, history, loadTrace)),
     ])
+    nameAirportStays(history.entries)
     history.entries = mergeSavedStays(history.entries)
     return history
   })

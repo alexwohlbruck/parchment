@@ -99,3 +99,71 @@ export const HOME: SavedPlace = {
   lat: 40.67622,
   lng: -73.9531,
 }
+
+/** Terminal B's frontage at LaGuardia, where the stay before the flight to Charlotte was. */
+export const LGA_STAY = { lat: 40.7746, lng: -73.8716 }
+
+export const LGA_AIRPORT = area('way/198597589', 'LaGuardia Airport', 'aeroway/aerodrome', {
+  south: 40.766,
+  north: 40.786,
+  west: -73.89,
+  east: -73.855,
+})
+
+export const LGA_TERMINAL_B = area('way/5001', 'Terminal B', 'aeroway/terminal', {
+  south: 40.7735,
+  north: 40.7756,
+  west: -73.8735,
+  east: -73.869,
+})
+
+/** The ATM in Terminal B, 5 m from the stay. */
+export const LGA_ATM = point('node/11597487991', 'Bank of America', 'amenity/atm', { lat: 40.77464, lng: -73.87164 })
+
+export const LGA_BRIDGE = {
+  ...area('way/701356157', 'Terminal B West Pedestrian Bridge', 'aeroway/terminal', {
+    south: 40.7743,
+    north: 40.7748,
+    west: -73.8719,
+    east: -73.8713,
+  }),
+  tags: { aeroway: 'terminal', building: 'bridge', name: 'Terminal B West Pedestrian Bridge' },
+}
+
+/** Atlantic Terminal Mall, a few shops inside it. */
+export const MALL_STAY = { lat: 40.6845, lng: -73.977 }
+export const MALL = area('way/6001', 'Atlantic Terminal Mall', 'shop/mall', {
+  south: 40.684,
+  north: 40.685,
+  west: -73.978,
+  east: -73.976,
+})
+export const MALL_SHOPS = [
+  point('node/6002', 'Target', 'shop/department_store', { lat: 40.68452, lng: -73.97702 }),
+  point('node/6003', 'Chipotle', 'amenity/fast_food', { lat: 40.68448, lng: -73.97695 }),
+  point('node/6004', 'Old Navy', 'shop/clothes', { lat: 40.68455, lng: -73.9771 }),
+]
+
+/** A café alone in an unnamed corner building. */
+export const CAFE_STAY = { lat: 40.6801, lng: -73.9501 }
+export const CORNER_BUILDING = area(
+  'way/7001',
+  null,
+  'building/yes',
+  { south: 40.68, north: 40.6802, west: -73.9503, east: -73.9499 },
+  { street1: '1 Franklin Avenue', locality: 'Brooklyn' },
+)
+export const CAFE = point('node/7002', 'Little Roo', 'amenity/cafe', { lat: 40.68013, lng: -73.95008 })
+
+/** Jamaica Station, with a ticket machine by the stay. */
+export const STATION_STAY = { lat: 40.6997, lng: -73.8086 }
+export const STATION = area('way/8001', 'Jamaica', 'public_transport/station', {
+  south: 40.699,
+  north: 40.7004,
+  west: -73.81,
+  east: -73.807,
+})
+export const TICKET_MACHINE = {
+  ...point('node/8002', 'LIRR Ticket Machine', 'amenity/vending_machine', { lat: 40.69972, lng: -73.80862 }),
+  tags: { amenity: 'vending_machine', vending: 'public_transport_tickets', name: 'LIRR Ticket Machine' },
+}

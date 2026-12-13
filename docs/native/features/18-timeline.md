@@ -163,7 +163,7 @@ A thin vertical rail runs down each day's list, behind the glyphs.
 | Second line | start – end time, then ` · ` and the duration (`formatDurationCompact`) | start time, then ` · ` and the duration |
 | Tap | flies the map to the stop at zoom 16 | nothing |
 
-- **Mode key** (`segmentModeKey`): driving, motorcycle and truck → `driving`; cycling → `cycling`; transit → `transit`; flight → `flight`; anything else → `walking`. The icon and colour use the trip's own mode (flight: Lucide `Plane`, sky ramp).
+- **Mode key** (`segmentModeKey`): driving, motorcycle and truck → `driving`; cycling → `cycling`; transit → `transit`; flight → `flight`; walking → `walking`; anything else, including `unknown`, → `unknown` ("Traveled 1.2 km", Lucide `Route`). Dawarich trips with no mode, `unknown` or a mode we don't map arrive as `unknown`. The icon and colour use the trip's own mode (flight: Lucide `Plane`, sky ramp).
 - **Times:** the time alone when the entry started on the day it's listed under; otherwise the short weekday and the time (a stay that began yesterday). The end time is always the time alone. Use the platform's time format (12- or 24-hour by the user's setting).
 - **Distances** use the user's units (11), with one decimal under 10 km (or mi) and whole numbers from there (`distancePrecision`).
 
@@ -185,7 +185,7 @@ Whenever the loaded entries change, and only while the view is open:
 
 Dawarich picks a trip's mode from speed and the phone's motion data, and a subway reads as a car to both: iOS reports `automotive` on a train, and underground there are no fixes, so the track is straight jumps between stations at car speed. The apps' own recording (18d) uploads to the same Dawarich, so it has the same problem, and the fix is on the server, where every client gets it.
 
-**Which trips are checked.** Trips Dawarich labels driving or transit, and "walking" trips averaging over 3 m/s (an unknown mode is shown as walking). At least 800 m and 4 minutes long, at most 8 per response. Cycling and walking are taken at their word.
+**Which trips are checked.** Trips Dawarich labels driving or transit, and walking or unknown trips averaging over 3 m/s. At least 800 m and 4 minutes long, at most 8 per response. Cycling and walking are taken at their word.
 
 **Evidence** (`server/src/lib/location/transit-trip-classifier.ts`, pure, tested):
 
@@ -211,11 +211,14 @@ Dawarich picks a trip's mode from speed and the phone's motion data, and a subwa
 The server names every stop when the timeline is read, so old history is fixed without rewriting what Dawarich stores (`server/src/lib/location/stop-name.ts`, pure, tested; `stop-names.service.ts`). In order:
 
 1. **The user's saved place.** Home, Work and School match within 50 m, other bookmarks within 25 m; the closest relative to its radius wins, Home before Work before others on a tie. A bookmark whose OSM footprint holds the stop matches however far its pin is. The stop gets the bookmark's name, or the translated "Home", "Work", "School", and `bookmarkId`. Bookmarks in end-to-end encrypted collections can't be read by the server and never match.
-2. **The place the stop is inside:** the smallest named area (at most 2 km across) whose polygon holds the stop, or a named point place within 15 m that sits in the same building as the stop. A place next door never counts.
-3. **The street address:** the building holding the stop, else the nearest address point within 40 m ("139 Rogers Avenue"), with the city as `address.formatted`.
-4. Dawarich's own name.
+2. **The venue or building the stop is inside:** the smallest named area whose polygon holds the stop. Destination-scale venues count up to 12 km across: airports (`aeroway=aerodrome`), terminals, malls, stations, campuses, hospitals, stadiums and sports centres, parks, museums. Other named buildings and named business areas count up to 2 km. Inside an airport the name is the airport, with the terminal when one holds the stop: "LaGuardia Airport · Terminal B". Footbridges and fixtures are never venues.
+3. **A business that is clearly the destination:** a named point within 15 m that is a shop, food or drink, office, healthcare, leisure or similar, in the building holding the stop, and either the only such place in that building or, for a stay of 20 min or more, within 8 m. Stays under 10 min only take the first case. Fixtures never name a stop: ATMs, vending and ticket machines, toilets, chargers, parking, post boxes, benches, gates, entrances, platforms and info points. The policy is `server/src/lib/location/venue-category.ts`, by OSM tag, never by brand.
+4. **The street address:** the building holding the stop, else the nearest address point within 40 m ("139 Rogers Avenue"), with the city as `address.formatted`.
+5. Dawarich's own name.
 
-Back-to-back stops at the same saved place merge into one. Lookups are one bookmarks query per response and a reverse geocode per stop, cached in server memory by 5-decimal coordinate for 7 days, 6 at a time within a 6 s budget; a stop not settled keeps Dawarich's name.
+A stop right before or after a flight, with at most 1 km of travel between and within 3 km of where it took off or landed, takes the airport's name unless it is a saved place or already names that airport.
+
+Back-to-back stops at the same saved place merge into one. Lookups are one bookmarks query per response and, per stop, a reverse geocode plus Barrelman's `/contains` for the areas holding it, cached in server memory by 5-decimal coordinate for 7 days, 6 at a time within a 6 s budget; a stop not settled keeps Dawarich's name. Barrelman has no polygon for LaGuardia's Terminal B building, so stops there read "LaGuardia Airport".
 
 ## Flights
 
@@ -223,7 +226,7 @@ Back-to-back stops at the same saved place merge into one. Lookups are one bookm
 
 **Which trips are checked:** Dawarich's `flying` trips and any trip of 100 km or more, at most 6 per response. Their timed fixes are loaded from Dawarich.
 
-**Detection:** consecutive fixes are airborne when the ground speed between them is at least **250 km/h**, or both are at **3,000 m** or higher and the speed is at least 100 km/h. Airborne runs within 20 min of each other join; a run counts as a flight when its first and last fixes are **100 km** apart. With airplane mode on, that's the gap from the last fix at the departure airport to the first after landing. Without timed fixes, a whole trip counts when its ends are 100 km apart at 250 km/h or more, or Dawarich said `flying`.
+**Detection:** consecutive fixes are airborne when the ground speed between them is at least **250 km/h**, or both are at **3,000 m** or higher and the speed is at least 100 km/h. Airborne runs within 20 min of each other join; a run counts as a flight when its first and last fixes are **100 km** apart. With airplane mode on, that's the gap from the last fix at the departure airport to the first after landing. A whole trip also counts from its ends alone when they are 100 km apart at 250 km/h or more, or Dawarich said `flying`. This is decided before the fixes load, so a trip is a flight even when its fixes are slow, missing or past the 8 s budget; fixes that arrive in time only split off the ground either side. A trip with no path uses the stops either side as its ends, and an ongoing trip with no end yet uses its recorded length: it reads as a flight from the departure airport, with `to: null` until it lands.
 
 **Split:** the trip becomes the ground before (keeping its mode, dropped under 300 m), the flight, and the ground after. The flight's `geometry` is a great-circle arc (a point every 25 km, a straight line under 75 km), never snapped to roads or rails. Flights are never transit candidates.
 
@@ -274,7 +277,7 @@ Mirror `server/src/types/location-history.types.ts`: `LocationHistoryStop { type
 | `timeline.previous` / `.next` | Previous / Next |
 | `timeline.stats.places` / `.distance` / `.moving` | Places / Distance / Moving |
 | `timeline.placeCount` | {n} place \| {n} places |
-| `timeline.modes.driving` / `.cycling` / `.walking` / `.transit` | Drove {distance} / Cycled {distance} / Walked {distance} / Rode transit {distance} |
+| `timeline.modes.driving` / `.cycling` / `.walking` / `.transit` / `.unknown` | Drove {distance} / Cycled {distance} / Walked {distance} / Rode transit {distance} / Traveled {distance} |
 | `timeline.ride.stations` / `.label` | {from} → {to} / Rode the {lines} from {from} to {to} |
 | `timeline.unnamedStop` | Unnamed location |
 | `timeline.noEvents` | No location history for this range |

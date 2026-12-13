@@ -74,7 +74,8 @@ export function thinTrace(trace: LocationTracePoint[], max = 600): LocationTrace
 export function isTransitCandidate(segment: LocationHistorySegment): boolean {
   if (segment.distance < T.minDistanceM || segment.duration < T.minDurationS) return false
   if (segment.mode === TravelMode.DRIVING || segment.mode === TravelMode.TRANSIT) return true
-  return segment.mode === TravelMode.WALKING && segment.distance / segment.duration > T.maxWalkingAvgMps
+  const unsure = segment.mode === TravelMode.WALKING || segment.mode === TravelMode.UNKNOWN
+  return unsure && segment.distance / segment.duration > T.maxWalkingAvgMps
 }
 
 /**

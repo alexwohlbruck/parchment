@@ -46,6 +46,7 @@
 
 ### Changed
 
+* Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 * Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, the map controls grouped down the right edge with a 3D button, and the selected place marked with a pin in its category colour.
@@ -60,6 +61,8 @@
 
 ### Fixed
 
+* Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.
+* Timeline: flights show as flights even when they're the day's last trip or your phone's location points arrive late.
 * iPhone, iPad, Mac and Android: satellite imagery that loads slowly or fails shows the area a little softer until it arrives, instead of a blank or very blurry patch.
 * iPhone, iPad, Mac and Android: with 3D terrain on, roads and other map details fill in across a large map that isn't moving, instead of staying blank in patches until you pan.
 * Wear OS: on small round watches, the travel mode buttons and place details no longer run off the edge of the screen as you scroll.

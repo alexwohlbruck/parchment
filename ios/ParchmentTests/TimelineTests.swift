@@ -110,8 +110,8 @@ struct TimelineDaysTests {
     }
 
     @Test func mapsEveryModeToItsSentence() {
-        #expect(["driving", "motorcycle", "truck", "cycling", "transit", "flight", "walking", "ferry"].map { TimelineSegmentMode($0).rawValue }
-            == ["driving", "driving", "driving", "cycling", "transit", "flight", "walking", "walking"])
+        #expect(["driving", "motorcycle", "truck", "cycling", "transit", "flight", "walking", "unknown", "ferry"].map { TimelineSegmentMode($0).rawValue }
+            == ["driving", "driving", "driving", "cycling", "transit", "flight", "walking", "unknown", "unknown"])
     }
 
     @Test func roundsDistancesToWholeUnitsFromTen() {

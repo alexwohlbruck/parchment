@@ -22,6 +22,8 @@ export enum TravelMode {
   TRUCK = 'truck',
   /** Recorded history only; never a routing mode. */
   FLIGHT = 'flight',
+  /** Recorded history only: the tracker couldn't tell how the trip was made. */
+  UNKNOWN = 'unknown',
 }
 
 // Waypoint types for different use cases

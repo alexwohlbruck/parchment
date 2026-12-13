@@ -37,7 +37,7 @@ struct PublicCollectionView: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(String(localized: "library.entities.collections.title.singular").capitalizedFirst)
+        .pageBar(title: Text(verbatim: String(localized: "library.entities.collections.title.singular").capitalizedFirst))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .task(id: token) { await load() }

@@ -27,7 +27,7 @@ struct CreateNoteView: View {
         Group {
             if account.isConnected { form } else { OsmConnectPrompt() }
         }
-        .navigationTitle("notes.createNote")
+        .pageBar(title: Text("notes.createNote"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .onAppear { if let start { pin.show(for: route, at: start) } }

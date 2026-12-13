@@ -42,20 +42,18 @@ struct RouteDetailView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .navigationTitle(title)
+        .pageBar(title: Text(verbatim: title)) {
+            if let saved {
+                Menu {
+                    RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute", onPage: true)
+                } label: {
+                    Label("general.more", systemImage: "ellipsis")
+                }
+            }
+        }
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .title) { titleView }
-            if let saved {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute", onPage: true)
-                    } label: {
-                        Label("general.more", systemImage: "ellipsis")
-                    }
-                }
-            }
-            SheetCloseRoom()
         }
         .routeActions(actions)
         .sheet(item: $sharing) { item in

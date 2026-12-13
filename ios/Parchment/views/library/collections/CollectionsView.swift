@@ -31,14 +31,10 @@ struct CollectionsView: View {
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.collections"))
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if store.hasShared { filterMenu }
-                LibrarySortMenu(sort: $sort)
-                Button("library.actions.newCollection", systemImage: "plus") { actions.create() }
-            }
-            SheetCloseRoom()
+        .pageBar(search: $query, prompt: "library.search.collections") {
+            if store.hasShared { filterMenu }
+            LibrarySortMenu(sort: $sort)
+            Button("library.actions.newCollection", systemImage: "plus") { actions.create() }
         }
         .collectionActions(actions)
         .task { await store.refresh() }

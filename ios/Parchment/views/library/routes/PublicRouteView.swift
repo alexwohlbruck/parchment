@@ -33,7 +33,7 @@ struct PublicRouteView: View {
                     .padding(.vertical, 8)
             }
         }
-        .navigationTitle(String(localized: "library.publicRoute.shared"))
+        .pageBar(title: Text(verbatim: String(localized: "library.publicRoute.shared")))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
         .task(id: token) { await load() }

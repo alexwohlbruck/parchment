@@ -57,25 +57,22 @@ struct CollectionView: View {
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.bookmarks"))
-        .navigationTitle(title)
+        .pageBar(title: Text(verbatim: title), search: $query, prompt: "library.search.bookmarks") {
+            if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
+            if let collection {
+                Menu {
+                    CollectionMenuItems(collection: collection, actions: actions)
+                } label: {
+                    Label("general.more", systemImage: "ellipsis")
+                }
+            }
+        }
         .navigationSubtitle(collection.flatMap { $0.locked ? nil : $0.description?.nilIfEmpty } ?? "")
         .toolbarTitleDisplayMode(.large)
         .toolbar {
             if let collection {
                 ToolbarItem(placement: .largeTitle) { largeTitle(collection) }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
-                if let collection {
-                    Menu {
-                        CollectionMenuItems(collection: collection, actions: actions)
-                    } label: {
-                        Label("general.more", systemImage: "ellipsis")
-                    }
-                }
-            }
-            SheetCloseRoom()
         }
         .collectionActions(actions)
         .sheet(isPresented: $restoring) { RecoveryWordsSheet(mode: .restore) }

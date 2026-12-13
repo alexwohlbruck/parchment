@@ -15,20 +15,16 @@ struct TimelineView: View {
 
     var body: some View {
         content
-            .navigationTitle("timeline.title")
-            .toolbar {
+            .pageBar(title: Text("timeline.title")) {
                 if gate == .open && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("locationRecording.timelineEntry", systemImage: "record.circle") {
-                                router.push(.behavior(section: "location-history"))
-                            }
-                        } label: {
-                            Label("general.more", systemImage: "ellipsis")
+                    Menu {
+                        Button("locationRecording.timelineEntry", systemImage: "record.circle") {
+                            router.push(.behavior(section: "location-history"))
                         }
+                    } label: {
+                        Label("general.more", systemImage: "ellipsis")
                     }
                 }
-                SheetCloseRoom()
             }
             .task(id: gate) { start() }
             .onChange(of: store.drawing) { _, drawing in

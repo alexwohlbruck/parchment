@@ -25,7 +25,7 @@ struct ConnectOpenRouterView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("ask.connect.action")
+        .pageBar(title: Text("ask.connect.action"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await connect() }
     }

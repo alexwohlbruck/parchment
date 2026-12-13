@@ -23,7 +23,7 @@ import { decryptEnvelopeString } from '../../web/src/lib/identity/crypto-envelop
 import { derivePersonalKey, deriveAllKeys, PERSONAL_KEY_CONTEXT, importPublicKey } from '../../web/src/lib/identity/key-derivation'
 import { buildRelationshipId, decryptLocationFromFriendV2 } from '../../web/src/lib/identity/friend-encryption'
 import { decryptDeviceInfo } from '../../web/src/lib/identity/device-encryption'
-import { decryptTripBody, decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
+import { decryptCollectionMetadata, decryptCollectionPoint, decryptTripBody, decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
 import { HANDLE, USER } from './account'
 import { fixtureSeed } from './identity'
 import { DISCOVERY_PLACE } from './fixtures/locations'
@@ -89,11 +89,22 @@ describe('library', () => {
   })
 
   test('each collection opens with its places', async () => {
-    for (const { id } of await json('/library/collections')) {
+    for (const { id, scheme } of await json('/library/collections')) {
       const collection = await json(`/library/collections/${id}`)
       expectShape(collectionWithBookmarksSchema, collection)
-      expect(collection.bookmarks.length).toBeGreaterThan(0)
+      const places = scheme === 'user-e2ee' ? (await json(`/library/collections/${id}/encrypted-points`)).points : collection.bookmarks
+      expect(places.length).toBeGreaterThan(0)
     }
+  })
+
+  test('a private collection opens under the fixture seed', async () => {
+    const [row] = (await json('/library/collections')).filter((c: { scheme: string }) => c.scheme === 'user-e2ee')
+    const source = { seed: fixtureSeed }
+    expect(decryptCollectionMetadata({ envelope: row.metadataEncrypted, source, userId: row.userId, collectionId: row.id }).name).toBe('Date night')
+    const { points } = await json(`/library/collections/${row.id}/encrypted-points`)
+    const names = points.map((point: { id: string; encryptedData: string }) =>
+      decryptCollectionPoint({ point, source, ownerUserId: row.userId, collectionId: row.id }).name)
+    expect(names).toEqual(['Haberdish', 'Snug Harbor', 'Romare Bearden Park'])
   })
 
   test('a friend shares a collection, which opens with their places', async () => {

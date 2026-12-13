@@ -6,6 +6,8 @@ import {
   canvases,
   collections,
   collectionWithBookmarks,
+  encryptedPoints,
+  privateCollections,
   sharedCollections,
   frequents,
   recentPlaces,
@@ -23,10 +25,10 @@ const BLOBS: Record<string, () => unknown> = {
 }
 
 export const routes: Route[] = [
-  get('/library/collections', () => collections),
+  get('/library/collections', () => [...collections, ...privateCollections]),
   get('/library/collections/shared-with-me', sharedCollections),
   get('/library/collections/:id', ({ params }) => collectionWithBookmarks(params.id) ?? notFound()),
-  get('/library/collections/:id/encrypted-points', () => ({ points: [] })),
+  get('/library/collections/:id/encrypted-points', ({ params }) => ({ points: encryptedPoints(params.id) })),
   get('/library/bookmarks', () => bookmarks),
   get('/library/bookmarks/frequents', frequents),
   get('/library/bookmarks/:id/collections', ({ params }) =>

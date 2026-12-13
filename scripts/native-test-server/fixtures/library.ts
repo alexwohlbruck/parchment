@@ -7,6 +7,8 @@ import type { Place } from '../../../server/src/types/place.types'
 import type { Serialized } from '../../../server/src/types/wire.types'
 import type { RecentPlaceEntry, RecentSearchEntry } from '../../../web/src/lib/recents/recent-entries'
 import {
+  encryptCollectionMetadata,
+  encryptCollectionPoint,
   encryptRouteMetadata,
   encryptTripBody,
   encryptTripMetadata,
@@ -78,6 +80,47 @@ export const collections: Collection[] = [
   collection(NODA, 'Weekend in NoDa', 'Heart', 'magenta', null),
 ]
 
+const DATE_NIGHT = 'c0ffee00-0000-4000-8000-000000000005'
+
+/** A private (`user-e2ee`) collection: its name and places are sealed under the fixture seed's collection key. */
+export const privateCollections: Collection[] = [{
+  ...collection(DATE_NIGHT, '', 'Heart', 'rose', null),
+  scheme: 'user-e2ee',
+  name: null,
+  icon: null,
+  iconPack: null,
+  iconColor: null,
+  metadataEncrypted: encryptCollectionMetadata({
+    metadata: { name: 'Date night', icon: 'Heart', iconPack: 'lucide', iconColor: 'rose' },
+    source: { seed: fixtureSeed },
+    userId: USER.id,
+    collectionId: DATE_NIGHT,
+  }),
+}]
+
+const PRIVATE_POINTS = [
+  { id: 'p0000000-0000-4000-8000-000000000001', name: 'Haberdish', address: '3106 N Davidson St, Charlotte', lat: 35.2483, lng: -80.8051 },
+  { id: 'p0000000-0000-4000-8000-000000000002', name: 'Snug Harbor', address: '1228 Gordon St, Charlotte', lat: 35.2203, lng: -80.8131 },
+  { id: 'p0000000-0000-4000-8000-000000000003', name: 'Romare Bearden Park', address: '300 S Church St, Charlotte', lat: 35.2268, lng: -80.8484 },
+]
+
+export function encryptedPoints(collectionId: string) {
+  if (collectionId !== DATE_NIGHT) return []
+  return PRIVATE_POINTS.map(({ id, ...place }) => ({
+    id,
+    encryptedData: encryptCollectionPoint({
+      point: { ...place, externalIds: {}, icon: 'heart', iconPack: 'lucide', iconColor: 'rose' },
+      pointId: id,
+      source: { seed: fixtureSeed },
+      ownerUserId: USER.id,
+      collectionId,
+    }),
+    nonce: '',
+    createdAt: daysAgo(9),
+    updatedAt: daysAgo(9),
+  }))
+}
+
 const searchPlaces = (query: string): Place[] =>
   ((recordedSearch(query) as { results: { type: string; metadata?: { place?: Place } }[] })?.results ?? [])
     .flatMap((result) => (result.type === 'place' && result.metadata?.place ? [result.metadata.place] : []))
@@ -126,7 +169,7 @@ export const frequents = () => bookmarks.filter((b) => b.frequentType).map(({ co
 
 export function collectionWithBookmarks(id: string) {
   const shared = sharedCollections().find((c) => c.id === id)
-  const found = shared ?? collections.find((c) => c.id === id)
+  const found = shared ?? [...collections, ...privateCollections].find((c) => c.id === id)
   if (!found) return null
   return {
     ...found,

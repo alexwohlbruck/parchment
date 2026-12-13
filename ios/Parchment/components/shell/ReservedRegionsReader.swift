@@ -1,23 +1,27 @@
 import SwiftUI
 
 extension View {
-    /// Reports a foldable's hinge: its pose, and the division region where it crosses this view.
-    func readsHinge(_ hinge: Binding<Hinge>) -> some View {
-        modifier(HingeReader(hinge: hinge))
+    /// Reports a foldable's hinge, and the regions the system draws over, such as iPhone Duo's status region.
+    func readsReservedRegions(hinge: Binding<Hinge>, occlusions: Binding<[CGRect]>) -> some View {
+        modifier(ReservedRegionsReader(hinge: hinge, occlusions: occlusions))
     }
 }
 
-private struct HingeReader: ViewModifier {
+private struct ReservedRegionsReader: ViewModifier {
     @Binding var hinge: Hinge
+    @Binding var occlusions: [CGRect]
 
     func body(content: Content) -> some View {
-        // The hinge APIs arrive with the iOS 27.1 SDK (Swift 6.4); Catalyst and older toolchains read no hinge.
+        // These APIs arrive with the iOS 27.1 SDK (Swift 6.4); Catalyst and older toolchains read none.
         #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         if #available(iOS 27.1, *) {
             content
                 .onGeometryChange(for: CGRect?.self) { proxy in
                     proxy.reservedRegions(kind: .division).first(where: \.isActive)?.frame
                 } action: { hinge.division = $0 }
+                .onGeometryChange(for: [CGRect].self) { proxy in
+                    proxy.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame)
+                } action: { occlusions = $0 }
                 .onHingeChange { _, context in hinge.pose = context.hinge.flatMap { Hinge.Pose($0.status) } }
         } else {
             content

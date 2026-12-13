@@ -15,6 +15,7 @@ struct AppView: View {
     @State private var keyboardTop: CGFloat?
     @State private var safeArea = EdgeInsets()
     @State private var hinge = Hinge()
+    @State private var occlusions: [CGRect] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -45,7 +46,9 @@ struct AppView: View {
                     }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
-                    .readsHinge($hinge)
+                    .readsReservedRegions(hinge: $hinge, occlusions: $occlusions)
+                    .onChange(of: ControlColumn.trailing(width: window.width, trailingInset: safeArea.trailing, occlusions: occlusions),
+                              initial: true) { _, column in map.controlColumn = column }
                     .onChange(of: HorizontalInsets(leading: safeArea.leading, trailing: safeArea.trailing), initial: true) { _, sides in
                         map.sideInsets = sides
                     }

@@ -108,6 +108,8 @@ final class MapStore {
     var bottomInset: CGFloat = 0
     /// The safe area's sides, such as the column iPhone Duo's cover screen keeps for its camera and status pill.
     var sideInsets = HorizontalInsets()
+    /// iPhone Duo's trailing column below its status region, where the controls stand.
+    var controlColumn: ControlColumn?
     var screenWidth: CGFloat = 0
     /// Bumped each time the camera comes to rest, for what reads the projection then rather than every frame.
     private(set) var restCount = 0

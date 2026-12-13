@@ -2,7 +2,7 @@ import { desc, eq, inArray } from 'drizzle-orm'
 import { db } from '../../db'
 import { sessions } from '../../schema/sessions.schema'
 import { publicSessionId } from '../../lib/auth/public-session-id'
-import type { SessionSummary } from '../../types/auth.types'
+import type { SessionKeyScope, SessionSummary } from '../../types/auth.types'
 import { companionDevice } from '../../lib/auth/companion-device'
 import { closeSessions } from '../realtime/registry.service'
 import { forgetSessionDevices } from '../devices/devices.service'
@@ -17,7 +17,7 @@ export async function listSessionSummaries(
     .from(sessions)
     .where(eq(sessions.userId, userId))
     .orderBy(desc(sessions.createdAt))
-  return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent }) => {
+  return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent, keyScope }) => {
     const watch = companionDevice(userAgent)
     return {
       id: publicSessionId(id),
@@ -28,6 +28,7 @@ export async function listSessionSummaries(
       userAgent,
       platform: watch?.platform ?? null,
       model: watch?.model ?? null,
+      keyScope: watch ? keyScope : null,
     }
   })
 }
@@ -55,4 +56,15 @@ export async function endSessions(sessionIds: string[]): Promise<void> {
   await forgetSessionDevices(ended)
   await db.delete(sessions).where(inArray(sessions.id, sessionIds))
   closeSessions(ended)
+}
+
+/** Records whether this watch session holds read keys. False for any session that isn't a watch's. */
+export async function setSessionKeyScope(sessionId: string, scope: SessionKeyScope | null): Promise<boolean> {
+  const [row] = await db
+    .select({ userAgent: sessions.userAgent })
+    .from(sessions)
+    .where(eq(sessions.id, sessionId))
+  if (!companionDevice(row?.userAgent)) return false
+  await db.update(sessions).set({ keyScope: scope }).where(eq(sessions.id, sessionId))
+  return true
 }

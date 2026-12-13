@@ -24,6 +24,7 @@
       "tokenScope": "This token doesn't allow that",
       "tokenNotAllowed": "Tokens can't be used here. Sign in instead.",
       "companionNotAllowed": "A watch can only be signed in from a phone or browser session",
+      "keyScopeWatchOnly": "Only a watch's session can hold read keys",
       "deviceCodePending": "Waiting for the code to be entered",
       "deviceCodeSlowDown": "Polling too fast. Wait longer between requests",
       "deviceCodeExpired": "This code has expired",

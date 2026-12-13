@@ -59,7 +59,12 @@ export interface SessionSummary {
   /** Set only on a paired watch's session. */
   platform: CompanionPlatform | null
   model: string | null
+  /** `watch-read` when a watch holds the user's read keys. */
+  keyScope: SessionKeyScope | null
 }
+
+export const SESSION_KEY_SCOPES = ['watch-read'] as const
+export type SessionKeyScope = (typeof SESSION_KEY_SCOPES)[number]
 
 /** A watch waiting on a sign-in code, as the approval page shows it. */
 export interface DeviceCodeRequest {

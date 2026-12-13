@@ -23,6 +23,9 @@ nonisolated struct Hinge: Equatable, Sendable {
     var verticalDivision: CGRect? {
         division.flatMap { $0.height > $0.width ? $0 : nil }
     }
+
+    /// Half open like a book: the card takes the leading half, the map the trailing one.
+    var isBook: Bool { pose == .partiallyOpen && verticalDivision != nil }
 }
 
 extension LayoutMode {
@@ -32,12 +35,14 @@ extension LayoutMode {
 }
 
 extension FloatingSheetMetrics {
-    /// The card's width for the window and fold: the whole width below a tabletop fold, never across a vertical one.
+    /// The card's width for the window and fold: the whole width below a tabletop fold, the whole leading half in book
+    /// posture, and never across a vertical fold.
     static func width(window: CGSize, layout: LayoutMode, hinge: Hinge) -> CGFloat {
         if layout == .tabletop { return max(0, window.width - margin * 2) }
         let width = width(window: window, layout: layout)
-        guard let division = hinge.verticalDivision, division.minX > 0 else { return width }
-        return min(width, max(CompactWidth.minimum, division.minX - margin * 2))
+        guard layout.usesCard, let division = hinge.verticalDivision, division.minX > 0 else { return width }
+        let leadingHalf = max(CompactWidth.minimum, division.minX - margin * 2)
+        return hinge.isBook ? leadingHalf : min(width, leadingHalf)
     }
 
     /// How tall the tabletop card is: everything below the fold, less the margins.

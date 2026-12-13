@@ -5,6 +5,7 @@ import SwiftUI
 /// pushed on it; the card grows upward from the search row.
 struct FloatingSheet: View {
     @Environment(MapStore.self) private var map
+    @Environment(\.layoutMode) private var layout
     @Binding var detent: FloatingSheetMetrics.Detent
     var width: CGFloat
     /// The tallest the card can be: the window less the safe area and margins.
@@ -86,7 +87,8 @@ struct FloatingSheet: View {
     /// The dashboard's heights, or the open content view's, from the same snap points the phone sheets use.
     private var heights: FloatingSheetMetrics.Heights {
         guard router.isContentOpen else {
-            return .init(peek: MobileNavigation.peekHeight, half: libraryBottom.map { $0 + MobileNavigation.inset }, available: available)
+            return .init(peek: MobileNavigation.peekHeight, half: libraryBottom.map { $0 + MobileNavigation.inset }, available: available,
+                         wide: layout == .wide)
         }
         let route = router.route
         var points = route.sheet.snapPoints
@@ -97,7 +99,7 @@ struct FloatingSheet: View {
             case .fraction(let fraction): available * fraction
             }
         }
-        return .init(peek: resolve(points[0]), half: points.count > 2 ? resolve(points[1]) : nil, available: available)
+        return .init(peek: resolve(points[0]), half: points.count > 2 ? resolve(points[1]) : nil, available: available, wide: layout == .wide)
     }
 
     @ViewBuilder

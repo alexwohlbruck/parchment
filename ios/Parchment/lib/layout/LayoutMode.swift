@@ -82,11 +82,16 @@ nonisolated enum FloatingSheetMetrics {
         var half: CGFloat
         var full: CGFloat
 
-        /// Half is measured from content when it can be, else half the room; it never leaves peek to full's range.
-        init(peek: CGFloat, half: CGFloat?, available: CGFloat) {
+        /// Under this a wide card's half would be a strip, as on a foldable open on its side.
+        static let shortCard: CGFloat = 650
+
+        /// Half is measured from content when it can be, else half the room; it never leaves peek to full's range. A
+        /// short wide card's half rises to two thirds of the room.
+        init(peek: CGFloat, half: CGFloat?, available: CGFloat, wide: Bool = false) {
             full = max(available, peek)
             self.peek = min(peek, full)
-            self.half = min(max(half ?? available / 2, self.peek), full)
+            let floor = wide && available < Self.shortCard ? available * 2 / 3 : self.peek
+            self.half = min(max(half ?? available / 2, self.peek, floor), full)
         }
 
         subscript(detent: Detent) -> CGFloat {
@@ -122,5 +127,14 @@ nonisolated enum FloatingSheetMetrics {
         detent == .peek
             ? MapPadding(leading: 0, bottom: safeBottom + margin + height)
             : MapPadding(leading: safeLeading + margin + width + margin, bottom: 0)
+    }
+}
+
+/// A content view's measured peek: what it shows above the fold of the sheet or card.
+nonisolated enum SheetPeek {
+    /// A phone sheet reaches down over the bottom safe area and keeps its peek 24 points under half the screen; the
+    /// card stands above the safe area and caps its own heights.
+    static func height(content: CGFloat, bottomInset: CGFloat, screenHeight: CGFloat, usesCard: Bool) -> CGFloat {
+        usesCard ? content.rounded() : min((content - bottomInset).rounded(), screenHeight / 2 - 24)
     }
 }

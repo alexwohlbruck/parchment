@@ -277,12 +277,11 @@ struct PlacePanel: View {
         #endif
     }
 
-    /// The peek fits the header and actions under the sheet's chrome, at least 24 points below half. A height
-    /// detent's sheet reaches down over the bottom safe area, so that comes off.
+    /// The peek fits the header and actions under the sheet's chrome.
     private func updatePeek() {
-        let half = map.screenHeight / 2
-        guard half > 0, headerBottom > 0 else { return }
-        let peek = min((navigationInset + headerBottom + Self.peekMargin - UIApplication.shared.windowBottomInset).rounded(), half - 24)
+        guard map.screenHeight > 0, headerBottom > 0 else { return }
+        let peek = SheetPeek.height(content: navigationInset + headerBottom + Self.peekMargin, bottomInset: UIApplication.shared.windowBottomInset,
+                                    screenHeight: map.screenHeight, usesCard: map.isWide)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }
 

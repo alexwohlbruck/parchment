@@ -36,9 +36,9 @@ struct HingeTests {
 
     @Test func tabletopCardFillsTheWidthBelowTheFold() {
         let hinge = Hinge(pose: .partiallyOpen, division: across)
-        #expect(FloatingSheetMetrics.width(window: inner, layout: .tabletop, hinge: hinge) == 669 - 24)
-        #expect(FloatingSheetMetrics.tabletopHeight(window: inner, hinge: hinge) == 917 - 470 - 24)
-        #expect(FloatingSheetMetrics.tabletopCover(window: inner, hinge: hinge, safeBottom: 20) == 917 - 450 + 20)
+        #expect(FloatingSheetMetrics.width(window: inner, layout: .tabletop, hinge: hinge) == CGFloat(669 - 24))
+        #expect(FloatingSheetMetrics.tabletopHeight(window: inner, hinge: hinge) == CGFloat(917 - 470 - 24))
+        #expect(FloatingSheetMetrics.tabletopCover(window: inner, hinge: hinge, safeBottom: 20) == CGFloat(917 - 450 + 20))
     }
 
     @Test func tabletopValuesAreNilOrZeroOtherwise() {
@@ -48,13 +48,54 @@ struct HingeTests {
     }
 
     @Test func theCardStopsShortOfAVerticalFold() {
-        let narrow = CGRect(x: 300, y: 0, width: 20, height: 917)
-        #expect(FloatingSheetMetrics.width(window: inner, layout: .wide, hinge: Hinge(pose: .open, division: narrow)) == 300 - 24)
-        #expect(FloatingSheetMetrics.width(window: inner, layout: .wide, hinge: Hinge(pose: .open, division: down)) == FloatingSheetMetrics.compactWidth)
+        let narrow = CGRect(x: 320, y: 0, width: 20, height: 917)
+        #expect(FloatingSheetMetrics.width(window: inner, layout: .wide, hinge: Hinge(pose: .open, division: narrow)) == CGFloat(320 - 24))
+        #expect(FloatingSheetMetrics.width(window: inner, layout: .wide, hinge: Hinge(pose: .open, division: down)) == CGFloat(325 - 24))
+    }
+
+    @Test func bookPostureGivesTheCardTheLeadingHalf() {
+        let window = CGSize(width: 867, height: 635)
+        let hinge = Hinge(pose: .partiallyOpen, division: CGRect(x: 455.5, y: 0, width: 40, height: 669))
+        #expect(hinge.isBook)
+        #expect(!hinge.isTabletop)
+        #expect(LayoutMode(regularWidth: true, hinge: hinge) == .wide)
+        #expect(FloatingSheetMetrics.width(window: window, layout: .wide, hinge: hinge) == CGFloat(455.5 - 24))
+    }
+
+    @Test func flatWithAVerticalFoldKeepsTheUsualCard() {
+        let hinge = Hinge(pose: .open, division: CGRect(x: 455.5, y: 0, width: 40, height: 669))
+        #expect(!hinge.isBook)
+        #expect(FloatingSheetMetrics.width(window: CGSize(width: 867, height: 635), layout: .wide, hinge: hinge) == FloatingSheetMetrics.compactWidth)
+    }
+
+    @Test func phoneSheetsIgnoreTheFold() {
+        let hinge = Hinge(pose: .partiallyOpen, division: CGRect(x: 200, y: 0, width: 20, height: 600))
+        #expect(FloatingSheetMetrics.width(window: CGSize(width: 400, height: 600), layout: .phone, hinge: hinge) == FloatingSheetMetrics.compactWidth)
+    }
+
+    @Test func aPhoneSheetsPeekStaysUnderHalfAndLosesTheSafeArea() {
+        #expect(SheetPeek.height(content: 300, bottomInset: 34, screenHeight: 874, usesCard: false) == 266)
+        #expect(SheetPeek.height(content: 500, bottomInset: 34, screenHeight: 874, usesCard: false) == CGFloat(874 / 2 - 24))
+    }
+
+    @Test func theCardsPeekIsTheWholeContent() {
+        #expect(SheetPeek.height(content: 340.4, bottomInset: 34, screenHeight: 669, usesCard: true) == 340)
     }
 
     @Test func theCardNeverGoesBelowTheMinimumWidth() {
         let early = CGRect(x: 150, y: 0, width: 20, height: 917)
-        #expect(FloatingSheetMetrics.width(window: inner, layout: .wide, hinge: Hinge(division: early)) == CompactWidth.minimum)
+        #expect(FloatingSheetMetrics.width(window: inner, layout: .wide, hinge: Hinge(pose: .open, division: early)) == CompactWidth.minimum)
+    }
+
+    @Test func aShortWideCardsHalfRisesToTwoThirds() {
+        let open = FloatingSheetMetrics.Heights(peek: 80, half: nil, available: 611, wide: true)
+        #expect(open.half == CGFloat(611 * 2 / 3))
+        let measured = FloatingSheetMetrics.Heights(peek: 80, half: 500, available: 611, wide: true)
+        #expect(measured.half == 500)
+    }
+
+    @Test func tallCardsAndPhonesOnTheirSideKeepHalf() {
+        #expect(FloatingSheetMetrics.Heights(peek: 80, half: nil, available: 900, wide: true).half == 450)
+        #expect(FloatingSheetMetrics.Heights(peek: 80, half: nil, available: 330).half == 165)
     }
 }

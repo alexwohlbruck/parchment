@@ -40,6 +40,7 @@
 * Apple Watch: save map areas for no connection, from the watch's map or your iPhone's offline maps. They download on Wi-Fi while charging, and the map along your route is kept for the trip.
 * Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
 * Timeline: tap a stay at one of your saved places to open that place.
+* iPhone Duo: the map fits every pose. Closed, controls sit beside the status bar; open, you get the iPad layout; half open, the map and your page split at the fold.
 
 ### Changed
 
@@ -54,6 +55,7 @@
 * New offline maps are named after their neighbourhood or suburb when there is one, with the date added if another map already has that name.
 * Apple Watch and Wear OS: the map's credits are tucked behind a small ⓘ button instead of sitting across the map.
 * Timeline: a stay is named by where you were, like "Home" or "139 Rogers Avenue", instead of the nearest place next door.
+* iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
 
 ### Fixed
 
@@ -107,6 +109,8 @@
 * Mac: the sidebar's search field keeps what you searched for while its results are open.
 * Place photos from Wikipedia load quickly instead of staying a grey box.
 * Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
+* iPhone: swiping up on a list in a sheet now raises the sheet fully before the list scrolls.
+* iPhone and iPad: the dashboard's tiles keep one text size instead of shrinking the longer names.
 
 ## [0.29.0] - 2026-12-11
 

@@ -744,13 +744,13 @@ Every screen below must show the full app with nothing clipped, overlapping or s
 | Tabletop | half-folded, horizontal hinge | Tabletop | Map and guidance banner above the hinge, the sheet's content below it; the sheet can't be dragged across the hinge. |
 | Dual screen | Surface Duo spanned: two screens with an occluding hinge | Wide | Map on one screen, the card's content filling the other; the hinge is a gap, never content. |
 
-**Platform notes.** iOS has no hinge API: a foldable iPhone is handled by its size class and window size alone, and its open state is the wide row. Android reads postures from Jetpack WindowManager (`WindowInfoTracker`), through the same root `LayoutMode` (adding `.cover` and `.tabletop`).
+**Platform notes.** iOS 27.1 reports the hinge's pose (`onHingeChange`) and where it divides the window (`reservedRegions(kind: .division)`), so iPhone Duo gets the book and tabletop rows; see *iPhone Duo* below. Android reads postures from Jetpack WindowManager (`WindowInfoTracker`), through the same root `LayoutMode` (adding `.cover` and `.tabletop`).
 
 **Testing.** Every row is shot in light and dark from these devices: iOS simulators iPhone SE (3rd generation) with Display Zoom on, iPhone 16e in landscape, iPad in Slide Over and one-third Split View; Android emulators Small Phone at the largest display size, a phone in landscape, Galaxy Z Flip (or a resizable emulator at the cover size), 7.6" Fold-in with outer display (folded, open, tabletop), and a 300 dp split-screen window. Layout logic (row selection, minimum widths, hinge avoidance) is pure and unit-tested on both apps.
 
 # Phase 24d · Foldables
 
-Android only: UIKit exposes no hinge or posture API. iOS gets 24b's size-class behaviour, which covers any iPad window shape.
+Both apps. Android reads Jetpack WindowManager; iOS 27.1 reads the hinge APIs that came with iPhone Duo (*iPhone Duo* below).
 
 ## Postures
 
@@ -820,6 +820,64 @@ Branch `feature/native-screens`. Shots in `/tmp/parchment-native/24d/` (`ios-<ro
   - iPhone SE: the map attribution sat on the sheet's top corner at peek; it now clears the floating sheet from the first layout.
   - Narrow iPad window: the search field squeezed below 160 beside the sync and account buttons.
 - **Not emulated:** Display Zoom (the simulator has no Display Zoom setting, so the zoomed row is covered by the narrow window and the unit tests); a foldable iPhone (no such simulator; it falls into the rows by size). The narrow row was shot once: a windowed iPad mini dragged to about 260 pt with Simulator's resize grip, which is narrower than the supported minimum. In windowed mode `simctl launch` and `simctl ui` hang, so only its dashboard peek was shot. Guidance wasn't shot on either app: starting it needs a server-planned route.
+
+## iPhone Duo (iOS, 2026-12-13)
+
+Apple's foldable (iPhone19,4) has a cover screen and a nearly square inner screen with a fold across it. Branch `feature/iphone-duo`.
+
+**What the SDK gives (iOS 27.1):**
+
+| API | What it reports |
+|---|---|
+| `View.onHingeChange` (`DeviceHinge`), `UIHingeInteraction` (`UIHinge`) | The pose, `closed`, `partiallyOpen` or `fullyOpen`, and the angle. No rect |
+| `GeometryProxy.reservedRegions(kind: .division)`, `UIView.reservedRegions(kind:)` | The fold in the view's coordinates, while it divides the window: a 40 pt band, reported only half open |
+| `reservedRegions(kind: .occlusion)` | What the system draws over the app: the cover's camera and status region, also on the inner screen |
+| Safe area | Both screens keep an 84 pt trailing column down their full height for the status region |
+| Bar items | On the cover, a page's bar buttons move into that column below the status region (`UIVerticalBarEdge`, `verticalBarCompressionBehavior`) |
+
+**What each pose reports:**
+
+| Pose | Screen | Size class | Fold |
+|---|---|---|---|
+| Closed | cover, 466 × 678 pt, content 382 wide | compact | none |
+| Open | inner, 951 × 669 pt in landscape (669 × 951 portrait) | regular | none while flat |
+| Partially open, landscape | inner | regular | vertical, x 455.5–495.5: book |
+| Partially open, portrait | inner | regular | horizontal across the middle: tabletop |
+
+**Layout** (`lib/layout/Hinge.swift`, `ControlColumn.swift`; read once at the root by `ReservedRegionsReader`):
+
+- **Closed:** the phone layout. The status column belongs to the system's bar, as in Settings and Safari: content stays out of it, and the map's controls stand in it, centred, below the status region (`ControlColumn`). Close is a toolbar item (`SheetCloseItem`), so the system puts it in the same column with the page's other buttons. Horizontal strips scroll out under the column to the screen edge (`edgeToEdgeScroll`).
+- **Open:** 24b's wide layout. The inner screen is short (635 pt of room), so a wide card shorter than 650 pt rises to two thirds at half instead of a strip. Controls stand in the status column too.
+- **Book** (half open, vertical fold): the card is the whole leading half up to the fold, less the margins, as on the Pixel Fold. The map's padding, the attribution and the street-imagery peek start past the fold.
+- **Tabletop** (half open, horizontal fold): `LayoutMode.tabletop`. The map takes the top half and the card the bottom, full width and pinned at its full height with no drag; the controls stay above the fold. Guidance keeps its own sheet.
+- **Continuity:** the route, the content stack and the camera live in the router and stores, so folding is a re-layout. A place opened flat stays open through book, tabletop and closed.
+- **Fallback:** older toolchains (`#if compiler(>=6.4)`) and Mac Catalyst read no hinge and no regions, so every other device keeps 24b and 24d unchanged.
+
+**Shared fixes from the Duo pass, on every iPhone and iPad:**
+
+- **Close:** a real `Button(role: .close)` toolbar item after the page's own buttons, in place of the floating overlay and its `SheetCloseRoom` placeholders. Pages with their own toolbar put it last themselves (`declaresSheetClose`). The place card and the dropped pin keep Close in their own header (`CardCloseButton`), as Maps' place card. The Mac card keeps `PaneBar`'s.
+- **Sheets grow before their list scrolls:** on iOS 27 `.presentationContentInteraction(.resizes)` no longer does it, so `sheetDetents` hands the drag to `CardScrollGesture`: lifting a list steps the sheet to its tallest detent and pulling down at the top steps one down (`SheetStep`). Covered by `SheetScrollTests` (UI) on seven sheets.
+- **Peeks:** a card's measured peek is its whole header (`SheetPeek`); the phone sheet's keeps its cap under half.
+- **Glass:** the card, the guidance dash and the place, directions and trip sheets use stock `.regular` glass and the system sheet surface (glass at partial heights, opaque at full), not a 70 % background tint or an opaque fill.
+- **Dashboard tiles** share one title size: if any title would be cut, all step down to footnote together.
+
+**Not done:**
+
+- A tabletop fold straight to a cover rotated on its side leaves the phone sheet up until relaunch, instead of the side card.
+- Lookout's inline title truncates beside four bar items in a 320 pt card (proposal below).
+- Guidance, sign-in, widgets and Live Activities weren't shot: guidance needs a planned route, sign-in a signed-out session.
+
+**Proposals** (not built):
+
+1. *Open, list beside map.* On the inner screen, search results, a collection and the library could take a full-height leading column, list and map side by side, the way the Pixel Fold's list-detail pane does, instead of the card.
+2. *Tabletop guidance.* Guidance in tabletop: the map and banner above the fold, the summary, lanes and speed panel below it. It needs guidance's sheet to read the fold.
+3. *Lookout's bar.* Move Add friend into the "…" menu, or show the title on its own row, so "Lookout" fits a 320 pt card.
+4. *Settings in tabletop.* Settings is a system page sheet across both halves; in tabletop it could sit below the fold like the card.
+5. *Cover peek.* On the 382 pt cover the dashboard's Home and Work row could drop its add tile into the row's menu, so both places show in full.
+
+**Screenshots:** `~/Documents/parchment-shots/duo-audit/`: `closed`, `open`, `partially-open-book`, `partially-open-tabletop` (every screen); `closed-after`, `after-inner`; `before-*` and `after-*` on iPhone 18 Pro and iPad; `continuity`; `apple-reference` (Settings and Safari on the cover).
+
+**How poses were changed:** there is no command for it (`simctl` has no pose or posture option and `screenConfig power` breaks DeviceHub). DeviceHub's Closed, Partially Open, Open and Rotate buttons appear only while the pointer is over the device, so a script selected the agent's own simulator by name, hovered the device, pressed the button through accessibility, then put the pointer, the selection and focus back.
 
 ## Android as built (24d, 2026-12-10)
 

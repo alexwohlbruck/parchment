@@ -21,6 +21,8 @@ enum LaunchOptions {
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
     static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// The native test server's stand-in for Mapillary's Graph API, e.g. `http://localhost:8790/__mapillary/graph`.
+    static var mapillaryGraph: URL? { UserDefaults.standard.string(forKey: "mapillary-graph").flatMap(URL.init(string:)) }
     /// A GPX, KML or KMZ file the Routes tab opens as if just picked, for the import confirmation's screenshots.
     static var routeImport: String? { UserDefaults.standard.string(forKey: "route-import") }
     /// A hex seed held for this launch with no server check, so library writes seal against a stand-in server.

@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
         if (launch.offlineClearAmbient) container.offlinePacks.clearAmbientCache()
         container.offlineStore.start()
         launch.server?.let(container.serverStore::select)
+        launch.mapillaryGraph?.let { container.mapillaryGraph.graphUrl = it }
         launch.accent?.let(container.themeStore::setAccent)
         container.identityStore.fixtureSeed = launch.fixtureSeed
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }

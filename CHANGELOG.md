@@ -4,6 +4,12 @@
 
 ### Changed
 
+### Fixed
+
+## [0.30.1] - 2026-12-13
+
+### Changed
+
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 
 ### Fixed

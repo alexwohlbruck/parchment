@@ -40,6 +40,9 @@
 * Apple Watch: search has 8 quick categories, and Siri can start directions home, to a saved place, or show what's leaving nearby.
 * Apple Watch: save map areas for no connection, from the watch's map or your iPhone's offline maps. They download on Wi-Fi while charging, and the map along your route is kept for the trip.
 * Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
+* Apple Watch and Wear OS: friends, private collections and recent places show on your watch even with your phone left behind. Your phone sends the keys by itself, and you can turn this off in Navigation settings.
+* Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
+* See which watch can read your private data in Sessions.
 
 ### Changed
 
@@ -103,6 +106,7 @@
 * Wear OS: the map's info button and the "Not saved for offline" note no longer sit under the save-area button.
 * Apple Watch: on the Outdoors map, the info button moves above your elevation instead of covering it.
 * Mac: the About link at the bottom of the sidebar sits in its own footer instead of over your recents.
+* Apple Watch: after signing out on the watch, the last account's friends and places no longer come back the next time the app opens.
 
 ## [0.29.0] - 2026-12-11
 

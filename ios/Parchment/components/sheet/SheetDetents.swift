@@ -1,8 +1,9 @@
 import SwiftUI
 
 extension View {
-    /// Detents for every sheet in the app, shortest first: lifting a list inside the sheet first grows it to its tallest
-    /// detent, and pulling the list down from its top lowers it a detent, as Maps' sheets behave.
+    /// Detents for every sheet in the app, shortest first: a list inside the sheet doesn't scroll until the sheet is at its
+    /// tallest. Lifting the list raises the sheet a detent (a flick goes all the way), and pulling it down from its top
+    /// lowers it a detent, as Maps' sheets and the web's three snap points behave.
     func sheetDetents(_ detents: [PresentationDetent]) -> some View {
         modifier(GrowingSheet(detents: detents, selection: nil))
     }
@@ -40,18 +41,31 @@ private struct GrowingSheet: ViewModifier {
             canExpand: { index < detents.count - 1 },
             canShrink: { index > 0 },
             begin: { expanding in
-                let next = SheetStep.next(index: index, count: detents.count, expanding: expanding)
-                withAnimation(reduceMotion ? nil : .smooth) { current.wrappedValue = detents[next] }
+                step(to: SheetStep.next(index: index, count: detents.count, expanding: expanding))
             },
             change: { _ in },
-            end: { _, _ in })
+            end: { expanding, velocity in
+                if expanding, SheetStep.isFlick(velocity) { step(to: detents.count - 1) }
+            })
+    }
+
+    private func step(to next: Int) {
+        guard detents.indices.contains(next), next != index else { return }
+        withAnimation(reduceMotion ? nil : .smooth) { current.wrappedValue = detents[next] }
     }
 }
 
-/// Where a drag the sheet took from its list leaves it: lifting goes to the tallest detent, pulling down steps one down.
+/// Where a drag the sheet took from its list leaves it: one detent in the drag's direction, or the tallest for a flick.
 nonisolated enum SheetStep {
+    /// An upward release faster than this, in points a second, is a flick.
+    static let flickSpeed: CGFloat = 1000
+
     static func next(index: Int, count: Int, expanding: Bool) -> Int {
         guard count > 0 else { return 0 }
-        return expanding ? count - 1 : max(0, min(index, count - 1) - 1)
+        let current = min(max(index, 0), count - 1)
+        return expanding ? min(current + 1, count - 1) : max(current - 1, 0)
     }
+
+    /// Window velocities point down, so a flick upward is strongly negative.
+    static func isFlick(_ velocity: CGFloat) -> Bool { velocity < -flickSpeed }
 }

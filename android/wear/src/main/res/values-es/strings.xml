@@ -854,6 +854,8 @@
     <string name="friends__addDialog__userNotFound">Usuario no encontrado. Verifica el identificador e intenta de nuevo.</string>
     <string name="friends__addFirstFriend">Añade tu primer amigo</string>
     <string name="friends__addFriend">Añadir amigo</string>
+    <string name="friends__arrival__arrived">{name} ha llegado</string>
+    <string name="friends__arrival__onTheWay">{name} va de camino y llega a las {time}</string>
     <string name="friends__cancel">Cancelar</string>
     <string name="friends__countMany">{n} amigos</string>
     <string name="friends__countOne">{n} amigo</string>
@@ -3583,6 +3585,7 @@
     <string name="settings__auth__scopes__trips_read__title">Planear viajes</string>
     <string name="settings__auth__scopes__weather_read__description">Clima, calidad del aire e incendios</string>
     <string name="settings__auth__scopes__weather_read__title">Consultar el clima</string>
+    <string name="settings__auth__sessions__canReadPrivate">Puede leer datos privados</string>
     <string name="settings__auth__sessions__columns__device">Dispositivo</string>
     <string name="settings__auth__sessions__columns__signedIn">Sesión iniciada</string>
     <string name="settings__auth__sessions__deleteCurrentDescription">Has iniciado sesión aquí — continuar te cerrará la sesión de inmediato.</string>
@@ -4311,12 +4314,15 @@
     <string name="watch__companion__update">Actualiza Parchment en tu teléfono</string>
     <string name="watch__departure__countDown">Cuenta atrás</string>
     <string name="watch__departure__counting">Cuenta atrás activada</string>
+    <string name="watch__guidance__arrivalQueued">Se enviará cuando vuelva tu teléfono</string>
     <string name="watch__guidance__backToRoute">Vuelve a la ruta</string>
     <string name="watch__guidance__continueOnPhone">Seguir aquí</string>
     <string name="watch__guidance__lowBattery">Ahorrando batería: solo toques</string>
     <string name="watch__guidance__needsPhone">Abre Parchment en tu teléfono para empezar</string>
     <string name="watch__guidance__onWatch">Guiando en tu reloj</string>
     <string name="watch__guidance__phoneAway">Teléfono fuera de alcance</string>
+    <string name="watch__guidance__shareArrival">Compartir llegada</string>
+    <string name="watch__guidance__sharingArrival">Compartiendo llegada con {names}</string>
     <string name="watch__guidance__then">Luego {road}</string>
     <string name="watch__guidance__tookOver">Guiando en tu reloj</string>
     <string name="watch__guidance__voice__all">Voz y toques</string>
@@ -4326,6 +4332,9 @@
     <string name="watch__home__map">Mapa</string>
     <string name="watch__home__noPlaces">Guarda lugares en tu teléfono para verlos aquí</string>
     <string name="watch__home__saved">Lugares guardados</string>
+    <string name="watch__keys__detail">Tu reloj puede mostrarlos sin el teléfono. Si pierdes el reloj, restablece tus claves</string>
+    <string name="watch__keys__noLock">Configura un bloqueo de pantalla para usar esto</string>
+    <string name="watch__keys__toggle">Amigos y lugares privados en tu reloj</string>
     <string name="watch__leaveBy__notify">Sal ya hacia {place} · {plan}</string>
     <string name="watch__link__codeLabel">Código de tu reloj</string>
     <string name="watch__link__confirm">¿Iniciar sesión en Parchment en tu {device}?</string>

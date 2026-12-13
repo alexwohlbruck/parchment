@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 import Observation
 import UIKit
 
@@ -45,6 +46,7 @@ final class LocationSharingStore: AccountScoped {
         broadcaster.onNotPrimary = { DevicesStore.shared.refusedNotPrimary() }
         broadcaster.onSent = { location, still in DevicesStore.shared.report(location, still: still) }
         broadcaster.pushRoute = { DevicesStore.shared.hasPushRoute }
+        broadcaster.arrival = { ArrivalShareStore.shared.arrival(for: $0) }
     }
 
     var activeConfigs: [LocationShareService.Config] { configs.filter { $0.isActive(now: tick) } }
@@ -176,6 +178,10 @@ final class LocationSharingStore: AccountScoped {
     /// Location is asked for at the moment of need; a refusal leaves the switch off and says so inline. Always is
     /// asked for after the share is saved, so it never holds sharing up.
     func share(_ friend: Friendship, for duration: ShareDuration) async -> Bool {
+        await share(friend, until: duration.expiry())
+    }
+
+    func share(_ friend: Friendship, until expiresAt: Date?) async -> Bool {
         let key = Handle.canonical(friend.friendHandle)
         let permission = BackgroundLocationPermission.shared
         if permission.authorization == .notDetermined { _ = await permission.request(.sharing) }
@@ -188,7 +194,7 @@ final class LocationSharingStore: AccountScoped {
         saving.insert(key)
         defer { saving.remove(key) }
         do {
-            try await service.share(friend.friendHandle, expiresAt: duration.expiry())
+            try await service.share(friend.friendHandle, expiresAt: expiresAt)
         } catch {
             BannerStore.shared.error(ErrorMessage.describe(error))
             return false
@@ -224,6 +230,8 @@ final class LocationSharingStore: AccountScoped {
 
     /// After trusting new keys, so the friend gets a fresh position at once.
     func broadcastNow() { broadcaster.broadcastNow() }
+
+    func broadcastNowAndWait() async { await broadcaster.broadcastNowAndWait() }
 
     private func refreshAndBroadcast() async {
         await refresh()

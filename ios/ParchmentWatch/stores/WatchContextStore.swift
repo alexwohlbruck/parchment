@@ -40,11 +40,16 @@ final class WatchContextStore {
         rebuild()
     }
 
-    /// The collections the watch can open (31o), kept for offline.
-    var collections: [WatchCollection] { server?.collections ?? [] }
+    /// The collections the watch can open (31o), kept for offline, then the private ones 31m's keys open.
+    var collections: [WatchCollection] { (server?.collections ?? []) + WatchKeysStore.shared.collections }
 
-    /// Whether the recents include the phone's synced list, or only this watch's.
-    var hasPhoneRecents: Bool { !(phone?.recents.isEmpty ?? true) }
+    /// Whether the recents include the synced list, or only this watch's.
+    var hasPhoneRecents: Bool { !(phone?.recents.isEmpty ?? true) || !WatchKeysStore.shared.recents.isEmpty }
+
+    /// 31m's keys opened something, or were wiped.
+    func privateDataChanged() {
+        rebuild()
+    }
 
     func receive(_ context: WatchContext) {
         needsPhoneUpdate = false
@@ -68,7 +73,10 @@ final class WatchContextStore {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        async let opened: Void = WatchKeysStore.shared.refreshLibrary()
         guard let data = await WatchServerSync.fetch(api: api, previous: server?.collections, now: now), WatchSessionStore.shared.isSignedIn else { return }
+        _ = await opened
+        WatchKeysStore.shared.check(kmVersion: data.kmVersion)
         server = data
         try? AppGroup.write(encoder.encode(data), to: Self.serverFile)
         rebuild()
@@ -90,8 +98,10 @@ final class WatchContextStore {
     }
 
     private func rebuild() {
-        let next = WatchStandalone.merge(server: server, phone: phone, recents: recents.recents,
-                                         sessionServer: WatchSessionStore.shared.server)
+        let keys = WatchKeysStore.shared
+        let next = WatchStandalone.merge(server: server, phone: phone, recents: recents.recents, sessionServer: WatchSessionStore.shared.server,
+                                         friends: keys.friends, syncedRecents: keys.recents,
+                                         privatePlaces: keys.collections.filter { $0.sharedBy == nil }.flatMap(\.places))
         guard next != context else { return }
         let frequentsChanged = next?.frequents != context?.frequents
         context = next

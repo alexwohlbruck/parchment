@@ -48,18 +48,23 @@ final class PhoneLink: NSObject {
         let changed = reachable != isReachable
         isReachable = reachable
         self.hasPhoneApp = hasPhoneApp
+        if !hasPhoneApp, WatchKeysStore.shared.hasKeys { WatchKeysStore.shared.wipe(.unpaired) }
         if reachable {
             Task {
                 await WatchRecentsStore.shared.flush()
                 await MarkedLocationsStore.shared.flush()
+                await ArrivalRelay.shared.flush()
             }
         }
         if changed { WatchGuide.shared.reachabilityChanged(reachable) }
     }
 
-    /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and learns its screen size.
-    private func sayHello() {
-        guard let session, let message = try? WatchMessage.hello(WatchDevice.hello).encoded() else { return }
+    /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and sends its read keys (31m) to
+    /// the link key named here.
+    func sayHello() {
+        var hello = WatchDevice.hello
+        hello.keysPublicKey = WatchKeysStore.shared.linkPublicKey
+        guard let session, let message = try? WatchMessage.hello(hello).encoded() else { return }
         session.transferUserInfo(message)
     }
 
@@ -72,6 +77,8 @@ final class PhoneLink: NSObject {
         case .steps(let steps): GuidanceMirrorStore.shared.steps = steps
         case .routeLine(let line): GuidanceMirrorStore.shared.phoneLine = line
         case .route(let route): WatchGuide.shared.received(route)
+        case .keys(let envelope): Task { await WatchKeysStore.shared.receive(envelope) }
+        case .keysRevoked: WatchKeysStore.shared.wipe(.turnedOff)
         default: break
         }
     }

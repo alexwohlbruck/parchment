@@ -2237,6 +2237,10 @@
       "notificationGeneric": "A friend checked your location",
       "summary": "{n} friends checked your location",
       "channel": "Location checks"
+    },
+    "arrival": {
+      "onTheWay": "{name} is on the way, arriving at {time}",
+      "arrived": "{name} has arrived"
     }
   },
   "dashboard": {
@@ -3966,7 +3970,8 @@
         "signOutOthersDescription": "You'll stay signed in here. Recommended if a device was lost or stolen.",
         "signOutOthersSuccess": "Signed out of other devices.",
         "signOutOthersFailed": "Couldn't sign out other devices.",
-        "signedIn": "Signed in {date}"
+        "signedIn": "Signed in {date}",
+        "canReadPrivate": "Can read private data"
       },
       "scopes": {
         "places:read": {
@@ -6124,7 +6129,10 @@
         "all": "Voice and taps",
         "taps": "Taps only",
         "off": "Silent"
-      }
+      },
+      "shareArrival": "Share arrival",
+      "sharingArrival": "Sharing arrival with {names}",
+      "arrivalQueued": "Sends when your phone is back"
     },
     "nearby": {
       "savedStops": "Saved stops",
@@ -6220,6 +6228,11 @@
       "retrace": "Retrace my path",
       "title": "Back to start",
       "recording": "Recording your path"
+    },
+    "keys": {
+      "toggle": "Friends and private places on your watch",
+      "detail": "Your watch can show them without your phone. If you lose your watch, reset your keys",
+      "noLock": "Set a screen lock to use this"
     }
   },
   "errors": {

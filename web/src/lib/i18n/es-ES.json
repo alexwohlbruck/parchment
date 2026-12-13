@@ -2237,6 +2237,10 @@
       "notificationGeneric": "Un amigo ha consultado tu ubicación",
       "summary": "{n} amigos han consultado tu ubicación",
       "channel": "Consultas de ubicación"
+    },
+    "arrival": {
+      "onTheWay": "{name} va de camino y llega a las {time}",
+      "arrived": "{name} ha llegado"
     }
   },
   "dashboard": {
@@ -3966,7 +3970,8 @@
         "signOutOthersDescription": "Seguirás con la sesión iniciada aquí. Recomendado si un dispositivo se perdió o fue robado.",
         "signOutOthersSuccess": "Sesión cerrada en otros dispositivos.",
         "signOutOthersFailed": "No se pudo cerrar sesión en otros dispositivos.",
-        "signedIn": "Sesión iniciada el {date}"
+        "signedIn": "Sesión iniciada el {date}",
+        "canReadPrivate": "Puede leer datos privados"
       },
       "scopes": {
         "places:read": {
@@ -6124,7 +6129,10 @@
         "all": "Voz y toques",
         "taps": "Solo toques",
         "off": "Silencio"
-      }
+      },
+      "shareArrival": "Compartir llegada",
+      "sharingArrival": "Compartiendo llegada con {names}",
+      "arrivalQueued": "Se enviará cuando vuelva tu teléfono"
     },
     "nearby": {
       "savedStops": "Paradas guardadas",
@@ -6220,6 +6228,11 @@
       "retrace": "Volver por mi recorrido",
       "title": "Volver al inicio",
       "recording": "Grabando tu recorrido"
+    },
+    "keys": {
+      "toggle": "Amigos y lugares privados en tu reloj",
+      "detail": "Tu reloj puede mostrarlos sin el teléfono. Si pierdes el reloj, restablece tus claves",
+      "noLock": "Configura un bloqueo de pantalla para usar esto"
     }
   },
   "errors": {

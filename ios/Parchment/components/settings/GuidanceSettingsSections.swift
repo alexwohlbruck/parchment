@@ -5,6 +5,7 @@ import SwiftUI
 struct GuidanceSettingsSections: View {
     @Bindable private var settings = GuidanceSettingsStore.shared
     @State private var voices: [SpeechVoice] = []
+    @State private var privateDataOnWatch = WatchKeySync.shared.isOn
 
     private static let rates = [0.75, 1, 1.15, 1.25, 1.5]
     private var language: String { AppLanguage.current.rawValue }
@@ -54,7 +55,11 @@ struct GuidanceSettingsSections: View {
                 Toggle(isOn: $settings.guidance.watchLeaveBy) {
                     SettingsItem(title: "watch.settings.leaveBy", systemImage: "figure.walk.departure")
                 }
+                Toggle(isOn: $privateDataOnWatch) {
+                    SettingsItem(title: "watch.keys.toggle", description: "watch.keys.detail", systemImage: "lock.applewatch")
+                }
             }
+            .onChange(of: privateDataOnWatch) { _, on in WatchKeySync.shared.isOn = on }
             .onChange(of: settings.guidance.watchHaptics) { WatchLinkService.shared.republish() }
             .onChange(of: settings.guidance.watchLeaveBy) { WatchLinkService.shared.republish() }
         }

@@ -5,6 +5,7 @@ import SwiftUI
 struct CollectionsView: View {
     @State private var contexts = WatchContextStore.shared
     @State private var link = PhoneLink.shared
+    @State private var keys = WatchKeysStore.shared
 
     var body: some View {
         List {
@@ -21,7 +22,7 @@ struct CollectionsView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            if !link.isReachable {
+            if !link.isReachable, !keys.hasKeys {
                 Text(t("watch.companion.private"))
                     .foregroundStyle(.secondary)
             }

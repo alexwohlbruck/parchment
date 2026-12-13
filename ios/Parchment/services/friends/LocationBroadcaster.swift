@@ -29,6 +29,8 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
     var onSent: (LocationData, _ still: Bool) -> Void = { _, _ in }
     /// The device can be woken for a fix, so a still phone refreshes less (20h *Relaxed cadence*).
     var pushRoute: () -> Bool = { false }
+    /// Share arrival (31o): the trip a friend was chosen to hear about.
+    var arrival: (String) -> SharedArrival? = { _ in nil }
 
     private let manager = CLLocationManager()
     private let activity = CMMotionActivityManager()
@@ -116,9 +118,13 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
 
     /// After a share changes: send the latest fix to everyone now.
     func broadcastNow() {
+        Task { await broadcastNowAndWait() }
+    }
+
+    func broadcastNowAndWait() async {
         lastTime = nil
         lastPosition = nil
-        if fix != nil { Task { await broadcast() } }
+        if fix != nil { await broadcast() }
     }
 
     // MARK: Tiers
@@ -218,8 +224,10 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
         guard let sender = sender() else { return }
         var location = fix
         DevicesStore.addBattery(&location)
-        let plaintext = location.jsonText
         let rows: [LocationShareService.Outgoing] = targets.compactMap { target in
+            var shared = location
+            shared.arrival = arrival(target.handle)
+            let plaintext = shared.jsonText
             let sentAt = ISODate.format(.now)
             let binding = FriendShare.Binding(sender: sender.handle, recipient: target.handle, timestamp: sentAt)
             guard let blob = try? FriendShare.encrypt(plaintext, signingPrivateKey: sender.signingPrivateKey,

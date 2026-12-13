@@ -18,6 +18,13 @@ public nonisolated struct KeychainWatchSecrets: WatchSecretStorage {
 
     public init() {}
 
+    /// Simulators can't set a passcode, so there the keys need only an unlocked device.
+    #if targetEnvironment(simulator)
+    static var accessible: CFString { kSecAttrAccessibleWhenUnlockedThisDeviceOnly }
+    #else
+    static var accessible: CFString { kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly }
+    #endif
+
     public func read(_ account: String) -> Data? {
         var query = query(account)
         query[kSecReturnData as String] = true
@@ -31,7 +38,7 @@ public nonisolated struct KeychainWatchSecrets: WatchSecretStorage {
         delete(account)
         var item = query(account)
         item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
+        item[kSecAttrAccessible as String] = Self.accessible
         let status = SecItemAdd(item as CFDictionary, nil)
         guard status == errSecSuccess else { throw Failure.status(status) }
     }

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import ParchmentKit
 
 /// 31m on the watch: the read keys the phone sent, and what they open with the watch's own session: friends' locations,
@@ -15,8 +16,10 @@ final class WatchKeysStore {
     private(set) var recents: [WatchContext.Recent] = []
 
     @ObservationIgnored private let vault: WatchKeyVault
+    @ObservationIgnored private let log = Logger(subsystem: "app.parchment", category: "watch-keys")
     /// A bundle that arrived before the watch had a session to check it against.
     @ObservationIgnored private var pending: WatchKeyEnvelope?
+    @ObservationIgnored private var openedAt: Date?
 
     /// Friends are polled this often while their screen is open, never in the background.
     static let friendsPoll: Duration = .seconds(60)
@@ -46,7 +49,11 @@ final class WatchKeysStore {
     var hasKeys: Bool { keys != nil }
 
     /// Announced in the watch's hello; nil when the watch has no passcode to protect keys with.
-    var linkPublicKey: String? { vault.linkPublicKey()?.base64EncodedString() }
+    var linkPublicKey: String? {
+        let key = vault.linkPublicKey()?.base64EncodedString()
+        if key == nil { log.notice("no link key: the Keychain refused it") }
+        return key
+    }
 
     func receive(_ envelope: WatchKeyEnvelope) async {
         let session = WatchSessionStore.shared
@@ -54,11 +61,17 @@ final class WatchKeysStore {
         pending = nil
         guard let identity: Identity = try? await session.api.get("/users/me/identity"),
               let signing = identity.signingKey.flatMap({ Data(base64Encoded: $0) }),
-              let encryption = identity.encryptionKey.flatMap({ Data(base64Encoded: $0) }),
-              let bundle = try? vault.store(envelope, deviceId: WatchDevice.id, identitySigningKey: signing, identityEncryptionKey: encryption)
-        else { return }
+              let encryption = identity.encryptionKey.flatMap({ Data(base64Encoded: $0) })
+        else { return log.notice("keys not checked: no identity") }
+        let bundle: WatchKeyBundle
+        do {
+            bundle = try vault.store(envelope, deviceId: WatchDevice.id, identitySigningKey: signing, identityEncryptionKey: encryption)
+        } catch {
+            return log.notice("keys refused: \(String(describing: error), privacy: .public)")
+        }
         guard WatchKeys.isCurrent(bundle, serverKmVersion: identity.kmVersion) else { return wipe(.keysRotated) }
         keys = bundle
+        log.notice("keys stored: \(bundle.collectionKeys.count, privacy: .public) collections, \(bundle.friendKeys.count, privacy: .public) friends")
         _ = try? await session.api.put("/auth/sessions/current/key-scope", body: Scope(scope: "watch-read"))
         await refreshLibrary()
     }
@@ -78,8 +91,10 @@ final class WatchKeysStore {
     func wipe(_ reason: WatchKeyWipe) {
         let had = keys != nil
         vault.wipe()
+        log.notice("keys wiped: \(reason.rawValue, privacy: .public)")
         keys = nil
         pending = nil
+        openedAt = nil
         friends = nil
         collections = []
         recents = []
@@ -89,7 +104,7 @@ final class WatchKeysStore {
             break
         case .turnedOff, .keysRotated, .unpaired:
             if had { Task { _ = try? await WatchSessionStore.shared.api.put("/auth/sessions/current/key-scope", body: Scope(scope: nil)) } }
-            PhoneLink.shared.sayHello()
+            PhoneLink.shared.sayHello(now: true)
         }
     }
 
@@ -102,9 +117,13 @@ final class WatchKeysStore {
         WatchContextStore.shared.privateDataChanged()
     }
 
-    /// Private collections with their places, and 13d's synced recents, on open.
-    func refreshLibrary() async {
+    /// Private collections with their places, 13d's synced recents and friends' latest locations, on open. What they
+    /// open is kept in memory only, so a relaunch fetches again whatever `maxAge` says.
+    func refreshLibrary(maxAge: TimeInterval = 0, now: Date = .now) async {
         guard let keys, WatchSessionStore.shared.isSignedIn else { return }
+        if let openedAt, now.timeIntervalSince(openedAt) < maxAge { return }
+        openedAt = now
+        async let friendsFetched: Void = refreshFriends()
         let api = WatchSessionStore.shared.api
         async let rows: [WatchCollectionRow]? = try? api.get("/library/collections")
         async let shared: [WatchCollectionRow]? = try? api.get("/library/collections/shared-with-me")
@@ -123,6 +142,7 @@ final class WatchKeysStore {
             return points
         }
         let envelope = await blob
+        _ = await friendsFetched
         guard self.keys == keys else { return }
         collections = WatchPrivateData.collections(readable, points: points, keys: keys)
         recents = WatchPrivateData.recents(envelope.flatMap { WatchPrivateData.blob($0.encryptedBlob, type: WatchPrivateData.placesBlob, keys: keys) })

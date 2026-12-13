@@ -231,7 +231,18 @@ final class LocationSharingStore: AccountScoped {
     /// After trusting new keys, so the friend gets a fresh position at once.
     func broadcastNow() { broadcaster.broadcastNow() }
 
-    func broadcastNowAndWait() async { await broadcaster.broadcastNowAndWait() }
+    /// The latest fix to these friends now, whether or not the broadcaster runs: Share arrival sends even when friends
+    /// otherwise see the user only on request.
+    func send(to handles: [String]) async {
+        let fix = broadcaster.latest ?? LocationService.shared.coordinates.map {
+            LocationData(lat: $0.lat, lng: $0.lng, timestamp: (Date.now.timeIntervalSince1970 * 1000).rounded())
+        }
+        guard let fix else { return }
+        let chosen = Set(handles.map(Handle.canonical))
+        let targets = await recipients().filter { chosen.contains(Handle.canonical($0.handle)) }
+        guard !targets.isEmpty else { return }
+        try? await broadcaster.sendOnce(fix, to: targets)
+    }
 
     private func refreshAndBroadcast() async {
         await refresh()

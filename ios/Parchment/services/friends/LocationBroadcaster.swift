@@ -118,13 +118,9 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
 
     /// After a share changes: send the latest fix to everyone now.
     func broadcastNow() {
-        Task { await broadcastNowAndWait() }
-    }
-
-    func broadcastNowAndWait() async {
         lastTime = nil
         lastPosition = nil
-        if fix != nil { await broadcast() }
+        if fix != nil { Task { await broadcast() } }
     }
 
     // MARK: Tiers

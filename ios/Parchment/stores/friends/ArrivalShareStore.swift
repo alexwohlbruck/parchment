@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import ParchmentKit
 
 /// Share arrival (31o), sent by the phone for a trip on either device: the chosen friends get the user's location with
@@ -12,6 +13,7 @@ final class ArrivalShareStore {
     private(set) var trip: WatchArrival?
 
     @ObservationIgnored private var temporary: Set<String> = []
+    @ObservationIgnored private let log = Logger(subsystem: "app.parchment", category: "watch")
     @ObservationIgnored private let sharing: LocationSharingStore
     @ObservationIgnored private let friends: FriendsStore
     @ObservationIgnored private let now: () -> Date
@@ -37,6 +39,7 @@ final class ArrivalShareStore {
     /// A request from the watch, or the phone's own guidance moving on.
     @discardableResult
     func apply(_ request: WatchArrival) async -> WatchReply {
+        log.notice("share arrival: \(request.state.rawValue, privacy: .public) to \(request.handles.count, privacy: .public) friends")
         guard !request.isStale(now: now()) else { return .error(.refused) }
         switch request.state {
         case .onTheWay:
@@ -45,14 +48,14 @@ final class ArrivalShareStore {
             if started {
                 guard await shareWithChosen(request, until: request.arrivesAt.addingTimeInterval(Self.grace)) else { return .error(.failed) }
             } else {
-                await sharing.broadcastNowAndWait()
+                await sharing.send(to: request.handles)
             }
         case .arrived:
             switch trip?.state {
             case .onTheWay?:
                 trip?.state = .arrived
                 trip?.arrivesAt = request.arrivesAt
-                await sharing.broadcastNowAndWait()
+                await sharing.send(to: request.handles)
                 await endTemporaryShares(after: Self.arrivedFor)
             case nil:
                 trip = request
@@ -64,7 +67,7 @@ final class ArrivalShareStore {
         case .cancelled:
             guard trip?.state == .onTheWay else { return .ok }
             trip = nil
-            await sharing.broadcastNowAndWait()
+            await sharing.send(to: request.handles)
             await endTemporaryShares(after: nil)
         }
         return .ok
@@ -89,7 +92,7 @@ final class ArrivalShareStore {
                 shared = true
             }
         }
-        await sharing.broadcastNowAndWait()
+        await sharing.send(to: request.handles)
         return shared
     }
 

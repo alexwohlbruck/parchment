@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Observation
+import os
 import ParchmentKit
 
 /// 31m: the watch's read keys, sealed to its link key and sent over WatchConnectivity whenever what they open changes:
@@ -11,6 +12,8 @@ final class WatchKeySync {
 
     private let defaults = UserDefaults.standard
     private var syncing: Task<Void, Never>?
+    private var again = false
+    private let log = Logger(subsystem: "app.parchment", category: "watch")
 
     private static let enabledKey = "watch.privateData"
     private static let receiverKey = "watch.keysPublicKey"
@@ -40,28 +43,46 @@ final class WatchKeySync {
         }
     }
 
-    /// The watch's hello names its link key; a new one (after a wipe) gets a fresh bundle.
+    /// The watch says hello whenever the phone comes into reach, so a bundle it missed goes again; a new link key (after
+    /// a wipe) gets a fresh one.
     func received(_ hello: WatchHello) {
-        guard let key = hello.keysPublicKey, key != defaults.string(forKey: Self.receiverKey) else { return }
+        guard let key = hello.keysPublicKey else { return log.notice("watch can't keep keys (no passcode)") }
         defaults.set(key, forKey: Self.receiverKey)
         defaults.removeObject(forKey: Self.sentKey)
         sync()
     }
 
-    /// Sends a bundle when it differs from the last one sent; cheap to call on every context publish.
+    /// Sends a bundle when it differs from the last one sent; cheap to call on every context publish. A call made while
+    /// one is under way runs again after it, so a link key that arrives mid-sync isn't lost.
     func sync() {
-        guard isOn, syncing == nil else { return }
+        guard isOn else { return }
+        again = true
+        guard syncing == nil else { return }
         syncing = Task {
             defer { syncing = nil }
-            guard let deviceId = WatchLinkService.shared.watchDeviceId,
-                  let receiver = defaults.string(forKey: Self.receiverKey).flatMap({ Data(base64Encoded: $0) }),
-                  let bundle = await bundle(), let signing = IdentityStore.shared.keys?.signingPrivateKey,
-                  let envelope = try? WatchKeys.seal(bundle, receiverPublicKey: receiver, deviceId: deviceId, identitySigningKey: signing)
-            else { return }
-            let fingerprint = Self.fingerprint(bundle, receiver: receiver)
-            guard fingerprint != defaults.string(forKey: Self.sentKey), WatchLinkService.shared.transfer(.keys(envelope)) else { return }
-            defaults.set(fingerprint, forKey: Self.sentKey)
+            while again, !Task.isCancelled {
+                again = false
+                await send()
+            }
         }
+    }
+
+    private func send() async {
+        guard let deviceId = WatchLinkService.shared.watchDeviceId,
+              let receiver = defaults.string(forKey: Self.receiverKey).flatMap({ Data(base64Encoded: $0) }) else { return }
+        guard let bundle = await bundle(), let signing = IdentityStore.shared.keys?.signingPrivateKey else {
+            return log.notice("watch keys not sent: identity \(String(describing: IdentityStore.shared.status), privacy: .public)")
+        }
+        let envelope: WatchKeyEnvelope
+        do {
+            envelope = try WatchKeys.seal(bundle, receiverPublicKey: receiver, deviceId: deviceId, identitySigningKey: signing)
+        } catch {
+            return log.error("watch keys not sealed: \(String(describing: error), privacy: .public)")
+        }
+        let fingerprint = Self.fingerprint(bundle, receiver: receiver)
+        guard fingerprint != defaults.string(forKey: Self.sentKey), WatchLinkService.shared.deliver(.keys(envelope)) else { return }
+        defaults.set(fingerprint, forKey: Self.sentKey)
+        log.notice("watch keys sent: \(bundle.collectionKeys.count, privacy: .public) collections, \(bundle.friendKeys.count, privacy: .public) friends")
     }
 
     /// The switch went off: the watch drops its keys at once, or when it next hears from the phone.
@@ -69,7 +90,7 @@ final class WatchKeySync {
         syncing?.cancel()
         syncing = nil
         defaults.removeObject(forKey: Self.sentKey)
-        WatchLinkService.shared.transfer(.keysRevoked)
+        WatchLinkService.shared.deliver(.keysRevoked)
     }
 
     /// The watch was unpaired or the account closed: the next watch, or account, starts again.
@@ -82,8 +103,14 @@ final class WatchKeySync {
 
     private func bundle() async -> WatchKeyBundle? {
         let identity = IdentityStore.shared
-        guard identity.status == .ready, let seed = identity.readableSeed, let handle = identity.handle,
-              let userId = AccountScope.shared.current?.userId else { return nil }
+        guard identity.status == .ready, let seed = identity.readableSeed, let handle = identity.handle else {
+            log.notice("watch keys not sent: seed \(identity.readableSeed != nil, privacy: .public), handle \(identity.handle != nil, privacy: .public)")
+            return nil
+        }
+        guard let userId = AccountScope.shared.current?.userId else {
+            log.notice("watch keys not sent: no account open")
+            return nil
+        }
         let collections = CollectionsStore.shared
         let collectionKeys = collections.collections.filter { $0.isPrivate && !$0.isArchived }.compactMap { collection in
             collections.key(collection).map {

@@ -54,14 +54,14 @@ final class ArrivalRelay {
         isQueued = false
     }
 
+    /// A phone busy drawing its map can take longer than the usual 2 s to acknowledge.
+    static let replyTimeout: Duration = .seconds(10)
+
     private func send(_ request: WatchArrival) async {
-        if await PhoneLink.shared.send(.shareArrival(request)) == .ok {
-            if pending == request { pending = nil }
-            isQueued = pending != nil
-        } else {
-            pending = request
-            isQueued = true
-        }
+        var sent = await PhoneLink.shared.send(.shareArrival(request), timeout: Self.replyTimeout) == .ok
+        if !sent, PhoneLink.shared.isReachable { sent = await PhoneLink.shared.send(.shareArrival(request), timeout: Self.replyTimeout) == .ok }
+        pending = sent ? nil : request
+        isQueued = !sent
     }
 
     /// Follows the trip on screen, the watch's own or the phone's mirrored: a moved arrival time, arrival or the end.

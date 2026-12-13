@@ -175,6 +175,18 @@ final class WatchLinkService: NSObject {
         return true
     }
 
+    /// Live while the watch is in reach, else queued as `transfer` does; a live send that fails is queued instead.
+    @discardableResult
+    func deliver(_ message: WatchMessage) -> Bool {
+        guard hasWatch, let session, let encoded = try? message.encoded() else { return false }
+        guard session.isReachable else { return transfer(message) }
+        let box = SendablePayload(encoded)
+        session.sendMessage(encoded, replyHandler: nil) { _ in
+            Task { @MainActor in _ = WCSession.default.transferUserInfo(box.value) }
+        }
+        return true
+    }
+
     /// The paired watch's id, once it has said hello.
     var watchDeviceId: String? { defaults.string(forKey: Self.deviceIdKey) }
 
@@ -398,7 +410,9 @@ final class WatchLinkService: NSObject {
         case .addMarkedLocation(let marked):
             return await WatchMarkedLocations.save(marked)
         case .shareArrival(let arrival):
-            return await ArrivalShareStore.shared.apply(arrival)
+            guard !arrival.isStale(now: .now) else { return .error(.refused) }
+            Task { await ArrivalShareStore.shared.apply(arrival) }
+            return .ok
         }
     }
 

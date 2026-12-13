@@ -55,6 +55,7 @@ final class PhoneLink: NSObject {
         UserDefaults.standard.set(hasPhoneApp, forKey: Self.hadPhoneAppKey)
         if phoneAppRemoved, WatchKeysStore.shared.hasKeys { WatchKeysStore.shared.wipe(.unpaired) }
         if reachable {
+            sayHello(now: true)
             Task {
                 await WatchRecentsStore.shared.flush()
                 await MarkedLocationsStore.shared.flush()
@@ -66,11 +67,16 @@ final class PhoneLink: NSObject {
 
     /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and sends its read keys (31m) to
     /// the link key named here.
-    func sayHello() {
+    /// Queued for a phone out of reach; `now` sends it live instead, as queued transfers can wait until the phone app next launches.
+    func sayHello(now: Bool = false) {
         var hello = WatchDevice.hello
         hello.keysPublicKey = WatchKeysStore.shared.linkPublicKey
         guard let session, let message = try? WatchMessage.hello(hello).encoded() else { return }
-        session.transferUserInfo(message)
+        if now, session.isReachable {
+            session.sendMessage(message, replyHandler: nil, errorHandler: nil)
+        } else {
+            session.transferUserInfo(message)
+        }
     }
 
     private func receive(_ message: WatchMessage) {

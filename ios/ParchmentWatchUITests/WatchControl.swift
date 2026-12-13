@@ -3,7 +3,8 @@ import XCTest
 /// Drives a running watch app from commands the host drops as files in a folder, in name order:
 /// `<n>-shot-<name>`, `<n>-tap-<label>`, `<n>-press-<label>` (touch and hold), `<n>-crown-<delta>`, `<n>-wait-<seconds>`, `<n>-back`,
 /// `<n>-delete-<label>`
-/// (swipe the row and tap its delete action), `<n>-allow` (the location prompt) and `<n>-done`.
+/// (swipe the row and tap its delete action), `<n>-button-<label>` (the last hittable button with exactly that label,
+/// as in a confirmation, else the last one, as in a bottom bar), `<n>-allow` (the location prompt), `<n>-dump-<name>` (the element tree, as a text file beside the shots) and `<n>-done`.
 @MainActor
 struct WatchControl {
     let app: XCUIApplication
@@ -55,6 +56,10 @@ struct WatchControl {
             case "crown": XCUIDevice.shared.rotateDigitalCrown(delta: Double(argument) ?? 1, velocity: 1)
             case "wait": sleep(UInt32(argument) ?? 1)
             case "allow": allowLocation()
+            case "dump": try? app.debugDescription.write(toFile: (shots as NSString).appendingPathComponent("\(argument).txt"), atomically: true, encoding: .utf8)
+            case "button":
+                let buttons = app.buttons.matching(NSPredicate(format: "label == %@", argument)).allElementsBoundByIndex
+                (buttons.last { $0.isHittable } ?? buttons.last)?.tap()
             case "back":
                 let back = app.navigationBars.buttons.element(boundBy: 0)
                 if back.waitForExistence(timeout: 3) { back.tap() }

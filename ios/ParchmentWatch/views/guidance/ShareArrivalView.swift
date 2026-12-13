@@ -27,6 +27,12 @@ struct ShareArrivalRow: View {
             .sheet(isPresented: $choosing) {
                 ShareArrivalSheet(state: state)
             }
+            #if DEBUG
+            .task {
+                guard let typed = LaunchFixture.typed("share-arrival") else { return }
+                await relay.share(with: typed.split(separator: ",").map(String.init), state: state)
+            }
+            #endif
         }
     }
 

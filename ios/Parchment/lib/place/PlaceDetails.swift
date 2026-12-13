@@ -1,3 +1,4 @@
+import Foundation
 import ParchmentKit
 
 /// Port of `web/src/lib/place/place-details.ts`.
@@ -65,6 +66,18 @@ nonisolated enum PlaceDetails {
 
     /// The photos for the gallery: every one but the logo.
     static func galleryPhotos(_ place: Place?) -> [PlacePhoto] {
-        (place?.photos ?? []).map(\.value).filter { $0.isLogo != true }
+        (place?.photos ?? []).map(\.value).filter { $0.isLogo != true }.map { photo in
+            var photo = photo
+            photo.url = sizedWikimediaURL(photo.url)
+            return photo
+        }
+    }
+
+    /// A Wikimedia Commons original resized to `width`: an original can run to tens of megabytes.
+    static func sizedWikimediaURL(_ url: String, width: Int = 1280) -> String {
+        guard let components = URLComponents(string: url), components.host == "upload.wikimedia.org" else { return url }
+        let path = components.percentEncodedPath.split(separator: "/")
+        guard path.count == 5, path[0] == "wikipedia", path[1] == "commons", let file = path.last else { return url }
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/\(file)?width=\(width)"
     }
 }

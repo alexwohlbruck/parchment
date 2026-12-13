@@ -3,6 +3,7 @@ import { metersBetween } from '../../lib/geo/distance'
 import { boundsAround } from '../../lib/geo/flat-distance'
 import type { Place } from '../../types/place.types'
 import type { Coordinate } from '../../types/unified-routing.types'
+import { containingAreas } from '../place/arrival-points.service'
 import { reverseGeocode } from '../search/geocoding.service'
 import { searchByCategory } from '../search/search.service'
 
@@ -14,9 +15,16 @@ const airportCache = new MemoCache<Partial<Place> | null>({ max: 2000, ttlMs: 30
 
 const key = (at: Coordinate, digits: number) => `${at.lat.toFixed(digits)},${at.lng.toFixed(digits)}`
 
-/** What reverse geocoding finds at a point: places, buildings and addresses, each with its geometry. */
+/** The places, buildings and addresses at a point, and the venues holding it, each with its geometry. */
 export function placesAt(at: Coordinate): Promise<Partial<Place>[]> {
-  return placesCache.get(key(at, 5), async () => (await reverseGeocode(at.lat, at.lng)).results ?? [])
+  return placesCache.get(key(at, 5), async () => {
+    const [nearby, holding] = await Promise.all([
+      reverseGeocode(at.lat, at.lng).then((r) => r.results ?? []),
+      containingAreas(at.lat, at.lng).catch(() => []),
+    ])
+    const seen = new Set(nearby.map((p) => p.externalIds?.osm).filter(Boolean))
+    return [...nearby, ...holding.filter((p) => !seen.has(p.externalIds?.osm))]
+  })
 }
 
 /** The closest airport within a few kilometres. */

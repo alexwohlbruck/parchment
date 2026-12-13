@@ -49,6 +49,8 @@ final class WatchGuidanceSession {
 
     @ObservationIgnored private(set) var trip: Trip?
     @ObservationIgnored private var nav: NavRoute?
+    /// Set when the trip starts, for Backtrack to record a walk on trails.
+    @ObservationIgnored private(set) var isTrailWalk = false
     @ObservationIgnored private var engine: GuidanceEngine?
     @ObservationIgnored private var announcer: Announcer?
     @ObservationIgnored private let location = GuideLocation()
@@ -91,7 +93,7 @@ final class WatchGuidanceSession {
         self.muted = muted
         arrived = false
         follow(next.segments)
-        if let nav { OutdoorsStore.shared.setTripStyle(WatchMapStyle.forTrip(nav)) }
+        isTrailWalk = nav.map(TrailWalk.matches) ?? false
         updateBattery()
         location.start(mode: mode)
         ticker = Task { [weak self] in
@@ -112,7 +114,7 @@ final class WatchGuidanceSession {
         polling = nil
         guard trip != nil else { return }
         RouteCorridor.shared.clear()
-        OutdoorsStore.shared.setTripStyle(nil)
+        isTrailWalk = false
         location.stop()
         speech.stop()
         trip = nil

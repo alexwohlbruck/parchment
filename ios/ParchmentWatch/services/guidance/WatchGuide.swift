@@ -24,7 +24,7 @@ final class WatchGuide {
     func start(_ trip: WatchGuidanceSession.Trip) {
         mirror.clear()
         session.start(trip)
-        BacktrackStore.shared.guidanceStarted(mode: session.mode, retrace: trip.retrace)
+        BacktrackStore.shared.guidanceStarted(mode: session.mode, retrace: trip.retrace, trailWalk: session.isTrailWalk)
         if link.isReachable, !trip.retrace { claim() }
     }
 

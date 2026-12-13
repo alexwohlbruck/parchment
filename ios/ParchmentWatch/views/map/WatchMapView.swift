@@ -2,7 +2,7 @@ import ParchmentKit
 import SwiftUI
 
 /// The full-screen map (31i): drag, Crown and double-tap, Recentre in the corner, *Save this area* (31l), the map's
-/// options and touch and hold to mark where you stand (31n), and the selected pin's name or your height at the bottom.
+/// options and touch and hold to mark where you stand (31n), and the selected pin's name at the bottom.
 struct WatchMapView: View {
     let target: WatchMapTarget
     @State private var model: MapCameraModel
@@ -12,10 +12,9 @@ struct WatchMapView: View {
     @State private var offline = OfflineAreasStore.shared
     @State private var saving = false
     @State private var showingOptions = false
-    @State private var outdoors = OutdoorsStore.shared
+    @State private var altimeter = AltimeterStore.shared
     @State private var marked = MarkedLocationsStore.shared
     @State private var backtrack = BacktrackStore.shared
-    @State private var contexts = WatchContextStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(target: WatchMapTarget) {
@@ -55,23 +54,17 @@ struct WatchMapView: View {
                                 .lineLimit(1)
                         }
                         .buttonStyle(.glass)
-                    } else if let elevation = elevationText {
-                        Text(elevation)
-                            .font(.caption2)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
                     }
                 }
             }
             .sheet(isPresented: $showingOptions) {
                 NavigationStack { MapOptionsView() }
             }
-            .onAppear(perform: outdoors.startElevation)
+            .onAppear(perform: altimeter.startElevation)
             #if DEBUG
             .task { await LaunchFixture.drive(map: self.markHere, options: { showingOptions = true }) }
             #endif
-            .onDisappear(perform: outdoors.stopElevation)
-            .onChange(of: imperial) { MapTileStore.shared.styleChanged() }
+            .onDisappear(perform: altimeter.stopElevation)
     }
 
     private var overlays: MapOverlays {
@@ -79,13 +72,6 @@ struct WatchMapView: View {
         overlays.pins += marked.locations.map(MapPin.marked)
         overlays.trail = backtrack.line
         return overlays
-    }
-
-    private var imperial: Bool { contexts.context?.settings.units == .imperial }
-
-    private var elevationText: String? {
-        guard outdoors.style == .outdoors, let elevation = outdoors.elevation else { return nil }
-        return t("watch.map.elevation", ["value": DistanceFormat.elevation(elevation, metric: !imperial)])
     }
 
     private func page(for pin: MapPin) -> WatchPage {
@@ -140,7 +126,7 @@ struct WatchMapView: View {
     @ViewBuilder
     private var credits: some View {
         if !tiles.credits.isEmpty, selected == nil {
-            MapCreditsButton(credits: tiles.credits, aboveBottomBar: elevationText != nil)
+            MapCreditsButton(credits: tiles.credits)
         }
     }
 }

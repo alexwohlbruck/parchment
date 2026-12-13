@@ -42,7 +42,7 @@ final class MarkedLocationsStore {
     func markHere() -> MarkedLocation? {
         guard let fix = MapLocationService.shared.fix else { return nil }
         WKInterfaceDevice.current().play(.success)
-        return mark(fix.coordinates, elevation: OutdoorsStore.shared.elevation)
+        return mark(fix.coordinates, elevation: AltimeterStore.shared.elevation)
     }
 
     func location(_ id: String) -> MarkedLocation? {

@@ -106,6 +106,7 @@
 * Mac: library lists and collections keep their title, search and buttons inside the card instead of across the top of the window.
 * Mac: the sidebar's search field keeps what you searched for while its results are open.
 * Place photos from Wikipedia load quickly instead of staying a grey box.
+* Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
 
 ## [0.29.0] - 2026-12-11
 

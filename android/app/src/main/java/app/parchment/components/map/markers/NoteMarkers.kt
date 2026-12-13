@@ -2,8 +2,6 @@ package app.parchment.components.map.markers
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -23,15 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,17 +41,17 @@ import app.parchment.lib.layers.isLayerVisible
 import app.parchment.lib.notes.NoteTiles
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
-import app.parchment.types.OsmNote
+import app.parchment.types.Coordinates
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlin.math.roundToInt
 
-private val DISC = 22.dp
+private const val DISC_DP = 22f
 private const val SETTLE_MS = 250L
 
 /**
- * `notes-layer.service.ts` as views over the map: one disc per OSM note in view while the OSM Notes layer is on, fetched a
+ * `notes-layer.service.ts`: one disc per OSM note in view while the OSM Notes layer is on, fetched a
  * tile at a time as the camera settles. Tapping one opens the note.
  */
 @Composable
@@ -84,57 +78,47 @@ fun NoteMarkers(state: MapCanvasState) {
     if (!visible) return
     val box = bbox ?: return
     if (box.area > NoteTiles.MAX_AREA) return
-    cache.notesIn(box).forEach { note ->
-        key(note.id) { NoteMarker(state, note) { navigator.navigate(Route.Note(note.id.toString())) } }
+    val colors = MaterialTheme.colorScheme
+    val ring = (if (isSystemInDarkTheme()) Color(0xFF0C0C0C) else Color.White).toArgb()
+    val marks = cache.notesIn(box).map { note ->
+        LiveMark(
+            id = note.id.toString(),
+            at = Coordinates(note.lat, note.lng),
+            plate = LivePlate.Disc(
+                size = DISC_DP,
+                fill = colors.primary.toArgb(),
+                ink = colors.onPrimary.toArgb(),
+                ring = ring,
+                ringWidth = 1.5f,
+                glyph = LiveGlyph.Lucide("MessageSquare"),
+                glyphSize = DISC_DP * 0.55f,
+                resolved = !note.isOpen,
+            ),
+            label = t("notes.noteTitle", mapOf("id" to note.id.toString())),
+            status = t(if (note.isOpen) "notes.open" else "notes.closed"),
+        )
     }
+    LiveMarks(state, LiveFamily.Notes, marks) { navigator.navigate(Route.Note(it)) }
 }
 
+/** The primary disc with a speech bubble that heads a note's page, as its plate marks it on the map. */
 @Composable
-private fun NoteMarker(state: MapCanvasState, note: OsmNote, onTap: () -> Unit) {
-    val half = with(LocalDensity.current) { (DISC / 2).roundToPx() }
-    val ring = if (isSystemInDarkTheme()) Color(0xFF0C0C0C) else Color.White
-    val label = t("notes.noteTitle", mapOf("id" to note.id.toString()))
-    val status = t(if (note.isOpen) "notes.open" else "notes.closed")
-    Box(
-        Modifier
-            .offset {
-                state.cameraMoves
-                val screen = state.screenLocation(app.parchment.types.Coordinates(note.lat, note.lng)) ?: return@offset IntOffset(-10_000, -10_000)
-                IntOffset(screen.first.roundToInt() - half, screen.second.roundToInt() - half)
-            }
-            .size(DISC)
-            .semantics {
-                contentDescription = label
-                stateDescription = status
-            }
-            .clickable(role = Role.Button, onClick = onTap),
-    ) {
-        NoteDisc(DISC, ring)
-        if (!note.isOpen) NoteResolvedBadge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp), ring)
-    }
-}
-
-/** The primary disc with a speech bubble that marks a note on the map and heads its page. */
-@Composable
-fun NoteDisc(size: androidx.compose.ui.unit.Dp, ring: Color? = null) {
+fun NoteDisc(size: androidx.compose.ui.unit.Dp) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier
-            .size(size)
-            .then(if (ring != null) Modifier.shadow(3.dp, CircleShape).border(1.5.dp, ring, CircleShape) else Modifier)
-            .background(colors.primary, CircleShape),
+        Modifier.size(size).background(colors.primary, CircleShape),
         contentAlignment = Alignment.Center,
     ) { LucideIcon("MessageSquare", size * 0.55f, tint = colors.onPrimary) }
 }
 
 /** The green check on a resolved note. */
 @Composable
-fun NoteResolvedBadge(modifier: Modifier = Modifier, ring: Color = MaterialTheme.colorScheme.surface) {
+fun NoteResolvedBadge(modifier: Modifier = Modifier) {
     Icon(
         painterResource(R.drawable.ic_check_circle),
         contentDescription = null,
         tint = Color(0xFF16A34A),
-        modifier = modifier.size(12.dp).background(ring, CircleShape),
+        modifier = modifier.size(12.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
     )
 }
 

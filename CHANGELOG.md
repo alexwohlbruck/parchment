@@ -103,6 +103,7 @@
 * Wear OS: the map's info button and the "Not saved for offline" note no longer sit under the save-area button.
 * Apple Watch: on the Outdoors map, the info button moves above your elevation instead of covering it.
 * Mac: the About link at the bottom of the sidebar sits in its own footer instead of over your recents.
+* Mac: your account photo in Settings shows as your photo again, not a coloured square.
 
 ## [0.29.0] - 2026-12-11
 

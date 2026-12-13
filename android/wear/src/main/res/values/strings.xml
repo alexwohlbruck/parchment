@@ -4347,8 +4347,6 @@
     <string name="watch__map__offlineArea">Not saved for offline</string>
     <string name="watch__map__options">Map options</string>
     <string name="watch__map__recentre">Show my location</string>
-    <string name="watch__map__style__outdoors">Outdoors</string>
-    <string name="watch__map__style__standard">Standard</string>
     <string name="watch__map__zoomIn">Zoom in</string>
     <string name="watch__map__zoomOut">Zoom out</string>
     <string name="watch__nearby__savedStops">Saved stops</string>

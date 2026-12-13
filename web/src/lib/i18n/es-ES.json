@@ -6152,10 +6152,6 @@
       "zoomOut": "Alejar",
       "offlineArea": "No guardado sin conexión",
       "options": "Opciones del mapa",
-      "style": {
-        "standard": "Estándar",
-        "outdoors": "Exterior"
-      },
       "markLocation": "Marcar ubicación",
       "marked": "Ubicación marcada",
       "markedLocations": "Ubicaciones marcadas",

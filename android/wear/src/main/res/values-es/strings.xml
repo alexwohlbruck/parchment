@@ -4347,8 +4347,6 @@
     <string name="watch__map__offlineArea">No guardado sin conexión</string>
     <string name="watch__map__options">Opciones del mapa</string>
     <string name="watch__map__recentre">Mostrar mi ubicación</string>
-    <string name="watch__map__style__outdoors">Exterior</string>
-    <string name="watch__map__style__standard">Estándar</string>
     <string name="watch__map__zoomIn">Acercar</string>
     <string name="watch__map__zoomOut">Alejar</string>
     <string name="watch__nearby__savedStops">Paradas guardadas</string>

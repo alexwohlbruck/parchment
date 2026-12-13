@@ -6152,10 +6152,6 @@
       "zoomOut": "Zoom out",
       "offlineArea": "Not saved for offline",
       "options": "Map options",
-      "style": {
-        "standard": "Standard",
-        "outdoors": "Outdoors"
-      },
       "markLocation": "Mark location",
       "marked": "Marked location",
       "markedLocations": "Marked locations",

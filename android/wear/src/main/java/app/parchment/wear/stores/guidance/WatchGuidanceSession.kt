@@ -1,7 +1,7 @@
 package app.parchment.wear.stores.guidance
 
 import app.parchment.lib.outdoors.RouteElevation
-import app.parchment.lib.outdoors.WatchMapStyle
+import app.parchment.lib.outdoors.TrailWalk
 import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.liveProgress
 import app.parchment.lib.guidance.Announcement
@@ -143,8 +143,8 @@ class WatchGuidanceSession(
 
     val isActive: Boolean get() = trip != null
     val isRetrace: Boolean get() = trip?.retrace == true
-    /** Outdoors for a walk mostly on paths and tracks, set when the trip starts. */
-    var tripStyle: WatchMapStyle? = null
+    /** A walk mostly on paths and tracks, set when the trip starts, for Backtrack to record. */
+    var isTrailWalk = false
         private set
     val mode: String get() = route?.segments?.firstOrNull()?.mode ?: "walking"
 
@@ -157,7 +157,7 @@ class WatchGuidanceSession(
         this.tookOver = tookOver
         arrived = false
         follow(next.inputs)
-        tripStyle = route?.let(WatchMapStyle::forTrip)
+        isTrailWalk = route?.let(TrailWalk::matches) ?: false
         route?.let { transit.start(it, next.segments) }
         intervalMs = 0
         applyInterval(settle = true)

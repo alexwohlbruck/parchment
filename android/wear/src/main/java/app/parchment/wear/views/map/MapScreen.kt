@@ -1,13 +1,8 @@
 package app.parchment.wear.views.map
 
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.material.icons.filled.Terrain
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.Row
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -90,8 +85,6 @@ fun MapScreen(
     openOptions: (() -> Unit)? = null,
     /** Touch and hold marks where you stand (31n); the new pin's id. */
     markHere: ((MapFix) -> String)? = null,
-    /** On the Outdoors map: *Elevation 214 m* for TalkBack, and the height alone to show. */
-    elevation: Pair<String, String>? = null,
     open: (MapPin) -> Unit,
 ) {
     val view = LocalView.current
@@ -173,12 +166,6 @@ fun MapScreen(
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )
-                }
-                if (pin == null) elevation?.let { (spoken, height) ->
-                    Row(Modifier.clearAndSetSemantics { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Terrain, null, Modifier.size(14.dp))
-                        Text(height, Modifier.padding(start = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
-                    }
                 }
                 EdgeButton(onClick = { pin?.let(open) ?: search() }, buttonSize = EdgeButtonSize.Small) {
                     Text(pin?.name ?: stringResource(R.string.general__search), maxLines = 1, overflow = TextOverflow.Ellipsis)

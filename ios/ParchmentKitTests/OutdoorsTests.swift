@@ -17,21 +17,6 @@ private func walk(_ legs: [(Double, Double)]) -> [Coordinates] {
     return points
 }
 
-struct WatchMapStyleTests {
-    let all = ["watch-light", "watch-dark", "outdoors-light", "outdoors-dark", "outdoors-light-ft", "outdoors-dark-ft"]
-
-    @Test func outdoorsPicksTheFeetCopyForImperialUnits() {
-        #expect(WatchMapStyle.outdoors.variant(in: all, dark: true, imperial: true, standard: "watch-dark") == "outdoors-dark-ft")
-        #expect(WatchMapStyle.outdoors.variant(in: all, dark: false, imperial: false, standard: "watch-light") == "outdoors-light")
-    }
-
-    @Test func missingVariantsFallBackToMetricThenTheStandardMap() {
-        #expect(WatchMapStyle.outdoors.variant(in: ["watch-dark", "outdoors-dark"], dark: true, imperial: true, standard: "watch-dark") == "outdoors-dark")
-        #expect(WatchMapStyle.outdoors.variant(in: ["watch-dark"], dark: true, imperial: false, standard: "watch-dark") == "watch-dark")
-        #expect(WatchMapStyle.standard.variant(in: all, dark: true, imperial: true, standard: "watch-dark") == "watch-dark")
-    }
-}
-
 struct RouteElevationTests {
     let hill = RouteElevation(distances: [0, 100, 200, 300], elevations: [100, 140, 180, 120], ascent: 80, descent: 60)
 
@@ -178,9 +163,9 @@ struct OutdoorsTripTests {
         return NavRoute([NavSegmentInput(GuidanceFixtures.segment("walking", geometry: line, distance: edges.last?.1 ?? 0, raw: raw))])
     }
 
-    @Test func aWalkMostlyOnPathsAndTracksSwitchesToOutdoors() {
-        #expect(WatchMapStyle.forTrip(walk([(0, 100, "residential"), (100, 400, "path"), (400, 600, "track")])) == .outdoors)
-        #expect(WatchMapStyle.forTrip(walk([(0, 400, "residential"), (400, 600, "path")])) == nil)
+    @Test func aWalkMostlyOnPathsAndTracksIsATrailWalk() {
+        #expect(TrailWalk.matches(walk([(0, 100, "residential"), (100, 400, "path"), (400, 600, "track")])))
+        #expect(!TrailWalk.matches(walk([(0, 400, "residential"), (400, 600, "path")])))
     }
 
     @Test func aTrailReadsItsLengthAndClimb() {

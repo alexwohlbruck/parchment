@@ -464,3 +464,35 @@ struct TimelineGateTests {
         #expect(store.isSettled)
     }
 }
+
+@MainActor
+struct TimelineStopTargetTests {
+    private let home = Bookmark(json: .object([
+        "id": .string("bm-home"), "externalIds": .object(["osm": .string("way/42")]), "name": .string("Home"),
+        "lat": .number(1), "lng": .number(2),
+    ]))!
+
+    private func stay(bookmarkId: String?) -> LocationHistoryStop {
+        var stop = LocationHistoryStop(id: "s", coordinate: Coordinates(lat: 1, lng: 2), startTime: "t", endTime: "t", duration: 60)
+        stop.bookmarkId = bookmarkId
+        return stop
+    }
+
+    @Test func opensTheSavedPlaceAStayWasAt() {
+        guard case .place(let place, let route) = TimelineStopTarget.resolve(stay(bookmarkId: "bm-home"), bookmark: { $0 == "bm-home" ? home : nil })
+        else { Issue.record("expected the saved place"); return }
+        #expect(route == .place(type: "way", id: "42"))
+        #expect(place.name?.value == "Home")
+    }
+
+    @Test func centresTheMapOnAnyOtherStay() {
+        guard case .point(let point) = TimelineStopTarget.resolve(stay(bookmarkId: nil), bookmark: { _ in home })
+        else { Issue.record("expected the map"); return }
+        #expect(point == Coordinates(lat: 1, lng: 2))
+    }
+
+    @Test func centresTheMapWhenTheSavedPlaceIsGone() {
+        guard case .point = TimelineStopTarget.resolve(stay(bookmarkId: "bm-gone"), bookmark: { _ in nil })
+        else { Issue.record("expected the map"); return }
+    }
+}

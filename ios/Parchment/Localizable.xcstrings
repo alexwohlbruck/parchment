@@ -73900,40 +73900,6 @@
         }
       }
     },
-    "watch.map.style.outdoors": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outdoors"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exterior"
-          }
-        }
-      }
-    },
-    "watch.map.style.standard": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estándar"
-          }
-        }
-      }
-    },
     "watch.map.zoomIn": {
       "extractionState": "manual",
       "localizations": {

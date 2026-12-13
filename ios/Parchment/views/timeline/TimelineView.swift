@@ -12,6 +12,7 @@ struct TimelineView: View {
     private let auth = AuthStore.shared
     private let app = AppStore.shared
     @Environment(MapStore.self) private var map
+    @Environment(WindowScope.self) private var scope
 
     var body: some View {
         content
@@ -106,9 +107,16 @@ struct TimelineView: View {
     @ViewBuilder private func row(_ entry: LocationHistoryEntry, dayKey: String) -> some View {
         switch entry {
         case .stop(let stop):
-            TimelineStopRow(stop: stop, dayKey: dayKey) { map.frame(.fly(stop.coordinate, zoom: 16)) }
+            TimelineStopRow(stop: stop, dayKey: dayKey) { open(stop) }
         case .segment(let segment):
             TimelineSegmentRow(segment: segment, dayKey: dayKey, units: app.unitSystem)
+        }
+    }
+
+    private func open(_ stop: LocationHistoryStop) {
+        switch TimelineStopTarget.resolve(stop, bookmark: SavedPlacesStore().bookmark(id:)) {
+        case .place(let place, let route): scope.places.open(place, route: route)
+        case .point(let point): map.frame(.fly(point, zoom: 16))
         }
     }
 

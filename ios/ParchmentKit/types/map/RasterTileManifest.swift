@@ -37,9 +37,9 @@ public nonisolated struct RasterTileManifest: Codable, Equatable, Sendable {
 
     public static let path = "/tiles/raster/manifest"
 
-    /// The watch is always dark, so it prefers a dark variant.
+    /// The watch is always dark and always draws the standard map.
     public var preferredVariant: String? {
-        variants.first { $0.hasSuffix("-dark") } ?? variants.first
+        variants.first { $0 == "watch-dark" } ?? variants.first { $0.hasSuffix("-dark") } ?? variants.first
     }
 
     /// The scale closest to the screen's without going under it.

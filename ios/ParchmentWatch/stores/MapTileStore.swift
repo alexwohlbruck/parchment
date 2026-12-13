@@ -76,7 +76,7 @@ final class MapTileStore {
                     manifest = kept
                     isOffline = Self.isConnectivity(error)
                 }
-                guard Self.variant(manifest) != nil else { return status = .unavailable }
+                guard manifest.preferredVariant != nil else { return status = .unavailable }
                 self.manifest = manifest
                 self.source = source
                 self.session = session
@@ -93,33 +93,13 @@ final class MapTileStore {
         }
     }
 
-    /// Standard or Outdoors (31n), dark, in feet where the user's units are imperial.
-    private static func variant(_ manifest: RasterTileManifest) -> String? {
-        let imperial = WatchContextStore.shared.context?.settings.units == .imperial
-        return OutdoorsStore.shared.style.variant(in: manifest.variants, dark: true, imperial: imperial, standard: manifest.preferredVariant)
-    }
-
     private func useVariant() {
-        guard let manifest, let source, let session, let variant = Self.variant(manifest), variant != loader?.variant else { return }
+        guard let manifest, let source, let session, let variant = manifest.preferredVariant, variant != loader?.variant else { return }
         background = manifest.background[variant].map { Color(css: $0) } ?? .black
         loader = RasterTileLoader(manifest: manifest, variant: variant, scale: scale, source: source, session: session, disk: disk,
                                   offline: OfflineAreasStore.shared.tiles)
         OfflineAreasStore.packTarget = (variant, scale)
         OfflineAreasStore.shared.openPacks()
-    }
-
-    /// The map's style or the units changed: draw the other variant, dropping the old one's tiles.
-    func styleChanged() {
-        let before = loader?.variant
-        useVariant()
-        guard loader?.variant != before else { return }
-        tasks.values.forEach { $0.cancel() }
-        tasks = [:]
-        queue = TileFetchQueue()
-        memory.removeAll()
-        arrivals = [:]
-        revision &+= 1
-        if let pending { request(pending.camera, viewport: pending.viewport, still: pending.still) }
     }
 
     /// The tile's image if it's in memory, marking it used. Called while drawing.
@@ -182,13 +162,16 @@ final class MapTileStore {
     }
 
     private func load(_ tile: TileID, with loader: RasterTileLoader) async {
-        if let cached = await loader.cached(tile) {
+        if let cached = await loader.cached(tile), Self.drawsCached(cached.packId) {
             guard !Task.isCancelled else { return }
             arrived(tile, image: cached.image, fade: false)
             if let pack = cached.packId { OfflineAreasStore.shared.touch(pack: pack) }
             if cached.isCurrent { return finished(tile) }
         }
         do {
+            #if DEBUG
+            if LaunchFixture.tilesOffline { throw URLError(.notConnectedToInternet) }
+            #endif
             let image = try await loader.fetch(tile)
             guard !Task.isCancelled else { return }
             isOffline = false
@@ -221,7 +204,7 @@ final class MapTileStore {
         for _ in 0..<pyramid.ancestorDepth {
             guard let ancestor = parent else { return }
             if memory.contains(ancestor) { return }
-            if let cached = await loader.cached(ancestor) { return arrived(ancestor, image: cached.image, fade: false) }
+            if let cached = await loader.cached(ancestor), Self.drawsCached(cached.packId) { return arrived(ancestor, image: cached.image, fade: false) }
             parent = ancestor.parent
         }
     }
@@ -268,6 +251,14 @@ final class MapTileStore {
         let point = CGSize(width: 1, height: 1)
         let slots = pyramid.cover(camera, viewport: point, level: pyramid.level(for: camera.zoom))
         return !pyramid.draws(for: slots, isAvailable: isAvailable).isEmpty
+    }
+
+    /// `-watch-tiles-offline` draws only saved areas, as a watch that never browsed here would.
+    private static func drawsCached(_ packId: String?) -> Bool {
+        #if DEBUG
+        if LaunchFixture.tilesOffline { return packId != nil }
+        #endif
+        return true
     }
 
     nonisolated static func isConnectivity(_ error: Error) -> Bool {

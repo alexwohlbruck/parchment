@@ -103,6 +103,7 @@
 * Wear OS: the map's info button and the "Not saved for offline" note no longer sit under the save-area button.
 * Mac: the About link at the bottom of the sidebar sits in its own footer instead of over your recents.
 * Mac: your account photo in Settings shows as your photo again, not a coloured square.
+* Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
 
 ## [0.29.0] - 2026-12-11
 

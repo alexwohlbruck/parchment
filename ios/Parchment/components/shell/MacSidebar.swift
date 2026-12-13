@@ -7,6 +7,8 @@ struct MacSidebar: View {
     @Environment(CommandStore.self) private var commands
     @Environment(WindowScope.self) private var scope
     @State private var query = ""
+    /// The open results' search, which the field keeps showing as Maps does.
+    @State private var shownQuery: String?
     @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
 
@@ -15,7 +17,7 @@ struct MacSidebar: View {
 
     var body: some View {
         Group {
-            if query.isEmpty {
+            if !isTyping {
                 list
             } else {
                 SearchSuggestionList(model: suggestions, onOpen: endSearch)
@@ -25,7 +27,8 @@ struct MacSidebar: View {
         .searchFocused($searchFocused)
         .onSubmit(of: .search, commit)
         .onChange(of: query) { _, query in suggestions.update(query) }
-        .onChange(of: searchFocused || !query.isEmpty, initial: true) { _, searching in commands.isSearchActive = searching }
+        .onChange(of: searchFocused || isTyping, initial: true) { _, searching in commands.isSearchActive = searching }
+        .onChange(of: router.contentStack.last, initial: true) { _, route in showQuery(of: route) }
         .onChange(of: commands.searchFocusRequest) { searchFocused = true }
         .onChange(of: commands.searchEscapeRequest) { endSearch() }
         .task { await recents.hydrate() }
@@ -109,12 +112,25 @@ struct MacSidebar: View {
         })
     }
 
+    private var isTyping: Bool { !query.isEmpty && query != shownQuery }
+
     private func commit() {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let route = SearchResults.route(query: query)
-        endSearch()
+        searchFocused = false
+        suggestions.update("")
         router.home()
         router.push(route)
+    }
+
+    private func showQuery(of route: AppRoute?) {
+        if case .searchResults(let search) = route, let text = search.query ?? search.categoryName ?? search.brandName {
+            shownQuery = text
+            query = text
+        } else if let shownQuery {
+            if query == shownQuery { query = "" }
+            self.shownQuery = nil
+        }
     }
 
     private func endSearch() {

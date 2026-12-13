@@ -38,6 +38,7 @@ struct HingeTests {
         let hinge = Hinge(pose: .partiallyOpen, division: across)
         #expect(FloatingSheetMetrics.width(window: inner, layout: .tabletop, hinge: hinge) == CGFloat(669 - 24))
         #expect(FloatingSheetMetrics.tabletopHeight(window: inner, hinge: hinge) == CGFloat(917 - 470 - 24))
+        #expect(FloatingSheetMetrics.tabletopHeight(window: inner, hinge: hinge, safeBottom: 34) == CGFloat(917 + 34 - 470 - 24))
         #expect(FloatingSheetMetrics.tabletopCover(window: inner, hinge: hinge, safeBottom: 20) == CGFloat(917 - 450 + 20))
     }
 

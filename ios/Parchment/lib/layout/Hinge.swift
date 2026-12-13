@@ -51,10 +51,10 @@ extension FloatingSheetMetrics {
         return max(x, division.maxX)
     }
 
-    /// How tall the tabletop card is: everything below the fold, less the margins.
-    static func tabletopHeight(window: CGSize, hinge: Hinge) -> CGFloat? {
+    /// How tall the tabletop card is: everything below the fold to the screen's bottom edge, less the margins.
+    static func tabletopHeight(window: CGSize, hinge: Hinge, safeBottom: CGFloat = 0) -> CGFloat? {
         guard hinge.isTabletop, let division = hinge.division else { return nil }
-        return max(0, window.height - division.maxY - margin * 2)
+        return max(0, window.height + safeBottom - division.maxY - margin * 2)
     }
 
     /// How much of the map, from the screen's bottom edge, lies on the card's side of a tabletop fold.

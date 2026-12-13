@@ -6,7 +6,6 @@ struct AppView: View {
     @Environment(MapToolsStore.self) private var mapTools
     @State private var sheetDetent = AppView.initialDetent
     @State private var cardDetent = FloatingSheetMetrics.Detent.peek
-    @State private var cardHeight: CGFloat = 0
     @State private var window = CGSize.zero
     /// How far the keyboard rises into the window: the card stands on it, which leaves a phone on its side little room.
     @State private var keyboardCover: CGFloat = 0
@@ -158,8 +157,9 @@ struct AppView: View {
                     Color.clear.allowsHitTesting(false)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardArea = $0 }
                         .ignoresSafeArea(.keyboard)
+                        .ignoresSafeArea(.container, edges: .bottom)
                 }
-                .overlay(alignment: .bottomLeading) { card.ignoresSafeArea(.keyboard) }
+                .overlay(alignment: .bottomLeading) { card.ignoresSafeArea(.keyboard).ignoresSafeArea(.container, edges: .bottom) }
                 .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                     keyboardTop = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY
                 }
@@ -185,10 +185,10 @@ struct AppView: View {
     private var card: some View {
         if usesCard, showsSheets {
             let margin = FloatingSheetMetrics.margin
-            let tabletop = FloatingSheetMetrics.tabletopHeight(window: window, hinge: hinge)
+            let tabletop = FloatingSheetMetrics.tabletopHeight(window: window, hinge: hinge, safeBottom: safeArea.bottom)
             FloatingSheet(detent: $cardDetent, width: cardWidth,
                           available: tabletop ?? max(0, (cardArea.height > 0 ? cardArea.height : window.height) - keyboardCover - margin * 2),
-                          pinned: tabletop != nil, onHeight: { cardHeight = $0 })
+                          pinned: tabletop != nil)
                 .padding(margin)
                 .padding(.bottom, keyboardCover)
                 // On the card rather than the root, whose phone sheet would block a second presentation there.
@@ -211,8 +211,7 @@ struct AppView: View {
         if layout == .tabletop {
             return .init(leading: 0, bottom: FloatingSheetMetrics.tabletopCover(window: window, hinge: hinge, safeBottom: safeArea.bottom))
         }
-        var padding = FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: cardWidth,
-                                                      safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
+        var padding = FloatingSheetMetrics.mapPadding(width: cardWidth, safeLeading: safeArea.leading)
         padding.leading = FloatingSheetMetrics.clearOfFold(padding.leading, hinge: hinge)
         return padding
     }

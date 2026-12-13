@@ -12,8 +12,6 @@ struct FloatingSheet: View {
     var available: CGFloat
     /// Held at full and not draggable, as below a tabletop fold; the detent it rested at is kept for when it's freed.
     var pinned = false
-    /// The card's height as drawn, for the map's padding.
-    var onHeight: (CGFloat) -> Void
 
     @State private var dragStart: CGFloat?
     @State private var dragHeight: CGFloat?
@@ -50,6 +48,7 @@ struct FloatingSheet: View {
                         .pushZoomTransition(for: route, in: pushZoom)
                 }
         }
+        .safeAreaPadding(.bottom, FloatingSheetMetrics.bottomRoom(safeBottom: map.bottomInset))
         .environment(\.pushZoomNamespace, pushZoom)
         .environment(\.pageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.clear))
         .environment(\.groupedPageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemGroupedBackground)) : AnyShapeStyle(.clear))
@@ -63,7 +62,6 @@ struct FloatingSheet: View {
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape) { router.isContentOpen ? (router.canGoBack ? router.back() : router.home()) : set(.peek) }
         .frame(maxHeight: .infinity, alignment: .bottom)
-        .onChange(of: height, initial: true) { _, height in onHeight(height) }
         .onChange(of: router.isContentOpen, initial: true) { _, open in
             if open {
                 if restingDetent == nil { restingDetent = detent }
@@ -180,7 +178,7 @@ struct FloatingSheet: View {
 
     /// The card's top in global coordinates, read from the height: it's anchored at the bottom.
     private func cardTop(_ heights: FloatingSheetMetrics.Heights) -> CGFloat {
-        map.screenHeight - map.bottomInset - FloatingSheetMetrics.margin - heights[detent]
+        map.screenHeight - FloatingSheetMetrics.margin - heights[detent]
     }
 
     private func set(_ next: FloatingSheetMetrics.Detent) {

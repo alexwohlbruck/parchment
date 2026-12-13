@@ -40,7 +40,7 @@ struct MapControls: View {
         .padding(.leading, 16 + map.sideInsets.leading)
         .padding(.trailing, trailingPadding)
         .padding(.top, map.topInset + (column == nil ? 12 : 0))
-        .padding(.bottom, (layout == .tabletop ? map.floatingBottomCover : map.bottomInset) + FloatingSheetMetrics.margin)
+        .padding(.bottom, (layout == .tabletop ? map.floatingBottomCover : 0) + FloatingSheetMetrics.margin)
     }
 
     /// Maps on Mac down the top trailing edge: your account, map modes over location in one capsule, zoom, 3D and the

@@ -60,6 +60,7 @@ export enum MapProjection {
 export const ENGINE_PROJECTIONS: Record<MapEngine, MapProjection[]> = {
   [MapEngine.MAPBOX]: Object.values(MapProjection),
   [MapEngine.MAPLIBRE]: [MapProjection.MERCATOR, MapProjection.GLOBE],
+  [MapEngine.IMMERSIVE]: [MapProjection.MERCATOR, MapProjection.GLOBE],
 }
 
 export enum MapTheme {

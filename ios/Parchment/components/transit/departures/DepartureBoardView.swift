@@ -22,7 +22,7 @@ struct DepartureBoardView: View {
         }
         .scrollPosition(id: $position, anchor: .leading)
         .scrollIndicators(.never)
-        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .edgeToEdgeScroll()
         .padding(.horizontal, -16)
         .mask {
             HStack(spacing: 0) {

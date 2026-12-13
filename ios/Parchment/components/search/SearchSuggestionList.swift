@@ -238,7 +238,7 @@ struct SearchSuggestionList: View {
                 }
             }
         }
-        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .edgeToEdgeScroll()
         .scrollIndicators(.never)
     }
 
@@ -279,7 +279,7 @@ struct SearchSuggestionList: View {
                 }
             }
         }
-        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .edgeToEdgeScroll()
         .scrollIndicators(.never)
     }
 

@@ -3,55 +3,55 @@ import Foundation
 
 /// The forward-secret half of `friend-encryption.ts` (ECIES v2): a fresh X25519 key per message, the v2 envelope
 /// bound to both handles and the send time, and the sender's Ed25519 signature over both.
-nonisolated enum FriendShare {
-    static let keyContext = "parchment-ecies-v1"
-    static let recordType = "friend-share-v2"
-    static let maxBlobLength = 16_384
+public nonisolated enum FriendShare {
+    public static let keyContext = "parchment-ecies-v1"
+    public static let recordType = "friend-share-v2"
+    public static let maxBlobLength = 16_384
 
     private static let ephemeralLength = 32
     private static let signatureLength = 64
 
-    nonisolated struct Binding: Equatable, Sendable {
-        var senderId: String
-        var recipientId: String
-        var relationshipId: String
+    public nonisolated struct Binding: Equatable, Sendable {
+        public var senderId: String
+        public var recipientId: String
+        public var relationshipId: String
         /// The sender's `sentAt`, used exactly as sent.
-        var timestamp: String
+        public var timestamp: String
 
-        init(sender: String, recipient: String, timestamp: String) {
+        public init(sender: String, recipient: String, timestamp: String) {
             senderId = sender
             recipientId = recipient
             relationshipId = FriendShare.relationshipId(sender, recipient)
             self.timestamp = timestamp
         }
 
-        init(senderId: String, recipientId: String, relationshipId: String, timestamp: String) {
+        public init(senderId: String, recipientId: String, relationshipId: String, timestamp: String) {
             self.senderId = senderId
             self.recipientId = recipientId
             self.relationshipId = relationshipId
             self.timestamp = timestamp
         }
 
-        var aad: AAD {
+        public var aad: AAD {
             let sender = Handle.canonical(senderId), recipient = Handle.canonical(recipientId)
             return AAD(userId: recipient, recordType: FriendShare.recordType, recordId: Handle.canonical(relationshipId),
                        keyContext: "\(FriendShare.keyContext)|from=\(sender)|to=\(recipient)|ts=\(timestamp)")
         }
     }
 
-    enum Failure: Error, Equatable {
+    public enum Failure: Error, Equatable {
         case tooShort
         case badSignature
     }
 
     /// Both handles lowercased, sorted by UTF-16 code unit, joined with `::`.
-    static func relationshipId(_ a: String, _ b: String) -> String {
+    public static func relationshipId(_ a: String, _ b: String) -> String {
         let pair = [Handle.canonical(a), Handle.canonical(b)].sorted(by: JSONText.utf16Order)
         return "\(pair[0])::\(pair[1])"
     }
 
     /// Draws the 32-byte ephemeral key, then the envelope's 12-byte nonce.
-    static func encrypt(_ plaintext: String, signingPrivateKey: Data, recipientEncryptionKey: Data, binding: Binding,
+    public static func encrypt(_ plaintext: String, signingPrivateKey: Data, recipientEncryptionKey: Data, binding: Binding,
                         random: RandomSource = SystemRandom()) throws -> String {
         var ephemeralBytes = random.bytes(ephemeralLength)
         defer { ephemeralBytes.resetBytes(in: 0..<ephemeralBytes.count) }
@@ -65,7 +65,7 @@ nonisolated enum FriendShare {
     }
 
     /// Checks the signature before any key agreement, then opens the envelope.
-    static func decrypt(_ blob: String, encryptionPrivateKey: Data, senderSigningKey: Data, binding: Binding) throws -> String {
+    public static func decrypt(_ blob: String, encryptionPrivateKey: Data, senderSigningKey: Data, binding: Binding) throws -> String {
         guard let raw = Data(base64Encoded: blob) else { throw EnvelopeError.badBase64 }
         guard raw.count >= ephemeralLength + CryptoEnvelope.minLength + signatureLength else { throw Failure.tooShort }
         let bytes = [UInt8](raw)

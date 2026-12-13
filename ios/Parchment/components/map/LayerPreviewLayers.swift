@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// The layer editor's draft on the map (`useLayerPreview`), under the preview ids, below the `route` slot. A draft the

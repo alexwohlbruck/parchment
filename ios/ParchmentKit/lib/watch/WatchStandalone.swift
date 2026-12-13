@@ -56,8 +56,10 @@ public nonisolated enum WatchStandalone {
 
     /// The server's rows always; the phone adds what only it can decrypt (friends, encrypted places, synced recents,
     /// saved trips) and its trip memory. Nil until either has answered.
+    /// With 31m's keys the watch's own `friends`, `syncedRecents` and `privatePlaces` stand in for what the phone sends.
     public static func merge(server: WatchServerData?, phone: WatchContext?, recents: [WatchRecent], sessionServer: URL,
-                             now: Date = .now) -> WatchContext? {
+                             friends: [WatchContext.Friend]? = nil, syncedRecents: [WatchContext.Recent] = [],
+                             privatePlaces: [WatchContext.Place] = [], now: Date = .now) -> WatchContext? {
         guard server != nil || phone != nil else { return nil }
         let phoneSettings = phone?.settings
         let settings = WatchContext.Settings(
@@ -73,10 +75,10 @@ public nonisolated enum WatchStandalone {
             account: account,
             settings: settings,
             frequents: server.map(\.frequents) ?? phone?.frequents ?? [],
-            favourites: union(server?.favourites ?? [], phone?.favourites ?? [], id: \.id),
+            favourites: union(union(server?.favourites ?? [], phone?.favourites ?? [], id: \.id), privatePlaces, id: \.id),
             savedStops: union(server?.savedStops ?? [], phone?.savedStops ?? [], id: \.id),
-            recents: WatchRecents.merged(watch: recents, phone: phone?.recents ?? []),
-            friends: phone?.friends ?? [],
+            recents: WatchRecents.merged(watch: recents, phone: syncedRecents.isEmpty ? phone?.recents ?? [] : syncedRecents),
+            friends: friends ?? phone?.friends ?? [],
             tripMemory: phone?.tripMemory ?? TripMemory(),
             upcomingTrips: phone?.upcomingTrips ?? [],
             phoneLocation: phone?.phoneLocation,

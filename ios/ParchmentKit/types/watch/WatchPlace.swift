@@ -126,9 +126,14 @@ public nonisolated struct WatchCollectionRow: Decodable, Equatable, Sendable {
     public var role: String?
     public var senderHandle: String?
     public var bookmarks: [WatchBookmark]?
+    /// The owner's id, which a private collection's envelopes are bound to.
+    public var userId: String?
+    public var metadataEncrypted: String?
+    public var metadataKeyVersion: Int?
 
     public init(id: String, name: String?, scheme: String? = "server-key", archivedAt: String? = nil, role: String? = nil,
-                senderHandle: String? = nil, bookmarks: [WatchBookmark]? = nil) {
+                senderHandle: String? = nil, bookmarks: [WatchBookmark]? = nil, userId: String? = nil, metadataEncrypted: String? = nil,
+                metadataKeyVersion: Int? = nil) {
         self.id = id
         self.name = name
         self.scheme = scheme
@@ -136,8 +141,11 @@ public nonisolated struct WatchCollectionRow: Decodable, Equatable, Sendable {
         self.role = role
         self.senderHandle = senderHandle
         self.bookmarks = bookmarks
+        self.userId = userId
+        self.metadataEncrypted = metadataEncrypted
+        self.metadataKeyVersion = metadataKeyVersion
     }
 
-    /// Sealed with the user's own key, so only the phone can open it (31m).
+    /// Sealed end to end: the watch opens it only with 31m's keys.
     public var isPrivate: Bool { scheme == "user-e2ee" }
 }

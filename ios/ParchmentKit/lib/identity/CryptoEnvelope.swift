@@ -3,12 +3,14 @@ import Foundation
 import Security
 
 /// Where randomness comes from, injectable so the web's vectors can fix nonces and ephemeral keys.
-nonisolated protocol RandomSource: Sendable {
+public nonisolated protocol RandomSource: Sendable {
     func bytes(_ count: Int) -> Data
 }
 
-nonisolated struct SystemRandom: RandomSource {
-    func bytes(_ count: Int) -> Data {
+public nonisolated struct SystemRandom: RandomSource {
+    public init() {}
+
+    public func bytes(_ count: Int) -> Data {
         var data = Data(count: count)
         let status = data.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, count, $0.baseAddress!) }
         precondition(status == errSecSuccess, "SecRandomCopyBytes failed")
@@ -16,7 +18,7 @@ nonisolated struct SystemRandom: RandomSource {
     }
 }
 
-nonisolated enum EnvelopeError: Error, Equatable {
+public nonisolated enum EnvelopeError: Error, Equatable {
     case fieldTooLong
     case badKey
     case tooShort
@@ -27,14 +29,21 @@ nonisolated enum EnvelopeError: Error, Equatable {
 }
 
 /// The four fields AES-GCM authenticates beside every v2 envelope, in this order.
-nonisolated struct AAD: Equatable, Sendable {
-    var userId: String
-    var recordType: String
-    var recordId: String
-    var keyContext: String
+public nonisolated struct AAD: Equatable, Sendable {
+    public var userId: String
+    public var recordType: String
+    public var recordId: String
+    public var keyContext: String
+
+    public init(userId: String, recordType: String, recordId: String, keyContext: String) {
+        self.userId = userId
+        self.recordType = recordType
+        self.recordId = recordId
+        self.keyContext = keyContext
+    }
 
     /// Each field as its UTF-8 length in two big-endian bytes, then its bytes (`encodeAAD`).
-    func encoded() throws -> Data {
+    public func encoded() throws -> Data {
         var out = Data()
         for field in [userId, recordType, recordId, keyContext] {
             let bytes = Data(field.utf8)
@@ -48,13 +57,13 @@ nonisolated struct AAD: Equatable, Sendable {
 }
 
 /// Port of `crypto-envelope.ts`: `[0x02][0x01][12-byte nonce][ciphertext][16-byte tag]`, AES-256-GCM.
-nonisolated enum CryptoEnvelope {
-    static let version: UInt8 = 0x02
-    static let algorithm: UInt8 = 0x01
-    static let nonceLength = 12
-    static let minLength = 2 + nonceLength + 16
+public nonisolated enum CryptoEnvelope {
+    public static let version: UInt8 = 0x02
+    public static let algorithm: UInt8 = 0x01
+    public static let nonceLength = 12
+    public static let minLength = 2 + nonceLength + 16
 
-    static func seal(_ plaintext: Data, key: Data, aad: AAD, random: RandomSource = SystemRandom()) throws -> Data {
+    public static func seal(_ plaintext: Data, key: Data, aad: AAD, random: RandomSource = SystemRandom()) throws -> Data {
         guard key.count == 32 else { throw EnvelopeError.badKey }
         let nonce = try AES.GCM.Nonce(data: random.bytes(nonceLength))
         let box = try AES.GCM.seal(plaintext, using: SymmetricKey(data: key), nonce: nonce, authenticating: aad.encoded())
@@ -62,7 +71,7 @@ nonisolated enum CryptoEnvelope {
     }
 
     /// Rejects the wrong length, version or algorithm before decrypting. A failed tag check throws.
-    static func open(_ envelope: Data, key: Data, aad: AAD) throws -> Data {
+    public static func open(_ envelope: Data, key: Data, aad: AAD) throws -> Data {
         let bytes = [UInt8](envelope)
         guard bytes.count >= minLength else { throw EnvelopeError.tooShort }
         guard bytes[0] == version else { throw EnvelopeError.unsupportedVersion(bytes[0]) }
@@ -76,11 +85,11 @@ nonisolated enum CryptoEnvelope {
         return try AES.GCM.open(box, using: SymmetricKey(data: key), authenticating: aad.encoded())
     }
 
-    static func sealString(_ plaintext: String, key: Data, aad: AAD, random: RandomSource = SystemRandom()) throws -> String {
+    public static func sealString(_ plaintext: String, key: Data, aad: AAD, random: RandomSource = SystemRandom()) throws -> String {
         try seal(Data(plaintext.utf8), key: key, aad: aad, random: random).base64EncodedString()
     }
 
-    static func openString(_ envelope: String, key: Data, aad: AAD) throws -> String {
+    public static func openString(_ envelope: String, key: Data, aad: AAD) throws -> String {
         guard let data = Data(base64Encoded: envelope) else { throw EnvelopeError.badBase64 }
         guard let text = String(data: try open(data, key: key, aad: aad), encoding: .utf8) else { throw EnvelopeError.notUTF8 }
         return text

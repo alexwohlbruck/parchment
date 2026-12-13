@@ -44,11 +44,10 @@ import app.parchment.wear.stores.guidance.GuidanceSettings
 import app.parchment.wear.stores.guidance.WatchGuidanceSession
 import android.hardware.SensorManager
 import app.parchment.lib.directions.canonicalMode
-import app.parchment.lib.outdoors.WatchMapStyle
 import app.parchment.wear.services.outdoors.BacktrackService
 import app.parchment.wear.stores.outdoors.BacktrackStore
 import app.parchment.wear.stores.outdoors.MarkedLocationsStore
-import app.parchment.wear.stores.outdoors.OutdoorsStore
+import app.parchment.wear.stores.outdoors.AltimeterStore
 import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.tasks.await
 import java.io.File
@@ -96,9 +95,7 @@ class WearContainer(context: Context) {
     val tiles = TileLoader(tileSource, tileCache, scope, offlineTiles, File(offlineRoot, "manifest.json"))
     val corridor = RouteCorridor(tiles, tileSource, offlineTiles, tileCache, conditions, scope)
     val offline = OfflineStore(sealed)
-    val outdoors = OutdoorsStore(
-        context.getSharedPreferences("outdoors", Context.MODE_PRIVATE), context.getSystemService(SensorManager::class.java),
-    ) { runCatching { LocationServices.getFusedLocationProviderClient(context).lastLocation.await() }.getOrNull() }
+    val altimeter = AltimeterStore(context.getSystemService(SensorManager::class.java)) { runCatching { LocationServices.getFusedLocationProviderClient(context).lastLocation.await() }.getOrNull() }
     val marked = MarkedLocationsStore(sealed, phone)
     val backtrack = BacktrackStore(context, sealed)
     val glance = GlanceStore(sealed)
@@ -148,8 +145,7 @@ class WearContainer(context: Context) {
         scope.launch { phone.phone.map { it != null }.distinctUntilChanged().collect { if (it) marked.flush() } }
         scope.launch {
             guide.session.state.map { it != null && !it.retrace }.distinctUntilChanged().collect { guiding ->
-                outdoors.setTripStyle(if (guiding) guide.session.tripStyle else null)
-                if (guiding && canonicalMode(guide.session.mode) == "walking" && outdoors.style.value == WatchMapStyle.outdoors && !backtrack.isRecording) {
+                if (guiding && canonicalMode(guide.session.mode) == "walking" && guide.session.isTrailWalk && !backtrack.isRecording) {
                     startBacktrack(context)
                 }
             }

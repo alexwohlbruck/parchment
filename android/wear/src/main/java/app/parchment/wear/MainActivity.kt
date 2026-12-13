@@ -5,11 +5,7 @@ import app.parchment.wear.views.outdoors.MarkedLocationScreen
 import app.parchment.wear.views.outdoors.MapOptionsScreen
 import app.parchment.wear.components.t
 import app.parchment.wear.components.map.MapPin
-import app.parchment.wear.components.map.LocalMapStyle
-import app.parchment.lib.units.formatElevation
-import app.parchment.lib.outdoors.WatchMapStyle
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.CompositionLocalProvider
 import android.Manifest
 import android.content.Intent
 import android.os.Bundle
@@ -107,7 +103,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_TILE_SERVER)?.let { container.tileServer = it }
         if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_SERVER)?.let { container.signInServer = it }
         if (BuildConfig.FIXTURES && intent.getBooleanExtra(EXTRA_OFFLINE_ANY_NETWORK, false)) PackDownloadWorker.relaxed = true
-        if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_ALTITUDE)?.toDoubleOrNull()?.let { container.outdoors.fixedElevation = it }
+        if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_ALTITUDE)?.toDoubleOrNull()?.let { container.altimeter.fixedElevation = it }
         val fixture = if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_FIXTURE)?.let { WatchFixtures.apply(it, container) } else null
         opened.value = intent.getStringExtra(EXTRA_OPEN)
         setContent {
@@ -304,10 +300,8 @@ private fun SignedIn(
     }
     // The map sits above home, so a swipe from its edge goes back rather than closing the app.
     LaunchedEffect(Unit) { if (startRoute == MAP) nav.navigate(MAP) }
-    val mapStyle by container.outdoors.style.collectAsStateWithLifecycle()
     val markedName = stringResource(R.string.watch__map__marked)
     var marked by remember { mutableStateOf<String?>(null) }
-    CompositionLocalProvider(LocalMapStyle provides mapStyle) {
     SwipeDismissableNavHost(nav, startDestination = if (startRoute == MAP) HOME else startRoute, state = rememberSwipeDismissableNavHostState(swipe)) {
         composable(HOME) {
             val now = System.currentTimeMillis()
@@ -353,10 +347,10 @@ private fun SignedIn(
             val areas by container.offline.areas.collectAsStateWithLifecycle()
             val markedLocations by container.marked.locations.collectAsStateWithLifecycle()
             val recorded by container.backtrack.path.collectAsStateWithLifecycle()
-            val elevation by container.outdoors.elevation.collectAsStateWithLifecycle()
+            val elevation by container.altimeter.elevation.collectAsStateWithLifecycle()
             DisposableEffect(Unit) {
-                scope.launch { container.outdoors.startElevation() }
-                onDispose { container.outdoors.stopElevation() }
+                scope.launch { container.altimeter.startElevation() }
+                onDispose { container.altimeter.stopElevation() }
             }
             val content = mapContent.copy(pins = mapContent.pins + markedLocations.map { MapPin.marked(it, markedName) }, trail = recorded?.line.orEmpty())
             MapScreen(
@@ -371,7 +365,6 @@ private fun SignedIn(
                 },
                 openOptions = { nav.navigate(MAP_OPTIONS) },
                 markHere = { here -> MapPin.marked(container.marked.mark(here.lat, here.lng, elevation), markedName).id.also { scope.launch { container.marked.flush() } } },
-                elevation = elevation?.takeIf { mapStyle == WatchMapStyle.outdoors }?.let { formatElevation(it, metric) }?.let { t(R.string.watch__map__elevation, "value" to it) to it },
             ) { pin ->
                 pin.markedId?.let { id ->
                     marked = id
@@ -382,15 +375,12 @@ private fun SignedIn(
             }
         }
         composable(MAP_OPTIONS) {
-            val chosen by container.outdoors.chosen.collectAsStateWithLifecycle()
             val recorded by container.backtrack.path.collectAsStateWithLifecycle()
             val live by remember { if (deps.mapLocationGranted()) deps.fixes() else emptyFlow() }.collectAsStateWithLifecycle(null)
             MapOptionsScreen(
-                style = chosen,
-                choose = container.outdoors::choose,
                 canMark = live != null,
                 mark = {
-                    live?.let { here -> container.marked.mark(here.lat, here.lng, container.outdoors.elevation.value) }
+                    live?.let { here -> container.marked.mark(here.lat, here.lng, container.altimeter.elevation.value) }
                     scope.launch { container.marked.flush() }
                     nav.popBackStack()
                 },
@@ -558,7 +548,6 @@ private fun SignedIn(
                 }
             }
         }
-    }
     }
 }
 

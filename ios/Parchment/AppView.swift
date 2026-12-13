@@ -211,14 +211,16 @@ struct AppView: View {
         if layout == .tabletop {
             return .init(leading: 0, bottom: FloatingSheetMetrics.tabletopCover(window: window, hinge: hinge, safeBottom: safeArea.bottom))
         }
-        return FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: cardWidth,
-                                               safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
+        var padding = FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: cardWidth,
+                                                      safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
+        padding.leading = FloatingSheetMetrics.clearOfFold(padding.leading, hinge: hinge)
+        return padding
     }
 
     /// The card's trailing edge from the window's leading edge, where the map's bottom-leading attribution sits.
     private var cardTrailing: CGFloat {
         guard usesCard, showsSheets else { return 0 }
-        return safeArea.leading + FloatingSheetMetrics.margin + cardWidth
+        return FloatingSheetMetrics.clearOfFold(safeArea.leading + FloatingSheetMetrics.margin + cardWidth, hinge: hinge)
     }
 
     private var wideSettingsPresented: Binding<Bool> {

@@ -45,6 +45,12 @@ extension FloatingSheetMetrics {
         return hinge.isBook ? leadingHalf : min(width, leadingHalf)
     }
 
+    /// An edge past the card, moved beyond the fold in book posture so nothing beside the card lands on the hinge.
+    static func clearOfFold(_ x: CGFloat, hinge: Hinge) -> CGFloat {
+        guard hinge.isBook, let division = hinge.verticalDivision, x > 0 else { return x }
+        return max(x, division.maxX)
+    }
+
     /// How tall the tabletop card is: everything below the fold, less the margins.
     static func tabletopHeight(window: CGSize, hinge: Hinge) -> CGFloat? {
         guard hinge.isTabletop, let division = hinge.division else { return nil }

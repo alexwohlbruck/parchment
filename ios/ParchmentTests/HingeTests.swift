@@ -98,4 +98,11 @@ struct HingeTests {
         #expect(FloatingSheetMetrics.Heights(peek: 80, half: nil, available: 900, wide: true).half == 450)
         #expect(FloatingSheetMetrics.Heights(peek: 80, half: nil, available: 330).half == 165)
     }
+
+    @Test func inBookPostureWhatSitsBesideTheCardStartsPastTheFold() {
+        let book = Hinge(pose: .partiallyOpen, division: CGRect(x: 455.5, y: 0, width: 40, height: 669))
+        #expect(FloatingSheetMetrics.clearOfFold(443.5, hinge: book) == 495.5)
+        #expect(FloatingSheetMetrics.clearOfFold(0, hinge: book) == 0)
+        #expect(FloatingSheetMetrics.clearOfFold(443.5, hinge: Hinge(pose: .open, division: book.division)) == 443.5)
+    }
 }

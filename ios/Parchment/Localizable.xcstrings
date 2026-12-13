@@ -72421,6 +72421,23 @@
         }
       }
     },
+    "timeline.modes.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traveled {distance}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorriste {distance}"
+          }
+        }
+      }
+    },
     "timeline.modes.walking": {
       "extractionState": "manual",
       "localizations": {

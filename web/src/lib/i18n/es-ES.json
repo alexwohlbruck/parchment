@@ -1948,7 +1948,8 @@
       "cycling": "Pedaleaste {distance}",
       "walking": "Caminaste {distance}",
       "transit": "Viajaste en transporte {distance}",
-      "flight": "Vuelo"
+      "flight": "Vuelo",
+      "unknown": "Recorriste {distance}"
     },
     "ride": {
       "stations": "{from} → {to}",

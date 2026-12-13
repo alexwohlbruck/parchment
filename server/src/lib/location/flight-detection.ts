@@ -106,16 +106,31 @@ function groundPiece(
   }
 }
 
-/** The trip as a whole flight, judged from its ends alone, when there are no timed fixes. */
-function wholeTripFlight(segment: LocationHistorySegment): LocationHistorySegment[] | null {
-  const from = segment.geometry[0]
-  const to = segment.geometry[segment.geometry.length - 1]
-  if (!from || !to) return null
-  const meters = metersBetween(from, to)
+/** Where a trip began and ended when its own path is missing: the stays either side. */
+export interface TripEnds {
+  from?: Coordinate
+  to?: Coordinate
+}
+
+/**
+ * The trip as one flight, judged from its ends, length and time alone, with no fixes.
+ * An ongoing trip with no known end counts by its recorded length.
+ */
+export function wholeTripFlight(segment: LocationHistorySegment, ends: TripEnds = {}): LocationHistorySegment[] | null {
+  const from = segment.geometry[0] ?? ends.from
+  const to = segment.geometry.length > 1 ? segment.geometry[segment.geometry.length - 1] : ends.to
+  if (!from) return null
+  const meters = from && to ? metersBetween(from, to) : segment.distance
   const fast = segment.duration > 0 && (meters / segment.duration) * 3.6 >= F.minSpeedKmh
   if (segment.mode !== TravelMode.FLIGHT && !(meters >= F.minDistanceM && fast)) return null
   return [
-    { ...segment, mode: TravelMode.FLIGHT, geometry: flightArc(from, to), transitLegs: undefined, flight: { from: null, to: null } },
+    {
+      ...segment,
+      mode: TravelMode.FLIGHT,
+      geometry: from && to ? flightArc(from, to) : [from],
+      transitLegs: undefined,
+      flight: { from: null, to: null },
+    },
   ]
 }
 
@@ -126,12 +141,13 @@ function wholeTripFlight(segment: LocationHistorySegment): LocationHistorySegmen
 export function splitFlights(
   segment: LocationHistorySegment,
   trace: LocationTracePoint[],
+  ends: TripEnds = {},
 ): LocationHistorySegment[] | null {
   const timed = trace.filter((p) => p.time != null)
   const flights = timed.length >= 2 ? findFlights(timed) : []
-  if (flights.length === 0) return wholeTripFlight(segment)
+  if (flights.length === 0) return wholeTripFlight(segment, ends)
 
-  const groundMode = segment.mode === TravelMode.FLIGHT ? TravelMode.WALKING : segment.mode
+  const groundMode = segment.mode === TravelMode.FLIGHT ? TravelMode.UNKNOWN : segment.mode
   const pieces: LocationHistorySegment[] = []
   let cursor = 0
   flights.forEach(({ start, end }, i) => {

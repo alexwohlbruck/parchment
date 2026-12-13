@@ -17,7 +17,7 @@ async function labelStop(stop: LocationHistoryStop, saved: SavedPlace[]): Promis
   const places = await placesAt(stop.coordinate)
   const inside = matchSavedPlace(stop.coordinate, saved, places)
   if (inside) return { kind: 'saved', place: inside }
-  return labelFromPlaces(stop.coordinate, places)
+  return labelFromPlaces(stop.coordinate, places, { duration: stop.duration })
 }
 
 function apply(stop: LocationHistoryStop, label: StopLabel, frequentLabels: FrequentLabels) {

@@ -14,6 +14,9 @@ final class PhoneLink: NSObject {
     /// The paired phone has Parchment installed.
     private(set) var hasPhoneApp = false
 
+    /// The paired phone had Parchment when last seen, so its removal (or unpairing) wipes 31m's keys even across launches.
+    private static let hadPhoneAppKey = "watch.hadPhoneApp"
+
     /// A command the phone hasn't answered by then is given up, so the screen takes the server path.
     static let replyTimeout: Duration = .seconds(2)
 
@@ -46,9 +49,11 @@ final class PhoneLink: NSObject {
 
     private func update(reachable: Bool, hasPhoneApp: Bool) {
         let changed = reachable != isReachable
+        let phoneAppRemoved = UserDefaults.standard.bool(forKey: Self.hadPhoneAppKey) && !hasPhoneApp
         isReachable = reachable
         self.hasPhoneApp = hasPhoneApp
-        if !hasPhoneApp, WatchKeysStore.shared.hasKeys { WatchKeysStore.shared.wipe(.unpaired) }
+        UserDefaults.standard.set(hasPhoneApp, forKey: Self.hadPhoneAppKey)
+        if phoneAppRemoved, WatchKeysStore.shared.hasKeys { WatchKeysStore.shared.wipe(.unpaired) }
         if reachable {
             Task {
                 await WatchRecentsStore.shared.flush()

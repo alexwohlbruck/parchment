@@ -63,7 +63,7 @@ Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown
 
 | Photorealistic 3D | `/proxy/google/3dtiles/*`, `/__test/photorealistic` | The MapLibre fork's Charlotte fixture (`assets/3dtiles/charlotte`), or Google's tiles with `--google-key-file`. See below |
 
-**Writes** (`POST`, `PUT`, `PATCH`, `DELETE`) never leave the machine: they answer with plausible success and change nothing. Reads the server takes as a `POST` (directions, estimates, category search) have fixtures; any other `POST` gets the same local success, never an upstream request.
+**Writes** (`POST`, `PUT`, `PATCH`, `DELETE`) never leave the machine: they answer with plausible success and change nothing. `--writes <file>` appends each one, with its body, to that file as a JSON line, to check what an app sent. Reads the server takes as a `POST` (directions, estimates, category search) have fixtures; any other `POST` gets the same local success, never an upstream request.
 
 **Upstream.** A `GET` no fixture claims goes to production (`https://api.parchment.app`) only for public data: map tiles, styles, glyphs and sprites under `/proxy/`, plus places, search, transit, geocoding, weather and offline packages. The app's token and cookies are never forwarded. Other reads answer 404 and are logged as `UNHANDLED`; add a fixture when a screen needs one. Map styles themselves are bundled in the apps.
 

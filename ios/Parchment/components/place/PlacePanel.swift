@@ -145,8 +145,6 @@ struct PlacePanel: View {
                 .padding(.bottom, 4)
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        // Text over the map's colours needs the opaque sheet surface, not the translucent default.
-        .presentationBackground(Color(.systemBackground))
         .onChange(of: relatedGroups(place), initial: true) { _, groups in
             for entry in groups { RelatedPlacesStore.shared.set(entry.group, place: route, tab: entry.tab) }
             guard let tab = pendingTab, groups.contains(where: { $0.tab == tab }) else { return }

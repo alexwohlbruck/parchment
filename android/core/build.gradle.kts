@@ -31,6 +31,7 @@ dependencies {
     api(libs.kotlinx.coroutines.android)
     api(libs.kotlinx.serialization.json)
     api(libs.okhttp)
+    api(libs.tink.android)
     implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.junit)

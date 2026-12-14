@@ -8,7 +8,7 @@ struct BarItem<Content: View>: ToolbarContent {
     @ViewBuilder var content: Content
 
     var body: some ToolbarContent {
-        #if !targetEnvironment(macCatalyst)
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         if #available(iOS 27.0, *) {
             group.visibilityPriority(priority.system)
         } else {
@@ -27,7 +27,7 @@ struct BarItem<Content: View>: ToolbarContent {
 enum BarPriority {
     case automatic, high, low
 
-    #if !targetEnvironment(macCatalyst)
+    #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
     @available(iOS 27.0, *)
     var system: ToolbarItemVisibilityPriority {
         switch self {
@@ -45,7 +45,7 @@ struct OverflowItems<Content: View>: ToolbarContent {
     @ViewBuilder var content: Content
 
     var body: some ToolbarContent {
-        #if !targetEnvironment(macCatalyst)
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         if #available(iOS 27.0, *) {
             ToolbarOverflowMenu { content }
         } else {
@@ -76,14 +76,12 @@ enum BarSlot: Equatable {
     /// `.topBarTrailing`, for toolchains and systems without the pinned placement.
     case trailing
 
-    /// The pinned placement exists from iOS 27; on the Mac the window toolbar keeps the old order.
+    /// The pinned placement exists from the iOS 27 SDK and system; on the Mac the window toolbar keeps the old order.
     static var hasPinned: Bool {
-        #if targetEnvironment(macCatalyst)
-        return false
-        #else
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         if #available(iOS 27.0, *) { return true }
-        return false
         #endif
+        return false
     }
 
     static func close(vertical: Bool, pinned: Bool = true) -> BarSlot {
@@ -101,7 +99,7 @@ enum BarSlot: Equatable {
         case .confirmation: return .confirmationAction
         case .trailing: return .topBarTrailing
         case .pinnedTrailing:
-            #if !targetEnvironment(macCatalyst)
+            #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
             if #available(iOS 27.0, *) { return .topBarPinnedTrailing }
             #endif
             return .topBarTrailing

@@ -14,6 +14,7 @@ import {
   listBlocks,
   listReports,
   removeBlock,
+  reportedContentKeys,
   setReportStatus,
 } from '../../services/moderation/moderation.service'
 import {
@@ -48,13 +49,29 @@ member.post(
   },
 )
 
-member.get('/blocks', async ({ user }) => ({ blocks: await listBlocks(user.id) }), {
-  detail: {
-    tags: ['Moderation'],
-    summary: "List the caller's blocks",
-    responses: { 200: jsonResponse(t.Object({ blocks: t.Array(blockSchema) }), 'Blocked authors, newest first') },
+member.get(
+  '/blocks',
+  async ({ user }) => {
+    const [blocks, reported] = await Promise.all([listBlocks(user.id), reportedContentKeys(user.id)])
+    return { blocks, reported: [...reported] }
   },
-})
+  {
+    detail: {
+      tags: ['Moderation'],
+      summary: "List the caller's blocks",
+      description: 'Also lists what the caller has reported, so clients can keep it hidden.',
+      responses: {
+        200: jsonResponse(
+          t.Object({
+            blocks: t.Array(blockSchema),
+            reported: t.Array(t.String(), { description: 'Reported content as `<contentType>:<contentId>`' }),
+          }),
+          'Blocked authors, newest first, and reported content',
+        ),
+      },
+    },
+  },
+)
 
 member.post(
   '/blocks',

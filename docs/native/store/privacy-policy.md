@@ -181,7 +181,7 @@ your passkey or an emailed code. Deletion happens immediately and can't be undon
 We also revoke the OpenStreetMap access Parchment held for you. Some things live outside our servers and stay:
 
 - reviews on Mangrove and edits and notes on OpenStreetMap, which are public under your accounts there;
-- copies held by friends on other Parchment servers, until their server stops finding your account;
+- copies held by friends on another Parchment server, only if we can't reach it for 6 days to tell it to remove you;
 - data in your own Dawarich server;
 - payment records Polar must keep by law;
 - **[Alex: feedback posts, server logs and backups, until they expire]**.

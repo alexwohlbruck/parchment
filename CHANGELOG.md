@@ -65,6 +65,7 @@
 * iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
 * iPad: Settings keeps its list and the page side by side, with Close at the top right.
+* Deleting your account also removes you from friends' lists, shares and location sharing on other Parchment servers.
 
 ### Fixed
 

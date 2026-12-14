@@ -122,7 +122,7 @@ struct CollectionLockedNotice: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("library.entities.collections.lockedNotice.unlock", action: onUnlock)
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .controlSize(.small)
             }
         }

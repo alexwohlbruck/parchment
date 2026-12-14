@@ -17,7 +17,7 @@ struct PlacementButton: View {
                 .padding(.horizontal, 4)
                 .frame(minHeight: 32)
         }
-        .buttonStyle(.glassProminent)
+        .actionButton(.primary)
         .buttonBorderShape(.capsule)
         .disabled(!enabled)
         .padding(.bottom, max(bottomCover, 0) + 12)

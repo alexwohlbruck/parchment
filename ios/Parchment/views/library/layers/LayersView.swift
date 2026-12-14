@@ -54,7 +54,7 @@ struct LayersView: View {
                     Text("layers.empty.description")
                 } actions: {
                     Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                 }
             } else {
                 ContentUnavailableView(String(localized: "layers.empty.message"), systemImage: "folder")

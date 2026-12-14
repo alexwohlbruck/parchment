@@ -14,7 +14,7 @@ struct OfflineListState<Create: View>: View {
         } actions: {
             if Create.self == EmptyView.self {
                 Button("offline.retry", action: retry)
-                    .buttonStyle(.bordered)
+                    .actionButton()
             } else {
                 create
             }

@@ -231,7 +231,7 @@ struct DirectionsView: View {
                     .padding(.horizontal, 6)
                     .frame(minHeight: 36)
             }
-            .buttonStyle(.bordered)
+            .actionButton()
             .buttonBorderShape(.capsule)
             if let blocker = GuidanceStarter.shared.activeBlocker { LocationBlockedNotice(blocker: blocker).padding(.horizontal, 20) }
             }
@@ -456,13 +456,13 @@ struct DirectionsView: View {
         } actions: {
             if canLeaveNow {
                 Button("directions.legs.leaveNow") { store.leaveNow(store.legs.activeLeg) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
             }
             Button("directions.legs.setTime", systemImage: "clock") {
                 let stops = store.waypoints.indices.filter { store.waypoints[$0].point != nil }
                 if store.legs.activeLeg < stops.count { timeStop = StopRef(id: stops[store.legs.activeLeg]) }
             }
-            .buttonStyle(.bordered)
+            .actionButton()
         }
         .frame(minHeight: 240)
         .transition(.opacity)

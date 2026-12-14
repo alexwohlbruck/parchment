@@ -61,10 +61,9 @@ struct LibraryView: View {
         .scrollIndicators(.never)
     }
 
-    @ViewBuilder
     private func tabButton(_ kind: LibraryKind) -> some View {
         let count = count(kind)
-        let button = Button { router.replace(with: .library(tab: kind)) } label: {
+        return Button { router.replace(with: .library(tab: kind)) } label: {
             HStack(spacing: 6) {
                 Text(kind.tabTitle)
                 if count > 0 {
@@ -73,12 +72,7 @@ struct LibraryView: View {
                 }
             }
         }
-        .buttonBorderShape(.capsule)
-        if kind == tab {
-            button.buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
-        } else {
-            button.buttonStyle(.bordered).tint(.secondary)
-        }
+        .chipButton(selected: kind == tab)
     }
 
     /// Unarchived items only.

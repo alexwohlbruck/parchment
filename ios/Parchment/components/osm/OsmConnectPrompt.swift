@@ -13,7 +13,7 @@ struct OsmConnectPrompt: View {
             Text(account.isConnectOffered ? "quickEdit.connectHereDescription" : "quickEdit.connectDescription")
         } actions: {
             if account.isConnectOffered {
-                OsmConnectButton().buttonStyle(.borderedProminent)
+                OsmConnectButton().actionButton(.primary)
             }
         }
     }

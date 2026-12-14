@@ -24,7 +24,7 @@ struct AskTripCard: View {
                     Image(systemName: "arrow.turn.up.right")
                 }
             }
-            .buttonStyle(.bordered)
+            .actionButton()
         case .planned(let response, let tripId):
             if let option = response.trips.first(where: { $0.id == tripId }) { planned(option) }
         }
@@ -41,9 +41,9 @@ struct AskTripCard: View {
             HStack(spacing: 8) {
                 Spacer()
                 Button("ask.trip.allWays") { router.push(.directions()) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                 Button("ask.trip.open") { TripOpener.open(option) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
             }
             .controlSize(.small)
             .padding(10)
@@ -108,7 +108,7 @@ struct AskCanvasRow: View {
             }
             Spacer(minLength: 0)
             Button("ask.canvas.open") { router.push(.canvasEditor(id: saved.id)) }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .controlSize(.small)
         }
         .padding(.horizontal, 12)

@@ -84,9 +84,7 @@ struct StopTimeSheet: View {
                                 Button { dwell = dwell == minutes ? nil : minutes } label: {
                                     Text(verbatim: WaypointTime.formatDwell(minutes)).frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.bordered)
-                                .tint(dwell == minutes ? Theme.primary : .secondary)
-                                .accessibilityAddTraits(dwell == minutes ? .isSelected : [])
+                                .chipButton(selected: dwell == minutes)
                             }
                         }
                     }
@@ -132,13 +130,11 @@ struct StopTimeSheet: View {
         HStack(spacing: 8) {
             if role == .via {
                 Button("directions.waypointTime.anyTime") { timed.toggle() }
-                    .buttonStyle(.bordered)
-                    .tint(timed ? .secondary : Theme.primary)
+                    .chipButton(selected: !timed)
             }
             ForEach(WaypointTime.quickOffsets, id: \.self) { minutes in
                 Button { shift(minutes) } label: { Text(verbatim: "+\(WaypointTime.formatDwell(minutes))").lineLimit(1) }
-                    .buttonStyle(.bordered)
-                    .tint(.secondary)
+                    .actionButton()
             }
         }
         .controlSize(.small)

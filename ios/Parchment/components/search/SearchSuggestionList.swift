@@ -270,7 +270,7 @@ struct SearchSuggestionList: View {
                                     Text(verbatim: chip.title).lineLimit(1)
                                 }
                             }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                             .buttonBorderShape(.capsule)
                             .controlSize(.small)
                             .tint(.primary)

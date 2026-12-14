@@ -54,12 +54,12 @@ struct VehicleDetailView: View {
                         Button { directions(vehicle) } label: {
                             Label("directions.title", systemImage: "arrow.triangle.turn.up.right.diamond").lineLimit(1).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.glassProminent)
+                        .actionButton(.primary)
                         .disabled(vehicle.lastKnownLocation == nil)
                         Button { VehiclePick.start(vehicle) } label: {
                             Label("lookout.trackers.setLocation", systemImage: "scope").lineLimit(1).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.glass)
+                        .actionButton()
                     }
                     .controlSize(.large)
                     .padding(.top, 10)

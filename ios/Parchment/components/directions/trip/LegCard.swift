@@ -356,7 +356,7 @@ private struct SharedBox: View {
             }
             if let link = shared.unlockUri.flatMap(SafeHref.url) {
                 Button(t("directions.leg.unlockIn", ["provider": shared.provider])) { openURL(link) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .controlSize(.small)
                     .padding(.top, 2)
             }

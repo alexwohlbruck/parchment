@@ -163,7 +163,7 @@ struct FriendDetailView: View {
                     Label("friends.detail.directions", systemImage: "arrow.triangle.turn.up.right.diamond")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .actionButton(.primary)
                 .disabled(location == nil)
                 Menu {
                     Button("friends.detail.syncKeys", systemImage: "arrow.triangle.2.circlepath") { syncKeys() }
@@ -174,7 +174,7 @@ struct FriendDetailView: View {
                         .labelStyle(.iconOnly)
                         .frame(width: 20, height: 20)
                 }
-                .buttonStyle(.glass)
+                .actionButton()
                 .buttonBorderShape(.circle)
             }
             .controlSize(.large)
@@ -228,7 +228,7 @@ struct FriendDetailView: View {
             } label: {
                 Text("friends.detail.trustNewKeys").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .disabled(trusting)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         }

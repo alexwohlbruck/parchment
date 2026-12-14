@@ -48,7 +48,7 @@ struct AheadSearch: View {
                                 .font(.subheadline.weight(.medium))
                                 .frame(minHeight: 32)
                             }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                             .buttonBorderShape(.capsule)
                             .tint(active == category.id ? Theme.primary : .secondary)
                         }
@@ -111,7 +111,7 @@ struct AheadSearch: View {
             Button { add(result) } label: {
                 if adding == result.id { ProgressView() } else { Text(LocalizedStringKey(free ? "guidance.free.go" : "guidance.ahead.add")) }
             }
-            .buttonStyle(.bordered)
+            .actionButton()
             .buttonBorderShape(.capsule)
             .controlSize(.small)
             .disabled(adding != nil)

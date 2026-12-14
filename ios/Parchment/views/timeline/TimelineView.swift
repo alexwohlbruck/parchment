@@ -47,7 +47,7 @@ struct TimelineView: View {
                 Text("timeline.noIntegration.description") + Text(verbatim: "\n\n") + Text("timeline.noIntegration.details").foregroundStyle(.tertiary)
             } actions: {
                 Button("timeline.noIntegration.configure") { router.push(.integrations(capability: "locationHistory")) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
             }
         case .open:
             list

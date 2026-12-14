@@ -35,10 +35,9 @@ struct SearchFilterBar: View {
             .scrollIndicators(.never)
             if !activeChips.isEmpty { chipsRow }
         }
-        .buttonStyle(.bordered)
+        .actionButton()
         .buttonBorderShape(.capsule)
         .controlSize(.small)
-        .tint(.primary)
         .sheet(isPresented: $isHoursOpen) { HoursFilterSheet() }
         .sheet(item: $longList) { filter in OptionListSheet(filter: filter) }
     }
@@ -194,7 +193,7 @@ struct SearchFilterBar: View {
                     Button(action: chip.remove) {
                         HStack(spacing: 4) {
                             Text(verbatim: chip.label)
-                            Image(systemName: "xmark").font(.caption2.weight(.semibold))
+                            Image(systemName: "xmark.circle.fill").symbolRenderingMode(.hierarchical).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -240,9 +239,7 @@ private struct OptionListSheet: View {
             .navigationTitle(filter.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
-                }
+                CloseItem { dismiss() }
             }
         }
     }

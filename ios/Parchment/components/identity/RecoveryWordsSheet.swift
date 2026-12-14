@@ -131,7 +131,7 @@ struct PrimaryButton: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .actionButton(.primary)
         .controlSize(.large)
     }
 }

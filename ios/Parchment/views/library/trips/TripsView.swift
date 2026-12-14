@@ -50,7 +50,7 @@ struct TripsView: View {
                         Label("library.trips.loadFailed", systemImage: "exclamationmark.triangle")
                     } actions: {
                         Button("offline.retry") { Task { await store.refresh() } }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 } else {
                     ContentUnavailableView {
@@ -59,7 +59,7 @@ struct TripsView: View {
                         Text("library.trips.empty.description")
                     } actions: {
                         Button("directions.planRoute") { router.push(.directions()) }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 }
             } else if !query.isEmpty {

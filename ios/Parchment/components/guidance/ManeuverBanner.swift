@@ -72,18 +72,16 @@ struct ManeuverBanner: View {
                 if let hint = headline.hint { Text(verbatim: hint).font(dash ? .title3 : .body).opacity(0.85) }
                 if store.status == .away {
                     Button("guidance.preview.previewRoute", action: onPreviewRoute)
-                        .buttonStyle(.bordered)
-                        .tint(.white)
-                        .buttonBorderShape(.capsule)
+                        .actionButton()
+                        .environment(\.colorScheme, .dark)
                         .padding(.top, 4)
                 }
                 if store.isLocationOff {
                     Button("guidance.background.openSettings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.white)
-                    .buttonBorderShape(.capsule)
+                    .actionButton()
+                    .environment(\.colorScheme, .dark)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

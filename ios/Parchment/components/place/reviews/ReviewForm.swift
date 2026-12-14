@@ -48,7 +48,7 @@ struct ReviewForm: View {
                 } label: {
                     Text(review == nil ? "place.reviews.form.post" : "place.reviews.form.update").frame(minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .disabled(stars == 0 || saving)
                 Button("general.cancel", action: onCancel)
                 Spacer()

@@ -44,7 +44,7 @@ struct PlaceTypeChip: View {
                 Text(verbatim: category.name).font(.subheadline.weight(.medium)).lineLimit(1)
             }
         }
-        .buttonStyle(.glass)
+        .actionButton()
         .buttonBorderShape(.capsule)
     }
 }

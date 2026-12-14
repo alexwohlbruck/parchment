@@ -80,7 +80,7 @@ struct IntegrationEditor: View {
                             ProgressView()
                         } else {
                             Button("settings.integrations.test.button") { Task { await test() } }
-                                .buttonStyle(.bordered)
+                                .actionButton()
                                 .disabled(!form.isFieldValid)
                         }
                     } label: {

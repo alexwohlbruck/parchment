@@ -129,7 +129,7 @@ struct SearchView: View {
                 } description: {
                     Text(verbatim: error)
                 } actions: {
-                    Button("offline.retry") { service.retry() }.buttonStyle(.bordered)
+                    Button("offline.retry") { service.retry() }.actionButton()
                 }
             } else if store.hasFinished, let findOnWeb {
                 VStack(spacing: 16) {

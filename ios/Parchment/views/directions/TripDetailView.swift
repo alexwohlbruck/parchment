@@ -164,7 +164,7 @@ struct TripDetailView: View {
                 store.legs.activeLeg = onward.leg
                 router.back()
             }
-            .buttonStyle(.bordered)
+            .actionButton()
             .controlSize(.small)
         }
         .padding(12)
@@ -375,7 +375,7 @@ struct TripDetailView: View {
                 Button { preview(trip, leg: leg) } label: {
                     Label("guidance.preview.action", systemImage: "map").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
             } else {
@@ -384,7 +384,7 @@ struct TripDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .tint(.green)
@@ -504,7 +504,7 @@ struct TripDetailView: View {
             } label: {
                 Label("directions.tripPage.planAgain", systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.bordered)
+            .actionButton()
         }
         .padding(.top, 24)
     }

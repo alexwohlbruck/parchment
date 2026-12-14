@@ -94,7 +94,7 @@ struct DataExportPage: View {
                     .opacity(model.exporting ? 0 : 1)
                     .overlay { if model.exporting { ProgressView() } }
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .controlSize(.large)
             .disabled(model.selected.isEmpty || model.exporting)
         }

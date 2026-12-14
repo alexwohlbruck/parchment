@@ -117,7 +117,7 @@ struct LookoutView: View {
                     ContentUnavailableView {
                         Label("friends.empty.title", systemImage: "person.2")
                     } actions: {
-                        Button("friends.addFirstFriend") { adding = true }.buttonStyle(.borderedProminent)
+                        Button("friends.addFirstFriend") { adding = true }.actionButton(.primary)
                     }
                 }
                 .listRowBackground(Color.clear)
@@ -184,7 +184,7 @@ struct LookoutView: View {
                 Button(identity.status == .needsRestore ? "friends.identity.restoreIdentity" : "friends.identity.setupButton") {
                     identityFlow = identity.status == .needsRestore ? .restore : .setup
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
             }
         }
         .listRowBackground(Color.clear)
@@ -268,13 +268,13 @@ private struct InvitationSection: View {
                     if direction == .incoming {
                         Button("friends.decline", systemImage: "xmark") { act(invitation) { try await friends.reject($0) } }
                             .labelStyle(.iconOnly)
-                            .buttonStyle(.bordered)
+                            .actionButton()
                             .buttonBorderShape(.circle)
                         Button("friends.accept") { act(invitation) { try await friends.accept($0) } }
-                            .buttonStyle(.borderedProminent)
+                            .actionButton(.primary)
                     } else {
                         Button("friends.cancel") { act(invitation) { try await friends.cancel($0) } }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 }
                 .disabled(busy.contains(invitation.id))

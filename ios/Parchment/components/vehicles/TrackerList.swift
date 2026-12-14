@@ -16,7 +16,7 @@ struct TrackerList: View {
                     Text("lookout.trackers.empty")
                 } actions: {
                     Button("lookout.trackers.addVehicles", systemImage: "gearshape") { router.push(.navigationSettings(section: "vehicles")) }
-                        .buttonStyle(.borderedProminent)
+                        .actionButton(.primary)
                 }
             }
             .listRowBackground(Color.clear)
@@ -99,7 +99,7 @@ struct VehiclePickBanner: View {
                 Spacer(minLength: 8)
                 Button("general.cancel", systemImage: "xmark") { VehiclesStore.shared.cancelPick() }
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .buttonBorderShape(.circle)
             }
         }

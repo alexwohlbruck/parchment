@@ -66,7 +66,7 @@ struct AddFriendSheet: View {
                                     .font(.title3)
                             } else {
                                 Button("friends.sendInvite") { send(found.handle) }
-                                    .buttonStyle(.borderedProminent)
+                                    .actionButton(.primary)
                                     .disabled(sending)
                             }
                         }

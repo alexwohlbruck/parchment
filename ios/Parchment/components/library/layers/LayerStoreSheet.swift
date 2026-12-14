@@ -87,7 +87,7 @@ private struct LayerStoreAddButton: View {
         } else {
             Button("layers.store.add", systemImage: "plus") { Task { await edits.add(item) } }
                 .font(.caption.weight(.medium))
-                .buttonStyle(.bordered)
+                .actionButton()
                 .controlSize(.small)
                 .disabled(edits.adding.contains(item.templateId))
         }

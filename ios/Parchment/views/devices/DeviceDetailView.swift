@@ -74,7 +74,7 @@ struct DeviceDetailView: View {
                     } label: {
                         Text(verbatim: DeviceActions.useThisTitle).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                     .disabled(store.isSwitching)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
@@ -113,12 +113,12 @@ struct DeviceDetailView: View {
                 Button { directions(device) } label: {
                     Label("friends.detail.directions", systemImage: "arrow.triangle.turn.up.right.diamond").lineLimit(1).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .actionButton(.primary)
                 .disabled(device.location == nil || device.isCurrent)
                 Button { Task { await store.locate(device.id) } } label: {
                     Text("friends.devices.update").lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
+                .actionButton()
                 .disabled(store.isUpdating(device.id, now: sharing.tick))
             }
             .controlSize(.large)

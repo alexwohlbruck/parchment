@@ -101,7 +101,7 @@ struct NoteDetailView: View {
     private func composer(_ note: OsmNote) -> some View {
         VStack(spacing: 10) {
             if !account.isConnected {
-                OsmConnectButton().buttonStyle(.bordered).frame(maxWidth: .infinity)
+                OsmConnectButton().actionButton().frame(maxWidth: .infinity)
             } else if note.status == .open {
                 TextField("notes.commentPlaceholder", text: $text, axis: .vertical)
                     .lineLimit(2...6)
@@ -109,16 +109,16 @@ struct NoteDetailView: View {
                     .padding(.vertical, 9)
                     .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 18))
                 HStack(spacing: 10) {
-                    actionButton(.close, trimmed.isEmpty ? "notes.resolve" : "notes.commentAndResolve", "checkmark.circle", prominent: false) {
+                    noteAction(.close, trimmed.isEmpty ? "notes.resolve" : "notes.commentAndResolve", "checkmark.circle", prominent: false) {
                         try await NotesService.shared.close(note.id, text: trimmed.nilIfEmpty)
                     }
-                    actionButton(.comment, "notes.comment", "paperplane", prominent: true) {
+                    noteAction(.comment, "notes.comment", "paperplane", prominent: true) {
                         try await NotesService.shared.comment(note.id, text: trimmed)
                     }
                     .disabled(trimmed.isEmpty)
                 }
             } else {
-                actionButton(.reopen, "notes.reopen", "arrow.counterclockwise", prominent: false) {
+                noteAction(.reopen, "notes.reopen", "arrow.counterclockwise", prominent: false) {
                     try await NotesService.shared.reopen(note.id, text: trimmed.nilIfEmpty)
                 }
             }
@@ -131,7 +131,7 @@ struct NoteDetailView: View {
     }
 
     @ViewBuilder
-    private func actionButton(_ action: Action, _ title: LocalizedStringKey, _ symbol: String, prominent: Bool,
+    private func noteAction(_ action: Action, _ title: LocalizedStringKey, _ symbol: String, prominent: Bool,
                               run: @escaping () async throws -> OsmNote) -> some View {
         let button = Button { Task { await send(action, run) } } label: {
             Group {
@@ -140,7 +140,7 @@ struct NoteDetailView: View {
             .frame(maxWidth: .infinity)
         }
         .disabled(sending != nil)
-        if prominent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
+        button.actionButton(prominent ? .primary : .secondary)
     }
 
     private func send(_ action: Action, _ run: () async throws -> OsmNote) async {

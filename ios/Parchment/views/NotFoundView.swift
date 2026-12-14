@@ -25,7 +25,7 @@ struct NotFoundView: View {
                         .foregroundStyle(.secondary)
                 }
                 Button("notFound.action", systemImage: "arrow.left") { router.home() }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             }
         }
         .padding(24)

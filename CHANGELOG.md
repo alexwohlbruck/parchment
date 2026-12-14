@@ -68,6 +68,7 @@
 * iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
 * iPad: Settings keeps its list and the page side by side, with Close at the top right.
+* Deleting your account also removes you from friends' lists, shares and location sharing on other Parchment servers.
 
 ### Fixed
 
@@ -132,6 +133,7 @@
 * Street view keeps the imagery in view on a sideways phone, a tablet, a foldable or a Mac, with the map in a small corner card clear of the camera, the sidebar and the fold.
 * Street view's small map opens on the street you're looking at and follows you as you step, instead of showing the whole country.
 * Street view's step buttons stay off the crease of a foldable opened flat.
+* iPhone Duo: closing it from tabletop onto the cover screen held sideways shows the side card, instead of a sheet that stayed up until the app was reopened.
 
 ## [0.29.0] - 2026-12-11
 

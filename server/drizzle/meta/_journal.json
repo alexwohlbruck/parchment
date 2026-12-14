@@ -540,6 +540,13 @@
       "when": 1797218001582,
       "tag": "0076_content_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797236741671,
+      "tag": "0077_account_deletion_notices",
+      "breakpoints": true
     }
   ]
 }

@@ -186,6 +186,7 @@ We also revoke the OpenStreetMap access Parchment held for you. When you delete 
 Parchment servers you were connected to so they remove you too. Some things stay:
 
 - reviews on Mangrove and edits and notes on OpenStreetMap, which are public under your accounts there;
+- copies held by friends on another Parchment server, only if we can't reach it for 6 days to tell it to remove you;
 - feedback posts, which you can have removed by emailing us;
 - data in your own Dawarich server;
 - payment records Polar must keep by law;

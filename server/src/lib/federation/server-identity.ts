@@ -19,6 +19,7 @@ const SERVER_CAPABILITIES = [
   'signed-server-messages',
   'replay-protection',
   'revocation-propagation',
+  'account-deletion',
 ]
 
 interface ServerIdentity {

@@ -1,5 +1,6 @@
 package app.parchment.views.timeline
 
+import app.parchment.lib.subscription.LockedFeature
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,7 +114,7 @@ fun Timeline(route: Route.Timeline) {
             if (gate == TimelineGate.Open && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
         }
         when (gate) {
-            TimelineGate.Locked -> UpgradeMessage()
+            TimelineGate.Locked -> LockedMessage()
             TimelineGate.Waiting -> Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             TimelineGate.NoIntegration -> TimelineMessage(
                 R.drawable.ic_history,
@@ -156,7 +157,7 @@ private fun TimelineList(
             state.loading -> item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
-            state.failure == TimelineFailure.NoAccess -> item(key = "upgrade") { UpgradeMessage() }
+            state.failure == TimelineFailure.NoAccess -> item(key = "upgrade") { LockedMessage() }
             state.failure != null -> item(key = "error") {
                 TimelineMessage(R.drawable.ic_history, t("timeline.loadFailed")) {
                     if (state.failure == TimelineFailure.TrackerDown || DawarichConfig.INTEGRATION_ID in degraded) {
@@ -180,9 +181,8 @@ private fun TimelineList(
 }
 
 @Composable
-private fun UpgradeMessage() {
-    val tier = t("settings.billing.plan.basic")
-    TimelineMessage(R.drawable.ic_lock, t("subscription.upgradeBanner.title", mapOf("tier" to tier)), t("subscription.upgradeBanner.description", mapOf("tier" to tier)))
+private fun LockedMessage() {
+    TimelineMessage(R.drawable.ic_lock, LockedFeature.note(LockedFeature.Tier.Basic, rememberTranslate()))
 }
 
 /** When a tracker is active and this phone doesn't record yet: Record on this phone, which opens its Settings section. */

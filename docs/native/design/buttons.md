@@ -11,6 +11,7 @@ One rule set for every button in the iPhone, iPad, Duo and Mac apps. It follows 
 | Confirming bar action: Done, Save, Add, Send | `Button(role: .confirm)` in `.confirmationAction` | System prominent ✓, accent. At most one per bar |
 | The screen's one primary action: Directions, Start, Go, Share location | `.actionButton(.primary)` | Accent-filled glass. At most one per screen |
 | Secondary actions beside it: Call, Website, Save, Share, Update | `.actionButton()` | Glass, label colour, same size and shape as the primary |
+| A row of equal tiles, Maps' place actions: Directions, Call, Save, Share, More | `ActionTile` (`ActionLabel`) as a button label, `prominent: true` on the primary | 52 pt glass tiles; the prominent one accent-filled, the rest in the label colour |
 | Selectable chips: library tabs, route options, stay lengths, frequents | `.chipButton(selected:)` | Accent-filled while selected, neutral glass otherwise; capsule; read as selected |
 | Close with no bar: place card header, photo viewer, map tools, street view, guidance banners, search's cancel | `CloseButton { … }` | 44 pt glass circle, label colour |
 | Floating round controls: locate, layers, compass, 3D, street view swap, undo, Back in a card header | `MapControlButton` or `.glassCircleButton(size:)` | Glass circle, label colour; accent only on a toggled-on glyph |

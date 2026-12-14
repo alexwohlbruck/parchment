@@ -13,6 +13,7 @@ struct StreetViewLayout<Map: View>: View {
     @State private var regions = ReservedRegions()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.sidebarCover) private var sidebarCover
     @Environment(StreetViewStore.self) private var store
 
     private static var corner: CGFloat { 16 }
@@ -75,7 +76,7 @@ struct StreetViewLayout<Map: View>: View {
 
     private func frames(_ geo: GeometryProxy, size: CGSize) -> StreetViewFrames {
         let safe = geo.safeAreaInsets
-        return StreetViewFrames(size: size, safe: (safe.top, safe.leading, safe.bottom, safe.trailing),
+        return StreetViewFrames(size: size, safe: (safe.top, max(safe.leading, sidebarCover), safe.bottom, safe.trailing),
                                 compactWidth: sizeClass == .compact, division: regions.division, occlusions: regions.occlusions)
     }
 

@@ -66,6 +66,8 @@ struct StreetViewChrome: View {
                     .shadow(color: .black.opacity(0.6), radius: 2)
                     .frame(minHeight: 44)
             }
+            .buttonStyle(.borderless)
+            .tint(.white)
         }
     }
 
@@ -87,6 +89,7 @@ struct StreetViewChrome: View {
                     .disabled(!store.canStepForward)
                     .accessibilityLabel(t("streetView.stepForward"))
             }
+            .buttonStyle(.borderless)
             .font(.body.weight(.semibold))
             .tint(.white)
             .padding(.horizontal, 6)

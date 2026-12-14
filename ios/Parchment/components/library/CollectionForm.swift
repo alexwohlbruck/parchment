@@ -72,7 +72,7 @@ struct CollectionForm: View {
             .navigationTitle(isCreating ? "library.dialog.createCollection.title" : "library.dialog.editCollection.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("general.cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {

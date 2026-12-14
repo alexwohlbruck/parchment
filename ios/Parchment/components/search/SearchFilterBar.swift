@@ -240,7 +240,7 @@ private struct OptionListSheet: View {
             .navigationTitle(filter.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                 }
             }

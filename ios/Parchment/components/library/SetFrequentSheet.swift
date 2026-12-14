@@ -63,7 +63,7 @@ struct SetFrequentSheet: View {
             .searchFocused($searchFocused)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("general.cancel", role: .cancel) { dismiss() }
                 }
             }
@@ -173,7 +173,7 @@ struct BookmarkForm: View {
             .navigationTitle("library.dialog.editBookmark.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("general.cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {

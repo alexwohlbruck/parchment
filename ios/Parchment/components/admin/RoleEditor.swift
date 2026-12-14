@@ -50,7 +50,7 @@ struct RoleEditor: View {
             .navigationTitle(role == nil ? "settings.users.roles.create" : "settings.users.roles.editTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
+                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving { ProgressView() } else {
                         Button(role == nil ? "general.create" : "general.save") { Task { await save() } }

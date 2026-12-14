@@ -60,15 +60,9 @@ struct DroppedPinCard: View {
                     .accessibilityFocused($titleFocused)
             }
             Spacer(minLength: 0)
-            Button(role: .close) { store.close() } label: {
-                Image(systemName: "xmark").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-            .frame(width: SheetCloseButton.size, height: SheetCloseButton.size)
+            CardCloseButton { store.close() }
         }
-        .frame(minHeight: SheetCloseButton.size)
+        .frame(minHeight: CardCloseButton.size)
     }
 
     @ViewBuilder

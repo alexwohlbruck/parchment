@@ -35,7 +35,7 @@ struct PlaceGallery: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .edgeToEdgeScroll()
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $scrolledIndex, anchor: .center)
             .scrollIndicators(.never)

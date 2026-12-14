@@ -104,7 +104,7 @@ struct StopTimeSheet: View {
             .navigationTitle(Text(verbatim: heading))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button(role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {

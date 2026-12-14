@@ -32,7 +32,6 @@ struct DeviceDetailView: View {
         }
         .pageBar(title: Text(verbatim: device?.displayName ?? ""))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .removeDeviceConfirmation($removing) { router.replace(with: .lookout) }
         .task(id: id) {
             store.openDeviceId = id

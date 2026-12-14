@@ -49,7 +49,7 @@ struct LayerGroupForm: View {
             .navigationTitle(isCreating ? "layers.groups.create" : "layers.groups.edit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("general.cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {

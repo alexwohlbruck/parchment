@@ -21,7 +21,7 @@ struct DataExportPage: View {
         .navigationTitle("dataExport.title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing) {
                 Button(model.allSelected ? "dataExport.selectNone" : "dataExport.selectAll") { model.toggleAll() }
                     .disabled(model.exporting)
             }

@@ -32,7 +32,7 @@ struct RoleDetail: View {
         .navigationTitle(role.map { Text(verbatim: $0.name) } ?? Text("settings.role-detail.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if canEdit { ToolbarItem(placement: .primaryAction) { Button("general.edit") { editing = true } } }
+            if canEdit { BarItem(placement: .primaryAction) { Button("general.edit") { editing = true } } }
         }
         .task(id: id) { await load() }
         .refreshable { await load() }

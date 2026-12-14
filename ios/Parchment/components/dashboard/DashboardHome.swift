@@ -198,6 +198,16 @@ struct DashboardHome: View {
         }
     }
 
+    @State private var tileSlots: [AppRoute: CGFloat] = [:]
+    @State private var tileTitles: [AppRoute: CGFloat] = [:]
+
+    /// Tiles whose title would be cut at the regular size.
+    private var overflowingTiles: [AppRoute] {
+        dynamicTypeSize.isAccessibilitySize ? [] : tileTitles.compactMap { route, title in
+            tileSlots[route].flatMap { title > $0 + 0.5 ? route : nil }
+        }
+    }
+
     private var tileColumns: Int { CompactWidth.tileColumns(narrow: narrow, accessibilitySize: dynamicTypeSize.isAccessibilitySize) }
 
     private func section(_ title: LocalizedStringKey, tiles: [DashboardTile]) -> some View {
@@ -213,12 +223,17 @@ struct DashboardHome: View {
                                     if let status { TileStatusBadge(status: status, tint: tile.color.ghost.foreground).offset(x: 5, y: -5) }
                                 }
                             VStack(alignment: .leading, spacing: 1) {
-                                // One word never breaks mid-word in the iPad card's narrower columns.
+                                // Every tile steps down together when any title would not fit, so the grid keeps one size.
                                 Text(tile.title)
-                                    .font(.subheadline.weight(.medium))
+                                    .font((overflowingTiles.isEmpty ? Font.subheadline : .footnote).weight(.medium))
                                     .foregroundStyle(.primary)
                                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                                    .minimumScaleFactor(0.75)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tileSlots[tile.route] = $0 }
+                                    .background(alignment: .leading) {
+                                        Text(tile.title).font(.subheadline.weight(.medium)).fixedSize().hidden()
+                                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tileTitles[tile.route] = $0 }
+                                    }
                                 if let status {
                                     Text(verbatim: DashboardTileStatus.text(status))
                                         .font(.caption)

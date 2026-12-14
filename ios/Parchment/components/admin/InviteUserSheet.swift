@@ -41,7 +41,7 @@ struct InviteUserSheet: View {
             .navigationTitle("settings.users.users.invite")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
+                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if sending { ProgressView() } else {
                         Button("settings.users.users.inviteAction") { Task { await send() } }

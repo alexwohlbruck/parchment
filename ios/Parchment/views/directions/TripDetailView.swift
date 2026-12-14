@@ -67,7 +67,6 @@ struct TripDetailView: View {
             }
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .presentationBackground(Color(.systemBackground))
         .pageBar(title: Text(verbatim: trip.map { _ in SavedTrips.title(request) } ?? "")) {
             if let trip { actions(trip) }
         }
@@ -512,10 +511,9 @@ struct TripDetailView: View {
 
     /// The peek is the hero under the sheet's bar.
     private func updatePeek() {
-        let half = map.screenHeight / 2
-        guard half > 0, navigationInset > 0, heroHeight > 0 else { return }
-        let bottom = UIApplication.shared.windowBottomInset
-        let peek = min((navigationInset + heroHeight + 8 - bottom).rounded(), half - 24)
+        guard map.screenHeight > 0, navigationInset > 0, heroHeight > 0 else { return }
+        let peek = SheetPeek.height(content: navigationInset + heroHeight + 8, bottomInset: UIApplication.shared.windowBottomInset,
+                                    screenHeight: map.screenHeight, usesCard: map.isWide)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }
 }

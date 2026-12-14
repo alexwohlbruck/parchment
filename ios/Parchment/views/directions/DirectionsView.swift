@@ -70,7 +70,6 @@ struct DirectionsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .presentationBackground(Color(.systemBackground))
         .navigationTitle("directions.title")
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
@@ -397,10 +396,9 @@ struct DirectionsView: View {
 
     /// The peek shows the stops under the sheet's chrome.
     private func updatePeek() {
-        let half = map.screenHeight / 2
-        guard half > 0, navigationInset > 0, stopsHeight > 0 else { return }
-        let bottom = UIApplication.shared.windowBottomInset
-        let peek = min((navigationInset + stopsHeight + 12 - bottom).rounded(), half - 24)
+        guard map.screenHeight > 0, navigationInset > 0, stopsHeight > 0 else { return }
+        let peek = SheetPeek.height(content: navigationInset + stopsHeight + 12, bottomInset: UIApplication.shared.windowBottomInset,
+                                    screenHeight: map.screenHeight, usesCard: map.isWide)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }
 

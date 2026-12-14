@@ -28,7 +28,7 @@ struct RouteImportSheet: View {
             .navigationTitle(Text(verbatim: t("library.routeImport.title", ["name": track.name])))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+                BarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: open) { Text("library.routeImport.open").frame(maxWidth: .infinity) }

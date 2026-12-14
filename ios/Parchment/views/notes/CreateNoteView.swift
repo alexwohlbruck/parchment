@@ -29,7 +29,6 @@ struct CreateNoteView: View {
         }
         .pageBar(title: Text("notes.createNote"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .onAppear { if let start { pin.show(for: route, at: start) } }
         .onDisappear { pin.hide(for: route) }
     }

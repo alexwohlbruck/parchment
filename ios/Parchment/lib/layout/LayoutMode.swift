@@ -1,9 +1,9 @@
 import CoreGraphics
 
 /// The shell's layout, chosen from the window alone (24b, 24d): phone sheets; the floating card on a phone on its side;
-/// the floating card with the desktop controls on regular width.
+/// the floating card with the desktop controls on regular width; a foldable half open, map above the fold and card below.
 nonisolated enum LayoutMode: Sendable {
-    case phone, landscape, wide
+    case phone, landscape, wide, tabletop
 
     /// Under this height a window is a phone on its side, whatever its width class.
     static let compactHeight: CGFloat = 480
@@ -82,11 +82,16 @@ nonisolated enum FloatingSheetMetrics {
         var half: CGFloat
         var full: CGFloat
 
-        /// Half is measured from content when it can be, else half the room; it never leaves peek to full's range.
-        init(peek: CGFloat, half: CGFloat?, available: CGFloat) {
+        /// Under this a wide card's half would be a strip, as on a foldable open on its side.
+        static let shortCard: CGFloat = 650
+
+        /// Half is measured from content when it can be, else half the room; it never leaves peek to full's range. A
+        /// short wide card's half rises to two thirds of the room.
+        init(peek: CGFloat, half: CGFloat?, available: CGFloat, wide: Bool = false) {
             full = max(available, peek)
             self.peek = min(peek, full)
-            self.half = min(max(half ?? available / 2, self.peek), full)
+            let floor = wide && available < Self.shortCard ? available * 2 / 3 : self.peek
+            self.half = min(max(half ?? available / 2, self.peek, floor), full)
         }
 
         subscript(detent: Detent) -> CGFloat {
@@ -116,11 +121,28 @@ nonisolated enum FloatingSheetMetrics {
         var bottom: CGFloat
     }
 
-    /// At peek the card is a strip in the corner, so the map keeps clear of it from below; taller, it's a column
-    /// down the leading side, so the map keeps clear of its trailing edge instead.
-    static func mapPadding(_ detent: Detent, height: CGFloat, width: CGFloat, safeLeading: CGFloat, safeBottom: CGFloat) -> MapPadding {
-        detent == .peek
-            ? MapPadding(leading: 0, bottom: safeBottom + margin + height)
-            : MapPadding(leading: safeLeading + margin + width + margin, bottom: 0)
+    /// A side card takes the map's leading edge at every height, so raising or lowering it never moves the map.
+    static func mapPadding(width: CGFloat, safeLeading: CGFloat) -> MapPadding {
+        MapPadding(leading: safeLeading + margin + width + margin, bottom: 0)
+    }
+
+    /// The card stands on the screen's bottom edge at the same margin as its side; the home indicator's overlap is
+    /// room inside it, so its content scrolls under the indicator.
+    static func bottomRoom(safeBottom: CGFloat) -> CGFloat { max(0, safeBottom - margin) }
+}
+
+/// A content view's measured peek: what it shows above the fold of the sheet or card.
+nonisolated enum SheetPeek {
+    /// A phone sheet reaches down over the bottom safe area and keeps its peek 24 points under half the screen; the
+    /// card stands above the safe area and caps its own heights.
+    static func height(content: CGFloat, bottomInset: CGFloat, screenHeight: CGFloat, usesCard: Bool) -> CGFloat {
+        usesCard ? content.rounded() : min((content - bottomInset).rounded(), screenHeight / 2 - 24)
+    }
+
+    /// A fixed peek grows to show the page's whole bar (actions, large title, subtitle, search field), up to `limit`.
+    /// `below` is room under the content: none for a phone detent, which stops above the home indicator.
+    static func clearingBar(_ bar: CGFloat?, peek: CGFloat, below: CGFloat = 0, limit: CGFloat) -> CGFloat {
+        guard let bar, bar > 0 else { return peek }
+        return max(peek, min(bar + 8 + below, limit))
     }
 }

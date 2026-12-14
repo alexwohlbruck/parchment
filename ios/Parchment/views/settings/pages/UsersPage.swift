@@ -56,7 +56,7 @@ struct UsersPage: View {
         .navigationTitle("settings.users.title")
         .toolbar {
             if granted.contains(PermissionId.usersCreate.rawValue) {
-                ToolbarItem(placement: .primaryAction) {
+                BarItem(placement: .primaryAction) {
                     Button("settings.users.users.invite", systemImage: "person.badge.plus") { inviting = true }
                 }
             }

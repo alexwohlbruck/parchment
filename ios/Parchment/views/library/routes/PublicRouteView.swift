@@ -35,7 +35,6 @@ struct PublicRouteView: View {
         }
         .pageBar(title: Text(verbatim: String(localized: "library.publicRoute.shared")))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .task(id: token) { await load() }
         .onDisappear { if case .loaded(let shared) = phase, routes.openRoute?.id == shared.id { routes.openRoute = nil } }
     }

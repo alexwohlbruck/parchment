@@ -101,10 +101,12 @@ private struct TrailingToolbarIfSet<Actions: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         if let actions {
-            content.toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) { actions }
-                SheetCloseRoom()
-            }
+            content
+                .toolbar {
+                    BarItem(placement: .topBarTrailing) { actions }
+                    SheetCloseItem()
+                }
+                .declaresSheetClose()
         } else {
             content
         }

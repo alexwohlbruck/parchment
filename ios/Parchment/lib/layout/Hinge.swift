@@ -1,0 +1,65 @@
+import CoreGraphics
+
+/// A foldable's hinge as the shell reads it: how far it's open, and where it divides the window, if it crosses it.
+nonisolated struct Hinge: Equatable, Sendable {
+    enum Pose: Sendable { case closed, partiallyOpen, open }
+
+    var pose: Pose?
+    /// The system's division region, in the root's coordinates.
+    var division: CGRect?
+
+    init(pose: Pose? = nil, division: CGRect? = nil) {
+        self.pose = pose
+        self.division = division
+    }
+
+    /// Half open with the fold across the window: the map above it, the card below.
+    var isTabletop: Bool {
+        guard pose == .partiallyOpen, let division else { return false }
+        return division.width > division.height
+    }
+
+    /// A fold running top to bottom, which the card must stay on the leading side of.
+    var verticalDivision: CGRect? {
+        division.flatMap { $0.height > $0.width ? $0 : nil }
+    }
+
+    /// Half open like a book: the card takes the leading half, the map the trailing one.
+    var isBook: Bool { pose == .partiallyOpen && verticalDivision != nil }
+}
+
+extension LayoutMode {
+    init(regularWidth: Bool, compactHeight: Bool = false, hinge: Hinge) {
+        self = hinge.isTabletop ? .tabletop : LayoutMode(regularWidth: regularWidth, compactHeight: compactHeight)
+    }
+}
+
+extension FloatingSheetMetrics {
+    /// The card's width for the window and fold: the whole width below a tabletop fold, the whole leading half in book
+    /// posture, and never across a vertical fold.
+    static func width(window: CGSize, layout: LayoutMode, hinge: Hinge) -> CGFloat {
+        if layout == .tabletop { return max(0, window.width - margin * 2) }
+        let width = width(window: window, layout: layout)
+        guard layout.usesCard, let division = hinge.verticalDivision, division.minX > 0 else { return width }
+        let leadingHalf = max(CompactWidth.minimum, division.minX - margin * 2)
+        return hinge.isBook ? leadingHalf : min(width, leadingHalf)
+    }
+
+    /// An edge past the card, moved beyond the fold in book posture so nothing beside the card lands on the hinge.
+    static func clearOfFold(_ x: CGFloat, hinge: Hinge) -> CGFloat {
+        guard hinge.isBook, let division = hinge.verticalDivision, x > 0 else { return x }
+        return max(x, division.maxX)
+    }
+
+    /// How tall the tabletop card is: everything below the fold to the screen's bottom edge, less the margins.
+    static func tabletopHeight(window: CGSize, hinge: Hinge, safeBottom: CGFloat = 0) -> CGFloat? {
+        guard hinge.isTabletop, let division = hinge.division else { return nil }
+        return max(0, window.height + safeBottom - division.maxY - margin * 2)
+    }
+
+    /// How much of the map, from the screen's bottom edge, lies on the card's side of a tabletop fold.
+    static func tabletopCover(window: CGSize, hinge: Hinge, safeBottom: CGFloat) -> CGFloat {
+        guard hinge.isTabletop, let division = hinge.division else { return 0 }
+        return max(0, window.height - division.minY) + safeBottom
+    }
+}

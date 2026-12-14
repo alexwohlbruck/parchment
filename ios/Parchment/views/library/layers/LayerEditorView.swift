@@ -86,7 +86,7 @@ struct LayerEditorView: View {
         .navigationBarBackButtonHidden(isDirty)
         .toolbar {
             if isDirty {
-                ToolbarItem(placement: .topBarLeading) {
+                BarItem(placement: .topBarLeading) {
                     Button { confirmingDiscard = true } label: { Image(systemName: "chevron.backward") }
                         .accessibilityLabel(Text("general.back"))
                 }
@@ -159,7 +159,7 @@ struct LayerEditorView: View {
                                    showsColors: false, lucideOnly: true)
                             .navigationTitle(Text("layers.meta.fields.icon"))
                             .navigationBarTitleDisplayMode(.inline)
-                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { pickingIcon = false } } }
+                            .toolbar { BarItem(placement: .cancellationAction) { Button(role: .close) { pickingIcon = false } } }
                     }
                     .presentationDetents([.medium, .large])
                 }

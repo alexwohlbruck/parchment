@@ -52,7 +52,7 @@ struct ProfileNameEditor: View {
             .navigationTitle("settings.account.user.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("general.cancel") { dismiss() }
                         .disabled(saving)
                 }

@@ -39,7 +39,6 @@ struct PublicCollectionView: View {
         .listStyle(.plain)
         .pageBar(title: Text(verbatim: String(localized: "library.entities.collections.title.singular").capitalizedFirst))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .task(id: token) { await load() }
         .onDisappear { links.collectionMarkers = [] }
     }

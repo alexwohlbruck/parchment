@@ -88,7 +88,7 @@ struct LinkWatchView: View {
     private var toolbar: some ToolbarContent {
         switch model.phase {
         case .entering:
-            ToolbarItem(placement: .cancellationAction) {
+            BarItem(placement: .cancellationAction) {
                 Button("general.cancel") { router.home() }
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -100,7 +100,7 @@ struct LinkWatchView: View {
                 }
             }
         case .confirming:
-            ToolbarItem(placement: .cancellationAction) {
+            BarItem(placement: .cancellationAction) {
                 Button("general.cancel") { Task { await model.decline() } }
                     .disabled(model.busy)
             }

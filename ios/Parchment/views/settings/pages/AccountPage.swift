@@ -53,7 +53,7 @@ struct AccountPage: View {
         }
         .navigationTitle("settings.account.title")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing) {
                 Button("general.edit") { editingName = true }
                     .disabled(auth.me == nil)
             }

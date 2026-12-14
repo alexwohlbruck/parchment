@@ -33,12 +33,13 @@ struct PublicCanvasView: View {
         .toolbar {
             if case .loaded(let canvas) = phase {
                 ToolbarItem(placement: .principal) { header(canvas) }
-                ToolbarItem(placement: .topBarTrailing) {
+                BarItem(placement: .topBarTrailing) {
                     Button { frame(CanvasBody(canvas.body)) } label: { Label("canvases.public.recenter", systemImage: "scope") }
                 }
             }
-            SheetCloseRoom()
+            SheetCloseItem()
         }
+        .declaresSheetClose()
         .task(id: token) { await load() }
         .onDisappear {
             map.publicCanvas = nil

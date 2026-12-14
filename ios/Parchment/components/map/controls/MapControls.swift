@@ -25,7 +25,7 @@ struct MapControls: View {
     /// No `GlassEffectContainer`: these controls come and go, and iOS 26 traps (`SDFLayer.finishUpdatingStyle`) when
     /// glass joins a container beside glass that didn't change.
     private var wide: some View {
-        VStack(alignment: .trailing, spacing: 8) {
+        VStack(alignment: column == nil ? .trailing : .center, spacing: 8) {
             if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
             CompassControl()
             Spacer(minLength: 0)
@@ -33,11 +33,14 @@ struct MapControls: View {
             LayerControl()
             LocateControl()
         }
+        .frame(width: column?.width)
+        .padding(.top, column.map { $0.top + 8 } ?? 0)
         .frame(maxWidth: .infinity, alignment: .trailing)
         .overlay(alignment: .topLeading) { topLeading }
-        .padding(.horizontal, 16)
-        .padding(.top, map.topInset + 12)
-        .padding(.bottom, map.bottomInset + FloatingSheetMetrics.margin)
+        .padding(.leading, 16 + map.sideInsets.leading)
+        .padding(.trailing, trailingPadding)
+        .padding(.top, map.topInset + (column == nil ? 12 : 0))
+        .padding(.bottom, (layout == .tabletop ? map.floatingBottomCover : 0) + FloatingSheetMetrics.margin)
     }
 
     /// Maps on Mac down the top trailing edge: your account, map modes over location in one capsule, zoom, 3D and the
@@ -70,7 +73,7 @@ struct MapControls: View {
         HStack(alignment: .top) {
             topLeading.padding(.top, map.topInset)
             Spacer()
-            VStack(alignment: .trailing) {
+            VStack(alignment: column == nil ? .trailing : .center) {
                 if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
                 CompassControl()
                 if drawsOnCanvas { stack }
@@ -79,15 +82,22 @@ struct MapControls: View {
                     stack.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stackHeight = $0 }
                 }
             }
-            .padding(.top, map.topInset)
+            .frame(width: column?.width)
+            .padding(.top, map.topInset + (column?.top ?? 0))
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 16 + map.sideInsets.leading)
+        .padding(.trailing, trailingPadding)
         .padding(.top, 8)
         .padding(.bottom, min(bottomInset, max(dashboardClearance, height - stackHeight - 64)))
         .animation(.smooth, value: drawsOnCanvas)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }
+
+    /// iPhone Duo's column beside its status region, which the trailing controls stand in.
+    private var column: ControlColumn? { map.controlColumn }
+
+    private var trailingPadding: CGFloat { column == nil ? 16 + map.sideInsets.trailing : 0 }
 
     private var stack: some View {
         VStack(spacing: 8) {

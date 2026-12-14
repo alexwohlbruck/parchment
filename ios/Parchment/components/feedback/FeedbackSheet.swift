@@ -79,7 +79,7 @@ struct FeedbackSheet: View {
                     .padding(.bottom, 4)
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
+                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if submitting {
                         ProgressView()

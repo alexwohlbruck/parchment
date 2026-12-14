@@ -54,7 +54,7 @@ struct LayerStyleImportSheet: View {
             }
             .navigationTitle(Text("layers.editor.import.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
+            .toolbar { BarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
         }
         .presentationDetents([.large])
     }

@@ -78,7 +78,7 @@ struct AddFriendSheet: View {
             .navigationTitle("friends.addDialog.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     if sent {
                         Button(role: .confirm) { dismiss() }
                     } else {

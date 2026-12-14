@@ -6,7 +6,6 @@ struct AppView: View {
     @Environment(MapToolsStore.self) private var mapTools
     @State private var sheetDetent = AppView.initialDetent
     @State private var cardDetent = FloatingSheetMetrics.Detent.peek
-    @State private var cardHeight: CGFloat = 0
     @State private var window = CGSize.zero
     /// How far the keyboard rises into the window: the card stands on it, which leaves a phone on its side little room.
     @State private var keyboardCover: CGFloat = 0
@@ -14,6 +13,8 @@ struct AppView: View {
     @State private var cardArea = CGRect.zero
     @State private var keyboardTop: CGFloat?
     @State private var safeArea = EdgeInsets()
+    @State private var hinge = Hinge()
+    @State private var occlusions: [CGRect] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -44,6 +45,12 @@ struct AppView: View {
                     }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
+                    .readsReservedRegions(hinge: $hinge, occlusions: $occlusions)
+                    .onChange(of: ControlColumn.trailing(width: window.width, trailingInset: safeArea.trailing, occlusions: occlusions),
+                              initial: true) { _, column in map.controlColumn = column }
+                    .onChange(of: HorizontalInsets(leading: safeArea.leading, trailing: safeArea.trailing), initial: true) { _, sides in
+                        map.sideInsets = sides
+                    }
                     .onChange(of: layout, initial: true) { old, new in switchLayout(from: old, to: new) }
                     .onChange(of: cardPadding, initial: true) { _, padding in
                         map.leadingCover = padding.leading
@@ -124,10 +131,11 @@ struct AppView: View {
 
     private var layout: LayoutMode {
         if AppPlatform.isMac { return .wide }
-        return LayoutMode(regularWidth: sizeClass == .regular, compactHeight: verticalSizeClass == .compact || LayoutMode.isCompactHeight(window))
+        return LayoutMode(regularWidth: sizeClass == .regular,
+                          compactHeight: verticalSizeClass == .compact || LayoutMode.isCompactHeight(window), hinge: hinge)
     }
 
-    private var cardWidth: CGFloat { FloatingSheetMetrics.width(window: window, layout: layout) }
+    private var cardWidth: CGFloat { FloatingSheetMetrics.width(window: window, layout: layout, hinge: hinge) }
 
     /// The Mac's sidebar beside the map (24g), or the map with the card or sheets over it.
     @ViewBuilder
@@ -149,8 +157,9 @@ struct AppView: View {
                     Color.clear.allowsHitTesting(false)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardArea = $0 }
                         .ignoresSafeArea(.keyboard)
+                        .ignoresSafeArea(.container, edges: .bottom)
                 }
-                .overlay(alignment: .bottomLeading) { card.ignoresSafeArea(.keyboard) }
+                .overlay(alignment: .bottomLeading) { card.ignoresSafeArea(.keyboard).ignoresSafeArea(.container, edges: .bottom) }
                 .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                     keyboardTop = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY
                 }
@@ -176,8 +185,10 @@ struct AppView: View {
     private var card: some View {
         if usesCard, showsSheets {
             let margin = FloatingSheetMetrics.margin
+            let tabletop = FloatingSheetMetrics.tabletopHeight(window: window, hinge: hinge, safeBottom: safeArea.bottom)
             FloatingSheet(detent: $cardDetent, width: cardWidth,
-                          available: max(0, (cardArea.height > 0 ? cardArea.height : window.height) - keyboardCover - margin * 2), onHeight: { cardHeight = $0 })
+                          available: tabletop ?? max(0, (cardArea.height > 0 ? cardArea.height : window.height) - keyboardCover - margin * 2),
+                          pinned: tabletop != nil)
                 .padding(margin)
                 .padding(.bottom, keyboardCover)
                 // On the card rather than the root, whose phone sheet would block a second presentation there.
@@ -197,14 +208,18 @@ struct AppView: View {
 
     private var cardPadding: FloatingSheetMetrics.MapPadding {
         guard usesCard, showsSheets else { return .init(leading: 0, bottom: 0) }
-        return FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: cardWidth,
-                                               safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
+        if layout == .tabletop {
+            return .init(leading: 0, bottom: FloatingSheetMetrics.tabletopCover(window: window, hinge: hinge, safeBottom: safeArea.bottom))
+        }
+        var padding = FloatingSheetMetrics.mapPadding(width: cardWidth, safeLeading: safeArea.leading)
+        padding.leading = FloatingSheetMetrics.clearOfFold(padding.leading, hinge: hinge)
+        return padding
     }
 
     /// The card's trailing edge from the window's leading edge, where the map's bottom-leading attribution sits.
     private var cardTrailing: CGFloat {
         guard usesCard, showsSheets else { return 0 }
-        return safeArea.leading + FloatingSheetMetrics.margin + cardWidth
+        return FloatingSheetMetrics.clearOfFold(safeArea.leading + FloatingSheetMetrics.margin + cardWidth, hinge: hinge)
     }
 
     private var wideSettingsPresented: Binding<Bool> {

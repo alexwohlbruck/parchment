@@ -143,6 +143,9 @@ struct PlaceTitleRow<Leading: View>: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(Router.self) private var router
+    @Environment(\.isInPagePane) private var inPane
+    @Environment(\.layoutMode) private var layout
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -166,14 +169,23 @@ struct PlaceTitleRow<Leading: View>: View {
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
-                .frame(width: SheetCloseButton.size, height: SheetCloseButton.size)
+                .frame(width: CardCloseButton.size, height: CardCloseButton.size)
                 .padding(.vertical, -Self.overhang)
                 .accessibilityLabel(Text("general.back"))
             }
-            Color.clear.frame(width: SheetCloseButton.size, height: SheetCloseButton.size - Self.overhang * 2).accessibilityHidden(true)
+            // The Mac's card header carries Close already; on iPhone Duo's cover it stands in the status column.
+            if inPane {
+                Color.clear.frame(width: CardCloseButton.size, height: CardCloseButton.size - Self.overhang * 2).accessibilityHidden(true)
+            } else if column == nil {
+                CardCloseButton { router.home() }
+                    .padding(.vertical, -Self.overhang)
+            }
         }
         .padding(.top, Self.overhang)
     }
+
+    /// iPhone Duo's cover: the panel puts Close in the status column instead (`ColumnCloseButton`).
+    private var column: ControlColumn? { layout == .phone ? map.controlColumn : nil }
 
     /// How far the 44-point buttons reach past a one-line name, so they centre on it without padding the row below it.
     private static var overhang: CGFloat { 8 }
@@ -182,5 +194,28 @@ struct PlaceTitleRow<Leading: View>: View {
 extension PlaceTitleRow where Leading == EmptyView {
     init(title: String) {
         self.init(title: title) { EmptyView() }
+    }
+}
+
+/// Close for a sheet's own header on iPhone Duo's cover, centred in the status column beside the sheet and below the
+/// status region. Drawn over the sheet rather than in its pinned header, whose scroll edge would grow to cover it.
+struct ColumnCloseButton: ViewModifier {
+    @Environment(\.layoutMode) private var layout
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
+    /// How far the header's buttons sit from the sheet's top.
+    var headerTop: CGFloat
+    @State private var top: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .topTrailing) {
+                if layout == .phone, let column = map.controlColumn {
+                    CardCloseButton { router.home() }
+                        .offset(x: column.width / 2 + CardCloseButton.size / 2,
+                                y: max(headerTop, map.topInset + column.top + 8 - top))
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top = $0 }
     }
 }

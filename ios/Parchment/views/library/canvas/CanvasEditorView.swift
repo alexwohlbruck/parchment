@@ -52,6 +52,7 @@ struct CanvasEditorView: View {
         default:
             stack(editor)
                 .toolbar { toolbar(editor) }
+                .declaresSheetClose()
                 .sheet(item: Binding(get: { editor.exported.map(ExportedFile.init) }, set: { if $0 == nil { editor.exported = nil } })) { file in
                     ActivityView(url: file.url, title: editor.title).presentationDetents([.medium, .large])
                 }
@@ -128,14 +129,14 @@ struct CanvasEditorView: View {
     @ToolbarContentBuilder
     private func toolbar(_ editor: CanvasEditorStore) -> some ToolbarContent {
         ToolbarItem(placement: .principal) { CanvasEditorHeader(editor: editor) }
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        BarItem(placement: .topBarTrailing) {
             Button("canvases.toolbar.undoEdit", systemImage: "arrow.uturn.backward") { editor.undo() }
                 .disabled(!editor.canUndo)
             Button("canvases.toolbar.redoEdit", systemImage: "arrow.uturn.forward") { editor.redo() }
                 .disabled(!editor.canRedo)
         }
         if let canvas = editor.canvas {
-            ToolbarItem(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing) {
                 Menu {
                     CanvasEditorMenu(editor: editor, canvas: canvas, actions: actions)
                 } label: {
@@ -143,7 +144,7 @@ struct CanvasEditorView: View {
                 }
             }
         }
-        SheetCloseRoom()
+        SheetCloseItem()
     }
 }
 

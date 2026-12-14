@@ -65,6 +65,8 @@ struct PlacePanel: View {
         }
         .navigationTitle(slots?.title ?? place.map(PlaceHeader.title) ?? "")
         .toolbar(place == nil ? .automatic : .hidden, for: .navigationBar)
+        // Once loaded, the card's own header carries Close.
+        .declaresSheetClose(place != nil)
         .environment(\.copyText) { text, message in
             UIPasteboard.general.string = text
             copyCount += 1
@@ -145,8 +147,7 @@ struct PlacePanel: View {
                 .padding(.bottom, 4)
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        // Text over the map's colours needs the opaque sheet surface, not the translucent default.
-        .presentationBackground(Color(.systemBackground))
+        .modifier(ColumnCloseButton(headerTop: 12 - 8))
         .onChange(of: relatedGroups(place), initial: true) { _, groups in
             for entry in groups { RelatedPlacesStore.shared.set(entry.group, place: route, tab: entry.tab) }
             guard let tab = pendingTab, groups.contains(where: { $0.tab == tab }) else { return }
@@ -277,12 +278,11 @@ struct PlacePanel: View {
         #endif
     }
 
-    /// The peek fits the header and actions under the sheet's chrome, at least 24 points below half. A height
-    /// detent's sheet reaches down over the bottom safe area, so that comes off.
+    /// The peek fits the header and actions under the sheet's chrome.
     private func updatePeek() {
-        let half = map.screenHeight / 2
-        guard half > 0, headerBottom > 0 else { return }
-        let peek = min((navigationInset + headerBottom + Self.peekMargin - UIApplication.shared.windowBottomInset).rounded(), half - 24)
+        guard map.screenHeight > 0, headerBottom > 0 else { return }
+        let peek = SheetPeek.height(content: navigationInset + headerBottom + Self.peekMargin, bottomInset: UIApplication.shared.windowBottomInset,
+                                    screenHeight: map.screenHeight, usesCard: map.isWide)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }
 

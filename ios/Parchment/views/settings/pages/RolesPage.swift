@@ -28,7 +28,7 @@ struct RolesPage: View {
         .navigationTitle("settings.users.roles.title")
         .toolbar {
             if auth.permissions.contains(PermissionId.rolesCreate.rawValue) {
-                ToolbarItem(placement: .primaryAction) {
+                BarItem(placement: .primaryAction) {
                     Button("settings.users.roles.create", systemImage: "plus") { creating = true }
                 }
             }

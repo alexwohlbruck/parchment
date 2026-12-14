@@ -2609,6 +2609,8 @@
     <string name="palette__commands__batterySaver__keywords">energía batería baja oled</string>
     <string name="palette__commands__batterySaver__name">Ahorro de batería</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__name">Motor de mapas</string>
+    <string name="palette__commands__chooseMapEngine__arguments__engine__values__immersive__description">Mapa WebGPU experimental, sin las capas de Parchment</string>
+    <string name="palette__commands__chooseMapEngine__arguments__engine__values__immersive__name">ImmersiveMap</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__mapbox__description">Un hermoso mapa detallado en 3D con iluminación dinámica</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__mapbox__name">Mapbox GL</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__maplibre__description">Un fork de Mapbox GL v1 con una licencia de código abierto</string>

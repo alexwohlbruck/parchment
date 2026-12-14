@@ -44354,6 +44354,40 @@
         }
       }
     },
+    "palette.commands.chooseMapEngine.arguments.engine.values.immersive.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental WebGPU map, without Parchment's overlays"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa WebGPU experimental, sin las capas de Parchment"
+          }
+        }
+      }
+    },
+    "palette.commands.chooseMapEngine.arguments.engine.values.immersive.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ImmersiveMap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ImmersiveMap"
+          }
+        }
+      }
+    },
     "palette.commands.chooseMapEngine.arguments.engine.values.mapbox.description": {
       "extractionState": "manual",
       "localizations": {

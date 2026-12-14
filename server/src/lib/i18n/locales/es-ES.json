@@ -504,6 +504,12 @@
       "body": "Te han invitado a unirte a Parchment Maps. Pulsa el botón de abajo para empezar.",
       "cta": "Empezar",
       "fallback": "O copia y pega este enlace en tu navegador:"
+    },
+    "contentReport": {
+      "subject": "Nueva denuncia en Parchment",
+      "heading": "Nueva denuncia",
+      "body": "Alguien ha denunciado contenido en Parchment. Revísalo y actúa sobre lo que incumpla las condiciones.",
+      "cta": "Abrir denuncias"
     }
   },
   "success": {

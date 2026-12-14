@@ -3777,6 +3777,28 @@
       },
       "passkeys": {
         "title": "Passkeys"
+      },
+      "deleteAccount": {
+        "title": "Delete account",
+        "confirmTitle": "Delete your account?",
+        "confirmDescription": "Your account and everything in it is deleted right away: saved places, collections, routes, trips, location sharing, friends, devices, keys and connected services. Collections you shared disappear for the people you shared them with. This can't be undone.",
+        "confirmAction": "Delete account",
+        "verifyTitle": "Confirm it's you",
+        "verifyPasskeyDescription": "Use your passkey to delete your account",
+        "verifyEmailDescription": "Enter the 8-digit code we emailed you",
+        "codeLabel": "Code",
+        "usePasskey": "Use passkey",
+        "emailInstead": "Email me a code instead",
+        "verifyFailed": "Couldn't confirm it's you. Try again",
+        "lastAdmin": "Make someone else an admin before deleting your account",
+        "failed": "Couldn't delete your account. Try again",
+        "deleted": "Your account was deleted"
+      },
+      "blocked": {
+        "title": "Blocked",
+        "empty": "You haven't blocked anyone",
+        "unblock": "Unblock",
+        "unblocked": "{name} is unblocked"
       }
     },
     "identity": {
@@ -4820,6 +4842,28 @@
           "description": "{count} requests a minute without a key. Each key gets its own allowance."
         }
       }
+    },
+    "reports": {
+      "title": "Reports",
+      "empty": "No reports here",
+      "status": {
+        "open": "Open",
+        "resolved": "Resolved",
+        "dismissed": "Dismissed"
+      },
+      "types": {
+        "review": "Review",
+        "note": "Map note",
+        "askAnswer": "Ask answer",
+        "user": "User"
+      },
+      "reportedBy": "Reported by {email}",
+      "deletedReporter": "Reported by a deleted account",
+      "author": "By {author}",
+      "resolve": "Resolve",
+      "dismiss": "Dismiss",
+      "reopen": "Reopen",
+      "updateFailed": "Couldn't update the report"
     }
   },
   "notes": {
@@ -4953,7 +4997,8 @@
     "upgradeBanner": {
       "title": "Upgrade to {tier}",
       "description": "This feature requires a {tier} subscription."
-    }
+    },
+    "availableOn": "Available on Parchment {tier}"
   },
   "onboarding": {
     "welcome": {
@@ -6236,5 +6281,35 @@
     "location": {
       "notPrimary": "Your location is shared from another device"
     }
+  },
+  "moderation": {
+    "report": "Report",
+    "reportReview": "Report review",
+    "reportNote": "Report note",
+    "reportAnswer": "Report answer",
+    "reportUser": "Report {name}",
+    "reportTitle": "What's wrong with it?",
+    "reasons": {
+      "spam": "Spam or ads",
+      "offensive": "Offensive or hateful",
+      "harassment": "Harassment",
+      "falseInfo": "False or misleading",
+      "other": "Something else"
+    },
+    "detailsLabel": "Add details (optional)",
+    "send": "Send report",
+    "sent": "Thanks. We'll take a look",
+    "sendFailed": "Couldn't send your report",
+    "block": "Block {name}",
+    "blockTitle": "Block {name}?",
+    "blockDescription": "You won't see their reviews, map notes, invitations or shares. You can unblock them in Settings.",
+    "blockAction": "Block",
+    "blocked": "{name} is blocked",
+    "blockFailed": "Couldn't block {name}"
+  },
+  "legal": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "draft": "Draft. Not yet in effect"
   }
 }

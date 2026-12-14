@@ -636,14 +636,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     private var snapPending = false
 
-    /** Flies to [center], keeping the zoom, bearing and pitch (`flyTo({ center })`). */
-    fun flyTo(center: Coordinates) {
-        map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)))
-    }
-
-    /** Centres on [center] at once, keeping everything else (`jumpTo`). */
-    fun jumpTo(center: Coordinates) {
-        map?.moveCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)))
+    /** Centres on [center] at [zoom] at once, keeping the bearing and pitch. */
+    fun jumpTo(center: Coordinates, zoom: Double) {
+        map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(center.lat, center.lng), zoom))
     }
 
     /** Flies to [center] at [zoom], keeping the bearing and pitch, centred above [bottomPadding]. */

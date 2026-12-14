@@ -4,6 +4,7 @@ import app.parchment.lib.geo.bearingDeg
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.types.Coordinates
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.round
 
 // The rules of the web's street view (`Map.vue`, `map.service.ts`, `StreetViewControl.vue`) that aren't drawing:
@@ -34,6 +35,12 @@ fun streetViewControlShown(visibility: ControlVisibility, hasLayer: Boolean, cov
     ControlVisibility.Never -> false
     ControlVisibility.WhileActive -> coverageVisible
 }
+
+/** Look Around's and Street View's inset map: the block around the viewer. */
+const val STREET_LEVEL_ZOOM = 17.0
+
+/** The map's zoom on an image: street level when street view opens, unless already closer; stepping keeps it. */
+fun streetMapZoom(current: Double, opening: Boolean) = if (opening) max(current, STREET_LEVEL_ZOOM) else current
 
 /** The preview cache's key: the point rounded to 5 decimals, about a metre. */
 fun previewKey(at: Coordinates): String = "${round(at.lat * 1e5) / 1e5},${round(at.lng * 1e5) / 1e5}"

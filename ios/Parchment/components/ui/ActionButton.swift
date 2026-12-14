@@ -70,17 +70,6 @@ struct CloseButton: View {
     }
 }
 
-/// Close as a bar item. It stands trailing, or leading (`.cancellationAction`) when a confirming action holds the
-/// trailing end. It never takes `.confirmationAction`, which fills it with the accent.
-struct CloseItem: ToolbarContent {
-    var placement: ToolbarItemPlacement = .topBarTrailing
-    let action: () -> Void
-
-    var body: some ToolbarContent {
-        BarItem(placement: placement) { Button(role: .close, action: action) }
-    }
-}
-
 /// Clears a field or removes a chip's value.
 struct ClearButton: View {
     let label: LocalizedStringKey

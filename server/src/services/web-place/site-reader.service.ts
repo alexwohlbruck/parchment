@@ -30,7 +30,7 @@ import {
   type Claim,
   type FieldSpec,
 } from '../../lib/web-place/preset-schema'
-import { contactLinks, pageText, siteLinks, siteNames } from '../../lib/web-place/html-text'
+import { contactLinks, pageText, siteLinks, siteNames, socialProfiles } from '../../lib/web-place/html-text'
 import { sameName, typedName } from '../../lib/web-place/name-match'
 import { hostOf, socialPage } from '../../lib/web-place/listing-site'
 import type { ChatMessage } from '../../types/language-model.types'
@@ -108,6 +108,7 @@ export async function readSite(
   }
   show(business)
   if (business) business = await readFields(business, text, options)
+  if (business && !social) business = { ...business, tags: { ...socialProfiles(home.html), ...business.tags } }
   show(business)
   return business ? { business, url: home.url, names } : null
 }
@@ -330,11 +331,19 @@ function fieldsSummary(preset: string, specs: FieldSpec[], tags: Record<string, 
   return found.length ? `${preset} · ${found.join(', ')}` : preset
 }
 
+/** The floor the pages put it on, "Suite 650 on the 6th floor", which no preset field asks for. */
+const FLOOR_SPEC: FieldSpec = {
+  key: 'addr:floor',
+  type: 'number',
+  label: 'floor it is on, only where the pages say "floor" or "level"',
+  cue: /\b(?:floor|fl|level|storey)\b/,
+}
+
 /** Fills the preset's other fields from the pages, keeping only what the schema allows and the pages quote. */
 async function readFields(business: SiteBusiness, text: string, { model, signal, progress }: WebPlaceOptions): Promise<SiteBusiness> {
   const category = categoryTags(business)
   const preset = business.preset ?? (category && matchTags(category, 'point')?.preset.id)
-  const specs = preset ? presetFieldSpecs(preset) : []
+  const specs = preset ? [...presetFieldSpecs(preset), FLOOR_SPEC] : []
   if (!model || !preset || !specs.length) return business
   const presetName = getPresetById(preset)?.name ?? preset
   progress?.('fields', presetName)

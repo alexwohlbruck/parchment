@@ -106,6 +106,11 @@ export function suggestKeys(query: string, limit = 8): TagSuggestion[] {
   }))
 }
 
+/** Every value the schema documents for a key. */
+export function documentedValues(key: string): string[] {
+  return getIndex()?.valuesByKey.get(key) ?? []
+}
+
 /** Documented values for a key, matching a query. */
 export function suggestValues(
   key: string,

@@ -115,6 +115,8 @@
 * Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
 * Apple Watch: after signing out on the watch, the last account's friends and places no longer come back the next time the app opens.
 * Street view keeps the imagery in view on a sideways phone, a tablet, a foldable or a Mac, with the map in a small corner card clear of the camera, the sidebar and the fold.
+* Street view's small map opens on the street you're looking at and follows you as you step, instead of showing the whole country.
+* Street view's step buttons stay off the crease of a foldable opened flat.
 
 ## [0.29.0] - 2026-12-11
 

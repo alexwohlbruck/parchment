@@ -15,7 +15,7 @@ export function isVacantAddress(tags: Record<string, string>): boolean {
 
 /** True when the element carries the same house number and street as the site's street line. */
 export function sameAddress(tags: Record<string, string>, street: string): boolean {
-  const ours = splitStreet(street.split(',')[0].trim())
+  const ours = splitStreet(street)
   const [number, name] = [ours['addr:housenumber'], ours['addr:street']]
   if (!number || !name || !tags['addr:housenumber'] || !tags['addr:street']) return false
   return (
@@ -33,7 +33,7 @@ export function replacementTags(existing: Record<string, string>, business: Reco
 
 /** True when the text names the address's house number and street, as a user who gave it would. */
 export function mentionsAddress(text: string, address: string): boolean {
-  const ours = splitStreet(address.split(',')[0].trim())
+  const ours = splitStreet(address)
   const [number, street] = [ours['addr:housenumber'], ours['addr:street']]
   if (!number || !street) return false
   const said = ` ${normalizeStreetName(text)} `

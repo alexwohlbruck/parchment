@@ -53,7 +53,7 @@ export function parseModelBusiness(reply: string, text: string): SiteBusiness | 
 /** The house number and street name both appear, however the page abbreviates "Street". */
 function streetOnPage(street: string, text: string): boolean {
   if (onPage(street, text)) return true
-  const { 'addr:housenumber': number, 'addr:street': name } = splitStreet(street.split(',')[0].trim())
+  const { 'addr:housenumber': number, 'addr:street': name } = splitStreet(street)
   const word = name?.split(' ')[0]
   return !!number && !!word && onPage(`${number} ${word}`, text)
 }

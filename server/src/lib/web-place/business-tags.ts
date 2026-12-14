@@ -1,6 +1,8 @@
 import { compactHours, type SiteBusiness } from './schema-org'
 import { BUSINESS_KEYS, isOsmHours, presetTags } from './preset-schema'
 import { facebookPage, instagramProfile } from './listing-site'
+import { floorLevel, streetParts, suiteFloor } from './address-unit'
+import { matchBrand } from '../osm/nsi'
 
 /** schema.org business types and the OSM tags that say the same thing. */
 export const CATEGORY_TAGS: Record<string, Record<string, string>> = {
@@ -94,6 +96,8 @@ export function businessTags(business: SiteBusiness, website: string): Record<st
       : { website }
   const tags: Record<string, string> = { ...business.tags, ...category, name: business.name, ...site }
   Object.assign(tags, addressTags(business.address))
+  const level = levelTag(tags, business.address, business.storeys)
+  if (level) tags.level = level
   if (business.phone) tags.phone = business.phone
   if (business.email) tags.email = business.email
   if (business.branch && business.branch !== business.name) tags.branch = business.branch
@@ -101,7 +105,25 @@ export function businessTags(business: SiteBusiness, website: string): Record<st
   if (business.cuisine?.length && SERVES_FOOD.has(category?.amenity ?? '')) {
     tags.cuisine = business.cuisine.map((item) => item.toLowerCase().replace(/[\s-]+/g, '_')).join(';')
   }
-  return tags
+  const known = settle(tags, business.canonical)
+  return settle(known, chainTags(known))
+}
+
+/** Tags a chain or the business's other locations settle, over what was read off its site. */
+function settle(tags: Record<string, string>, known: Record<string, string> | undefined): Record<string, string> {
+  if (!known) return tags
+  const recategorised = Object.entries(known).some(([key, value]) => BUSINESS_KEYS.has(key) && tags[key] !== value)
+  const kept = Object.entries(tags).filter(([key]) => !recategorised || !BUSINESS_KEYS.has(key))
+  return { ...Object.fromEntries(kept), ...known }
+}
+
+/** The Name Suggestion Index's tags for the chain the business belongs to, where it trades in that country. */
+function chainTags(tags: Record<string, string>): Record<string, string> | undefined {
+  const key = [...BUSINESS_KEYS].find((candidate) => tags[candidate])
+  const brand = key && tags.name ? matchBrand(`${key}/${tags[key]}`, tags.name) : null
+  const country = tags['addr:country']?.toLowerCase()
+  if (!brand || (country && brand.countries.length && !brand.countries.includes(country))) return undefined
+  return brand.tags
 }
 
 /** A business that hasn't opened yet, as OSM's lifecycle prefix maps it: `construction:amenity=cafe`. */
@@ -111,14 +133,12 @@ export function notYetOpenTags(tags: Record<string, string>): Record<string, str
   )
 }
 
-const UNIT = /^(?:suite|ste\.?|unit|apt\.?|#)\s*(.+)$/i
-
 function addressTags(address: SiteBusiness['address']): Record<string, string> {
   if (!address?.street) return {}
-  const [first, ...rest] = address.street.split(',').map((part) => part.trim())
-  const tags: Record<string, string> = splitStreet(first)
-  const unit = rest.map((part) => part.match(UNIT)?.[1]).find(Boolean)
+  const { street, unit, floor } = streetParts(address.street)
+  const tags: Record<string, string> = splitStreet(street)
   if (unit) tags['addr:unit'] = unit
+  if (floor) tags['addr:floor'] = floor
   if (address.locality) tags['addr:city'] = address.locality
   if (address.postalCode) tags['addr:postcode'] = address.postalCode
   if (address.region && /^[A-Z]{2}$/.test(address.region)) tags['addr:state'] = address.region
@@ -128,8 +148,19 @@ function addressTags(address: SiteBusiness['address']): Record<string, string> {
   return tags
 }
 
+/** The floor the address or pages state, else the one a suite number implies when the building is that tall. */
+function levelTag(tags: Record<string, string>, address: SiteBusiness['address'], storeys?: number): string | undefined {
+  const usPostcode = /^\d{5}(?:-\d{4})?$/.test(address?.postalCode ?? '')
+  const country = tags['addr:country'] ?? (usPostcode && tags['addr:state'] ? 'US' : undefined)
+  const stated = Number(tags['addr:floor'])
+  if (stated) return floorLevel(stated, country)
+  const floor = suiteFloor(tags['addr:unit'])
+  return floor && storeys && floor <= storeys ? floorLevel(floor, country) : undefined
+}
+
 /** "123 Main Street" and "Hauptstraße 5" as a house number and a street. */
-export function splitStreet(line: string): Record<string, string> {
+export function splitStreet(text: string): Record<string, string> {
+  const line = streetParts(text).street
   const leading = line.match(/^(\d+[A-Za-z]?(?:[-–]\d+[A-Za-z]?)?)\s+(.+)$/)
   if (leading) return { 'addr:housenumber': leading[1], 'addr:street': leading[2] }
   const trailing = withoutFloor(line).match(/^(.+?)\s+(\d+[A-Za-z]?(?:[-–]\d+[A-Za-z]?)?)$/)
@@ -148,7 +179,7 @@ function withoutFloor(line: string): string {
 export function addressLine(address: SiteBusiness['address']): string | undefined {
   if (!address?.street) return undefined
   const country = address.locality || address.postalCode ? undefined : address.country
-  return [withoutFloor(address.street), address.locality, address.region, address.postalCode, country]
+  return [withoutFloor(streetParts(address.street).street), address.locality, address.region, address.postalCode, country]
     .filter(Boolean)
     .join(', ')
 }

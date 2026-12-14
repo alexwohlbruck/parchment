@@ -4,6 +4,8 @@ import type { LatLng } from '../../types/ask.types'
 import type { Place } from '../../types/place.types'
 import { getPlaceOsmTags, isSignpost } from '../place/place-tags'
 import { nameMatch } from './name-match'
+import { hostOf } from './listing-site'
+import { BUSINESS_KEYS } from './preset-schema'
 
 /**
  * The place named `name` within `maxMeters`. Exact names beat prefixed ones,
@@ -31,4 +33,24 @@ export function closestNamesake(
     const i = byRank(a.rank, b.rank)
     return i >= 0 ? a.rank[i] - b.rank[i] : a.meters - b.meters
   })[0]?.place
+}
+
+const SHARED_KEY = /^(?:name|brand|brand:wikidata|operator|operator:wikidata|operator:type|cuisine|healthcare:speciality)$/
+
+/**
+ * The tags the business's other mapped locations all carry alike: same name, and
+ * either the same website or a brand, so a namesake elsewhere isn't taken for it.
+ */
+export function sharedTags(places: Place[], name: string, website: string): Record<string, string> | undefined {
+  const host = hostOf(website)
+  const others = places
+    .filter((place) => place.externalIds?.[SOURCE.OSM] && place.name.value && nameMatch(place.name.value, name) === 'exact')
+    .map(getPlaceOsmTags)
+    .filter((tags) => tags['brand:wikidata'] || (host && [tags.website, tags['contact:website']].some((url) => url && hostOf(url) === host)))
+  const [first, ...rest] = others
+  if (!first) return undefined
+  const shared = Object.entries(first).filter(
+    ([key, value]) => (SHARED_KEY.test(key) || BUSINESS_KEYS.has(key)) && rest.every((tags) => tags[key] === value),
+  )
+  return shared.length ? Object.fromEntries(shared) : undefined
 }

@@ -96,6 +96,8 @@ the fork with that `VERSION_NAME`, or download the release into the sibling chec
   `com.apple.developer.carplay-maps`, add it to the app's entitlements and set `PARCHMENT_CARPLAY: "YES"` for every
   SDK.
 - **Push:** `PARCHMENT_PUSH` and `PARCHMENT_LOCATION_PUSH` stay `NO` until the capabilities are on the App IDs.
+- **Location push:** the app doesn't embed `ParchmentLocationPush` until Apple grants
+  `com.apple.developer.location.push`; re-add it to the app's dependencies in `ios/project.yml` then.
 
 Every target that calls a required-reason API (UserDefaults, file dates, disk space, uptime) carries a
 `PrivacyInfo.xcprivacy`; add the reason there when code starts using another one. Encryption is declared in

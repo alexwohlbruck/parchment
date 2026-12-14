@@ -18,7 +18,7 @@ struct BlockedPage: View {
                     }
                     Spacer()
                     Button("settings.account.blocked.unblock") { unblock(block) }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                 }
             }
         }

@@ -8,6 +8,7 @@ struct MacSidebarLayout<Map: View>: View {
     @Environment(Router.self) private var router
     @Environment(CommandStore.self) private var commands
     @Environment(MapStore.self) private var mapStore
+    @Environment(StreetViewStore.self) private var streetView
     @SceneStorage("sidebarVisible") private var sidebarVisible = true
     @SceneStorage("sidebarColumnWidth") private var sidebarWidth = Double(MacSidebarMetrics.idealWidth)
     @State private var mapSafeLeading: CGFloat = 0
@@ -24,6 +25,7 @@ struct MacSidebarLayout<Map: View>: View {
                 .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
         } detail: {
             map
+                .environment(\.sidebarCover, mapSafeLeading)
                 .ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
                 .overlay(alignment: .topLeading) {
@@ -48,12 +50,19 @@ struct MacSidebarLayout<Map: View>: View {
 
     /// How far the sidebar and the pane reach over the map from its leading edge.
     private var cover: CGFloat {
-        mapSafeLeading + (router.isContentOpen ? MacSidebarMetrics.paneWidth + MacSidebarMetrics.paneInset * 2 : 0)
+        // In street view's inset the map is clear of the sidebar already.
+        if streetView.isOpen && !streetView.mapLarge { return 0 }
+        return mapSafeLeading + (router.isContentOpen ? MacSidebarMetrics.paneWidth + MacSidebarMetrics.paneInset * 2 : 0)
     }
 
     private var visibility: Binding<NavigationSplitViewVisibility> {
         Binding(get: { sidebarVisible ? .all : .detailOnly }, set: { sidebarVisible = $0 != .detailOnly })
     }
+}
+
+extension EnvironmentValues {
+    /// How far the Mac sidebar reaches over the full-window map from its leading edge.
+    @Entry var sidebarCover: CGFloat = 0
 }
 
 nonisolated enum MacSidebarMetrics {

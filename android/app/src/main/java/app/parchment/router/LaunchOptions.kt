@@ -211,6 +211,8 @@ data class LaunchOptions(
     val shell: String? = null,
     /** `--es sidebar rail|drawer`: the desktop sidebar's starting width, for screenshots. */
     val sidebar: String? = null,
+    /** `--es mapillary-graph <url>`: the native test server's stand-in for Mapillary's Graph API. */
+    val mapillaryGraph: String? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -295,6 +297,7 @@ data class LaunchOptions(
                 posture = intent.getStringExtra("posture"),
                 shell = intent.getStringExtra("shell"),
                 sidebar = intent.getStringExtra("sidebar"),
+                mapillaryGraph = intent.getStringExtra("mapillary-graph"),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 devicesFixture = intent.getStringExtra("devices-fixture"),
                 requestFixture = intent.getBooleanExtra("request-fixture", false),

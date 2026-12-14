@@ -10,7 +10,12 @@ final class MapillaryService {
     enum Failure: Error, Equatable { case unavailable, offline }
 
     private static let log = Logger(subsystem: "app.parchment", category: "street-view")
-    private static let graph = URL(string: "https://graph.mapillary.com")!
+    private static let graph: URL = {
+        #if DEBUG
+        if let stand = LaunchOptions.mapillaryGraph { return stand }
+        #endif
+        return URL(string: "https://graph.mapillary.com")!
+    }()
     private static let imageFields = "id,camera_type,camera_parameters,width,height,compass_angle,computed_compass_angle,computed_rotation,"
         + "geometry,computed_geometry,captured_at,creator,sequence,is_pano,thumb_1024_url,thumb_2048_url,thumb_original_url"
 

@@ -114,6 +114,7 @@
 * Place photos from Wikipedia load quickly instead of staying a grey box.
 * Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
 * Apple Watch: after signing out on the watch, the last account's friends and places no longer come back the next time the app opens.
+* Street view keeps the imagery in view on a sideways phone, a tablet, a foldable or a Mac, with the map in a small corner card clear of the camera, the sidebar and the fold.
 
 ## [0.29.0] - 2026-12-11
 

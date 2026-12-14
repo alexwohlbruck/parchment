@@ -28,7 +28,7 @@ export const configuredIntegrations = (): ConfiguredIntegrationDto[] => [
   },
   integration(IntegrationId.TRANSITLAND, [IntegrationCapabilityId.TRANSIT_ROUTING]),
   integration(IntegrationId.GOOGLE_MAPS, [IntegrationCapabilityId.PLACE_INFO]),
-  integration(IntegrationId.MAPILLARY, [IntegrationCapabilityId.STREET_VIEW]),
+  integration(IntegrationId.MAPILLARY, [IntegrationCapabilityId.STREET_VIEW], { config: { accessToken: 'native-test' } }),
   integration(IntegrationId.OPENWEATHERMAP, [IntegrationCapabilityId.WEATHER]),
   integration(IntegrationId.OPENROUTER, [IntegrationCapabilityId.LANGUAGE_MODEL]),
   integration(IntegrationId.DAWARICH, [IntegrationCapabilityId.LOCATION_HISTORY], {

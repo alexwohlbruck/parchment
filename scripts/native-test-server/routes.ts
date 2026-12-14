@@ -5,6 +5,7 @@ import { routes as library } from './modules/library'
 import { routes as photorealistic } from './modules/photorealistic'
 import { routes as places } from './modules/places'
 import { routes as social } from './modules/social'
+import { routes as streetView } from './modules/street-view'
 import { routes as system } from './modules/system'
 
-export const routes: Route[] = [...auth, ...library, ...social, ...places, ...ask, ...system, ...photorealistic]
+export const routes: Route[] = [...auth, ...library, ...social, ...places, ...ask, ...system, ...photorealistic, ...streetView]

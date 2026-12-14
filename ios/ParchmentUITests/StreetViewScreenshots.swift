@@ -2,13 +2,14 @@ import XCTest
 
 /// Street view (16): PLACE_URL's peek opens it, then Swap, the credit's menu, stepping and Close, each saved to its
 /// *_PATH; LAYER_PATH saves the coverage with the control after switching Street imagery on. SHADOWS sets the building
-/// shadows.
+/// shadows, EXTRA_ARGS adds space-separated launch arguments, such as the test server's `-mapillary-graph`.
 nonisolated final class StreetViewScreenshots: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
 
     @MainActor private func launch(_ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-parchment-selected-server", env["SERVER"] ?? "http://localhost:5000", "-session-token", "preview"] + extra + (env["SHADOWS"].map { ["-map-shadows", $0] } ?? [])
+        app.launchArguments = ["-parchment-selected-server", env["SERVER"] ?? "http://localhost:5000", "-session-token", "preview"] + extra
+            + (env["EXTRA_ARGS"]?.split(separator: " ").map(String.init) ?? []) + (env["SHADOWS"].map { ["-map-shadows", $0] } ?? [])
         app.launch()
         return app
     }
@@ -82,6 +83,39 @@ nonisolated final class StreetViewScreenshots: XCTestCase {
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
         sleep(2)
         save("AFTER_PATH")
+    }
+
+    /// Opens street view from PLACE_URL's peek, then turns the device: PORTRAIT_PATH, LANDSCAPE_PATH, LANDSCAPE_SWAPPED_PATH,
+    /// RESTORED_PATH back upright, and AFTER_PATH once Close, pressed on its side, has returned to the place.
+    @MainActor func testRotation() throws {
+        let app = launch(["-url", env["PLACE_URL"] ?? "/place/node/12277427942", "-sheet", "peek"])
+        let peek = app.buttons["Street-level view near this place"].firstMatch
+        XCTAssertTrue(peek.waitForExistence(timeout: 25))
+        sleep(2)
+        peek.tap()
+        sleep(UInt32(env["SETTLE"] ?? "8") ?? 8)
+        save("PORTRAIT_PATH")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        save("LANDSCAPE_PATH")
+        let swap = app.buttons["Swap views"].firstMatch
+        XCTAssertTrue(swap.isHittable)
+        swap.tap()
+        sleep(2)
+        save("LANDSCAPE_SWAPPED_PATH")
+        swap.tap()
+        sleep(2)
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        save("RESTORED_PATH")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.isHittable)
+        close.tap()
+        sleep(3)
+        save("AFTER_PATH")
+        XCUIDevice.shared.orientation = .portrait
     }
 
     private func save(_ key: String) {

@@ -1,6 +1,7 @@
-# Builds the native iOS, Mac and Android (phone and Wear OS) apps for a release tag, signs them and uploads them to
-# TestFlight and the Play internal track, with the release's CHANGELOG section as their notes. Called by release.yml,
-# so it runs whenever a release does. Off until the repository variable NATIVE_RELEASE is `true`. Secrets: docs/native/release.md.
+# Builds the native iOS, Mac and Android (phone and Wear OS) apps, signs them and uploads them to TestFlight and the
+# Play internal track. release.yml calls it for every release, with the release's CHANGELOG section as the notes, once
+# the repository variable NATIVE_RELEASE is `true`. Run by hand on any branch, it makes a testing build from that
+# branch, and uploads only when asked. Secrets and versions: docs/native/release.md.
 
 name: Native Release
 
@@ -10,26 +11,44 @@ on:
       tag:
         required: true
         type: string
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to TestFlight and Play internal testing (off builds and signs only)
+        type: boolean
+        default: false
+      platforms:
+        description: Which apps to build
+        type: choice
+        options: [all, apple, android]
+        default: all
 
 permissions:
   contents: read
 
 env:
-  RELEASE_TAG: ${{ inputs.tag }}
+  TESTING: ${{ github.event_name == 'workflow_dispatch' }}
+  UPLOAD: ${{ github.event_name != 'workflow_dispatch' || inputs.upload }}
+  RELEASE_TAG: ${{ inputs.tag || format('testing-{0}', github.run_number) }}
 
 jobs:
   ios:
     name: Native iOS and Mac to TestFlight
-    if: vars.NATIVE_RELEASE == 'true'
+    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && inputs.platforms != 'android'
     runs-on: macos-26
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || secrets.APPLE_API_KEY }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || secrets.APPLE_API_ISSUER }}
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      ASC_KEY_ID: ${{ secrets.APPLE_API_KEY }}
+      ASC_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER }}
       ASC_KEY_PATH: ${{ github.workspace }}/../asc/AuthKey.p8
       ARCHIVE: ${{ github.workspace }}/ios/build/Parchment.xcarchive
       MAC_ARCHIVE: ${{ github.workspace }}/ios/build/Parchment-Mac.xcarchive
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Check the pinned Xcode
+        run: |
+          xcodebuild -version || { ls -d /Applications/Xcode*.app; exit 1; }
 
       - id: engine
         uses: ./.github/actions/maplibre-native
@@ -50,44 +69,55 @@ jobs:
           cd server && bun install --frozen-lockfile
           cd ../web && bun install --frozen-lockfile
 
-      - name: Read the version
-        id: version
-        run: |
-          echo "marketing=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)"/\1/p' ios/project.yml)" >> "$GITHUB_OUTPUT"
-          echo "build=$(sed -n 's/^ *CURRENT_PROJECT_VERSION: *"\(.*\)"/\1/p' ios/project.yml)" >> "$GITHUB_OUTPUT"
-
       - name: Install the App Store Connect key
         env:
-          ASC_KEY: ${{ secrets.ASC_KEY_P8 || secrets.APPLE_API_KEY_CONTENT }}
+          ASC_KEY: ${{ secrets.APPLE_API_KEY_CONTENT }}
         run: |
           if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY" ]; then
-            echo "::error::ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 are required"
+            echo "::error::APPLE_API_KEY, APPLE_API_ISSUER and APPLE_API_KEY_CONTENT are required"
             exit 1
           fi
           mkdir -p "$(dirname "$ASC_KEY_PATH")"
           printf '%s\n' "$ASC_KEY" > "$ASC_KEY_PATH"
 
+      # The marketing version deploy.sh stamped, and a build number above every build App Store Connect holds.
+      - name: Stamp the version
+        id: version
+        run: |
+          marketing=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)"/\1/p' ios/project.yml)
+          stamped=$(sed -n 's/^ *CURRENT_PROJECT_VERSION: *"\(.*\)"/\1/p' ios/project.yml)
+          build=$(bun scripts/native/build-number.ts app-store --bundle app.parchment --floor "$stamped")
+          sed -i '' 's/^\( *CURRENT_PROJECT_VERSION:\).*/\1 "'"$build"'"/' ios/project.yml
+          echo "marketing=$marketing" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Version $marketing ($build)"
+
       # Optional: reusing the team's identities stops automatic signing from minting a certificate every run.
       - name: Import signing certificates
         env:
-          P12_BASE64: ${{ secrets.IOS_SIGNING_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.IOS_SIGNING_P12_PASSWORD }}
+          APPLE_P12: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_P12_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          MAC_P12: ${{ secrets.APPLE_MACOS_CERTIFICATE_BASE64 }}
+          MAC_P12_PASSWORD: ${{ secrets.APPLE_MACOS_CERTIFICATE_PASSWORD }}
         run: |
-          if [ -z "$P12_BASE64" ]; then
-            echo "IOS_SIGNING_P12_BASE64 not set; automatic signing will create certificates through the API key."
-            exit 0
-          fi
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
           KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          printf '%s' "$P12_BASE64" | base64 --decode -o "$RUNNER_TEMP/signing.p12"
-          security import "$RUNNER_TEMP/signing.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          for name in APPLE MAC; do
+            p12="${name}_P12" password="${name}_P12_PASSWORD"
+            [ -n "${!p12}" ] || { echo "${name} certificate not set; automatic signing creates one through the API key."; continue; }
+            printf '%s' "${!p12}" | base64 --decode -o "$RUNNER_TEMP/signing.p12"
+            security import "$RUNNER_TEMP/signing.p12" -P "${!password}" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+            rm "$RUNNER_TEMP/signing.p12"
+          done
+          security set-key-partition-list -S apple-tool:,apple:,codesign:,productbuild: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
           read -ra keychains <<< "$(security list-keychains -d user | tr -d '"' | xargs)"
           security list-keychains -d user -s "$KEYCHAIN" "${keychains[@]}"
-          rm "$RUNNER_TEMP/signing.p12"
+          echo "Identities:"
+          security find-identity -v "$KEYCHAIN" | sed 's/^ *[0-9]*) [0-9A-F]* //'
+          security find-certificate -a -c "Installer" -Z "$KEYCHAIN" | grep -E '"labl"' || echo "No installer certificate imported"
 
       - name: Generate the Xcode project
         working-directory: ios
@@ -109,13 +139,14 @@ jobs:
       - name: Export and upload to TestFlight
         working-directory: ios
         run: |
-          cat > build/ExportOptions.plist <<'PLIST'
+          destination=$([ "$UPLOAD" = true ] && echo upload || echo export)
+          cat > build/ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$destination</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>QPNGAD5BD2</string>
             <key>uploadSymbols</key><true/>
@@ -131,6 +162,7 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -l build/export
 
       # The Mac Catalyst app: the same project and bundle identifiers, uploaded as the app's macOS build.
       - name: Archive for Mac
@@ -157,10 +189,16 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -l build/export-mac
 
       - name: Set What to Test
+        if: env.UPLOAD == 'true'
         run: |
-          scripts/changelog.sh latest --plain 4000 > "$RUNNER_TEMP/notes.txt" || true
+          if [ "$TESTING" = true ]; then
+            { echo "Testing build from $GITHUB_REF_NAME at ${GITHUB_SHA::9}"; echo; scripts/changelog.sh unreleased; } > "$RUNNER_TEMP/notes.txt"
+          else
+            scripts/changelog.sh latest --plain 4000 > "$RUNNER_TEMP/notes.txt" || true
+          fi
           [ -s "$RUNNER_TEMP/notes.txt" ] || echo "Release $RELEASE_TAG" > "$RUNNER_TEMP/notes.txt"
           for platform in IOS MAC_OS; do
             bun scripts/native/testflight-notes.ts \
@@ -179,7 +217,10 @@ jobs:
 
   android:
     name: Native Android to Play
-    if: vars.NATIVE_RELEASE == 'true'
+    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && inputs.platforms != 'apple'
+    env:
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+      PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && 'internal' || vars.NATIVE_PLAY_TRACK || 'internal' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -209,6 +250,27 @@ jobs:
           cd server && bun install --frozen-lockfile
           cd ../web && bun install --frozen-lockfile
 
+      - name: Read Google Play
+        continue-on-error: ${{ env.UPLOAD != 'true' }}
+        run: bun scripts/native/google-play.ts probe --package app.parchment
+
+      # A version code above every bundle Play holds; Wear OS keeps its offset from the phone's (deploy.sh).
+      - name: Stamp the version
+        run: |
+          stamped=$(sed -n 's/^ *versionCode = \([0-9]*\).*/\1/p' android/app/build.gradle.kts)
+          if ! code=$(bun scripts/native/build-number.ts play --package app.parchment --floor "$stamped"); then
+            [ "$UPLOAD" = true ] && exit 1
+            echo "::warning::Couldn't read Play's version codes; building with the stamped $stamped"
+            code=$stamped
+          fi
+          wear=$(( code + 10000000 ))
+          sed -i 's/^\( *versionCode = \)[0-9]*/\1'"$code"'/' android/app/build.gradle.kts
+          sed -i 's/^\( *versionCode = \)[0-9]*/\1'"$wear"'/' android/wear/build.gradle.kts
+          if [ "$TESTING" = true ]; then
+            sed -i 's/^\( *versionName = "[^"]*\)"/\1-testing.${{ github.run_number }}"/' android/app/build.gradle.kts android/wear/build.gradle.kts
+          fi
+          grep -h -E 'versionCode|versionName' android/app/build.gradle.kts android/wear/build.gradle.kts
+
       - name: Install the upload key and Firebase config
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
@@ -234,36 +296,52 @@ jobs:
           PARCHMENT_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: ./gradlew :app:bundleRelease :wear:bundleRelease -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
 
+      - name: Keep the bundles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-bundles-${{ github.run_number }}
+          retention-days: 7
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/wear/build/outputs/bundle/release/wear-release.aab
+
       - name: Prepare release notes
+        if: env.UPLOAD == 'true'
         run: |
           mkdir -p play-release-notes
-          scripts/changelog.sh latest --plain 500 > play-release-notes/whatsnew-en-US || true
+          if [ "$TESTING" = true ]; then
+            echo "Testing build from $GITHUB_REF_NAME at ${GITHUB_SHA::9}" > play-release-notes/whatsnew-en-US
+          else
+            scripts/changelog.sh latest --plain 500 > play-release-notes/whatsnew-en-US || true
+          fi
           [ -s play-release-notes/whatsnew-en-US ] || echo "Release $RELEASE_TAG" > play-release-notes/whatsnew-en-US
           echo "whatsnew-en-US ($(wc -c < play-release-notes/whatsnew-en-US) bytes):"
           cat play-release-notes/whatsnew-en-US
 
       - name: Upload to Google Play
+        if: env.UPLOAD == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.parchment
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           mappingFile: android/app/build/outputs/mapping/release/mapping.txt
-          track: ${{ vars.NATIVE_PLAY_TRACK || 'internal' }}
-          releaseName: ${{ inputs.tag }} (native)
+          track: ${{ env.PLAY_TRACK }}
+          releaseName: ${{ env.RELEASE_TAG }} (native)
           whatsNewDirectory: play-release-notes
           status: completed
 
       # The watch app shares the phone's listing on its own form-factor track.
       - name: Upload the Wear OS app to Google Play
+        if: env.UPLOAD == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.parchment
           releaseFiles: android/wear/build/outputs/bundle/release/wear-release.aab
           mappingFile: android/wear/build/outputs/mapping/release/mapping.txt
-          track: wear:${{ vars.NATIVE_PLAY_TRACK || 'internal' }}
-          releaseName: ${{ inputs.tag }} (Wear OS)
+          track: wear:${{ env.PLAY_TRACK }}
+          releaseName: ${{ env.RELEASE_TAG }} (Wear OS)
           whatsNewDirectory: play-release-notes
           status: completed
 

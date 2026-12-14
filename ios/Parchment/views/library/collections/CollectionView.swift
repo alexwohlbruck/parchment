@@ -59,13 +59,8 @@ struct CollectionView: View {
         .overlay { emptyState }
         .pageBar(title: Text(verbatim: title), search: $query, prompt: "library.search.bookmarks") {
             if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
-            if let collection {
-                Menu {
-                    CollectionMenuItems(collection: collection, actions: actions)
-                } label: {
-                    Label("general.more", systemImage: "ellipsis")
-                }
-            }
+        } overflow: {
+            if let collection { CollectionMenuItems(collection: collection, actions: actions) }
         }
         .navigationSubtitle(collection.flatMap { $0.locked ? nil : $0.description?.nilIfEmpty } ?? "")
         .toolbarTitleDisplayMode(.large)

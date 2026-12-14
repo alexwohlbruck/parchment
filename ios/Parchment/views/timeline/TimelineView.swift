@@ -17,13 +17,11 @@ struct TimelineView: View {
     var body: some View {
         content
             .pageBar(title: Text("timeline.title")) {
+                EmptyView()
+            } overflow: {
                 if gate == .open && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
-                    Menu {
-                        Button("locationRecording.timelineEntry", systemImage: "record.circle") {
-                            router.push(.behavior(section: "location-history"))
-                        }
-                    } label: {
-                        Label("general.more", systemImage: "ellipsis")
+                    Button("locationRecording.timelineEntry", systemImage: "record.circle") {
+                        router.push(.behavior(section: "location-history"))
                     }
                 }
             }

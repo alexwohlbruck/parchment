@@ -136,13 +136,7 @@ struct CanvasEditorView: View {
                 .disabled(!editor.canRedo)
         }
         if let canvas = editor.canvas {
-            BarItem(placement: .topBarTrailing) {
-                Menu {
-                    CanvasEditorMenu(editor: editor, canvas: canvas, actions: actions)
-                } label: {
-                    Label("general.more", systemImage: "ellipsis")
-                }
-            }
+            OverflowItems { CanvasEditorMenu(editor: editor, canvas: canvas, actions: actions) }
         }
         SheetCloseItem()
     }

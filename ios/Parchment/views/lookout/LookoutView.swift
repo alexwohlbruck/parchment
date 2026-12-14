@@ -76,23 +76,21 @@ struct LookoutView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        SheetCloseItem()
         if tab == .friends, friends.canReadSocial {
-            BarItem(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing, priority: .high) {
                 Button("friends.addFriend", systemImage: "person.badge.plus") {
                     if identityReady { adding = true } else { identityFlow = identity.status == .needsRestore ? .restore : .setup }
                 }
             }
             if sharing.activeCount > 0 {
-                BarItem(placement: .topBarTrailing) {
-                    Menu("general.more", systemImage: "ellipsis") {
-                        Button("friends.sharing.stopAll", systemImage: "location.slash", role: .destructive) {
-                            Task { await sharing.stopAll() }
-                        }
+                OverflowItems {
+                    Button("friends.sharing.stopAll", systemImage: "location.slash", role: .destructive) {
+                        Task { await sharing.stopAll() }
                     }
                 }
             }
         }
-        SheetCloseItem()
     }
 
     private var upgrade: some View {

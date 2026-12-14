@@ -40,4 +40,22 @@ struct StreetViewFramesTests {
         let frames = StreetViewFrames(size: CGSize(width: 900, height: 700), safe: (24, 0, 20, 0), compactWidth: false, division: fold)
         #expect(frames.inset.maxY == 192)
     }
+
+    /// Flat open, iPhone Duo reports no division, so the steps would sit on the crease at the middle of the 951 pt screen.
+    @Test func aFlatOpenDuoKeepsTheControlsPastTheCrease() {
+        let screen = CGSize(width: 951, height: 669)
+        let crease = Hinge(pose: .open).division(orCreaseIn: screen)
+        #expect(crease == CGRect(x: 455.5, y: 0, width: 40, height: 669))
+        let frames = StreetViewFrames(size: screen, safe: (0, 0, 20, 84), compactWidth: false, division: crease)
+        #expect(frames.controls.minX == 495.5)
+    }
+
+    @Test func onlyAFlatOpenHingeGetsACreaseInPlaceOfADivision() {
+        let screen = CGSize(width: 951, height: 669)
+        #expect(Hinge().division(orCreaseIn: screen) == nil)
+        #expect(Hinge(pose: .closed).division(orCreaseIn: screen) == nil)
+        #expect(Hinge(pose: .open).division(orCreaseIn: CGSize(width: 669, height: 951)) == CGRect(x: 0, y: 455.5, width: 669, height: 40))
+        let reported = CGRect(x: 455.5, y: 0, width: 40, height: 669)
+        #expect(Hinge(pose: .partiallyOpen, division: reported).division(orCreaseIn: screen) == reported)
+    }
 }

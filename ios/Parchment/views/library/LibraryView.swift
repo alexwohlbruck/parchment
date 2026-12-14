@@ -27,7 +27,7 @@ struct LibraryView: View {
         .safeAreaBar(edge: .top, spacing: 0) {
             if canRead { tabs.padding(.bottom, 8) }
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
+        .pinnedHeader()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if canRead, archivedCount > 0 { archivedFooter }
         }
@@ -58,8 +58,7 @@ struct LibraryView: View {
                     }
                 }
             }
-            .scrollIndicators(.never)
-            .edgeToEdgeScroll()
+            .horizontalStrip()
             .onAppear { proxy.scrollTo(tab, anchor: .center) }
             .onChange(of: tab) { _, tab in withAnimation(.smooth) { proxy.scrollTo(tab, anchor: .center) } }
         }

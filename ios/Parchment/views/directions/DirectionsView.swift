@@ -76,7 +76,7 @@ struct DirectionsView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .scrollEdgeEffectStyle(.hard, for: .top)
+        .pinnedHeader()
         .navigationTitle("directions.title")
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0

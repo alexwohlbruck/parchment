@@ -66,7 +66,7 @@ struct TripDetailView: View {
                 gone
             }
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
+        .pinnedHeader()
         .pageBar(title: Text(verbatim: trip.map { _ in SavedTrips.title(request) } ?? "")) {
             if let trip { actions(trip) }
         }

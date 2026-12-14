@@ -146,7 +146,7 @@ struct PlacePanel: View {
                 .padding(.top, 12)
                 .padding(.bottom, 4)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
+        .pinnedHeader()
         .modifier(ColumnCloseButton(headerTop: 12 - 8))
         .onChange(of: relatedGroups(place), initial: true) { _, groups in
             for entry in groups { RelatedPlacesStore.shared.set(entry.group, place: route, tab: entry.tab) }

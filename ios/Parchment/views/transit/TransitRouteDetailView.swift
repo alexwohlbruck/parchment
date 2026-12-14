@@ -79,7 +79,7 @@ struct TransitRouteDetailView: View {
                 .padding(.vertical, 16)
             }
             .safeAreaBar(edge: .top) { header(line, now: now) }
-            .scrollEdgeEffectStyle(.hard, for: .top)
+            .pinnedHeader()
             .onChange(of: overlay(now), initial: true) { _, overlay in if isTop { overlays.show(overlay) } }
             .onChange(of: model.runningAtStops(now), initial: true) { _, running in
                 if isTop { StopServiceStore.shared.publish(.route(overlayKey), running) }

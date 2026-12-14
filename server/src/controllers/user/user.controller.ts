@@ -603,7 +603,7 @@ app.use(requireAuth).delete(
   '/me',
   async ({ user, body, status, t, cookie: { step_up_challenge } }) => {
     if (!(await confirmStepUp(user.id, body, step_up_challenge))) {
-      return status(401, { message: t('errors.user.stepUpFailed') })
+      return status(403, { message: t('errors.user.stepUpFailed') })
     }
     const result = await deleteAccount(user.id)
     if (result === 'last-admin') {
@@ -627,7 +627,8 @@ app.use(requireAuth).delete(
         'integrations and preferences. Collections they shared disappear from recipients\' lists on this server. ' +
         'Afterwards the avatar file is deleted, the OpenStreetMap token revoked and the billing customer removed. ' +
         'Reports they filed are kept without their name. Requires a fresh step-up from `/me/delete/step-up`: ' +
-        'the passkey assertion as `passkey`, or the emailed code as `code`. 409 when they are the only admin.',
+        'the passkey assertion as `passkey`, or the emailed code as `code`. 403 when the proof fails, so the session ' +
+        'stays; 409 when they are the only admin.',
       responses: { 204: NO_CONTENT },
     },
   },
@@ -642,7 +643,7 @@ app.use(requireAuth).post(
       })
     }
     if (!(await confirmStepUp(user.id, body, step_up_challenge))) {
-      return status(401, { message: t('errors.user.stepUpFailed') })
+      return status(403, { message: t('errors.user.stepUpFailed') })
     }
     await resetUserIdentity(user.id)
     return status(204)
@@ -659,7 +660,7 @@ app.use(requireAuth).post(
       description:
         "Last-resort: wipe all of this user's encrypted data and clear " +
         'the federation identity so they can re-run identity setup. ' +
-        'Requires a fresh step-up from `/me/identity/reset/step-up`: the ' +
+        'Requires a fresh step-up from `/me/identity/reset/step-up` (403 when it fails): the ' +
         'passkey assertion as `passkey`, or the emailed code as `code`. ' +
         'Session + passkeys survive; everything encrypted under the old ' +
         'seed is gone. Irreversible.',

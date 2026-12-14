@@ -34,7 +34,7 @@ async function submit(proof: StepUpProof): Promise<string | null> {
     await authService.deleteAccount(proof)
   } catch (err) {
     const status = (err as { response?: { status?: number } })?.response?.status
-    if (status === 401) return t('settings.account.deleteAccount.verifyFailed')
+    if (status === 403) return t('settings.account.deleteAccount.verifyFailed')
     if (status === 409) return t('settings.account.deleteAccount.lastAdmin')
     return errorMessage(err, t('settings.account.deleteAccount.failed'))
   }

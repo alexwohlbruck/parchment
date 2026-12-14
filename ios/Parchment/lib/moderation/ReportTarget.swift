@@ -32,6 +32,9 @@ nonisolated struct ReportTarget: Equatable, Sendable {
     var authorName: String?
     var context: Context
 
+    /// `contentKey` in `author-key.ts`: how the server lists what this user reported.
+    var contentKey: String { "\(contentType.rawValue):\(contentId)" }
+
     private static let textLimit = 2000
 
     static func review(_ review: AttributedValue<Review>, placeId: String?, placeName: String?) -> ReportTarget {

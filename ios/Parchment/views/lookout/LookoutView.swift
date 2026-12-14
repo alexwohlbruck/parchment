@@ -213,7 +213,7 @@ struct LookoutView: View {
             }
         } else {
             InvitationSection(direction: .incoming,
-                              invitations: friends.incoming.filter { !BlocksStore.shared.isBlocked(AuthorKey.parchment($0.fromHandle)) })
+                              invitations: friends.incoming.filter { !BlocksStore.shared.isHidden(.user($0.fromHandle)) })
             InvitationSection(direction: .outgoing, invitations: friends.outgoing)
         }
     }

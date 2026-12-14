@@ -43,10 +43,11 @@ struct ModerationService {
                                                            details: trimmed.isEmpty ? nil : trimmed, context: target.context))
     }
 
-    func blocks() async throws -> [UserBlock] {
-        struct Response: Decodable { var blocks: [UserBlock] }
+    /// The caller's blocks, and what they reported as content keys.
+    func blocks() async throws -> (blocks: [UserBlock], reported: [String]) {
+        struct Response: Decodable { var blocks: [UserBlock]; var reported: [String]? }
         let response: Response = try await api.get("moderation/blocks")
-        return response.blocks
+        return (response.blocks, response.reported ?? [])
     }
 
     func block(authorKey: String, label: String) async throws -> UserBlock {

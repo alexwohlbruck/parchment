@@ -58,6 +58,24 @@ struct ModerationTests {
         try await store.unblock(store.blocks[0])
         #expect(!store.isBlocked("osm:7"))
     }
+
+    @Test @MainActor func reportedContentHidesFromTheReporter() async throws {
+        let (api, _) = StubServer.client { request in
+            request.httpMethod == "POST"
+                ? .init(status: 201, json: #"{"id":"rep-1"}"#)
+                : .init(json: #"{"blocks":[],"reported":["note:4"]}"#)
+        }
+        let store = BlocksStore(service: ModerationService(api: api))
+        await store.refresh()
+        let note = OsmNote(id: 4, lat: 0, lng: 0, status: .open, comments: [], createdAt: "")
+        #expect(store.isHidden(.note(note)))
+
+        let target = ReportTarget.review(review, placeId: nil, placeName: nil)
+        #expect(target.contentKey == "review:mangrove:rev-1")
+        #expect(!store.isHidden(target))
+        try await store.report(target, reason: .spam, details: "")
+        #expect(store.isHidden(target))
+    }
 }
 
 struct AccountDeletionTests {

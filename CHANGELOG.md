@@ -56,6 +56,8 @@
 * Apple Watch and Wear OS: the map's credits are tucked behind a small ⓘ button instead of sitting across the map.
 * Timeline: a stay is named by where you were, like "Home" or "139 Rogers Avenue", instead of the nearest place next door.
 * iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
+* iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
+* iPad: Settings keeps its list and the page side by side, with Close at the top right.
 
 ### Fixed
 
@@ -109,7 +111,8 @@
 * Mac: the sidebar's search field keeps what you searched for while its results are open.
 * Place photos from Wikipedia load quickly instead of staying a grey box.
 * Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
-* iPhone: swiping up on a list in a sheet now raises the sheet fully before the list scrolls.
+* iPhone: swiping up on a list in a sheet now raises the sheet a step at a time before the list scrolls, and a quick flick takes it to full.
+* iPad: the card sits as close to the bottom edge as to the side, and raising it no longer moves the map.
 * iPhone and iPad: the dashboard's tiles keep one text size instead of shrinking the longer names.
 
 ## [0.29.0] - 2026-12-11

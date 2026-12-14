@@ -20,6 +20,8 @@ One rule set for every button in the iPhone, iPad, Duo and Mac apps. It follows 
 | Floating round controls: locate, layers, compass, 3D, street view swap, undo, Back in a card header | `MapControlButton` or `.glassCircleButton(size:)` | Glass circle, label colour; accent only on a toggled-on glyph |
 | Inline actions in a `List` or `Form` | A plain `Button` row (`.borderless` inside a row with other buttons) | Accent text; `role: .destructive` is red text, never filled |
 | Clearing a field, a chip or a selection | `ClearButton(label:) { … }` | `xmark.circle.fill`, secondary |
+| A row's ⋯ menu | `MoreMenu { … }` | Secondary ellipsis in a 32 pt target |
+| A bare glyph that must take a whole target: the Mac pane header's items | `.glyphButton(width:filled:)` | The glyph alone, or in a grey circle with `filled` |
 
 ## Rules
 
@@ -34,9 +36,12 @@ One rule set for every button in the iPhone, iPad, Duo and Mac apps. It follows 
 6. **Glass, not bordered.** On iOS 26 every content action is Liquid Glass. On the Mac, Catalyst fills the glass style with the tint, so the secondary capsule is bordered there. Circles draw interactive `glassEffect` themselves on every platform, because the glass style sizes its circle from the label.
 7. **Over a coloured surface** (guidance's manoeuvre banner, street view's dark imagery), apply `.environment(\.colorScheme, .dark)` to the secondary instead of tinting it white.
 8. **Custom tappable content is not a button style choice.** Rows and photos that are buttons use `.plain`, with `PressedRowStyle` or `PressScaleStyle` for press feedback.
+9. **The whole target takes the click.** On the Mac, Catalyst draws a `Menu` or glyph `Button` in a stock style (`.borderless`, `.bordered`, or none) as a native control sized to its symbol, ignoring any frame or `contentShape` on the label: a row's ⋯ became 25 × 5 pt and the pane header's actions 13 × 12 pt. Glyph-only buttons and menus use `MoreMenu` or `glyphButton`, which draw the label themselves so the frame is the target. `ButtonRulesTests` fails on an ellipsis menu outside `MoreMenu`, and the Mac end-to-end suite (`ios/scripts/mac-e2e`) fails on any target under 20 × 12 pt.
+10. **Toggles are switches.** Catalyst draws a stock `Toggle` as a checkbox, which a hidden label leaves 16 pt to click. Every window root and the Mac pane's host set `.toggleStyle(.switch)`, so a screen never picks a toggle style itself.
+11. **A row's controls sit beside its button, never in its label.** A button's label reads as one element, so a ⋯ menu or switch inside it turned the whole row into that menu for VoiceOver, Voice Control and Full Keyboard Access. Rows that open a page use `OpenableRow`, which keeps the trailing controls outside the button.
 
 ## Exceptions
 
-- **The Mac pane header** (`PageBar`) draws Back and Close as small bordered circles in the label colour, as Maps.app's panes do. Its page actions are borderless glyphs, because Catalyst draws a bordered menu as a pop-up bezel.
+- **The Mac pane header** (`PageBar`) draws Back and Close as 28 pt grey circles in the label colour, as Maps.app's panes do, and its page actions as bare glyphs in the same 28 pt targets (`glyphButton`), because Catalyst draws a bordered menu as a pop-up bezel.
 - **The offer's countdown Close** (`CountdownCloseButton`) draws its ✕ inside the ring that counts down.
 - **Widgets, Live Activities and the watch** follow their own platform's styles and are outside this rule set.

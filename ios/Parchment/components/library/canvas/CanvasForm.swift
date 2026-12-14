@@ -67,7 +67,7 @@ struct CanvasForm: View {
             .navigationTitle(isCreating ? "canvases.dialog.newTitle" : "canvases.dialog.editTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("general.cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {

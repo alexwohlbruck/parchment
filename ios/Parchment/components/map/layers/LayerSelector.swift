@@ -58,7 +58,7 @@ struct LayerSelector: View {
             .navigationTitle("layers.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                BarItem(placement: .topBarTrailing) {
                     Button(role: .close) { map.isLayerSelectorOpen = false }
                 }
             }

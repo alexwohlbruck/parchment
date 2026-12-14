@@ -59,7 +59,7 @@ struct TripTimeSheet: View {
             .navigationTitle("directions.waypointTime.when")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("directions.waypointTime.now") {
                         onApply(nil, nil)
                         dismiss()

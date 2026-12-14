@@ -26,7 +26,7 @@ struct ServerPicker: View {
             .navigationTitle("auth.signIn.server")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                BarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
                 }
             }

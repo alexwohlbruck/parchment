@@ -58,7 +58,7 @@ struct IntegrationCatalogView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $filters.query, prompt: Text("settings.integrations.searchPlaceholder"))
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing) {
                 filterMenu
                 sortMenu
             }

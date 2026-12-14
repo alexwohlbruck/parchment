@@ -11,7 +11,7 @@ struct SheetCloseItem: ToolbarContent {
     /// The Mac's card draws its own Close in its header (`PaneBar`).
     var body: some ToolbarContent {
         if !AppPlatform.isMac {
-            ToolbarItem(placement: placement) {
+            BarItem(placement: placement) {
                 Button(role: .close) { router.home() }
             }
         }

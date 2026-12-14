@@ -55,7 +55,7 @@ struct KeepUntilDateSheet: View {
                             dismiss()
                         }
                     }
-                    ToolbarItem(placement: .cancellationAction) {
+                    BarItem(placement: .cancellationAction) {
                         Button("general.cancel", systemImage: "xmark", role: .cancel) { dismiss() }
                     }
                 }

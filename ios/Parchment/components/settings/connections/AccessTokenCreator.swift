@@ -58,7 +58,7 @@ struct AccessTokenCreator: View {
         .disabled(submitting)
         .navigationTitle("settings.auth.tokens.dialog.title")
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            BarItem(placement: .cancellationAction) {
                 Button("general.cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {

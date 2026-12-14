@@ -46,7 +46,7 @@ struct TransferIdentitySheet: View {
             content
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
+                    BarItem(placement: .cancellationAction) {
                         Button("general.cancel", systemImage: "xmark") { dismiss() }
                     }
                 }

@@ -170,7 +170,7 @@ private struct RootChrome: ViewModifier {
             .toolbar {
                 // The Mac's Settings window closes from its title bar.
                 if closes, !AppPlatform.isMac {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    BarItem(placement: .topBarTrailing) {
                         Button(role: .close) { dismiss() }
                     }
                 }

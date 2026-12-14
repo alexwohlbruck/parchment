@@ -77,7 +77,7 @@ struct AboutView: View {
             .navigationTitle("about.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                BarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
                 }
             }

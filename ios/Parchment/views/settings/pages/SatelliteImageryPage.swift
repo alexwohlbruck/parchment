@@ -42,7 +42,7 @@ struct SatelliteImageryPage: View {
         }
         .navigationTitle("settings.mapSettings.style.imagery.title")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            BarItem(placement: .primaryAction) {
                 Menu {
                     ForEach(unused, id: \.id) { layer in
                         Button(layer.name) { map.satelliteImagery.append(layer.id) }
@@ -56,7 +56,7 @@ struct SatelliteImageryPage: View {
                 }
             }
             if !stack.isEmpty {
-                ToolbarItem(placement: .primaryAction) { EditButton() }
+                BarItem(placement: .primaryAction) { EditButton() }
             }
         }
     }

@@ -49,7 +49,7 @@ struct UserEditor: View {
             .navigationTitle(Text(verbatim: t("settings.users.users.editTitle", ["name": user.fullName.nilIfEmpty ?? user.email])))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
+                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving { ProgressView() } else {
                         Button("general.save") { Task { await save() } }

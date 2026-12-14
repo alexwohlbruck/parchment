@@ -150,7 +150,7 @@ struct VehicleEditor: View {
             .navigationTitle(isEditing ? "settings.vehicles.dialog.editTitle" : "settings.vehicles.dialog.addTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                BarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEditing ? "general.save" : "general.add") { save() }.disabled(saving)
                 }

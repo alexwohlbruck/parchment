@@ -77,13 +77,13 @@ struct LookoutView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if tab == .friends, friends.canReadSocial {
-            ToolbarItem(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing) {
                 Button("friends.addFriend", systemImage: "person.badge.plus") {
                     if identityReady { adding = true } else { identityFlow = identity.status == .needsRestore ? .restore : .setup }
                 }
             }
             if sharing.activeCount > 0 {
-                ToolbarItem(placement: .topBarTrailing) {
+                BarItem(placement: .topBarTrailing) {
                     Menu("general.more", systemImage: "ellipsis") {
                         Button("friends.sharing.stopAll", systemImage: "location.slash", role: .destructive) {
                             Task { await sharing.stopAll() }

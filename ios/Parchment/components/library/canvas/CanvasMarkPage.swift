@@ -17,7 +17,7 @@ struct CanvasMarkPage: View {
                 .navigationTitle(Text(verbatim: title(mark)))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
+                    BarItem(placement: .topBarTrailing) {
                         Button { editor.zoom(to: id) } label: { Label("canvases.annotations.zoomTo", systemImage: "scope") }
                         Menu {
                             Button("canvases.annotations.remove", systemImage: "trash", role: .destructive) { editor.remove(id) }

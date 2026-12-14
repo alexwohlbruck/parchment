@@ -29,7 +29,7 @@ struct IntegrationEditor: View {
                                               ["name": integration.name])))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
+                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView()

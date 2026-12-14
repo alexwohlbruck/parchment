@@ -103,7 +103,7 @@ private struct TrailingToolbarIfSet<Actions: View>: ViewModifier {
         if let actions {
             content
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) { actions }
+                    BarItem(placement: .topBarTrailing) { actions }
                     SheetCloseItem()
                 }
                 .declaresSheetClose()

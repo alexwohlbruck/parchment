@@ -139,7 +139,7 @@ struct AvatarCropSheet: View {
             .navigationTitle("profilePhoto.cropTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                BarItem(placement: .cancellationAction) {
                     Button("general.cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {

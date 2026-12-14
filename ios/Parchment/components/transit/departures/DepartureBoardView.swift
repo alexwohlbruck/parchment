@@ -22,16 +22,8 @@ struct DepartureBoardView: View {
         }
         .scrollPosition(id: $position, anchor: .leading)
         .scrollIndicators(.never)
-        .edgeToEdgeScroll()
+        .horizontalStrip()
         .padding(.horizontal, -16)
-        .mask {
-            HStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 16)
-                Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 16)
-            }
-            .padding(.horizontal, -16)
-        }
         .opacity(busy ? 0.5 : 1)
         .allowsHitTesting(!busy)
         .onChange(of: cards.map(\.0.ms), initial: true) { land() }

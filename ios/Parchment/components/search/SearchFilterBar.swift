@@ -30,9 +30,8 @@ struct SearchFilterBar: View {
                     if !filters.isEmpty { filtersMenu }
                 }
                 .padding(.vertical, 6)
-                .padding(.trailing, 16)
             }
-            .scrollIndicators(.never)
+            .horizontalStrip()
             if !activeChips.isEmpty { chipsRow }
         }
         .actionButton()
@@ -201,9 +200,8 @@ struct SearchFilterBar: View {
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
             }
-            .padding(.trailing, 16)
         }
-        .scrollIndicators(.never)
+        .horizontalStrip()
     }
 }
 

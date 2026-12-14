@@ -24,7 +24,7 @@ struct NearbyCategories: View {
                     }
                     .padding(.vertical, 2)
                 }
-                .edgeToEdgeScroll()
+                .horizontalStrip()
                 .scrollIndicators(.never)
                 .padding(.horizontal, -16)
             }

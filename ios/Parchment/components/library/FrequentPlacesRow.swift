@@ -67,7 +67,7 @@ struct FrequentPlacesRow: View {
             }
             .scrollTargetLayout()
         }
-        .edgeToEdgeScroll(margin: inset)
+        .horizontalStrip(margin: inset)
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.never)
         .sheet(item: $setting) { SetFrequentSheet(type: $0) }

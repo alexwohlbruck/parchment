@@ -35,7 +35,7 @@ struct PlaceGallery: View {
                 }
                 .scrollTargetLayout()
             }
-            .edgeToEdgeScroll()
+            .horizontalStrip()
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $scrolledIndex, anchor: .center)
             .scrollIndicators(.never)

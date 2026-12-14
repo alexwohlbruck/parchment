@@ -21,6 +21,14 @@ Actions → Variables). Before turning it on:
 
 `NATIVE_PLAY_TRACK` (a variable) overrides the Play track, `internal` by default.
 
+## Testing builds
+
+To send a branch to testers without a release, run **Native Release** from the Actions tab (or
+`gh workflow run native-release.yml --ref <branch> -f upload=true`). It builds the same apps, uploads the iPhone and
+Mac apps to TestFlight, where the Internal group gets every build, and the phone and Wear OS apps to Play's `internal`
+and `wear:internal` tracks. It never submits anything for review. Leave `upload` off to build and sign everything
+without uploading; `platforms` narrows it to `apple` or `android`. Testing builds don't need `NATIVE_RELEASE`.
+
 ## Versions
 
 `deploy.sh` stamps every app from one version:
@@ -35,7 +43,9 @@ Actions → Variables). Before turning it on:
 | `android/wear/build.gradle.kts` | `versionCode` | `20028111` (the phone's plus 10,000,000) |
 
 The build number is `major·100000 + minor·1000 + patch·10 + hotfix` plus 10,000,000, and always at least one above
-the number already stamped. The offset keeps every native build above the builds the retired Tauri apps uploaded to
+the number already stamped. CI treats that as a floor: `scripts/native/build-number.ts` raises it to one above the
+highest build App Store Connect or Play already holds, so testing builds and releases share one increasing sequence.
+Testing builds keep the stamped marketing version, and add `-testing.<run>` to Android's `versionName`. The offset keeps every native build above the builds the retired Tauri apps uploaded to
 `app.parchment` on both stores, which used the formula without it. Play needs a distinct version code for each bundle
 in one app, so the Wear OS app adds another 10,000,000.
 
@@ -99,11 +109,15 @@ Add these under Settings → Secrets and variables → Actions → Secrets.
 
 | Secret | What it is |
 |---|---|
-| `ASC_KEY_ID` | The App Store Connect API key's ID. Falls back to `APPLE_API_KEY` |
-| `ASC_ISSUER_ID` | The key's issuer ID. Falls back to `APPLE_API_ISSUER` |
-| `ASC_KEY_P8` | The key file's contents, `-----BEGIN PRIVATE KEY-----` and all. Falls back to `APPLE_API_KEY_CONTENT` |
-| `IOS_SIGNING_P12_BASE64` | Optional. A `.p12` of the team's Apple Development and Apple Distribution identities, base64 |
-| `IOS_SIGNING_P12_PASSWORD` | The password set when exporting that `.p12` |
+| `APPLE_API_KEY` | The App Store Connect API key's ID |
+| `APPLE_API_ISSUER` | The key's issuer ID |
+| `APPLE_API_KEY_CONTENT` | The key file's contents, `-----BEGIN PRIVATE KEY-----` and all |
+| `APPLE_CERTIFICATE_BASE64` | A `.p12` of the team's Apple Distribution identity, base64 |
+| `APPLE_CERTIFICATE_PASSWORD` | The password set when exporting that `.p12` |
+
+Automatic signing archives with a development identity before export re-signs for distribution. CI makes one per run
+with `scripts/native/development-certificate.ts` and revokes it when the job ends, so no development `.p12` is stored.
+`APPLE_MACOS_CERTIFICATE_*` holds a Developer ID identity from the retired Tauri app; the App Store builds don't use it.
 
 **The API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → generate a
 key with the **Admin** role. Admin lets Xcode create provisioning profiles and use cloud-managed distribution
@@ -153,7 +167,8 @@ production" if `NATIVE_PLAY_TRACK` is ever `production`) for the app.
 
 ## Release notes
 
-Both stores get the newest released section of `CHANGELOG.md` as plain text, through `scripts/changelog.sh latest
+Testing builds say which branch and commit they came from; TestFlight's notes add the `[Unreleased]` section.
+Releases get the newest released section of `CHANGELOG.md` as plain text, through `scripts/changelog.sh latest
 --plain <limit>`, which keeps whole lines within the limit:
 
 - TestFlight's "What to Test", 4000 characters, set after upload by `scripts/native/testflight-notes.ts` through the

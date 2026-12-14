@@ -32,6 +32,8 @@ settings:
     SUPPORTS_MACCATALYST: YES
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
     DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+    # The engine's Mac Catalyst slice is arm64 only, so the Mac app is for Apple silicon.
+    EXCLUDED_ARCHS[sdk=macosx*]: x86_64
 
 targets:
   Parchment:

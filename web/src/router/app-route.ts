@@ -9,6 +9,7 @@ export enum AppRoute {
   LINK_WATCH = 'link-watch',
   PRIVACY = 'privacy',
   TERMS = 'terms',
+  DELETE_ACCOUNT = 'delete-account',
   MAP = 'map',
   PLACE = 'place',
   PLACE_PROVIDER = 'place-provider',

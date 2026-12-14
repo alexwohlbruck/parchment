@@ -449,11 +449,10 @@ export class DawarichAdapter {
    *
    * Exact-match only: substring matching tripped on `motorcycle` (which
    * contains `cycl`) silently classifying motorbike journeys as cycling.
-   * No speed-based fallback either — if Dawarich says it doesn't know, we
-   * render WALKING as a neutral placeholder rather than guessing.
+   * No speed-based fallback either: when Dawarich doesn't know, neither do we.
    */
   private mapMode(dominant: string | null): TravelMode {
-    if (!dominant) return TravelMode.WALKING
+    if (!dominant) return TravelMode.UNKNOWN
     switch (dominant.toLowerCase()) {
       case 'walking':
       case 'running':
@@ -482,7 +481,7 @@ export class DawarichAdapter {
       case 'airplane':
         return TravelMode.FLIGHT
       default:
-        return TravelMode.WALKING
+        return TravelMode.UNKNOWN
     }
   }
 

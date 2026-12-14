@@ -4260,6 +4260,7 @@
     <string name="timeline__modes__driving">Drove {distance}</string>
     <string name="timeline__modes__flight">Flight</string>
     <string name="timeline__modes__transit">Rode transit {distance}</string>
+    <string name="timeline__modes__unknown">Traveled {distance}</string>
     <string name="timeline__modes__walking">Walked {distance}</string>
     <string name="timeline__next">Next</string>
     <string name="timeline__noEvents">No location history for this range</string>

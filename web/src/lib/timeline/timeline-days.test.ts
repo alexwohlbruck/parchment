@@ -81,4 +81,9 @@ describe('segmentModeKey', () => {
     expect(segmentModeKey(TravelMode.FLIGHT)).toBe('flight')
     expect(segmentModeKey(TravelMode.TRANSIT)).toBe('transit')
   })
+
+  it('reads a trip the tracker could not place as travelled, not walked', () => {
+    expect(segmentModeKey(TravelMode.UNKNOWN)).toBe('unknown')
+    expect(segmentModeKey(TravelMode.WALKING)).toBe('walking')
+  })
 })

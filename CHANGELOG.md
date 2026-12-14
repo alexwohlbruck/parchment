@@ -6,6 +6,17 @@
 
 ### Fixed
 
+## [0.30.1] - 2026-12-13
+
+### Changed
+
+* Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
+
+### Fixed
+
+* Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.
+* Timeline: flights show as flights even when they're the day's last trip or your phone's location points arrive late.
+
 ## [0.30.0] - 2026-12-12
 
 ### Added

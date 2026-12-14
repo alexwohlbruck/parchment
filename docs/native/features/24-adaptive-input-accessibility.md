@@ -846,7 +846,7 @@ Apple's foldable (iPhone19,4) has a cover screen and a nearly square inner scree
 
 **Layout** (`lib/layout/Hinge.swift`, `ControlColumn.swift`; read once at the root by `ReservedRegionsReader`):
 
-- **Closed:** the phone layout. The status column belongs to the system's bar, as in Settings and Safari: content stays out of it, and the map's controls stand in it, centred, below the status region (`ControlColumn`). Close is a toolbar item (`SheetCloseItem`), so the system puts it at the top of the same column, above the page's other buttons (*HIG pass* below). Horizontal strips scroll out under the column to the screen edge, and their last item can scroll clear of it (`horizontalStrip`). Held on its side one way, the cover puts the status region at the column's foot (window 594 × 432, region from y 384): the controls then stop above it (`ControlColumn.bottom`).
+- **Closed:** the phone layout. The status column belongs to the system's bar, as in Settings and Safari: content stays out of it, and the map's controls stand in it, centred, below the status region (`ControlColumn`). Close is a toolbar item (`SheetCloseItem`), so the system puts it at the top of the same column, above the page's other buttons (*HIG pass* below). Horizontal strips end at the column's leading edge, like the search field and rows, so no item rests under it (`horizontalStrip`). Held on its side one way, the cover puts the status region at the column's foot (window 594 × 432, region from y 384): the controls then stop above it (`ControlColumn.bottom`).
 - **Open:** 24b's wide layout. The inner screen is short (635 pt of room), so a wide card shorter than 650 pt rises to two thirds at half instead of a strip. Controls stand in the status column too. Flat, the system reports regular width, pose `fullyOpen` and no division, so `Hinge.division(orCreaseIn:)` stands in a 40 pt crease across the middle of the long side; street view's step buttons and credit start past it, as in book.
 - **Book** (half open, vertical fold): the card is the whole leading half up to the fold, less the margins, as on the Pixel Fold. The map's padding, the attribution and the street-imagery peek start past the fold.
 - **Tabletop** (half open, horizontal fold): `LayoutMode.tabletop`. The map takes the top half and the card the bottom, full width and pinned at its full height with no drag; the controls stay above the fold. Guidance keeps its own sheet.
@@ -869,7 +869,6 @@ Apple's foldable (iPhone19,4) has a cover screen and a nearly square inner scree
 
 **Not done:**
 
-- Lookout's inline title truncates beside four bar items in a 320 pt card (proposal below).
 - Widgets and Live Activities weren't shot. Guidance and sign-in were, closed, open, book and tabletop (`duo-audit/guidance`, `duo-audit/sign-in`): guidance needed no change; in tabletop its banner and dash stay where they are on any wide window (proposal 2).
 - In tabletop, sign-in's terms line sits just below the fold until the form is scrolled.
 
@@ -898,7 +897,7 @@ Branch `design/duo-hig`. It reworks the first Duo pass against Apple's [Designin
 | "Use the system overflow menu… Reserve the ellipsis symbol for overflow" (HIG) | Page "More" menus are `ToolbarOverflowMenu` (`OverflowItems`, `pageBar(overflow:)`): collection, route, timeline, Lookout, the canvas editor. Before iOS 27 they fall back to a "More" menu |
 | "Prioritize frequently used toolbar items… keep… items with badges… visible longer" (HIG) | Page actions take `.high` visibility priority (`BarItem(priority:)`); so do Lookout's Add friend and the dashboard's account button with its badge |
 | "Follow the system's vertical layout… don't override the default bar placement" (HIG) | The dashboard's account button is a toolbar item (`dashboardAccountBar`, `axisBehavior(.verticalPreferred)`): on a vertical bar it stands at the top of the side column at every sheet height, and the search field runs to the column. Horizontal bars keep it beside search |
-| "Displaying partial content at the edge of a view indicates that there's more" and "only use a scroll edge effect when a scroll view is behind floating interface elements" (HIG › Scroll views) | `horizontalStrip()` for every strip: no fades or masks (departures' gradient mask removed), bleed to the edge, the last item clears the bar; the open Library tab scrolls into view. See `docs/native/design/strips.md` |
+| "Displaying partial content at the edge of a view indicates that there's more" and "only use a scroll edge effect when a scroll view is behind floating interface elements" (HIG › Scroll views) | `horizontalStrip()` for every strip: no fades or masks (departures' gradient mask removed), bleed to the card's edge but stop at the vertical bar; the open Library tab scrolls into view. See `docs/native/design/strips.md` |
 | "Prefer the automatic scroll edge effect style" (HIG) | `pinnedHeader()` replaces the permanent hard edge (and its hairline) under the place, directions, trip, line, Library and layer selector titles: soft at rest, hard only once rows scroll beneath |
 | "Avoid extreme layout changes as people fold the device" (HIG) | Bars keep one order in every pose; only the axis changes |
 
@@ -913,7 +912,13 @@ Branch `design/duo-hig`. It reworks the first Duo pass against Apple's [Designin
 
 **Apple Maps reference:** the iOS 27.1 simulator runtime ships no Maps.app. The 27.0 runtime's Maps installs on a 27.1 Duo but exits at launch: `MapsDesign.framework` lacks a symbol it needs. No Maps imagery of the Duo was published in the HIG, the developer article or the Tech Talks. The bar rules come from the HIG's diagrams and Mail, Notes, Clock, Fitness and Podcasts examples (`duo-hig/reference/`).
 
-**Not done:** inner portrait and tabletop weren't shot: DeviceHub's Rotate didn't turn the inner screen of the agent's simulator. Guidance and sign-in weren't re-shot (guidance needs a started route; sign-in needs a signed-out launch). Lookout's title still truncates in the 320 pt card beside its bar (proposal 3 above).
+**Leftovers** (branch `fix/duo-leftovers`, `~/Documents/parchment-shots/duo-leftovers/`):
+
+- **Strips stop at the vertical bar.** On the closed cover, Library's tabs and the dashboard's Home and Work ran under the card's toolbar column at rest. `horizontalStrip()` now keeps the strip inside the side safe area and clips only its sides, so it ends at the column's leading edge, in line with the search field. Its last item still scrolls fully into view.
+- **Lookout's title fits.** Visibility priority alone didn't help: the system truncates the inline title rather than fold an item into the overflow menu, even with a high-priority `.largeTitle` item. Below 360 pt, while sharing gives Lookout an overflow menu, Add friend moves into that menu, leaving Back, "Lookout", the menu and Close. Wider cards, the iPhone and the cover's vertical bar keep Add friend.
+- **Poses shot:** closed (portrait and sideways), open landscape, inner portrait (Open, then Rotate Right) and tabletop (Partially Open in portrait), plus the iPhone 18 Pro with the place card at half, full and scrolled halfway.
+- **How poses were changed:** DeviceHub's pose and rotate buttons take an accessibility press (`AXPress` on the button whose description is Open, Partially Open, Closed or Rotate Right, in the window titled with the simulator's name). That needs no focus, pointer or click, and works where a click on Rotate didn't.
+- **Still open:** the dashboard's "Collections" tile title truncates even at footnote size in the 320 pt card (inner portrait), which is tile density. Guidance and sign-in weren't re-shot.
 
 ## Android as built (24d, 2026-12-10)
 

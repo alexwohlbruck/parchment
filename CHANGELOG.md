@@ -53,7 +53,7 @@
 * iPhone, iPad, Mac, Apple Watch and Android: features your plan doesn't include now say which plan has them.
 * Ask only uses AI providers that don't train on your questions or keep them.
 * Content you report disappears for you right away.
-* iPhone Duo: Close sits at the top of the side bar with Done right below it, your account button joins the bar, and tabs and filters scroll clear of it.
+* iPhone Duo: Close sits at the top of the side bar with Done right below it, your account button joins the bar, and tabs and filters stop before it instead of running underneath.
 * iPhone and iPad: Close stays at the end of every bar, selected tabs no longer use the accent colour, and place cards lose the line under their name.
 * iPhone, iPad, Mac and Apple Watch: features your plan doesn't include now say which plan has them.
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
@@ -78,6 +78,7 @@
 
 ### Fixed
 
+* iPhone Duo: Lookout's title shows in full on the open screen, with Add friend in the More menu.
 * iPhone and iPad: in Directions, the all-modes button shows the quickest time instead of an empty bar.
 * A mistyped code when confirming a key reset no longer signs you out.
 * Android: rotating your phone or tablet keeps the page you were on, how far its sheet was open and what you'd typed in search.

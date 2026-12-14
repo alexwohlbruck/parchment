@@ -137,6 +137,8 @@ of them receives your name or email unless noted.
 | [Resend](https://resend.com) | Your email address and the message | Sign-in codes and invitations |
 | Polar | Your email and account id at checkout | Subscriptions |
 | Axiom | Server logs (see above) | Keeping the service running |
+| [Neon](https://neon.com) (EU) | Everything stored in your account, as listed above | Hosting our database |
+| Cloudflare R2 (EU) | Profile photos, and encrypted backups it can't read | File storage and backups |
 | Feedback board | Your name, email and feedback | Feedback |
 
 Address search (Pelias), routing (MOTIS, Valhalla) and the map engine (Barrelman) run on our own servers, so the

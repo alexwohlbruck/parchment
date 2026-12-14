@@ -8,6 +8,9 @@ import { incomingShares } from '../../schema/shares.schema'
 import { parchmentAuthorKey } from '../../lib/moderation/author-key'
 import { getInvitations } from '../friends/friend-invitations.service'
 import { getIncomingShares, getPendingIncomingShares } from '../sharing/sharing.service'
+import { getSharedCollections } from '../library/collections.service'
+import { collections } from '../../schema/library.schema'
+import { shares } from '../../schema/shares.schema'
 import {
   addBlock,
   blockedAuthorKeys,
@@ -21,6 +24,7 @@ import {
 const RUN = Math.random().toString(36).slice(2, 8)
 const ME = `mod-me-${RUN}`
 const MODERATOR = `mod-admin-${RUN}`
+const OWNER = `mod-owner-${RUN}`
 const SPAMMER = `Spammer${RUN}@peer.test`
 const FRIEND = `friend${RUN}@peer.test`
 const reportIds: string[] = []
@@ -29,7 +33,18 @@ beforeAll(async () => {
   await db.insert(users).values([
     { id: ME, email: `${ME}@parchment.test` },
     { id: MODERATOR, email: `${MODERATOR}@parchment.test` },
+    { id: OWNER, email: `${OWNER}@parchment.test` },
   ])
+  await db.insert(collections).values({ id: `col-${RUN}`, userId: OWNER })
+  await db.insert(shares).values({
+    id: `sh-${RUN}`,
+    userId: OWNER,
+    recipientHandle: `me${RUN}@parchment.test`,
+    recipientUserId: ME,
+    resourceType: 'collection',
+    resourceId: `col-${RUN}`,
+    status: 'accepted',
+  })
   await db.insert(friendInvitations).values(
     [SPAMMER, FRIEND].map((from, i) => ({
       id: `inv-${i}-${RUN}`,
@@ -40,6 +55,17 @@ beforeAll(async () => {
       originServer: 'peer.test',
     })),
   )
+  await db.insert(incomingShares).values({
+    id: `in-owner-${RUN}`,
+    userId: ME,
+    senderHandle: SPAMMER,
+    shareId: `sh-${RUN}`,
+    resourceType: 'collection',
+    resourceId: `col-${RUN}`,
+    encryptedData: 'x',
+    nonce: 'x',
+    status: 'accepted',
+  })
   await db.insert(incomingShares).values(
     [SPAMMER, FRIEND].map((from, i) => ({
       id: `in-${i}-${RUN}`,
@@ -55,16 +81,18 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (reportIds.length) await db.delete(contentReports).where(inArray(contentReports.id, reportIds))
-  await db.delete(users).where(inArray(users.id, [ME, MODERATOR]))
+  await db.delete(users).where(inArray(users.id, [ME, MODERATOR, OWNER]))
 })
 
 describe('blocks', () => {
   test("hide a blocked Parchment user's invitations and shares, whatever the handle's case", async () => {
+    expect(await getSharedCollections(ME)).toHaveLength(1)
     const block = await addBlock(ME, parchmentAuthorKey(SPAMMER), 'Spammer')
 
     expect((await getInvitations(ME, 'incoming')).map((i) => i.fromHandle)).toEqual([FRIEND])
     expect((await getIncomingShares(ME)).map((s) => s.senderHandle)).toEqual([FRIEND])
     expect((await getPendingIncomingShares(ME)).map((s) => s.senderHandle)).toEqual([FRIEND])
+    expect(await getSharedCollections(ME)).toEqual([])
 
     expect(await removeBlock(ME, block.id)).toBe(true)
     expect(await getInvitations(ME, 'incoming')).toHaveLength(2)

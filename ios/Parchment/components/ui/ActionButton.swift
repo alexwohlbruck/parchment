@@ -17,9 +17,10 @@ extension View {
         }
     }
 
-    /// A selectable chip, such as a tab or a filter: accent-filled while selected, neutral glass otherwise.
+    /// A selectable chip, such as a tab or a filter: filled in the label colour while selected, neutral glass otherwise.
+    /// Never the accent, which marks the screen's one primary action.
     func chipButton(selected: Bool) -> some View {
-        actionButton(selected ? .primary : .secondary)
+        modifier(Chip(selected: selected))
             .buttonBorderShape(.capsule)
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -36,6 +37,20 @@ private struct NeutralGlass: ViewModifier {
             content.buttonStyle(.bordered).tint(.primary)
         } else {
             content.buttonStyle(.glass).tint(.primary)
+        }
+    }
+}
+
+private struct Chip: ViewModifier {
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        if !selected {
+            content.modifier(NeutralGlass())
+        } else if AppPlatform.isMac {
+            content.buttonStyle(.borderedProminent).tint(.primary)
+        } else {
+            content.buttonStyle(.glassProminent).tint(.primary)
         }
     }
 }

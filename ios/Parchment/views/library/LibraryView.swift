@@ -48,17 +48,21 @@ struct LibraryView: View {
         }
     }
 
-    /// Five tabs don't fit a segmented control on a phone, so they scroll like the web's tab strip.
+    /// Five tabs don't fit a segmented control on a phone, so they scroll like the web's tab strip, the open one in view.
     private var tabs: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(LibraryKind.allCases, id: \.self) { kind in
-                    tabButton(kind)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(LibraryKind.allCases, id: \.self) { kind in
+                        tabButton(kind).id(kind)
+                    }
                 }
             }
-            .padding(.horizontal, 16)
+            .scrollIndicators(.never)
+            .edgeToEdgeScroll()
+            .onAppear { proxy.scrollTo(tab, anchor: .center) }
+            .onChange(of: tab) { _, tab in withAnimation(.smooth) { proxy.scrollTo(tab, anchor: .center) } }
         }
-        .scrollIndicators(.never)
     }
 
     private func tabButton(_ kind: LibraryKind) -> some View {

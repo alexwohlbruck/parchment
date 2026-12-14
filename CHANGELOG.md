@@ -49,6 +49,8 @@
 
 ### Changed
 
+* iPhone Duo: Close sits at the top of the side bar with Done right below it, your account button joins the bar, and tabs and filters scroll clear of it.
+* iPhone and iPad: Close stays at the end of every bar, selected tabs no longer use the accent colour, and place cards lose the line under their name.
 * iPhone, iPad, Mac and Apple Watch: features your plan doesn't include now say which plan has them.
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
@@ -70,6 +72,7 @@
 
 ### Fixed
 
+* iPhone and iPad: in Directions, the all-modes button shows the quickest time instead of an empty bar.
 * A mistyped code when confirming a key reset no longer signs you out.
 * Android: rotating your phone or tablet keeps the page you were on, how far its sheet was open and what you'd typed in search.
 * Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.

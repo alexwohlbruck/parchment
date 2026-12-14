@@ -195,14 +195,14 @@ fun BottomSheet(
         }
         SideEffect {
             state.offsets = offsets
-            state.draggable.updateAnchors(
-                DraggableAnchors {
-                    if (hideable) SheetDetent.Hidden at offsets.hidden
-                    SheetDetent.Peek at offsets.peek
-                    if (halfRatio != null || tabletopTop != null) SheetDetent.Half at offsets.half
-                    SheetDetent.Full at offsets.full
-                },
-            )
+            val anchors = DraggableAnchors {
+                if (hideable) SheetDetent.Hidden at offsets.hidden
+                SheetDetent.Peek at offsets.peek
+                if (halfRatio != null || tabletopTop != null) SheetDetent.Half at offsets.half
+                SheetDetent.Full at offsets.full
+            }
+            val draggable = state.draggable
+            draggable.updateAnchors(anchors, retainedDetent(draggable.targetValue, anchors::hasPositionFor) { draggable.offset.takeUnless { it.isNaN() }?.let(anchors::closestAnchor) })
         }
 
         val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state.draggable)

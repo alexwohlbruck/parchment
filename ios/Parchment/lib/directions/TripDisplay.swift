@@ -76,17 +76,28 @@ nonisolated enum TripDisplay {
         case nil: "j"
         }
         let template = hour + "mm" + (seconds ? "ss" : "")
-        return DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: locale)
+        let key = "\(template)|\(locale.identifier)" as NSString
+        if let known = patterns.object(forKey: key) { return known as String }
+        let pattern = DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: locale)
             ?? (use24Hour == true ? "HH:mm" : "h:mm a")
+        patterns.setObject(pattern as NSString, forKey: key)
+        return pattern
     }
 
+    /// Shared: every trip row and stop formats its clocks on each render, and building a formatter is the slow part.
     static func formatter(_ pattern: String, timeZone: TimeZone, locale: Locale) -> DateFormatter {
+        let key = "\(pattern)|\(timeZone.identifier)|\(locale.identifier)" as NSString
+        if let known = formatters.object(forKey: key) { return known }
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.timeZone = timeZone
         formatter.dateFormat = pattern
+        formatters.setObject(formatter, forKey: key)
         return formatter
     }
+
+    private nonisolated(unsafe) static let formatters = NSCache<NSString, DateFormatter>()
+    private nonisolated(unsafe) static let patterns = NSCache<NSString, NSString>()
 
     /// The pattern with its AM/PM field and the spacing around it removed.
     private static func withoutDayPeriod(_ pattern: String) -> String {

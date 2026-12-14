@@ -869,7 +869,6 @@ Apple's foldable (iPhone19,4) has a cover screen and a nearly square inner scree
 
 **Not done:**
 
-- Lookout's inline title truncates beside four bar items in a 320 pt card (proposal below).
 - Widgets and Live Activities weren't shot. Guidance and sign-in were, closed, open, book and tabletop (`duo-audit/guidance`, `duo-audit/sign-in`): guidance needed no change; in tabletop its banner and dash stay where they are on any wide window (proposal 2).
 - In tabletop, sign-in's terms line sits just below the fold until the form is scrolled.
 
@@ -913,7 +912,13 @@ Branch `design/duo-hig`. It reworks the first Duo pass against Apple's [Designin
 
 **Apple Maps reference:** the iOS 27.1 simulator runtime ships no Maps.app. The 27.0 runtime's Maps installs on a 27.1 Duo but exits at launch: `MapsDesign.framework` lacks a symbol it needs. No Maps imagery of the Duo was published in the HIG, the developer article or the Tech Talks. The bar rules come from the HIG's diagrams and Mail, Notes, Clock, Fitness and Podcasts examples (`duo-hig/reference/`).
 
-**Not done:** inner portrait and tabletop weren't shot: DeviceHub's Rotate didn't turn the inner screen of the agent's simulator. Guidance and sign-in weren't re-shot (guidance needs a started route; sign-in needs a signed-out launch). Lookout's title still truncates in the 320 pt card beside its bar (proposal 3 above).
+**Leftovers** (branch `fix/duo-leftovers`, `~/Documents/parchment-shots/duo-leftovers/`):
+
+- **Strips stop at the vertical bar.** On the closed cover, Library's tabs and the dashboard's Home and Work ran under the card's toolbar column at rest. `horizontalStrip()` now keeps the strip inside the side safe area and clips only its sides, so it ends at the column's leading edge, in line with the search field. Its last item still scrolls fully into view.
+- **Lookout's title fits.** Visibility priority alone didn't help: the system truncates the inline title rather than fold an item into the overflow menu, even with a high-priority `.largeTitle` item. Below 360 pt, while sharing gives Lookout an overflow menu, Add friend moves into that menu, leaving Back, "Lookout", the menu and Close. Wider cards, the iPhone and the cover's vertical bar keep Add friend.
+- **Poses shot:** closed (portrait and sideways), open landscape, inner portrait (Open, then Rotate Right) and tabletop (Partially Open in portrait), plus the iPhone 18 Pro with the place card at half, full and scrolled halfway.
+- **How poses were changed:** DeviceHub's pose and rotate buttons take an accessibility press (`AXPress` on the button whose description is Open, Partially Open, Closed or Rotate Right, in the window titled with the simulator's name). That needs no focus, pointer or click, and works where a click on Rotate didn't.
+- **Still open:** the dashboard's "Collections" tile title truncates even at footnote size in the 320 pt card (inner portrait), which is tile density. Guidance and sign-in weren't re-shot.
 
 ## Android as built (24d, 2026-12-10)
 

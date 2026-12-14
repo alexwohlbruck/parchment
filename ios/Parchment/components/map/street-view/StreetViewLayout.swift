@@ -10,6 +10,7 @@ struct StreetViewLayout<Map: View>: View {
     @State private var mapInset = false
     /// The map fades rather than resizes into and out of the inset around the peek's grow and shrink.
     @State private var mapHidden = false
+    @State private var regions = ReservedRegions()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(StreetViewStore.self) private var store
@@ -57,6 +58,7 @@ struct StreetViewLayout<Map: View>: View {
             }
             .frame(width: full.width, height: full.height, alignment: .topLeading)
             .ignoresSafeArea()
+            .readsReservedRegions($regions)
             .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth, value: store.isOpen)
             .animation(.smooth, value: store.mapLarge)
         }
@@ -73,21 +75,8 @@ struct StreetViewLayout<Map: View>: View {
 
     private func frames(_ geo: GeometryProxy, size: CGSize) -> StreetViewFrames {
         let safe = geo.safeAreaInsets
-        let regions = reservedRegions(geo)
         return StreetViewFrames(size: size, safe: (safe.top, safe.leading, safe.bottom, safe.trailing),
                                 compactWidth: sizeClass == .compact, division: regions.division, occlusions: regions.occlusions)
-    }
-
-    /// A foldable's division and the regions the system draws over, such as iPhone Duo's status region.
-    private func reservedRegions(_ geo: GeometryProxy) -> (division: CGRect?, occlusions: [CGRect]) {
-        // These arrive with the iOS 27.1 SDK (Swift 6.4); Catalyst and older toolchains read none.
-        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
-        if #available(iOS 27.1, *) {
-            return (geo.reservedRegions(kind: .division).first(where: \.isActive)?.frame,
-                    geo.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame))
-        }
-        #endif
-        return (nil, [])
     }
 
     /// The peek's thumbnail over the imagery while it grows, until the first texture is drawn.
@@ -148,5 +137,31 @@ struct StreetViewLayout<Map: View>: View {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction, change)
+    }
+}
+
+/// A foldable's division and the regions the system draws over, such as iPhone Duo's status region, in the reading
+/// view's own coordinates.
+nonisolated private struct ReservedRegions: Equatable, Sendable {
+    var division: CGRect?
+    var occlusions: [CGRect] = []
+}
+
+private extension View {
+    @ViewBuilder
+    func readsReservedRegions(_ regions: Binding<ReservedRegions>) -> some View {
+        // These arrive with the iOS 27.1 SDK (Swift 6.4); Catalyst and older toolchains read none.
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
+        if #available(iOS 27.1, *) {
+            onGeometryChange(for: ReservedRegions.self) { proxy in
+                ReservedRegions(division: proxy.reservedRegions(kind: .division).first(where: \.isActive)?.frame,
+                                occlusions: proxy.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame))
+            } action: { regions.wrappedValue = $0 }
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }

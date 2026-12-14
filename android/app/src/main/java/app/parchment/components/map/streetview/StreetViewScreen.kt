@@ -13,17 +13,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import app.parchment.components.shell.LocalScreenLayout
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,14 +55,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.parchment.R
@@ -92,6 +88,7 @@ import kotlinx.coroutines.launch
 private const val ENTRY_SCALE = 0.92f
 private const val BACK_SCALE = 0.1f
 private val INSET_SHAPE = RoundedCornerShape(16.dp)
+private val INSET_BUTTON_PADDING = 8.dp
 /** The peek card's medium shape, which the imagery's corners start from as it grows. */
 private val PEEK_CORNER = 12.dp
 private const val THUMB_FADE_MS = 250
@@ -229,33 +226,30 @@ fun StreetViewChrome(state: StreetViewState, navigator: AppNavigator) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = state.mapEnter.value }) {
-        val density = LocalDensity.current
-        val statusTop = WindowInsets.statusBars.getTop(density)
-        val inset = with(density) { streetInset(constraints.maxWidth, statusTop, density) }
-        val buttonInset = 8.dp
+    val frames = rememberStreetViewFrames()
+    val inset = frames.inset
+    val controls = frames.controls
+    val bottomGap = LocalScreenLayout.current.heightDp - controls.bottom
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.mapEnter.value }) {
         val colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
         )
-        val swapLabel = t("map.controls.swapViews")
-        FilledTonalIconButton(
-            onClick = { state.swapped = !state.swapped },
-            colors = colors,
-            modifier = Modifier.offset { IntOffset(inset.left + buttonInset.roundToPx(), inset.top + buttonInset.roundToPx()) },
+        Row(
+            Modifier.absoluteOffset(inset.left.dp, inset.top.dp).width(inset.width.dp).padding(INSET_BUTTON_PADDING),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(painterResource(if (state.swapped) R.drawable.ic_open_in_full else R.drawable.ic_close_fullscreen), swapLabel)
-        }
-        FilledTonalIconButton(
-            onClick = close,
-            colors = colors,
-            modifier = Modifier.offset { IntOffset(inset.right - buttonInset.roundToPx() - 48.dp.roundToPx(), inset.top + buttonInset.roundToPx()) },
-        ) {
-            Icon(painterResource(R.drawable.ic_close), t("general.close"))
+            FilledTonalIconButton(onClick = { state.swapped = !state.swapped }, colors = colors) {
+                Icon(painterResource(if (state.swapped) R.drawable.ic_open_in_full else R.drawable.ic_close_fullscreen), t("map.controls.swapViews"))
+            }
+            FilledTonalIconButton(onClick = close, colors = colors) {
+                Icon(painterResource(R.drawable.ic_close), t("general.close"))
+            }
         }
 
         if (!state.swapped && state.failure == null) Column(
-            Modifier.fillMaxWidth().align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 16.dp),
+            Modifier.absoluteOffset(x = controls.left.dp).width(controls.width.dp).align(AbsoluteAlignment.BottomLeft)
+                .padding(bottom = bottomGap.dp + 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Attribution(state, t, Modifier.padding(start = 12.dp))

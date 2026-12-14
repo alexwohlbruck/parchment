@@ -9,6 +9,8 @@ import app.parchment.components.map.streetview.StreetViewImagery
 import app.parchment.components.map.streetview.StreetViewState
 import app.parchment.components.map.streetview.mapToInset
 import app.parchment.components.map.streetview.streetFrame
+import app.parchment.components.shell.LocalScreenLayout
+import app.parchment.components.shell.rememberScreenLayout
 import android.util.Log
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -212,7 +214,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
         globeSkySettings(basemap, canvas.mapStyle, dayNightOn, fixedTime, canvas.controls.globeSky)
     }
     val streetView = remember { StreetViewState() }
-    CompositionLocalProvider(LocalStreetView provides streetView) {
+    CompositionLocalProvider(LocalStreetView provides streetView, LocalScreenLayout provides rememberScreenLayout(launch.posture, launch.shell)) {
     Box(Modifier.fillMaxSize()) {
         MapCanvas(
             mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d && !launch.overlays.buildingsOff,

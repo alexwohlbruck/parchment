@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// `StreetViewPip.vue` and `Map.vue`'s teleports: while street view is open, the imagery and the one map share the
-/// screen, one large and one in a 16:9 inset at the top, and Swap exchanges them. The map is resized, never copied.
+/// screen, one large and one in a 16:9 inset at the top (`StreetViewFrames`), and Swap exchanges them. The map is
+/// resized, never copied.
 struct StreetViewLayout<Map: View>: View {
     @ViewBuilder var map: Map
 
@@ -10,9 +11,9 @@ struct StreetViewLayout<Map: View>: View {
     /// The map fades rather than resizes into and out of the inset around the peek's grow and shrink.
     @State private var mapHidden = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(StreetViewStore.self) private var store
 
-    private static var inset: CGFloat { 8 }
     private static var corner: CGFloat { 16 }
     private static var peekCorner: CGFloat { 12 }
 
@@ -21,8 +22,8 @@ struct StreetViewLayout<Map: View>: View {
             let open = store.isOpen
             let full = CGRect(x: 0, y: 0, width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
                               height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
-            let small = CGRect(x: Self.inset, y: geo.safeAreaInsets.top + Self.inset, width: full.width - Self.inset * 2,
-                               height: (full.width - Self.inset * 2) * 9 / 16)
+            let frames = frames(geo, size: full.size)
+            let small = frames.inset
             let mapSmall = mapInset && !store.mapLarge
             let mapRect = mapSmall ? small : full
             let peek = store.atPeek ? store.peekOrigin : nil
@@ -48,7 +49,7 @@ struct StreetViewLayout<Map: View>: View {
                     .offset(x: mapRect.minX, y: mapRect.minY)
                     .zIndex(mapSmall ? 2 : 0)
                 if open && mapInset && !store.closingToPeek {
-                    StreetViewChrome(inset: small, safeBottom: geo.safeAreaInsets.bottom)
+                    StreetViewChrome(frames: frames)
                         .frame(width: full.width, height: full.height, alignment: .topLeading)
                         .zIndex(4)
                         .transition(.opacity)
@@ -68,6 +69,25 @@ struct StreetViewLayout<Map: View>: View {
         .onChange(of: store.isOpen && !store.mapLarge, initial: true) { _, light in
             BannerWindow.lightStatusBar = light
         }
+    }
+
+    private func frames(_ geo: GeometryProxy, size: CGSize) -> StreetViewFrames {
+        let safe = geo.safeAreaInsets
+        let regions = reservedRegions(geo)
+        return StreetViewFrames(size: size, safe: (safe.top, safe.leading, safe.bottom, safe.trailing),
+                                compactWidth: sizeClass == .compact, division: regions.division, occlusions: regions.occlusions)
+    }
+
+    /// A foldable's division and the regions the system draws over, such as iPhone Duo's status region.
+    private func reservedRegions(_ geo: GeometryProxy) -> (division: CGRect?, occlusions: [CGRect]) {
+        // These arrive with the iOS 27.1 SDK (Swift 6.4); Catalyst and older toolchains read none.
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
+        if #available(iOS 27.1, *) {
+            return (geo.reservedRegions(kind: .division).first(where: \.isActive)?.frame,
+                    geo.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame))
+        }
+        #endif
+        return (nil, [])
     }
 
     /// The peek's thumbnail over the imagery while it grows, until the first texture is drawn.

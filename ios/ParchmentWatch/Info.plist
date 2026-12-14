@@ -60,13 +60,10 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>remote-notification</string>
 	</array>
 	<key>WKApplication</key>
 	<true/>
-	<key>WKBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>app.parchment</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>

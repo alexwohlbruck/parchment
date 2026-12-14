@@ -54,10 +54,8 @@ targets:
         embed: true
       - target: ParchmentShare
         embed: true
-      # Core Location has no location push service on the Mac.
-      - target: ParchmentLocationPush
-        embed: true
-        platformFilter: iOS
+      # ParchmentLocationPush is left out until Apple grants `com.apple.developer.location.push`: App Store Connect
+      # rejects an app that carries the extension without it (ITMS-90884).
       - target: ParchmentNotificationService
         embed: true
       # 31: the Apple Watch app, installed with the iPhone app.
@@ -474,8 +472,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         WKCompanionAppBundleIdentifier: app.parchment
         WKRunsIndependentlyOfCompanionApp: true
-        WKBackgroundModes: [remote-notification]
-        UIBackgroundModes: [location]
+        # App Store Connect rejects `remote-notification` under WKBackgroundModes (ITMS-90362).
+        UIBackgroundModes: [location, remote-notification]
         # 31j: push sign-out, once Push Notifications (`aps-environment`) is on the watch app's App ID too.
         ParchmentPush: $(PARCHMENT_PUSH)
         WKSupportsLiveActivityLaunchAttributeTypes: [GuidanceActivityAttributes, DepartureActivityAttributes]

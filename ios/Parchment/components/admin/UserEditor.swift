@@ -49,13 +49,8 @@ struct UserEditor: View {
             .navigationTitle(Text(verbatim: t("settings.users.users.editTitle", ["name": user.fullName.nilIfEmpty ?? user.email])))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else {
-                        Button("general.save") { Task { await save() } }
-                            .disabled(!AdminForms.canSaveUser(firstName: firstName, lastName: lastName, email: email))
-                    }
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("general.save", disabled: !AdminForms.canSaveUser(firstName: firstName, lastName: lastName, email: email), busy: saving) { Task { await save() } }
             }
         }
     }

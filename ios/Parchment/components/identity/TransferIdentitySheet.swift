@@ -46,9 +46,7 @@ struct TransferIdentitySheet: View {
             content
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    BarItem(placement: .cancellationAction) {
-                        Button("general.cancel", systemImage: "xmark") { dismiss() }
-                    }
+                    CancelItem { dismiss() }
                 }
         }
         .sheetDetents([.large])

@@ -32,12 +32,8 @@ struct ReportSheet: View {
             .navigationTitle(Text(verbatim: title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("moderation.send", action: send).disabled(sending)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("moderation.send", disabled: sending, action: send)
             }
         }
     }

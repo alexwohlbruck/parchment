@@ -29,14 +29,8 @@ struct IntegrationEditor: View {
                                               ["name": integration.name])))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving {
-                        ProgressView()
-                    } else {
-                        Button("general.save") { Task { await save() } }.disabled(!(form?.canSave ?? false))
-                    }
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("general.save", disabled: !(form?.canSave ?? false), busy: saving) { Task { await save() } }
             }
         }
         .interactiveDismissDisabled(saving || (form?.hasChanges ?? false))

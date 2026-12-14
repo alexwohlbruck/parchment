@@ -41,9 +41,7 @@ struct ShareSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityHint(Text("sharing.description"))
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done") { dismiss() }
-                }
+                ConfirmItem { dismiss() }
             }
         }
         .interactiveDismissDisabled(rotating)

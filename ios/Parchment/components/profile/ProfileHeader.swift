@@ -52,18 +52,8 @@ struct ProfileNameEditor: View {
             .navigationTitle("settings.account.user.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button("general.cancel") { dismiss() }
-                        .disabled(saving)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving {
-                        ProgressView()
-                    } else {
-                        Button("general.save", action: save)
-                            .disabled(!canSave)
-                    }
-                }
+                CancelItem(disabled: saving) { dismiss() }
+                ConfirmItem("general.save", disabled: !canSave, busy: saving, action: save)
             }
             .alert("settings.account.user.nameFailed", isPresented: $failed) {}
         }

@@ -48,9 +48,7 @@ struct CollectionPicker: View {
             .navigationTitle("library.actions.addToCollection")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done") { dismiss() }
-                }
+                ConfirmItem { dismiss() }
             }
         }
         .sheetDetents([.medium, .large])

@@ -49,9 +49,7 @@ struct RecoveryWordsSheet: View {
                     }
                 }
                 .toolbar {
-                    BarItem(placement: .cancellationAction) {
-                        Button("general.cancel", systemImage: "xmark") { dismiss() }
-                    }
+                    CancelItem { dismiss() }
                 }
         }
         .sheetDetents([.large])

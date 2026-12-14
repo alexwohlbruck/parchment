@@ -15,9 +15,7 @@ struct RotateKeysSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     if !rotation.isRunning {
-                        BarItem(placement: .cancellationAction) {
-                            Button("friends.cancel", systemImage: "xmark") { dismiss() }
-                        }
+                        CancelItem(title: "friends.cancel") { dismiss() }
                     }
                 }
         }

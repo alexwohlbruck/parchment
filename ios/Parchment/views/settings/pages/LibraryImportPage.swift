@@ -28,9 +28,7 @@ struct LibraryImportPage: View {
         .navigationBarBackButtonHidden(model.step == .review || model.step == .saving)
         .toolbar {
             if model.step == .review {
-                BarItem(placement: .cancellationAction) {
-                    Button("libraryImport.review.cancel", role: .cancel) { model.reset() }
-                }
+                CancelItem(title: "libraryImport.review.cancel") { model.reset() }
             }
         }
         .safeAreaInset(edge: .bottom) { bottomBar }

@@ -102,15 +102,11 @@ struct StopTimeSheet: View {
             .navigationTitle(Text(verbatim: heading))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done", role: .confirm) {
-                        onApply(WaypointTime.build(mode: role == .via ? mode : (role == .destination ? .arriveBy : .departAfter),
-                                                   time: timed ? date : nil, dwellMinutes: dwell))
-                        dismiss()
-                    }
+                CancelItem { dismiss() }
+                ConfirmItem {
+                    onApply(WaypointTime.build(mode: role == .via ? mode : (role == .destination ? .arriveBy : .departAfter),
+                                               time: timed ? date : nil, dwellMinutes: dwell))
+                    dismiss()
                 }
             }
         }

@@ -36,9 +36,7 @@ struct LayerStoreSheet: View {
                 LayerStoreDetail(templateId: item.templateId, edits: edits)
             }
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button("general.close", systemImage: "xmark") { dismiss() }
-                }
+                CloseItem { dismiss() }
             }
         }
     }

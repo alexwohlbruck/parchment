@@ -67,13 +67,8 @@ struct CanvasForm: View {
             .navigationTitle(isCreating ? "canvases.dialog.newTitle" : "canvases.dialog.editTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button("general.cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isCreating ? "general.create" : "general.save") { save() }
-                        .disabled(!canSave)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem(isCreating ? "general.create" : "general.save", disabled: !canSave) { save() }
             }
         }
         .interactiveDismissDisabled(isSaving)

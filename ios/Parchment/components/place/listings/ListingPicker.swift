@@ -62,7 +62,7 @@ struct ListingPicker: View {
             .environment(\.defaultMinListRowHeight, 44)
             .navigationTitle(Text(verbatim: t("place.listings.pickerTitle", ["provider": providerName])))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { BarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } } }
+            .toolbar { CancelItem { dismiss() } }
             .modifier(SearchableIf(enabled: listing.searchable, text: $query, prompt: t("place.listings.search", ["provider": providerName])))
             .disabled(saving != nil)
         }

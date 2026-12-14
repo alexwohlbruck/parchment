@@ -79,15 +79,8 @@ struct FeedbackSheet: View {
                     .padding(.bottom, 4)
             }
             .toolbar {
-                BarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if submitting {
-                        ProgressView()
-                    } else {
-                        Button("feedback.submit", action: submit)
-                            .disabled(!FeedbackScreenshot.canSubmit(boardId: boardId, title: title))
-                    }
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("feedback.submit", disabled: !FeedbackScreenshot.canSubmit(boardId: boardId, title: title), busy: submitting, action: submit)
             }
         }
         .task { await load() }

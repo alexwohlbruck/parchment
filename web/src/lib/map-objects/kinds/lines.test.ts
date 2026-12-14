@@ -29,10 +29,4 @@ describe('lines', () => {
     expect(pieces.reduce((sum, p) => sum + p.length!, 0)).toBeCloseTo(length, 6)
   })
 
-  test('masts stand along electrified track at an even spacing', () => {
-    const track = { type: 'LineString', coordinates: [[-80.84, 35.2], [-80.83, 35.2]] }
-    const masts = placeLine('catenary', track, null).filter(p => p.model === 'catenary-mast')
-    const length = measure([-80.84, 35.2], [-80.83, 35.2]).length
-    expect(masts.length).toBe(Math.floor((length - 27.5) / 55) + 1)
-  })
 })

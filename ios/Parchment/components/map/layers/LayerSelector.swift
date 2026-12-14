@@ -36,6 +36,7 @@ struct LayerSelector: View {
         NavigationStack {
             List { content.platterRows() }
                 .groupedList()
+                .toggleStyle(.switch)
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.contentSize.height + geometry.contentInsets.top
                 } action: { _, height in

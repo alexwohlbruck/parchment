@@ -53,7 +53,7 @@ fun CompactListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        leading?.let { Box(contentAlignment = Alignment.Center) { it() } }
+        leading?.let { CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { Box(contentAlignment = Alignment.Center) { it() } } }
         Column(Modifier.weight(1f)) {
             CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyLarge, LocalContentColor provides MaterialTheme.colorScheme.onSurface) { headline() }
             supporting?.let {

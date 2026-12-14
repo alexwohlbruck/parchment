@@ -47,13 +47,6 @@ nonisolated enum OfflinePackages {
             case .directions: "point.topleft.down.to.point.bottomright.curvepath"
             }
         }
-
-        var color: ThemeColor {
-            switch self {
-            case .search: .coral
-            case .directions: .teal
-            }
-        }
     }
 
     /// The kinds the switches ask for, in the order they download.

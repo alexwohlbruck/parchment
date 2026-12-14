@@ -33,7 +33,7 @@ struct NewOfflineMapView: View {
     private var editing: OfflineRegion? { editingId.flatMap(store.region) }
 
     var body: some View {
-        Form {
+        GroupedForm {
             Section {
                 Text("offlineMaps.new.hint")
                     .font(.subheadline)
@@ -44,11 +44,7 @@ struct NewOfflineMapView: View {
             Section("offlineMaps.new.layers") {
                 ForEach(options) { option in
                     Toggle(isOn: binding(option)) {
-                        Label {
-                            Text(verbatim: label(option))
-                        } icon: {
-                            ItemIcon(option.icon ?? "Map", color: .cobalt, size: .xs, variant: .ghost)
-                        }
+                        RowLabel(verbatim: label(option), icon: RowIcon(lucide: option.icon ?? "Map"))
                     }
                     .disabled(option.required)
                 }
@@ -57,11 +53,7 @@ struct NewOfflineMapView: View {
                 ForEach(OfflinePackages.Feature.allCases) { feature in
                     Toggle(isOn: Binding(get: { features.contains(feature) },
                                          set: { if $0 { features.insert(feature) } else { features.remove(feature) } })) {
-                        Label {
-                            Text(verbatim: t("offlineMaps.features.\(feature.rawValue)"))
-                        } icon: {
-                            ItemIcon(systemImage: feature.systemImage, color: feature.color, size: .xs)
-                        }
+                        RowLabel(verbatim: t("offlineMaps.features.\(feature.rawValue)"), icon: RowIcon(systemImage: feature.systemImage))
                     }
                 }
             }
@@ -72,16 +64,11 @@ struct NewOfflineMapView: View {
                     LabeledContent {
                         Text(verbatim: KeepUntilLabel.value(keepUntil))
                     } label: {
-                        Label {
-                            Text("offlineMaps.keep.title").foregroundStyle(.primary)
-                        } icon: {
-                            ItemIcon(systemImage: "calendar.badge.clock", color: .amber, size: .xs)
-                        }
+                        RowLabel(Text("offlineMaps.keep.title").foregroundStyle(.primary), icon: RowIcon(systemImage: "calendar.badge.clock"))
                     }
                 }
             }
         }
-        .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom, spacing: 0) { footer }
         .pageBar(title: editing.map { Text(verbatim: $0.name) } ?? Text("offlineMaps.new.title"))

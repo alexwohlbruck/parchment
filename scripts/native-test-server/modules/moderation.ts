@@ -43,7 +43,7 @@ export const routes: Route[] = [
   del('/users/me', ({ body }) =>
     body?.confirm === 'delete-my-account' && body?.code
       ? new Response(null, { status: 204 })
-      : Response.json({ message: "Couldn't confirm it's you. Try again." }, { status: 401 })),
+      : Response.json({ message: "Couldn't confirm it's you. Try again." }, { status: 403 })),
 
   post('/moderation/reports', () => Response.json({ id: crypto.randomUUID() }, { status: 201 })),
   get('/moderation/reports', ({ query }) => {

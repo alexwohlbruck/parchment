@@ -80,7 +80,7 @@ describe('account deletion and moderation', () => {
   test('deleting the account needs the step-up code', async () => {
     expect(await post('/users/me/delete/step-up', {})).toEqual({ method: 'email' })
     const del = (body: unknown) => call('/users/me', { method: 'DELETE', body: JSON.stringify(body) })
-    expect((await del({ confirm: 'delete-my-account' })).status).toBe(401)
+    expect((await del({ confirm: 'delete-my-account' })).status).toBe(403)
     expect((await del({ confirm: 'delete-my-account', code: '12345678' })).status).toBe(204)
   })
 

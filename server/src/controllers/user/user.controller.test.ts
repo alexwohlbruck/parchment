@@ -609,7 +609,7 @@ describe('POST /users/me/identity/reset', () => {
       body: { confirm: 'erase-all-my-data', code: '00000000' },
     })
 
-    expect(res.status).toBe(401)
+    expect(res.status).toBe(403)
     expect(resetUserIdentity).not.toHaveBeenCalled()
   })
 
@@ -653,7 +653,7 @@ describe('DELETE /users/me', () => {
       body: { confirm: 'delete-my-account', code: '00000000' },
     })
 
-    expect(res.status).toBe(401)
+    expect(res.status).toBe(403)
     expect(deleteAccount).not.toHaveBeenCalled()
   })
 

@@ -1,0 +1,51 @@
+import Foundation
+import Observation
+import ParchmentKit
+
+/// `blocks.store.ts`: the authors this account has blocked, so their content hides at once without a refetch.
+@Observable
+final class BlocksStore: AccountScoped {
+    static let shared = BlocksStore()
+
+    private(set) var blocks: [UserBlock] = []
+    private(set) var hasLoaded = false
+
+    @ObservationIgnored private let service: ModerationService
+
+    init(service: ModerationService = ModerationService()) {
+        self.service = service
+    }
+
+    var blockedKeys: Set<String> { Set(blocks.map(\.authorKey)) }
+
+    func isBlocked(_ authorKey: String?) -> Bool {
+        authorKey.map(blockedKeys.contains) ?? false
+    }
+
+    func open(_ account: AccountSession) async {}
+
+    func close() {
+        blocks = []
+        hasLoaded = false
+    }
+
+    func refresh() async {
+        guard let list = try? await service.blocks() else { return }
+        blocks = list
+        hasLoaded = true
+    }
+
+    func ensureLoaded() async {
+        if !hasLoaded { await refresh() }
+    }
+
+    func block(authorKey: String, label: String) async throws {
+        let created = try await service.block(authorKey: authorKey, label: label)
+        blocks = [created] + blocks.filter { $0.authorKey != authorKey }
+    }
+
+    func unblock(_ block: UserBlock) async throws {
+        try await service.unblock(id: block.id)
+        blocks.removeAll { $0.id == block.id }
+    }
+}

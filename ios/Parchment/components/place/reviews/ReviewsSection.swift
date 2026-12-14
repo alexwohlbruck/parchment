@@ -18,7 +18,7 @@ struct ReviewsSection: View {
 
     /// The person's own review shows apart, so it leaves the list.
     private var reviews: [AttributedValue<Review>] {
-        place.reviews.filter { $0.value.id != model.ownReview?.signature }
+        place.reviews.filter { $0.value.id != model.ownReview?.signature && !BlocksStore.shared.isBlocked(AuthorKey.review($0)) }
     }
 
     var body: some View {
@@ -140,13 +140,14 @@ struct ReviewsSection: View {
     private func reviewView(_ review: AttributedValue<Review>) -> some View {
         let value = review.value
         return VStack(alignment: .leading, spacing: 6) {
-            if value.rating != nil || value.authorName != nil {
-                HStack(spacing: 8) {
-                    if let rating = value.rating { StarRating(rating: rating, size: 12) }
-                    if let author = value.authorName { Text(verbatim: author).fontWeight(.medium) }
-                }
-                .font(.caption)
+            HStack(spacing: 8) {
+                if let rating = value.rating { StarRating(rating: rating, size: 12) }
+                if let author = value.authorName { Text(verbatim: author).fontWeight(.medium) }
+                Spacer(minLength: 0)
+                ContentActionsMenu(target: .review(review, placeId: place.id, placeName: place.name?.value),
+                                   reportTitle: String(localized: "moderation.reportReview"))
             }
+            .font(.caption)
             Text(verbatim: value.text)
             HStack(spacing: 8) {
                 if let source = place.sources.first(where: { $0.id == review.sourceId })?.name { Text(verbatim: source) }

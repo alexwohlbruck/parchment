@@ -26,6 +26,7 @@ struct SettingsRouteView: View {
         case .roleDetail(let id): RoleDetail(id: id)
         case .permissionsPage: PermissionsPage()
         case .permissionDetail(let id): PermissionDetail(id: id)
+        case .reports: ReportsPage()
         case .integrations(let capability, let focus): IntegrationCatalogView(scope: .user, capability: capability, focus: focus)
         case .systemIntegrations: IntegrationCatalogView(scope: .system)
         #if DEBUG

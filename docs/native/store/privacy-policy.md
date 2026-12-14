@@ -166,7 +166,7 @@ service, in which case this policy continues to apply to your data.
 | Ask conversation history (encrypted) | 30 days after last use by default, or what you choose |
 | Server logs | Up to 30 days |
 | Reports you filed | Kept after you delete your account, without your name |
-| Database backups | Up to 30 days |
+| Database backups | Nightly copies for 30 days, monthly copies for 1 year |
 | Feedback posts | Until you ask us to remove them |
 
 ## Deleting your account
@@ -190,7 +190,7 @@ Parchment servers you were connected to so they remove you too. Some things stay
 - feedback posts, which you can have removed by emailing us;
 - data in your own Dawarich server;
 - payment records Polar must keep by law;
-- server logs and backups, until they expire.
+- server logs, for up to 30 days, and encrypted backups, for up to a year.
 
 You can also export your data first from **Settings → Account → Export**.
 
@@ -211,8 +211,9 @@ has an account, contact us and we'll delete it.
 ## Security
 
 All connections use HTTPS. Private data is end-to-end encrypted on your device, and connected-service credentials
-held on our servers are encrypted at rest. No system is perfectly secure; if a breach affects your data, we'll tell
-you.
+held on our servers are encrypted at rest. We back up our database every night, encrypted with a key that is kept
+offline, and store the backups with [Cloudflare R2](https://www.cloudflare.com/developer-platform/r2/) in the EU. No
+system is perfectly secure; if a breach affects your data, we'll tell you.
 
 ## Changes
 

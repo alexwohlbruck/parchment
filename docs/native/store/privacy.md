@@ -243,6 +243,13 @@ an assistant, not messages between people.
 - **Retention:** `server/src/services/location/location-sweep.service.ts` (shared locations 24 h),
   `server/src/services/push/push-tokens.service.ts` (tokens 60 days).
 
+## Database backups
+
+The `parchment-backup` job dumps the production database at 04:00 UTC each night, encrypts it with age to a public
+key whose private half is kept offline, and streams it to the R2 bucket `parchment-backups` (WEUR). R2 lifecycle
+rules delete `daily/` copies after 30 days and `monthly/` copies (the first of each month) after 365 days. A deleted
+account therefore persists in backups for up to a year, which the policy states. See `docs/infra/backups.md`.
+
 ## Open questions for Alex
 
 Settled on `feature/store-legal` (2026-12-14): the operator (Alex Wohlbruck, New York), the contact email, governing
@@ -253,10 +260,9 @@ locked-feature text, and report handling (reported content hides from the report
 Still open:
 
 1. **Effective dates** for both drafts (**[Alex: …]** at the top of each).
-2. **Axiom and backup retention.** Infisical wasn't signed in on the machine that checked, and Axiom's API needs a
-   token, so the 30-day log retention is assumed (Axiom's default on its free plan). No backup job exists in the repo
-   (`docker-compose.prod.yml`, `deploy.sh`, `scripts/`): the database lives only on the `server-db` volume. The
-   policies say backups are kept up to 30 days; confirm, or set up backups that match.
+2. **Axiom log retention.** Infisical wasn't signed in on the machine that checked, and Axiom's API needs a token,
+   so the 30-day log retention is assumed (Axiom's default on its free plan). Backups are settled: see
+   [Database backups](#database-backups).
 3. **OpenRouter Safety Retention.** `zdr: true` still admits endpoints that keep prompts briefly for abuse checks
    unless the OpenRouter account's privacy setting is "ZDR only". Set it so, or the policy's "don't keep them" should
    gain "except briefly to prevent abuse". Some models have no ZDR endpoint and will fail under `zdr: true`.

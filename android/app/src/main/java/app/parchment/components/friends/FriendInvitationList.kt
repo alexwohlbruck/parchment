@@ -1,5 +1,10 @@
 package app.parchment.components.friends
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import app.parchment.components.moderation.ContentActionsMenu
+import app.parchment.lib.moderation.AuthorKey
+import app.parchment.lib.moderation.ReportTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -36,8 +41,10 @@ fun LazyListScope.invitationGroup(incoming: Boolean, invitations: List<FriendInv
 }
 
 @Composable
-private fun InvitationGroup(incoming: Boolean, invitations: List<FriendInvitation>, ourDomain: String, modifier: Modifier) {
+private fun InvitationGroup(incoming: Boolean, all: List<FriendInvitation>, ourDomain: String, modifier: Modifier) {
     val container = LocalAppContainer.current
+    val blocks by container.blocksStore.blocks.collectAsStateWithLifecycle()
+    val invitations = all.filterNot { incoming && container.blocksStore.isBlocked(AuthorKey.parchment(it.fromHandle), blocks) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val busy = remember { mutableStateMapOf<String, Boolean>() }
@@ -62,6 +69,7 @@ private fun InvitationGroup(incoming: Boolean, invitations: List<FriendInvitatio
         handleRow(invitation.otherHandle, ourDomain, trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (incoming) {
+                    ContentActionsMenu(ReportTarget.user(invitation.fromHandle), t("moderation.reportUser", mapOf("name" to invitation.fromHandle)))
                     OutlinedIconButton(onClick = { act(invitation, store::reject) }, enabled = !working) {
                         Icon(painterResource(R.drawable.ic_close), contentDescription = t("friends.decline"), modifier = Modifier.size(20.dp))
                     }

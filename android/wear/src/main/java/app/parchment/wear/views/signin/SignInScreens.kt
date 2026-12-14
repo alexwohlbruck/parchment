@@ -83,10 +83,10 @@ fun SignInScreen(model: SignInViewModel, phoneInReach: Boolean) {
     }
 }
 
-private const val INPUT = "input"
+internal const val INPUT = "input"
 
 /** The system input sheet: keyboard and voice, with [action] on its button. */
-private fun inputIntent(label: String, action: Int): Intent {
+internal fun inputIntent(label: String, action: Int): Intent {
     val remote = RemoteInput.Builder(INPUT).setLabel(label).wearableExtender {
         setEmojisAllowed(false)
         setInputActionType(action)

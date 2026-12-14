@@ -28,13 +28,13 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.ui.rememberStrings
 import app.parchment.components.ui.t
 import app.parchment.lib.api.ApiException
-import app.parchment.stores.identity.ResetStepUp
+import app.parchment.components.auth.StepUpCopy
+import app.parchment.components.auth.StepUpDialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 
 private const val CONFIRM_WORD = "RESET"
-private const val EMAIL_CODE_LENGTH = 8
 
 /**
  * "Lost your words?": type RESET, prove it's you with a passkey or an emailed code, then erase. [onReset] runs once
@@ -79,99 +79,26 @@ private fun TypeToConfirm(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 private fun ProveItsYou(onDismiss: () -> Unit, onReset: () -> Unit) {
     val store = LocalAppContainer.current.keyManagementStore
-    val activity = LocalActivity.current
-    val strings = rememberStrings()
-    val scope = rememberCoroutineScope()
-    var method by remember { mutableStateOf<ResetStepUp?>(null) }
-    var code by remember { mutableStateOf("") }
-    var passkey by remember { mutableStateOf<JsonElement?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    fun ask(email: Boolean) {
-        busy = true
-        error = null
-        scope.launch {
-            try {
-                method = store.resetStepUp(email)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                error = (e as? ApiException)?.serverMessage ?: strings.t("settings.identity.recoveryKey.reset.failedFallback")
-            }
-            busy = false
-        }
-    }
-    LaunchedEffect(Unit) { ask(email = false) }
-
-    fun erase() {
-        busy = true
-        error = null
-        scope.launch {
-            try {
-                store.reset(code.takeIf { method == ResetStepUp.Email }, passkey)
-                onReset()
-                onDismiss()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                error = when {
-                    (e as? ApiException)?.status == 401 -> strings.t("settings.identity.recoveryKey.reset.verifyFailed")
-                    else -> (e as? ApiException)?.serverMessage ?: strings.t("settings.identity.recoveryKey.reset.failedFallback")
-                }
-            }
-            busy = false
-        }
-    }
-
-    val ready = when (method) {
-        is ResetStepUp.Passkey -> passkey != null
-        ResetStepUp.Email -> code.length == EMAIL_CODE_LENGTH
-        null -> false
-    }
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(t("settings.identity.recoveryKey.reset.verifyTitle")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (val current = method) {
-                    null -> CircularProgressIndicator()
-                    is ResetStepUp.Passkey -> {
-                        Text(t("settings.identity.recoveryKey.reset.verifyPasskeyDescription"))
-                        OutlinedButton(
-                            onClick = {
-                                val activity = activity ?: return@OutlinedButton
-                                scope.launch {
-                                    passkey = runCatching { store.resetPasskeyProof(activity, current.optionsJson) }.getOrNull()
-                                    if (passkey != null) erase()
-                                }
-                            },
-                            enabled = !busy,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(t("settings.identity.recoveryKey.reset.usePasskey")) }
-                        TextButton(onClick = { ask(email = true) }, enabled = !busy) { Text(t("settings.identity.recoveryKey.reset.emailInstead")) }
-                    }
-                    ResetStepUp.Email -> {
-                        Text(t("settings.identity.recoveryKey.reset.verifyEmailDescription"))
-                        OutlinedTextField(
-                            value = code,
-                            onValueChange = { value -> code = value.filter(Char::isDigit).take(EMAIL_CODE_LENGTH) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
+    StepUpDialog(
+        copy = RESET_COPY,
+        begin = { store.resetStepUp(it) },
+        passkeyProof = { activity, options -> store.resetPasskeyProof(activity, options) },
+        submit = { code, passkey -> store.reset(code, passkey) },
+        onDone = {
+            onReset()
+            onDismiss()
         },
-        confirmButton = {
-            TextButton(
-                onClick = ::erase,
-                enabled = ready && !busy,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(t("settings.identity.recoveryKey.reset.eraseAction")) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(t("general.cancel")) } },
+        onDismiss = onDismiss,
     )
 }
+
+private val RESET_COPY = StepUpCopy(
+    title = "settings.identity.recoveryKey.reset.verifyTitle",
+    passkeyDescription = "settings.identity.recoveryKey.reset.verifyPasskeyDescription",
+    emailDescription = "settings.identity.recoveryKey.reset.verifyEmailDescription",
+    usePasskey = "settings.identity.recoveryKey.reset.usePasskey",
+    emailInstead = "settings.identity.recoveryKey.reset.emailInstead",
+    action = "settings.identity.recoveryKey.reset.eraseAction",
+    failed = "settings.identity.recoveryKey.reset.failedFallback",
+    verifyFailed = "settings.identity.recoveryKey.reset.verifyFailed",
+)

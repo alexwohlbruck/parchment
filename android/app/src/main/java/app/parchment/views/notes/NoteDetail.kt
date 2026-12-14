@@ -1,5 +1,8 @@
 package app.parchment.views.notes
 
+import app.parchment.components.moderation.ContentActionsMenu
+import app.parchment.lib.moderation.AuthorKey
+import app.parchment.lib.moderation.ReportTarget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.parchment.components.ui.PositiveColor
@@ -122,6 +125,7 @@ fun NoteDetail(route: Route.Note) {
         }
     }
 
+    val blocks by container.blocksStore.blocks.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         SheetHeader(t("notes.noteTitle", mapOf("id" to route.id))) {
             note?.let { current ->
@@ -129,6 +133,7 @@ fun NoteDetail(route: Route.Note) {
                 IconButton(onClick = { openInAppBrowser(context, "${container.osmAccount.osmWebUrl}/note/${current.id}") }) {
                     Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = t("notes.viewOnOsm"))
                 }
+                ContentActionsMenu(ReportTarget.note(current), t("moderation.reportNote"))
             }
         }
         val current = note
@@ -143,7 +148,7 @@ fun NoteDetail(route: Route.Note) {
                             Text(t("notes.noteTitle", mapOf("id" to current.id.toString())), style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                    itemsIndexed(current.comments) { _, comment ->
+                    itemsIndexed(current.comments.filterNot { container.blocksStore.isBlocked(it.uid?.let(AuthorKey::osm), blocks) }) { _, comment ->
                         NoteCommentRow(comment, container.osmAccount.displayName(records), container.osmAccount.avatarUrl(records))
                     }
                 }

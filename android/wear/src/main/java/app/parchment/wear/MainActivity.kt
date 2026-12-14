@@ -542,6 +542,7 @@ private fun SignedIn(
                 context?.account?.handle,
                 openGuideOn = { nav.navigate(GUIDE_ON) },
                 openContinueOnWatch = { nav.navigate(CONTINUE_ON_WATCH) },
+                auth = container.auth,
             ) { scope.launch { container.auth.signOut() } }
         }
         composable(SEARCH) {

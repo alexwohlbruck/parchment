@@ -70,11 +70,12 @@ struct MacSidebar: View {
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
     }
 
     private func row(_ item: SidebarItem) -> some View {
@@ -83,6 +84,7 @@ struct MacSidebar: View {
             .badge(status.map { Text(verbatim: DashboardTileStatus.text($0)) })
             .tag(item)
             .opensInNewWindow(item.route)
+            .accessibilityAction { open(item) }
             .contextMenu { OpenInNewWindowButton(route: item.route) }
     }
 
@@ -106,10 +108,13 @@ struct MacSidebar: View {
     /// The row the open page belongs to; choosing one opens its page in place of whatever the panel shows.
     private var selection: Binding<SidebarItem?> {
         Binding(get: { router.contentStack.first.flatMap(SidebarItem.init(route:)) }, set: { item in
-            guard let item else { return }
-            router.home()
-            router.push(item.route)
+            if let item { open(item) }
         })
+    }
+
+    private func open(_ item: SidebarItem) {
+        router.home()
+        router.push(item.route)
     }
 
     private var isTyping: Bool { !query.isEmpty && query != shownQuery }

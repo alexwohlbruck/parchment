@@ -23,10 +23,6 @@ nonisolated enum OverlayPlaceholders {
 
     /// The UTC date a day ago, as `YYYY-MM-DD`.
     static func yesterdayString(_ now: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: now.addingTimeInterval(-86_400))
+        now.addingTimeInterval(-86_400).formatted(Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day())
     }
 }

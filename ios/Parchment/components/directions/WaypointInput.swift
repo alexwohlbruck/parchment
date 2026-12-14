@@ -116,7 +116,7 @@ struct WaypointInput: View {
     }
 
     private func menu(_ index: Int, waypoint: Waypoint) -> some View {
-        Menu {
+        MoreMenu(height: Self.rowHeight) {
             if let onTime, waypoint.point != nil || waypoint.timeConstraint != nil {
                 let hasTime = index == 0 ? hasDeparture : waypoint.timeConstraint != nil
                 Button(hasTime ? "directions.waypointTime.editTime" : "directions.waypointTime.setTime", systemImage: "clock") {
@@ -129,13 +129,7 @@ struct WaypointInput: View {
             Divider()
             Button("general.clear", systemImage: waypoints.count > 2 ? "minus.circle" : "xmark.circle") { onClear(index) }
                 .disabled(waypoints.count <= 2 && waypoint.point == nil && text(index).isEmpty)
-        } label: {
-            Image(systemName: "ellipsis")
-                .frame(width: 32, height: Self.rowHeight)
-                .contentShape(.rect)
         }
-        .tint(.secondary)
-        .accessibilityLabel(Text("general.more"))
     }
 
     /// The leg arriving at a stop: its chips and times, or what it's waiting for. The active one is marked.

@@ -13,8 +13,7 @@ struct TripsView: View {
         List {
             ForEach(rows) { trip in
                 if let page = trip.page {
-                    Button { router.push(page) } label: { SavedTripRow(trip: trip, actions: actions) }
-                        .buttonStyle(.plain)
+                    SavedTripRow(trip: trip, actions: actions) { router.push(page) }
                         .opensInNewWindow(page)
                 } else {
                     SavedTripRow(trip: trip, actions: actions)

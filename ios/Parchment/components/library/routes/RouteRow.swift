@@ -6,41 +6,33 @@ import SwiftUI
 struct RouteRow: View {
     let route: SavedRoute
     let actions: RouteActions
+    var open: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 12) {
-            ItemIcon(look: RouteModes.icon(route.mode), size: .md)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(verbatim: RouteEnvelope.title(route))
-                        .font(.body.weight(.medium))
-                        .lineLimit(1)
-                    if route.isPrivate {
-                        Image(systemName: "lock.fill")
-                            .scaledFont(12, relativeTo: .caption)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
+        OpenableRow(open: open) {
+            HStack(spacing: 12) {
+                ItemIcon(look: RouteModes.icon(route.mode), size: .md)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text(verbatim: RouteEnvelope.title(route))
+                            .font(.body.weight(.medium))
+                            .lineLimit(1)
+                        if route.isPrivate {
+                            Image(systemName: "lock.fill")
+                                .scaledFont(12, relativeTo: .caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
+                        }
                     }
+                    Text(verbatim: subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                Text(verbatim: subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
-            Spacer(minLength: 0)
-            Menu {
-                RouteMenuItems(route: route, actions: actions)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 32, height: 32)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("general.more"))
+        } trailing: {
+            MoreMenu { RouteMenuItems(route: route, actions: actions) }
         }
-        .frame(minHeight: 44)
-        .contentShape(.rect)
         .contextMenu { RouteMenuItems(route: route, actions: actions) }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("general.delete", systemImage: "trash", role: .destructive) { actions.confirmDelete(route) }

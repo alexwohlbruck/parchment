@@ -28,7 +28,8 @@ struct ParchmentApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WindowRoot().modifier(LaunchDynamicType())
+            // Catalyst draws a stock toggle as a checkbox, which a hidden label leaves 16 points to click.
+            WindowRoot().modifier(LaunchDynamicType()).toggleStyle(.switch)
         }
         .handlesExternalEvents(matching: ["*"])
         .commands {
@@ -37,7 +38,9 @@ struct ParchmentApp: App {
         }
 
         #if targetEnvironment(macCatalyst)
-        WindowGroup(id: SettingsWindow.id) { SettingsWindow().windowScope(WindowRegistry.shared.settingsScope) }
+        WindowGroup(id: SettingsWindow.id) {
+            SettingsWindow().windowScope(WindowRegistry.shared.settingsScope).toggleStyle(.switch)
+        }
             .handlesExternalEvents(matching: [])
         #endif
     }

@@ -80,6 +80,7 @@ private struct PaneEnvironment: ViewModifier {
             .scrollIndicators(.never, axes: .horizontal)
             .menuStyle(.button)
             .menuIndicator(.hidden)
+            .toggleStyle(.switch)
     }
 }
 

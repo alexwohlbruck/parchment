@@ -20,11 +20,8 @@ struct RoutesView: View {
     var body: some View {
         List {
             ForEach(rows) { route in
-                Button { router.push(.routeDetail(id: route.id)) } label: {
-                    RouteRow(route: route, actions: actions)
-                }
-                .buttonStyle(.plain)
-                .opensInNewWindow(.routeDetail(id: route.id))
+                RouteRow(route: route, actions: actions) { router.push(.routeDetail(id: route.id)) }
+                    .opensInNewWindow(.routeDetail(id: route.id))
             }
             .bareRows()
         }

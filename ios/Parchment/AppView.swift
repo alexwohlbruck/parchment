@@ -88,6 +88,7 @@ struct AppView: View {
             launchPalette()
             WindowSnapshot.scheduleIfRequested()
             ViewDump.scheduleIfRequested()
+            HitProbe.startIfRequested()
             if LaunchOptions.about != nil { AboutStore.shared.isOpen = true }
             #endif
             ThemeStore.shared.apply()

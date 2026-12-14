@@ -226,6 +226,17 @@ public nonisolated enum PlaceHours {
 public nonisolated enum TimeFormat {
     /// An "HH:mm" time in the locale's short style. `omitZeroMinutes` drops ":00" on a 12-hour clock.
     public static func clock(_ time: String, omitZeroMinutes: Bool = false, locale: Locale = .current) -> String {
+        let key = "\(time)|\(omitZeroMinutes)|\(locale.identifier)" as NSString
+        if let known = clocks.object(forKey: key) { return known as String }
+        let text = format(time, omitZeroMinutes: omitZeroMinutes, locale: locale)
+        clocks.setObject(text as NSString, forKey: key)
+        return text
+    }
+
+    /// Opening hours render a clock per day on every update, and a formatter costs far more than the text.
+    private nonisolated(unsafe) static let clocks = NSCache<NSString, NSString>()
+
+    private static func format(_ time: String, omitZeroMinutes: Bool, locale: Locale) -> String {
         let parts = time.split(separator: ":").map { Int($0) ?? 0 }
         let hour = parts.first ?? 0, minute = parts.count > 1 ? parts[1] : 0
         var calendar = Calendar(identifier: .gregorian)

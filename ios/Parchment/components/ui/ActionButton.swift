@@ -28,6 +28,45 @@ extension View {
     /// A round glass button in the label colour, over the map or a photo or in a card's header: map controls, a card's
     /// Close and Back, floating tools.
     func glassCircleButton(size: CGFloat = 44) -> some View { modifier(GlassCircle(size: size)) }
+
+    /// A bare glyph that takes a whole `width` × `height` target, as a row's ⋯ or the Mac pane header's items; `filled`
+    /// sits it in a grey circle, as Maps' Back and Close. Menus keep it too, where Catalyst's own styles shrink the target
+    /// to the glyph.
+    func glyphButton(width: CGFloat, height: CGFloat? = nil, filled: Bool = false) -> some View {
+        menuStyle(.button).buttonStyle(GlyphButtonStyle(width: width, height: height ?? width, filled: filled))
+    }
+}
+
+private struct GlyphButtonStyle: ButtonStyle {
+    let width: CGFloat
+    let height: CGFloat
+    let filled: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .frame(width: width, height: height)
+            .background(filled ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear), in: .circle)
+            .contentShape(filled ? AnyShape(.circle) : AnyShape(.rect))
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.5 : 1)
+            .hoverEffect(.highlight)
+    }
+}
+
+/// A row's ⋯ menu.
+struct MoreMenu<Items: View>: View {
+    var width: CGFloat = 32
+    var height: CGFloat?
+    var label: LocalizedStringKey = "general.more"
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        Menu { items } label: { Image(systemName: "ellipsis") }
+            .glyphButton(width: width, height: height)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(Text(label))
+    }
 }
 
 /// Catalyst fills the glass button style with the tint, so the Mac draws neutral glass itself.

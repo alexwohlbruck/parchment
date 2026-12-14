@@ -13,8 +13,7 @@ struct CanvasesView: View {
     var body: some View {
         List {
             ForEach(rows) { canvas in
-                Button { router.push(.canvasEditor(id: canvas.id)) } label: { CanvasRow(canvas: canvas, actions: actions) }
-                    .buttonStyle(.plain)
+                CanvasRow(canvas: canvas, actions: actions) { router.push(.canvasEditor(id: canvas.id)) }
             }
             .bareRows()
         }

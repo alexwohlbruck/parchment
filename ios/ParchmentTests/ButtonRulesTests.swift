@@ -55,6 +55,15 @@ struct ButtonRulesTests {
         #expect(offenders.isEmpty, "Use CloseItem: \(offenders)")
     }
 
+    /// Catalyst draws a stock-styled menu as a native button sized to its glyph, so a row's ⋯ is clickable only on its
+    /// dots; `MoreMenu` keeps the whole target.
+    @Test func ellipsisMenusAreMoreMenu() throws {
+        let offenders = try Self.sources()
+            .filter { $0.path != "components/ui/ActionButton.swift" && $0.text.contains("Image(systemName: \"ellipsis\")") }
+            .map(\.path)
+        #expect(offenders.isEmpty, "Use MoreMenu: \(offenders)")
+    }
+
     /// Text-only bar items stay in a horizontal bar on iPhone Duo; every item gives a symbol and a title.
     @Test func noTextOnlyEditButton() throws {
         let offenders = try Self.sources().filter { $0.text.contains("EditButton()") }.map(\.path)

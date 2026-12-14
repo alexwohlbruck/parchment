@@ -17,16 +17,10 @@ struct ContentActionsMenu: View {
 
     var body: some View {
         if auth.isSignedIn {
-            Menu {
+            MoreMenu(width: 28, label: "moderation.report") {
                 ContentActionsMenuItems(target: target, reportTitle: reportTitle,
                                         report: { reporting = true }, block: { confirmingBlock = true })
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 28, height: 28)
-                    .contentShape(.rect)
             }
-            .accessibilityLabel(Text("moderation.report"))
-            .foregroundStyle(.secondary)
             .sheet(isPresented: $reporting) { ReportSheet(target: target, title: reportTitle) }
             .blockConfirmation(isPresented: $confirmingBlock, target: target)
         }

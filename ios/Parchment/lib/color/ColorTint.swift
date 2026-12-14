@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// The web's `lib/color/color-tint.ts`: tints an arbitrary colour into a background/foreground pair.
 nonisolated struct HSL: Equatable, Sendable {
@@ -9,8 +10,7 @@ nonisolated struct HSL: Equatable, Sendable {
 
 /// `hsl()`, `hsla()`, and three- or six-digit hex, as the web parses them.
 nonisolated func parseColorToHSL(_ input: String) -> HSL? {
-    let hslPattern = #/^hsla?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)%?\s*,\s*(\d+(?:\.\d+)?)%?/#.ignoresCase()
-    if let match = try? hslPattern.prefixMatch(in: input),
+    if input.range(of: "hsl", options: [.caseInsensitive, .anchored]) != nil, let match = try? hslPattern.prefixMatch(in: input),
        let h = Double(match.1), let s = Double(match.2), let l = Double(match.3) {
         return HSL(h: (h.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360), s: s, l: l)
     }
@@ -37,6 +37,10 @@ nonisolated func parseColorToHSL(_ input: String) -> HSL? {
     }
     return HSL(h: h, s: s * 100, l: l * 100)
 }
+
+/// Built once: a regex literal compiles on every call, and icons parse their colour on every render.
+private nonisolated(unsafe) let hslPattern =
+    #/^hsla?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)%?\s*,\s*(\d+(?:\.\d+)?)%?/#.ignoresCase()
 
 /// JavaScript's `parseInt(text, 16)`: reads the leading hex digits and fails only when there are none.
 private nonisolated func parseHexPrefix(_ text: Substring) -> Int? {
@@ -104,6 +108,23 @@ private nonisolated func tintTargets(_ variant: ColorTint.Variant, isDark: Bool)
 
 /// The web's `getCustomColorTint`. Nil when the colour can't be parsed; a ghost tint leaves the background to the caller.
 nonisolated func customColorTint(_ color: String, variant: ColorTint.Variant, isDark: Bool) -> ColorTint? {
+    let key = TintKey(color: color, variant: variant, isDark: isDark)
+    if let known = tints.withLock({ $0[key] }) { return known }
+    let tint = makeTint(color, variant: variant, isDark: isDark)
+    tints.withLock { $0[key] = .some(tint) }
+    return tint
+}
+
+private nonisolated struct TintKey: Hashable, Sendable {
+    let color: String
+    let variant: ColorTint.Variant
+    let isDark: Bool
+}
+
+/// Every list row's icon asks on every render; there are only as many colours as the library uses.
+private nonisolated let tints = Mutex<[TintKey: ColorTint?]>([:])
+
+private nonisolated func makeTint(_ color: String, variant: ColorTint.Variant, isDark: Bool) -> ColorTint? {
     guard let hsl = parseColorToHSL(color) else { return nil }
     let targets = tintTargets(variant, isDark: isDark)
     func shade(_ target: TintTarget) -> String {

@@ -115,10 +115,7 @@ private struct LayerTreeRows: View {
         let menu = LayerMenuItems(item: item, parentId: parentId, actions: context.actions, moveTargets: context.moveTargets(item, parentId: parentId))
         switch item {
         case .layer where item.isCustom:
-            Button { router.push(.layerEditor(id: item.id)) } label: {
-                LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
-            }
-            .buttonStyle(.plain)
+            LayerRow(item: item, showsSwitch: parentId == nil, menu: menu) { router.push(.layerEditor(id: item.id)) }
         case .layer:
             LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
         case .group(let group):

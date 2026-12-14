@@ -6,8 +6,12 @@ export function getAddressDisplay(address: any) {
     return address.formatted
   }
 
-  // Otherwise use structured address
-  return address.street1 || ''
+  return streetLine(address)
+}
+
+/** "112 South Tryon Street #650": the street with the unit after it. */
+function streetLine(address: any): string {
+  return [address.street1, address.street2].filter(Boolean).join(' ')
 }
 
 export function getAddressSecondary(address: any) {
@@ -38,7 +42,7 @@ export function getFullAddress(address: any) {
 
   // Otherwise build from components
   const parts = [
-    address.street1,
+    streetLine(address),
     address.locality,
     address.region,
     address.postalCode,

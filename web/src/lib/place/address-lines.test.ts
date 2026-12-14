@@ -22,6 +22,10 @@ describe('address lines', () => {
     )
   })
 
+  it('puts the suite after the street', () => {
+    expect(getAddressDisplay({ ...structured, street2: '#650' })).toBe('1 Main St #650')
+  })
+
   it('shows a formatted-only address on one line', () => {
     expect(getAddressDisplay(formattedOnly)).toBe(formattedOnly.formatted)
     expect(getAddressSecondary(formattedOnly)).toBe('')

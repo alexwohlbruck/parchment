@@ -68,6 +68,7 @@ import { IntegrationId } from '@/types/integrations.types'
 import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
+import type { ImmersiveStrategy } from '@/services/map/strategies/immersive-strategy'
 import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
 import { mapEventBus } from '@/lib/event-bus'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
@@ -88,15 +89,27 @@ import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-sta
 // pick the Mapbox engine ever run it. It loads the first time that engine is
 // asked for; MapLibre, the default (and the embed's only engine), never waits
 // on it.
+// The experimental ImmersiveMap engine loads the same way.
 let mapboxStrategyClass: typeof MapboxStrategy | undefined
+let immersiveStrategyClass: typeof ImmersiveStrategy | undefined
 
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
 function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
-  if (mapEngine !== MapEngine.MAPBOX || mapboxStrategyClass) return undefined
-  return import('@/services/map/strategies/mapbox-strategy').then(m => {
-    mapboxStrategyClass = m.MapboxStrategy
-  })
+  if (mapEngine === MapEngine.MAPBOX && !mapboxStrategyClass) {
+    return import('@/services/map/strategies/mapbox-strategy').then(m => {
+      mapboxStrategyClass = m.MapboxStrategy
+    })
+  }
+  if (mapEngine === MapEngine.IMMERSIVE && !immersiveStrategyClass) {
+    return import('@/services/map/strategies/immersive-strategy').then(m => {
+      immersiveStrategyClass = m.ImmersiveStrategy
+    })
+  }
+  return undefined
 }
+
+/** ImmersiveMap needs WebGPU, and is offered in development builds only while it lacks the app's overlays. */
+const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator
 
 function mapService() {
   const mapStore = useMapStore()
@@ -187,6 +200,8 @@ function mapService() {
     switch (mapEngine) {
       case MapEngine.MAPBOX:
         return new mapboxStrategyClass!(container, options, accessToken, languageCode)
+      case MapEngine.IMMERSIVE:
+        return new immersiveStrategyClass!(container as HTMLElement, options, languageCode)
       case MapEngine.MAPLIBRE: {
         // Route tile requests through the Parchment server's proxy to avoid
         // CORS issues with the Barrelman tile server.  The proxy handles
@@ -225,17 +240,26 @@ function mapService() {
   const canUseMapboxEngine = computed(() =>
     authService.hasPermission(PermissionId.PREMIUM_LAYERS),
   )
+  const canUseImmersiveEngine = computed(() =>
+    hasWebGpu && authService.hasPermission(PermissionId.MAP_IMMERSIVE_ENGINE),
+  )
 
   /**
    * Resolve the effective engine, falling back to MapLibre when the user
    * does not have premium access to Mapbox.
    */
   function resolveEngine(requested: MapEngine): MapEngine {
-    return resolveMapEngine(requested, canUseMapboxEngine.value)
+    return resolveMapEngine(requested, canUseMapboxEngine.value, canUseImmersiveEngine.value)
   }
 
   watch(canUseMapboxEngine, (canUse) => {
     if (!canUse && mapStore.settings.engine === MapEngine.MAPBOX) {
+      setMapEngine(MapEngine.MAPLIBRE)
+    }
+  })
+
+  watch(canUseImmersiveEngine, (canUse) => {
+    if (!canUse && mapStore.settings.engine === MapEngine.IMMERSIVE) {
       setMapEngine(MapEngine.MAPLIBRE)
     }
   })
@@ -246,6 +270,8 @@ function mapService() {
         return integrationsStore.isMapboxEngineActive && canUseMapboxEngine.value
       case MapEngine.MAPLIBRE:
         return true // MapLibre always works
+      case MapEngine.IMMERSIVE:
+        return canUseImmersiveEngine.value
       default:
         return false
     }
@@ -255,8 +281,8 @@ function mapService() {
   let mapGeneration = 0
 
   /**
-   * Starts the map. Synchronous, except the first time the Mapbox engine is
-   * used: its code loads first, and the strategy comes back in a promise.
+   * Starts the map. Synchronous, except the first time Mapbox or ImmersiveMap
+   * is used: its code loads first, and the strategy comes back in a promise.
    */
   function initializeMap(
     container: HTMLElement,
@@ -976,6 +1002,7 @@ function mapService() {
       router.push({ name: AppRoute.ACCOUNT, hash: '#plan' })
       return
     }
+    if (mapEngine === MapEngine.IMMERSIVE && !canUseImmersiveEngine.value) return
 
     // The current map stays up while the new engine's code loads, unless
     // another engine is asked for in the meantime.
@@ -1642,6 +1669,7 @@ function mapService() {
       markerLayersService.clearHighlightedInstructionPoint,
 
     canUseMapboxEngine,
+    canUseImmersiveEngine,
   }
 }
 

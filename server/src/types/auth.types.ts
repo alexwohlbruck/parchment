@@ -40,6 +40,7 @@ export enum PermissionId {
   NOTES_WRITE = 'notes:write',
   PLACES_LISTINGS_WRITE = 'places:listings:write',
   ACCESS_TOKENS_UNLIMITED = 'access-tokens:unlimited',
+  MAP_IMMERSIVE_ENGINE = 'map:immersive_engine',
 }
 
 export type PermissionRule =

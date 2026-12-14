@@ -73,7 +73,9 @@ export function locateMove(speed: LocateFlySpeed, at: LngLat): { fly: boolean; c
   return { fly: true, camera: duration === undefined ? camera : { ...camera, duration } }
 }
 
-/** The engine to run: Mapbox only for those allowed it, MapLibre otherwise. */
-export function resolveMapEngine(requested: MapEngine, canUseMapbox: boolean): MapEngine {
-  return requested === MapEngine.MAPBOX && !canUseMapbox ? MapEngine.MAPLIBRE : requested
+/** The engine to run: Mapbox only for those allowed it, ImmersiveMap only where it can run, MapLibre otherwise. */
+export function resolveMapEngine(requested: MapEngine, canUseMapbox: boolean, canUseImmersive: boolean): MapEngine {
+  if (requested === MapEngine.MAPBOX && !canUseMapbox) return MapEngine.MAPLIBRE
+  if (requested === MapEngine.IMMERSIVE && !canUseImmersive) return MapEngine.MAPLIBRE
+  return requested
 }

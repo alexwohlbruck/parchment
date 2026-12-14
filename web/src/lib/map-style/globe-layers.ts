@@ -282,8 +282,13 @@ function labelLayers(p: Palette) {
  * under every landcover, depth and relief over the water, names with the
  * basemap's own country labels.
  */
+/** The globe's colours for a flavor, a map theme's overrides on top. */
+export function globePalette(flavor: FlavorId, theme?: Partial<Palette>): Palette {
+  return { ...PALETTE[flavor], ...theme }
+}
+
 export function withGlobeLayers(layers: any[], flavor: FlavorId, theme?: Partial<Palette>): any[] {
-  const p = { ...PALETTE[flavor], ...theme }
+  const p = globePalette(flavor, theme)
   const out = layers
     .filter(l => l.id !== BASEMAP_CONTINENT_LABELS)
     .map(l => {

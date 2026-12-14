@@ -193,4 +193,9 @@ export const permissions: {
     name: 'Unlimited API keys',
     description: 'Create API keys that skip every rate limit',
   },
+  {
+    id: PermissionId.MAP_IMMERSIVE_ENGINE,
+    name: 'ImmersiveMap engine',
+    description: 'Switch the map to the experimental ImmersiveMap engine',
+  },
 ]

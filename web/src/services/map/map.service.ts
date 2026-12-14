@@ -109,7 +109,7 @@ function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
 }
 
 /** ImmersiveMap needs WebGPU, and is offered in development builds only while it lacks the app's overlays. */
-const canUseImmersiveEngine = import.meta.env.DEV && typeof navigator !== 'undefined' && 'gpu' in navigator
+const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator
 
 function mapService() {
   const mapStore = useMapStore()
@@ -240,17 +240,26 @@ function mapService() {
   const canUseMapboxEngine = computed(() =>
     authService.hasPermission(PermissionId.PREMIUM_LAYERS),
   )
+  const canUseImmersiveEngine = computed(() =>
+    hasWebGpu && authService.hasPermission(PermissionId.MAP_IMMERSIVE_ENGINE),
+  )
 
   /**
    * Resolve the effective engine, falling back to MapLibre when the user
    * does not have premium access to Mapbox.
    */
   function resolveEngine(requested: MapEngine): MapEngine {
-    return resolveMapEngine(requested, canUseMapboxEngine.value, canUseImmersiveEngine)
+    return resolveMapEngine(requested, canUseMapboxEngine.value, canUseImmersiveEngine.value)
   }
 
   watch(canUseMapboxEngine, (canUse) => {
     if (!canUse && mapStore.settings.engine === MapEngine.MAPBOX) {
+      setMapEngine(MapEngine.MAPLIBRE)
+    }
+  })
+
+  watch(canUseImmersiveEngine, (canUse) => {
+    if (!canUse && mapStore.settings.engine === MapEngine.IMMERSIVE) {
       setMapEngine(MapEngine.MAPLIBRE)
     }
   })
@@ -262,7 +271,7 @@ function mapService() {
       case MapEngine.MAPLIBRE:
         return true // MapLibre always works
       case MapEngine.IMMERSIVE:
-        return canUseImmersiveEngine
+        return canUseImmersiveEngine.value
       default:
         return false
     }
@@ -993,7 +1002,7 @@ function mapService() {
       router.push({ name: AppRoute.ACCOUNT, hash: '#plan' })
       return
     }
-    if (mapEngine === MapEngine.IMMERSIVE && !canUseImmersiveEngine) return
+    if (mapEngine === MapEngine.IMMERSIVE && !canUseImmersiveEngine.value) return
 
     // The current map stays up while the new engine's code loads, unless
     // another engine is asked for in the meantime.
@@ -1660,6 +1669,7 @@ function mapService() {
       markerLayersService.clearHighlightedInstructionPoint,
 
     canUseMapboxEngine,
+    canUseImmersiveEngine,
   }
 }
 

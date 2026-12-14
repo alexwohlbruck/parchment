@@ -131,7 +131,7 @@ export function mapCommands(context: CommandContext): Command[] {
                   'palette.commands.chooseMapEngine.arguments.engine.values.maplibre.description',
                 ),
               },
-              ...(import.meta.env.DEV && 'gpu' in navigator
+              ...(mapService.canUseImmersiveEngine.value
                 ? [{
                     value: 'immersive' as const,
                     name: t('palette.commands.chooseMapEngine.arguments.engine.values.immersive.name'),

@@ -117,12 +117,7 @@ struct PhotoViewer: View {
         .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .automatic : .never))
         .background(.black)
         .overlay(alignment: .topTrailing) {
-            Button(role: .close) { onClose() } label: {
-                Image(systemName: "xmark").frame(width: 24, height: 24)
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
+            CloseButton { onClose() }
             .padding()
         }
         .overlay(alignment: .bottom) { pager }
@@ -142,8 +137,7 @@ struct PhotoViewer: View {
                     .disabled(index == photos.count - 1)
                     .accessibilityLabel("place.gallery.nextPhoto")
             }
-            .buttonStyle(.glass)
-            .controlSize(.large)
+            .glassCircleButton()
             .padding()
         }
     }

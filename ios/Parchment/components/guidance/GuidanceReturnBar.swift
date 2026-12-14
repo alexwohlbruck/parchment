@@ -83,12 +83,9 @@ struct GuidanceReturnBar: View {
                 .lineLimit(2)
             Spacer(minLength: 0)
             Button(t("watch.guidance.continueOnPhone"), action: watch.continueHere)
-                .buttonStyle(.glassProminent)
+                .actionButton(.primary)
                 .fixedSize()
-            Button(role: .close) { withAnimation(.smooth) { watch.dismissBanner() } }
-                .buttonStyle(.glass)
-                .labelStyle(.iconOnly)
-                .tint(.primary)
+            CloseButton { withAnimation(.smooth) { watch.dismissBanner() } }
         }
         .padding(.leading, 16)
         .padding(.trailing, 10)

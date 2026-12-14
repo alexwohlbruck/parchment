@@ -10,21 +10,25 @@ struct PlaceVisitsView: View {
 
     var body: some View {
         List {
-            if let history = store.history, history.totalVisits > 0 {
-                Section { totals(history) }
-                ForEach(PlaceVisits.byDay(history.recentVisits)) { day in
-                    Section(TimelineDays.dayTitle(day.key, withYear: true)) {
-                        ForEach(day.visits) { visit in
-                            Button { open(visit) } label: { row(visit) }
-                                .foregroundStyle(.primary)
+            Group {
+                if let history = store.history, history.totalVisits > 0 {
+                    Section { totals(history) }
+                    ForEach(PlaceVisits.byDay(history.recentVisits)) { day in
+                        Section(TimelineDays.dayTitle(day.key, withYear: true)) {
+                            ForEach(day.visits) { visit in
+                                Button { open(visit) } label: { row(visit) }
+                                    .foregroundStyle(.primary)
+                            }
                         }
                     }
+                } else if store.isLoading {
+                    ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
                 }
-            } else if store.isLoading {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .environment(\.defaultMinListRowHeight, 44)
         .pageBar(title: Text("place.tabs.visits"))
         .toolbarTitleDisplayMode(.inline)

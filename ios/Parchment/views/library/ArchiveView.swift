@@ -29,6 +29,7 @@ struct ArchiveView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    .bareRows()
                 }
                 .listStyle(.plain)
                 .overlay { if collections.archived.isEmpty { empty } }
@@ -39,6 +40,7 @@ struct ArchiveView: View {
                         Button { router.push(.routeDetail(id: route.id)) } label: { RouteRow(route: route, actions: routeActions) }
                             .buttonStyle(.plain)
                     }
+                    .bareRows()
                 }
                 .listStyle(.plain)
                 .overlay { if routes.archived.isEmpty { empty } }
@@ -48,6 +50,7 @@ struct ArchiveView: View {
                     ForEach(trips.archived) { trip in
                         SavedTripRow(trip: trip, actions: tripActions)
                     }
+                    .bareRows()
                 }
                 .listStyle(.plain)
                 .overlay { if trips.archived.isEmpty { empty } }
@@ -57,6 +60,7 @@ struct ArchiveView: View {
                     ForEach(layers.library.archived, id: \.id) { item in
                         ArchivedLayerRow(item: item, actions: layerActions)
                     }
+                    .bareRows()
                 }
                 .listStyle(.plain)
                 .overlay { if layers.library.archived.isEmpty { empty } }
@@ -67,6 +71,7 @@ struct ArchiveView: View {
                         Button { router.push(.canvasEditor(id: canvas.id)) } label: { CanvasRow(canvas: canvas, actions: canvasActions) }
                             .buttonStyle(.plain)
                     }
+                    .bareRows()
                 }
                 .listStyle(.plain)
                 .overlay { if canvases.archived.isEmpty { empty } }

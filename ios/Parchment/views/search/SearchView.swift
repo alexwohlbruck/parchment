@@ -28,13 +28,16 @@ struct SearchView: View {
 
     var body: some View {
         List {
-            if isCurrent, store.hasFinished || store.hasResults {
-                Section { SearchFilterBar(isCategory: isCategory) }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 0))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+            Group {
+                if isCurrent, store.hasFinished || store.hasResults {
+                    Section { SearchFilterBar(isCategory: isCategory) }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 0))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+                rows
             }
-            rows
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: places.map(\.id))

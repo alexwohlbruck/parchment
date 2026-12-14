@@ -50,50 +50,54 @@ struct QuickEditElementView: View {
 
     private func content(_ element: OsmLiveElement) -> some View {
         List {
-            Section {
-                QuickEditHeader(title: displayName, preset: preset?.summary, brandLogo: tags["brand:wikidata"] != nil ? brandLogo : nil) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: t("quickEdit.editingElement", ["element": "\(element.type) \(element.id)"]))
-                        HStack(spacing: 14) {
-                            Button(mode == .type ? "general.cancel" : "quickEdit.changeType") { toggle(.type) }
-                            if TagEdits.isBusiness(tags), mode != .type {
-                                Button(mode == .closed ? "general.cancel" : "quickEdit.closed.action") { toggle(.closed) }
-                            }
-                        }
-                        .buttonStyle(.borderless)
-                        .font(.footnote.weight(.medium))
-                    }
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-            }
-            switch mode {
-            case .type:
-                PresetPicker(geometry: element.type == "node" ? "point" : nil, onSelect: { choose($0) }, onSelectBrand: { choose($0) })
-            case .closed:
-                ClosedForm(name: displayName, tags: tags, closedTags: TagEdits.markClosed(tags, checkDate: TagEdits.today()),
-                           sandbox: account.serverConfig?.sandboxHost, submitting: submitting, replaced: { toggle(.type) }) { comment in
-                    Task { await submit(TagEdits.markClosed(tags, checkDate: TagEdits.today()),
-                                        comment: comment.nilIfEmpty ?? t("quickEdit.closed.defaultComment", ["name": displayName])) }
-                }
-            case .form:
+            Group {
                 Section {
-                    if pending { Label("quickEdit.pendingNotice", systemImage: "clock") }
-                    if element.type == "node" {
-                        Label("quickEdit.dragHint", systemImage: "hand.draw")
-                    } else {
-                        Label("quickEdit.geometryNotice", systemImage: "info.circle")
+                    QuickEditHeader(title: displayName, preset: preset?.summary, brandLogo: tags["brand:wikidata"] != nil ? brandLogo : nil) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(verbatim: t("quickEdit.editingElement", ["element": "\(element.type) \(element.id)"]))
+                            HStack(spacing: 14) {
+                                Button(mode == .type ? "general.cancel" : "quickEdit.changeType") { toggle(.type) }
+                                if TagEdits.isBusiness(tags), mode != .type {
+                                    Button(mode == .closed ? "general.cancel" : "quickEdit.closed.action") { toggle(.closed) }
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                            .font(.footnote.weight(.medium))
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
+                switch mode {
+                case .type:
+                    PresetPicker(geometry: element.type == "node" ? "point" : nil, onSelect: { choose($0) }, onSelectBrand: { choose($0) })
+                case .closed:
+                    ClosedForm(name: displayName, tags: tags, closedTags: TagEdits.markClosed(tags, checkDate: TagEdits.today()),
+                               sandbox: account.serverConfig?.sandboxHost, submitting: submitting, replaced: { toggle(.type) }) { comment in
+                        Task { await submit(TagEdits.markClosed(tags, checkDate: TagEdits.today()),
+                                            comment: comment.nilIfEmpty ?? t("quickEdit.closed.defaultComment", ["name": displayName])) }
+                    }
+                case .form:
+                    Section {
+                        if pending { Label("quickEdit.pendingNotice", systemImage: "clock") }
+                        if element.type == "node" {
+                            Label("quickEdit.dragHint", systemImage: "hand.draw")
+                        } else {
+                            Label("quickEdit.geometryNotice", systemImage: "info.circle")
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    QuickEditForm(preset: preset, tags: tags, sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitEdit",
+                                  submitting: submitting, set: set) { comment in
+                        Task { await submit(tags, comment: comment.nilIfEmpty ?? t("quickEdit.defaultEditComment", ["name": displayName])) }
                     }
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                QuickEditForm(preset: preset, tags: tags, sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitEdit",
-                              submitting: submitting, set: set) { comment in
-                    Task { await submit(tags, comment: comment.nilIfEmpty ?? t("quickEdit.defaultEditComment", ["name": displayName])) }
-                }
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)

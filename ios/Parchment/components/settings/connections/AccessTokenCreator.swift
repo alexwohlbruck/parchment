@@ -27,7 +27,7 @@ struct AccessTokenCreator: View {
     }
 
     private var form: some View {
-        Form {
+        GroupedForm {
             Section {
                 TextField("settings.auth.tokens.dialog.namePlaceholder", text: $name)
                     .onChange(of: name) { if name.count > 60 { name = String(name.prefix(60)) } }
@@ -73,7 +73,7 @@ struct AccessTokenCreator: View {
     }
 
     private func result(_ secret: String) -> some View {
-        Form {
+        GroupedForm {
             Section {
                 Text(verbatim: secret)
                     .font(.body.monospaced())

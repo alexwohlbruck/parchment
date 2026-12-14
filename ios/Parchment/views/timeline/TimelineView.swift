@@ -56,28 +56,31 @@ struct TimelineView: View {
 
     private var list: some View {
         List {
-            Section {
-                VStack(spacing: 12) {
-                    TimelineRangeBar(range: store.range, onShift: shift, onPickDay: pickDay)
-                    TimelinePresetPicker(selected: TimelineRanges.matchingPreset(store.range)) { store.setRange(TimelineRanges.preset($0)) }
-                    if !store.dailyStats.isEmpty {
-                        DailyDistanceChart(stats: store.dailyStats, range: store.range, units: app.unitSystem, onPick: pickDay)
-                            .padding(.top, 4)
+            Group {
+                Section {
+                    VStack(spacing: 12) {
+                        TimelineRangeBar(range: store.range, onShift: shift, onPickDay: pickDay)
+                        TimelinePresetPicker(selected: TimelineRanges.matchingPreset(store.range)) { store.setRange(TimelineRanges.preset($0)) }
+                        if !store.dailyStats.isEmpty {
+                            DailyDistanceChart(stats: store.dailyStats, range: store.range, units: app.unitSystem, onPick: pickDay)
+                                .padding(.top, 4)
+                        }
+                        if !store.entries.isEmpty {
+                            TimelineTotals(summary: TimelineDays.summarize(store.entries), units: app.unitSystem)
+                        }
                     }
-                    if !store.entries.isEmpty {
-                        TimelineTotals(summary: TimelineDays.summarize(store.entries), units: app.unitSystem)
-                    }
-                }
-                .listRowSeparator(.hidden)
-            }
-            daySections(TimelineDays.group(store.entries, rangeStart: store.range.start))
-            Section {
-                status
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 24)
                     .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                }
+                daySections(TimelineDays.group(store.entries, rangeStart: store.range.start))
+                Section {
+                    status
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .contentMargins(.top, 0, for: .scrollContent)

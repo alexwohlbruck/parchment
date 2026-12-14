@@ -40,7 +40,7 @@ struct OAuthConsentView: View {
                 Text("oauthConsent.invalidDescription")
             }
         } else if let request {
-            Form {
+            GroupedForm {
                 Section {
                     header(request)
                         .listRowBackground(Color.clear)

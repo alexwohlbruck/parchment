@@ -19,18 +19,22 @@ struct LookoutView: View {
     private let identity = IdentityStore.shared
     private let vehicles = VehiclesStore.shared
     private let devices = DevicesStore.shared
-    @Environment(\.groupedPageSurface) private var surface
+    @Environment(\.surface) private var surface
 
     var body: some View {
         List {
-            switch tab {
-            case .friends: friendsTab
-            case .devices: if friends.canReadSocial { DeviceList() }
-            case .trackers: TrackerList()
-            case .invitations: invitationsTab
+            Group {
+                switch tab {
+                case .friends: friendsTab
+                case .devices: if friends.canReadSocial { DeviceList() }
+                case .trackers: TrackerList()
+                case .invitations: invitationsTab
+                }
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 8, for: .scrollContent)
@@ -97,7 +101,7 @@ struct LookoutView: View {
 
     private var upgrade: some View {
         LockedFeatureView(tier: .basic)
-            .background(surface)
+            .background(surface.page)
     }
 
     // MARK: Friends

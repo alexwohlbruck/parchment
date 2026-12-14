@@ -24,7 +24,7 @@ struct SettingsView: View {
     private var stack: some View {
         @Bindable var router = router
         return NavigationStack(path: $router.settingsPath) {
-            Form { rootContent }
+            GroupedForm { rootContent }
                 .modifier(RootChrome(query: $query, dismiss: dismiss))
                 .navigationDestination(for: AppRoute.self) { route in
                     SettingsRouteView(route: route)
@@ -38,6 +38,7 @@ struct SettingsView: View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: selection) { rootContent }
                 .listStyle(.insetGrouped)
+                .groupedList()
                 .modifier(RootChrome(query: $query, dismiss: dismiss, closes: false))
                 .toolbar(removing: .sidebarToggle)
         } detail: {

@@ -56,7 +56,7 @@ private struct LayerStoreCard: View {
                 .overlay(alignment: .bottomTrailing) {
                     if item.added {
                         Image(systemName: "checkmark.circle.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(Theme.primary)
-                            .background(Color(.systemBackground), in: .circle).offset(x: 4, y: 4)
+                            .background(Color.knockout, in: .circle).offset(x: 4, y: 4)
                     }
                 }
             Text(verbatim: item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -69,7 +69,7 @@ private struct LayerStoreCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard(cornerRadius: 16)
         .contentShape(.rect(cornerRadius: 16))
     }
 }

@@ -54,25 +54,29 @@ struct OfflineMapsView: View {
 
     private var list: some View {
         List {
-            Section {
-                ForEach(store.regions) { region in
-                    RegionRow(region: region, actions: actions)
-                }
-            } footer: {
-                if store.usedBytes > 0 {
-                    Text(verbatim: t("offlineMaps.storage", ["used": FormatBytes.format(Double(store.usedBytes)),
-                                                            "free": FormatBytes.format(Double(store.freeBytes))]))
-                }
-            }
-            if WatchLinkService.shared.hasWatch {
+            Group {
                 Section {
-                    Toggle("watch.offline.syncToWatch", isOn: $syncToWatch)
+                    ForEach(store.regions) { region in
+                        RegionRow(region: region, actions: actions)
+                    }
+                } footer: {
+                    if store.usedBytes > 0 {
+                        Text(verbatim: t("offlineMaps.storage", ["used": FormatBytes.format(Double(store.usedBytes)),
+                                                                "free": FormatBytes.format(Double(store.freeBytes))]))
+                    }
+                }
+                if WatchLinkService.shared.hasWatch {
+                    Section {
+                        Toggle("watch.offline.syncToWatch", isOn: $syncToWatch)
+                    }
                 }
             }
+            .platterRows()
         }
         .onChange(of: syncToWatch) { _, on in WatchLinkService.shared.syncsOfflineAreas = on }
         .onChange(of: store.regions.map(\.id)) { WatchLinkService.shared.republish() }
         .listStyle(.insetGrouped)
+        .groupedList()
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 8, for: .scrollContent)
     }

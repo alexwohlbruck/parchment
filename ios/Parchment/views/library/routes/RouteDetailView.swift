@@ -26,19 +26,22 @@ struct RouteDetailView: View {
     var body: some View {
         List(selection: RouteInsightsStore.shared.climbSelection) {
             Group {
-                if let saved {
-                    content(saved)
-                } else if state == .notFound {
-                    ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                Group {
+                    if let saved {
+                        content(saved)
+                    } else if state == .notFound {
+                        ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    }
+                }
+                .bareListRow()
+                if let saved, !saved.isUnreadable, let body = RouteEnvelope.body(saved), body.geometry.count > 1 {
+                    RouteClimbSection(geometry: body.geometry, elevation: body.elevation)
+                    RouteTurnSection(geometry: body.geometry, segments: body.segments)
                 }
             }
-            .bareListRow()
-            if let saved, !saved.isUnreadable, let body = RouteEnvelope.body(saved), body.geometry.count > 1 {
-                RouteClimbSection(geometry: body.geometry, elevation: body.elevation)
-                RouteTurnSection(geometry: body.geometry, segments: body.segments)
-            }
+            .bareRows()
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

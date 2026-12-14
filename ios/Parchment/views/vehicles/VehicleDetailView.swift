@@ -41,52 +41,56 @@ struct VehicleDetailView: View {
     private func content(_ vehicle: UserVehicle) -> some View {
         let staleness = Vehicles.staleness(vehicle)
         return List {
-            if store.picking?.id == vehicle.id { VehiclePickBanner(vehicle: vehicle) }
-            Section {
-                VStack(spacing: 6) {
-                    VehicleDisc(vehicle: vehicle, size: 80, filled: staleness.isRecent)
-                    Text(verbatim: Vehicles.displayName(vehicle)).font(.title2.bold())
-                    if vehicle.name?.nilIfEmpty != nil {
-                        Text(verbatim: Vehicles.typeLabel(vehicle.type)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    status(vehicle, staleness)
-                    HStack(spacing: 10) {
-                        Button { directions(vehicle) } label: {
-                            Label("directions.title", systemImage: "arrow.triangle.turn.up.right.diamond").lineLimit(1).frame(maxWidth: .infinity)
+            Group {
+                if store.picking?.id == vehicle.id { VehiclePickBanner(vehicle: vehicle) }
+                Section {
+                    VStack(spacing: 6) {
+                        VehicleDisc(vehicle: vehicle, size: 80, filled: staleness.isRecent)
+                        Text(verbatim: Vehicles.displayName(vehicle)).font(.title2.bold())
+                        if vehicle.name?.nilIfEmpty != nil {
+                            Text(verbatim: Vehicles.typeLabel(vehicle.type)).font(.subheadline).foregroundStyle(.secondary)
                         }
-                        .actionButton(.primary)
-                        .disabled(vehicle.lastKnownLocation == nil)
-                        Button { VehiclePick.start(vehicle) } label: {
-                            Label("lookout.trackers.setLocation", systemImage: "scope").lineLimit(1).frame(maxWidth: .infinity)
+                        status(vehicle, staleness)
+                        HStack(spacing: 10) {
+                            Button { directions(vehicle) } label: {
+                                Label("directions.title", systemImage: "arrow.triangle.turn.up.right.diamond").lineLimit(1).frame(maxWidth: .infinity)
+                            }
+                            .actionButton(.primary)
+                            .disabled(vehicle.lastKnownLocation == nil)
+                            Button { VehiclePick.start(vehicle) } label: {
+                                Label("lookout.trackers.setLocation", systemImage: "scope").lineLimit(1).frame(maxWidth: .infinity)
+                            }
+                            .actionButton()
                         }
-                        .actionButton()
+                        .controlSize(.large)
+                        .padding(.top, 10)
                     }
-                    .controlSize(.large)
-                    .padding(.top, 10)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                Section {
+                    LabeledContent("general.type", value: Vehicles.typeLabel(vehicle.type))
+                    if let energy = vehicle.energyType {
+                        LabeledContent("lookout.trackers.fuel") { Text(verbatim: t("settings.vehicles.energyTypes.\(energy)")) }
+                    }
+                    LabeledContent("lookout.trackers.status") {
+                        Text(vehicle.isActive ? "settings.vehicles.active" : "lookout.trackers.inactive")
+                    }
+                    if let source = vehicle.locationSource, source != "manual" {
+                        LabeledContent("lookout.trackers.source") { Text(verbatim: t("lookout.trackers.sources.\(source)")) }
+                    }
+                }
+                Section {
+                    Button { router.push(.navigationSettings(section: "vehicles")) } label: {
+                        Label("lookout.trackers.manage", systemImage: "gearshape")
+                    }
+                    .tint(.primary)
+                }
             }
-            .listRowBackground(Color.clear)
-            Section {
-                LabeledContent("general.type", value: Vehicles.typeLabel(vehicle.type))
-                if let energy = vehicle.energyType {
-                    LabeledContent("lookout.trackers.fuel") { Text(verbatim: t("settings.vehicles.energyTypes.\(energy)")) }
-                }
-                LabeledContent("lookout.trackers.status") {
-                    Text(vehicle.isActive ? "settings.vehicles.active" : "lookout.trackers.inactive")
-                }
-                if let source = vehicle.locationSource, source != "manual" {
-                    LabeledContent("lookout.trackers.source") { Text(verbatim: t("lookout.trackers.sources.\(source)")) }
-                }
-            }
-            Section {
-                Button { router.push(.navigationSettings(section: "vehicles")) } label: {
-                    Label("lookout.trackers.manage", systemImage: "gearshape")
-                }
-                .tint(.primary)
-            }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 0, for: .scrollContent)

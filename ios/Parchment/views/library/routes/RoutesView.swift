@@ -26,6 +26,7 @@ struct RoutesView: View {
                 .buttonStyle(.plain)
                 .opensInNewWindow(.routeDetail(id: route.id))
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))

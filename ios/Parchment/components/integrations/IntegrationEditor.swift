@@ -50,7 +50,7 @@ struct IntegrationEditor: View {
     }
 
     private func content(_ form: IntegrationForm) -> some View {
-        Form {
+        GroupedForm {
             Section {
                 HStack(spacing: 12) {
                     IntegrationTile(integration: integration, size: 44)

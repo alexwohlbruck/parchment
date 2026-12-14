@@ -9,7 +9,7 @@ struct AddServerForm: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        Form {
+        GroupedForm {
             Section {
                 TextField(text: $address, prompt: Text(verbatim: ServerURL.example)) {
                     Text("auth.signIn.server")

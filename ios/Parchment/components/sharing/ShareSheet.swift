@@ -26,7 +26,7 @@ struct ShareSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 if let collection {
                     addSection(collection)
                     peopleSection(collection)

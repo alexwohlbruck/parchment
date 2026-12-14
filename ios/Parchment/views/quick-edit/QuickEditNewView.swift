@@ -41,33 +41,37 @@ struct QuickEditNewView: View {
 
     private var content: some View {
         List {
-            Section {
-                QuickEditHeader(title: title, preset: preset?.summary, brandLogo: tags["brand:wikidata"] != nil ? brandLogo : nil) {
-                    if preset != nil {
-                        Button("quickEdit.changeType") { preset = nil }.buttonStyle(.borderless).font(.footnote.weight(.medium))
-                    } else if let point {
-                        Text(verbatim: ContextMenuItems.coordinatesLabel(point)).monospacedDigit()
-                    }
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-            }
-            if let preset {
-                if !duplicates.isEmpty { DuplicateList(candidates: duplicates, edit: editInstead) }
-                QuickEditForm(preset: preset, tags: tags, sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitAdd",
-                              submitting: submitting, set: { tags[$0] = $1 }) { comment in
-                    Task { await submit(comment.nilIfEmpty ?? t("quickEdit.defaultAddComment", ["name": tags["name"]?.nilIfEmpty ?? preset.name])) }
-                }
-            } else {
+            Group {
                 Section {
-                    Text("quickEdit.addDescription").font(.subheadline).foregroundStyle(.secondary)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
+                    QuickEditHeader(title: title, preset: preset?.summary, brandLogo: tags["brand:wikidata"] != nil ? brandLogo : nil) {
+                        if preset != nil {
+                            Button("quickEdit.changeType") { preset = nil }.buttonStyle(.borderless).font(.footnote.weight(.medium))
+                        } else if let point {
+                            Text(verbatim: ContextMenuItems.coordinatesLabel(point)).monospacedDigit()
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 }
-                PresetPicker(geometry: "point", onSelect: { choose($0, brand: nil) }, onSelectBrand: { choose($0.preset, brand: $0.brand) })
+                if let preset {
+                    if !duplicates.isEmpty { DuplicateList(candidates: duplicates, edit: editInstead) }
+                    QuickEditForm(preset: preset, tags: tags, sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitAdd",
+                                  submitting: submitting, set: { tags[$0] = $1 }) { comment in
+                        Task { await submit(comment.nilIfEmpty ?? t("quickEdit.defaultAddComment", ["name": tags["name"]?.nilIfEmpty ?? preset.name])) }
+                    }
+                } else {
+                    Section {
+                        Text("quickEdit.addDescription").font(.subheadline).foregroundStyle(.secondary)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
+                    }
+                    PresetPicker(geometry: "point", onSelect: { choose($0, brand: nil) }, onSelectBrand: { choose($0.preset, brand: $0.brand) })
+                }
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)

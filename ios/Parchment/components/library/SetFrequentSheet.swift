@@ -157,7 +157,7 @@ struct BookmarkForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section("general.name") {
                     TextField("library.form.placeholders.bookmarkName", text: $name)
                 }

@@ -17,24 +17,27 @@ struct PublicCollectionView: View {
 
     var body: some View {
         List {
-            switch phase {
-            case .loading:
-                HStack { Spacer(); ProgressView(); Spacer() }
+            Group {
+                switch phase {
+                case .loading:
+                    HStack { Spacer(); ProgressView(); Spacer() }
+                        .listRowSeparator(.hidden)
+                case .gone:
+                    ContentUnavailableView {
+                        Label("library.entities.collections.public.gone.title", systemImage: "link")
+                    } description: {
+                        Text("library.entities.collections.public.gone.description")
+                    }
                     .listRowSeparator(.hidden)
-            case .gone:
-                ContentUnavailableView {
-                    Label("library.entities.collections.public.gone.title", systemImage: "link")
-                } description: {
-                    Text("library.entities.collections.public.gone.description")
-                }
-                .listRowSeparator(.hidden)
-            case .loaded(let shared):
-                Section { header(shared.collection) }
-                    .listSectionSeparator(.hidden)
-                ForEach(places(shared)) { place in
-                    BookmarkRow(bookmark: place, badges: [], onOpen: { open(place) }) { EmptyView() }
+                case .loaded(let shared):
+                    Section { header(shared.collection) }
+                        .listSectionSeparator(.hidden)
+                    ForEach(places(shared)) { place in
+                        BookmarkRow(bookmark: place, badges: [], onOpen: { open(place) }) { EmptyView() }
+                    }
                 }
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .pageBar(title: Text(verbatim: String(localized: "library.entities.collections.title.singular").capitalizedFirst))

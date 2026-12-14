@@ -56,7 +56,7 @@ private struct CanvasToolStyleList: View {
         let style = drawing.style(tool)
         let preview = CanvasAnnotation(style.merging(["tool": .string(tool.rawValue)]) { $1 })
         NavigationStack {
-            Form {
+            GroupedForm {
                 if tool == .route { routeMode }
                 if tool == .isochrone { isochrone }
                 if !editor.body.groups.isEmpty { destination }

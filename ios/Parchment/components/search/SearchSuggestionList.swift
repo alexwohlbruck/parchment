@@ -35,48 +35,51 @@ struct SearchSuggestionList: View {
 
     private var list: some View {
         List {
-            if model.showsOfflineNotice {
-                OfflineDataNotice(text: "offlineMaps.notice.search")
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-            }
-            if model.asksFirst { askSection }
-            if let browse = model.browse, let title = QueryIntentFilters.browseTitle(for: browse, locale: locale) {
-                Section {
-                    row(icon: "ListFilter", category: "default", title: title, subtitle: nil) { openBrowse(browse) }
-                } header: {
-                    header("palette.commands.search.groups.browse")
+            Group {
+                if model.showsOfflineNotice {
+                    OfflineDataNotice(text: "offlineMaps.notice.search")
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                 }
-            }
-            ForEach(model.groups, id: \.kind) { group in
-                Section {
-                    if group.kind.isChips {
-                        chips(group.items)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
-                            .listRowSeparator(.hidden)
-                    } else if group.kind == .recents {
-                        ForEach(group.items.compactMap(\.recent)) { item in
-                            RecentRow(item: item, showsTime: false, badges: recentBadges(item), onOpen: {
-                                zoom.sourceID = RecentRow.zoomID(item)
-                                onOpen()
-                                RecentOpener.open(item, in: scope)
-                            }, onRemove: { RecentsStore.shared.forget(item.identity) })
-                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                            .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
-                        }
-                    } else if group.kind == .frequents {
-                        frequentTiles(group.items.compactMap(\.frequent))
-                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
-                            .listRowSeparator(.hidden)
-                    } else {
-                        ForEach(group.items.compactMap(\.result), id: \.id) { result in resultRow(result) }
+                if model.asksFirst { askSection }
+                if let browse = model.browse, let title = QueryIntentFilters.browseTitle(for: browse, locale: locale) {
+                    Section {
+                        row(icon: "ListFilter", category: "default", title: title, subtitle: nil) { openBrowse(browse) }
+                    } header: {
+                        header("palette.commands.search.groups.browse")
                     }
-                } header: {
-                    header(LocalizedStringKey(group.kind.headingKey))
                 }
+                ForEach(model.groups, id: \.kind) { group in
+                    Section {
+                        if group.kind.isChips {
+                            chips(group.items)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                                .listRowSeparator(.hidden)
+                        } else if group.kind == .recents {
+                            ForEach(group.items.compactMap(\.recent)) { item in
+                                RecentRow(item: item, showsTime: false, badges: recentBadges(item), onOpen: {
+                                    zoom.sourceID = RecentRow.zoomID(item)
+                                    onOpen()
+                                    RecentOpener.open(item, in: scope)
+                                }, onRemove: { RecentsStore.shared.forget(item.identity) })
+                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                                .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
+                            }
+                        } else if group.kind == .frequents {
+                            frequentTiles(group.items.compactMap(\.frequent))
+                                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                                .listRowSeparator(.hidden)
+                        } else {
+                            ForEach(group.items.compactMap(\.result), id: \.id) { result in resultRow(result) }
+                        }
+                    } header: {
+                        header(LocalizedStringKey(group.kind.headingKey))
+                    }
+                }
+                if !model.asksFirst { askSection }
             }
-            if !model.asksFirst { askSection }
+            .bareRows()
         }
         .listStyle(.plain)
         .listSectionSpacing(.compact)

@@ -37,7 +37,7 @@ struct LayerStyleForm: View {
         }
         .sheet(item: $editingJson) { property in
             NavigationStack {
-                Form {
+                GroupedForm {
                     Section {
                         JsonField(value: value(property)) { write(property, $0) }
                     } footer: {

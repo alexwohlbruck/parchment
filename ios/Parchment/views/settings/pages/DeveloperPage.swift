@@ -7,7 +7,7 @@ struct DeveloperPage: View {
     @Bindable private var settings = DeveloperSettings.shared
 
     var body: some View {
-        Form {
+        GroupedForm {
             SettingsSection("settings.developer.gpxSimulator.title", id: "gpx-simulator") {
                 Toggle(isOn: $settings.simulateNavigation) {
                     SettingsItem(title: "settings.developer.gpxSimulator.simulateNavigation",

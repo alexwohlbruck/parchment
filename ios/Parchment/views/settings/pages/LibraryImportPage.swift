@@ -15,7 +15,7 @@ struct LibraryImportPage: View {
     private let identity = IdentityStore.shared
 
     var body: some View {
-        Form {
+        GroupedForm {
             switch model.step {
             case .pick: pick
             case .reading, .saving: working

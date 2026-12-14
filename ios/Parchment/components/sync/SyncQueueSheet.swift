@@ -13,8 +13,10 @@ struct SyncQueueSheet: View {
                 } footer: {
                     if connectivity.isOffline { Text("offline.sync.willSync") }
                 }
+                .platterRows()
             }
             .listStyle(.insetGrouped)
+            .groupedList()
             .navigationTitle("offline.sync.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

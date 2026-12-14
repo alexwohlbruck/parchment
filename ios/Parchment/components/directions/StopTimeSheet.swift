@@ -41,7 +41,7 @@ struct StopTimeSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 if role == .via {
                     Picker("directions.waypointTime.when", selection: $mode) {
                         Text("directions.waypointTime.leaveAfter").tag(WaypointTimeMode.departAfter)

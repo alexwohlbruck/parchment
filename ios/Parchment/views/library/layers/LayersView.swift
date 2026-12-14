@@ -13,6 +13,7 @@ struct LayersView: View {
     var body: some View {
         List {
             LayerTreeRows(items: topItems, parentId: nil, context: context)
+            .bareRows()
         }
         .listStyle(.plain)
         .overlay { emptyState }

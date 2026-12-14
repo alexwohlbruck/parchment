@@ -52,7 +52,7 @@ struct CanvasMarkPage: View {
     private func form(_ mark: CanvasAnnotation) -> some View {
         let style = AnnotationStyle.resolve(mark)
         let color = mark.color ?? (mark.tool == .note ? AnnotationStyle.defaultNoteColor : AnnotationStyle.defaultColor)
-        return Form {
+        return GroupedForm {
             Section {
                 if mark.tool.isText {
                     TextField("canvases.annotations.text", text: $name, prompt: Text(mark.tool == .note ? "canvases.annotations.notePlaceholder" : "canvases.annotations.textPlaceholder"),

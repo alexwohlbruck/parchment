@@ -80,40 +80,44 @@ struct FriendDetailView: View {
 
     private func content(_ friend: Friendship) -> some View {
         List {
-            Section { hero(friend) }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
-            if pins.record(for: friend.friendHandle)?.status == .mismatch { keysChanged(friend) }
-            if pins.isStoreUnreadable { PinsUnreadableSection() }
-            if let location, !(friend.isOnRequest && isUpdating) {
-                locationSection(location, friend: friend)
-            } else if friend.isOnRequest {
-                onRequestSection(friend)
-            }
-            Section { ShareLocationRow(friend: friend, detailed: true) }
-            if sharing.locationDenied {
-                Section {
-                    Button("backgroundLocation.settings.open") { sharing.openSettings() }
-                } footer: {
-                    Text("friends.sharing.locationDenied")
+            Group {
+                Section { hero(friend) }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                if pins.record(for: friend.friendHandle)?.status == .mismatch { keysChanged(friend) }
+                if pins.isStoreUnreadable { PinsUnreadableSection() }
+                if let location, !(friend.isOnRequest && isUpdating) {
+                    locationSection(location, friend: friend)
+                } else if friend.isOnRequest {
+                    onRequestSection(friend)
                 }
-            }
-            Section {
-                NavigationLink {
-                    FriendSecurityView(friend: friend)
-                } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("friends.e2ee.title")
-                            Text("friends.e2ee.description").font(.footnote).foregroundStyle(.secondary)
+                Section { ShareLocationRow(friend: friend, detailed: true) }
+                if sharing.locationDenied {
+                    Section {
+                        Button("backgroundLocation.settings.open") { sharing.openSettings() }
+                    } footer: {
+                        Text("friends.sharing.locationDenied")
+                    }
+                }
+                Section {
+                    NavigationLink {
+                        FriendSecurityView(friend: friend)
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("friends.e2ee.title")
+                                Text("friends.e2ee.description").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "lock.shield").foregroundStyle(.green)
                         }
-                    } icon: {
-                        Image(systemName: "lock.shield").foregroundStyle(.green)
                     }
                 }
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 0, for: .scrollContent)
         .refreshable {

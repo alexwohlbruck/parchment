@@ -20,30 +20,34 @@ struct CollectionPicker: View {
     var body: some View {
         NavigationStack {
             List {
-                if showsFrequents {
-                    Section { frequents }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                }
-                Section {
-                    ForEach(rows) { collection in row(collection) }
-                    if rows.isEmpty {
-                        Text(query.isEmpty ? String(localized: "library.empty.noCollections")
-                             : t("library.empty.searchResults", ["entityPlural": String(localized: "library.entities.collections.title.plural")]))
-                            .foregroundStyle(.secondary)
+                Group {
+                    if showsFrequents {
+                        Section { frequents }
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     }
-                    Button { actions.create() } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "plus")
-                                .font(.footnote.weight(.semibold))
-                                .frame(width: 28, height: 28)
-                                .background(.fill.tertiary, in: .rect(cornerRadius: 7, style: .continuous))
-                            Text("library.actions.createNewCollection")
+                    Section {
+                        ForEach(rows) { collection in row(collection) }
+                        if rows.isEmpty {
+                            Text(query.isEmpty ? String(localized: "library.empty.noCollections")
+                                 : t("library.empty.searchResults", ["entityPlural": String(localized: "library.entities.collections.title.plural")]))
+                                .foregroundStyle(.secondary)
+                        }
+                        Button { actions.create() } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "plus")
+                                    .font(.footnote.weight(.semibold))
+                                    .frame(width: 28, height: 28)
+                                    .background(.fill.tertiary, in: .rect(cornerRadius: 7, style: .continuous))
+                                Text("library.actions.createNewCollection")
+                            }
                         }
                     }
                 }
+                .platterRows()
             }
             .listStyle(.insetGrouped)
+            .groupedList()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.actions.searchCollections"))
             .navigationTitle("library.actions.addToCollection")
             .navigationBarTitleDisplayMode(.inline)
@@ -93,7 +97,7 @@ struct CollectionPicker: View {
                 BadgedIcon(look: CollectionDisplay.icon(collection), size: .xs) {
                     if collection.id == store.lastSavedId {
                         Image(systemName: "clock.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
-                            .padding(1.5).background(Color(.systemBackground), in: .circle)
+                            .padding(1.5).background(Color.knockout, in: .circle)
                     }
                 }
                 .frame(width: 28, height: 28)

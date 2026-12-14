@@ -16,6 +16,7 @@ struct CanvasesView: View {
                 Button { router.push(.canvasEditor(id: canvas.id)) } label: { CanvasRow(canvas: canvas, actions: actions) }
                     .buttonStyle(.plain)
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))

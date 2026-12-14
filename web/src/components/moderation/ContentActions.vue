@@ -7,7 +7,6 @@ import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { Button } from '@/components/ui/button'
 import ReportForm from './ReportForm.vue'
 import { useAppService } from '@/services/app.service'
-import { sendReport } from '@/services/moderation/moderation.service'
 import { useBlocksStore } from '@/stores/moderation/blocks.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { toast } from '@/lib/toast'
@@ -37,7 +36,7 @@ async function report() {
   })) as { reason: ReportReason; details: string } | false
   if (!result) return
   try {
-    await sendReport(props.target, result.reason, result.details)
+    await blocksStore.report(props.target, result.reason, result.details)
     toast.success(t('moderation.sent'))
   } catch {
     toast.error(t('moderation.sendFailed'))

@@ -8,8 +8,9 @@ export async function sendReport(target: ReportTarget, reason: ReportReason, det
   await api.post('/moderation/reports', { ...report, reason, details: details?.trim() || undefined })
 }
 
-export async function fetchBlocks(): Promise<Serialized<UserBlock>[]> {
-  return (await api.get<{ blocks: Serialized<UserBlock>[] }>('/moderation/blocks')).data.blocks
+export async function fetchBlocks(): Promise<{ blocks: Serialized<UserBlock>[]; reported: string[] }> {
+  const { data } = await api.get<{ blocks: Serialized<UserBlock>[]; reported?: string[] }>('/moderation/blocks')
+  return { blocks: data.blocks, reported: data.reported ?? [] }
 }
 
 export async function createBlock(authorKey: string, label: string): Promise<Serialized<UserBlock>> {

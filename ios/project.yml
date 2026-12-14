@@ -75,6 +75,10 @@ targets:
       - name: Bundle basemap styles
         script: exec "$SRCROOT/scripts/bundle-basemap.sh"
         basedOnDependencyAnalysis: false
+    postBuildScripts:
+      - name: Leave out CarPlay
+        script: exec "$SRCROOT/scripts/strip-carplay.sh"
+        basedOnDependencyAnalysis: false
     entitlements:
       path: Parchment/Parchment.entitlements
       properties:
@@ -94,6 +98,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         LSApplicationCategoryType: public.app-category.navigation
+        # Only CryptoKit's standard algorithms; docs/native/store/export-compliance.md.
+        ITSAppUsesNonExemptEncryption: false
         ParchmentPush: $(PARCHMENT_PUSH)
         ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
         # Written by scripts/export-native-strings.ts from the web's locales.
@@ -222,6 +228,9 @@ targets:
         # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
         # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
+        # Device builds drop the CarPlay scenes until the entitlement is granted (strip-carplay.sh).
+        PARCHMENT_CARPLAY: "NO"
+        PARCHMENT_CARPLAY[sdk=iphonesimulator*]: "YES"
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Parchment.entitlements
 
   ParchmentKit:
@@ -460,6 +469,7 @@ targets:
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         CFBundleLocalizations: [en, es]
         WKApplication: true
+        ITSAppUsesNonExemptEncryption: false
         WKCompanionAppBundleIdentifier: app.parchment
         WKRunsIndependentlyOfCompanionApp: true
         WKBackgroundModes: [remote-notification]

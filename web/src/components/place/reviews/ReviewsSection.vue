@@ -31,7 +31,7 @@ import type { Place } from '@/types/place.types'
 import ContentActions from '@/components/moderation/ContentActions.vue'
 import { useBlocksStore } from '@/stores/moderation/blocks.store'
 import { reviewTarget } from '@/lib/moderation/report-target'
-import { reviewAuthorKey } from '@server/lib/moderation/author-key'
+import { reviewAuthorKey, reviewContentKey } from '@server/lib/moderation/author-key'
 
 dayjs.extend(relativeTime)
 
@@ -71,7 +71,8 @@ const reviews = computed(() =>
   (props.place.reviews ?? []).filter(
     (review) =>
       review.value.id !== ownReview.value?.signature &&
-      !blocksStore.isBlocked(reviewAuthorKey(review)),
+      !blocksStore.isBlocked(reviewAuthorKey(review)) &&
+      !blocksStore.isReported(reviewContentKey(review)),
   ),
 )
 const hasReviews = computed(() => reviews.value.length > 0)

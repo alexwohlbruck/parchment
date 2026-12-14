@@ -1,5 +1,6 @@
 package app.parchment.views.guidance
 
+import app.parchment.components.ui.baseContainer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -429,7 +430,7 @@ fun Guidance(route: Route) {
                 Surface(
                     Modifier.predictiveBackSheet(sheetBack),
                     shape = BottomSheetDefaults.ExpandedShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.baseContainer,
                     shadowElevation = BottomSheetDefaults.Elevation,
                 ) {
                     sheetBody()

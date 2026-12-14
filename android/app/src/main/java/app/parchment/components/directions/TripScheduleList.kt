@@ -1,5 +1,6 @@
 package app.parchment.components.directions
 
+import app.parchment.components.ui.baseContainer
 import app.parchment.lib.directions.AdviceStatus
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
@@ -116,7 +117,7 @@ fun TimeAxis(layout: TimelineLayout, scroll: ScrollState, modifier: Modifier = M
             (left >= clearFrom).also { fits -> if (fits) clearFrom = left + width + 6 }
         }
     }
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.baseContainer)) {
         Row(Modifier.height(TIME_AXIS_HEIGHT)) {
             Box(Modifier.width(SIDE + layout.columnWidth + COLUMN_GAP))
             Box(Modifier.weight(1f).horizontalScroll(scroll)) {

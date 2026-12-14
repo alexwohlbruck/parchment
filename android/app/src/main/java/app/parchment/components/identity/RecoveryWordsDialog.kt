@@ -1,5 +1,9 @@
 package app.parchment.components.identity
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import app.parchment.components.ui.OnWarningContainer
 import app.parchment.components.ui.WarningContainer
 import app.parchment.components.ui.rememberSharedAxisX
@@ -25,22 +29,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -103,9 +103,9 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         if (step == Step.Words || step == Step.Check) SecureWindow()
-        Scaffold(
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = {},
                     navigationIcon = {
                         IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__close)) }
@@ -248,7 +248,7 @@ internal fun WordsStep(
                     }
                 }
                 if (!passed) {
-                    OutlinedButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.settings__identity__recoveryKey__check__start))
                     }
                 }
@@ -395,7 +395,7 @@ private fun ChooseStep(onWords: () -> Unit, onPair: () -> Unit, onDone: () -> Un
         Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.settings__identity__recoveryKey__import__unlockWithPasskey), modifier = Modifier.padding(start = 8.dp))
     }
-    OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
+    FilledTonalButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
         Icon(painterResource(R.drawable.ic_qr_code_2), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.settings__identity__recoveryKey__import__pairWithOtherDevice), modifier = Modifier.padding(start = 8.dp))
     }

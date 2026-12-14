@@ -1,15 +1,14 @@
 package app.parchment.components.auth
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.DestructiveTextButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import app.parchment.LocalAppContainer
 import app.parchment.components.ui.rememberStrings
 import app.parchment.components.ui.t
@@ -37,10 +36,10 @@ fun DeleteAccountDialog(onDismiss: () -> Unit) {
             title = { Text(t("settings.account.deleteAccount.confirmTitle")) },
             text = { Text(t("settings.account.deleteAccount.confirmDescription")) },
             confirmButton = {
-                TextButton(
+                DestructiveTextButton(
+                    label = t("settings.account.deleteAccount.confirmAction"),
                     onClick = { confirmed = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(t("settings.account.deleteAccount.confirmAction")) }
+                )
             },
             dismissButton = { TextButton(onClick = onDismiss) { Text(t("general.cancel")) } },
         )

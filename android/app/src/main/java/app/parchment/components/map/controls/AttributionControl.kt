@@ -1,5 +1,6 @@
 package app.parchment.components.map.controls
 
+import app.parchment.components.ui.floatingContainer
 import app.parchment.components.map.mapAttributions
 import app.parchment.LocalAppContainer
 import androidx.compose.foundation.Canvas
@@ -67,7 +68,7 @@ private fun AttributionButton(map: MapLibreMap) {
         Surface(
             modifier = Modifier.size(32.dp),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = MaterialTheme.colorScheme.floatingContainer,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             shadowElevation = 3.dp,
         ) {

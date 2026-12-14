@@ -1,6 +1,7 @@
 package app.parchment.components.place.details
 
-import androidx.compose.foundation.BorderStroke
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,7 +27,7 @@ import app.parchment.router.LocalAppNavigator
  */
 @Composable
 fun UnmappedPlaceCard(unmapped: UnmappedPlace, modifier: Modifier = Modifier) {
-    OutlinedCard(modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), colors = CardDefaults.outlinedCardColors()) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(t(if (unmapped.opensSoon) "place.unmapped.opensSoonTitle" else "place.unmapped.title"), style = MaterialTheme.typography.titleSmall)
             Text(

@@ -1,5 +1,6 @@
 package app.parchment.components.map.controls
 
+import app.parchment.components.ui.floatingContainer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,7 +27,7 @@ fun ZoomControl(state: MapCanvasState, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.width(48.dp),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.floatingContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 3.dp,
     ) {

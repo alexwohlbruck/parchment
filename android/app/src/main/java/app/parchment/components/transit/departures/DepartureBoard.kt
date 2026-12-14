@@ -1,5 +1,7 @@
 package app.parchment.components.transit.departures
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,21 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +46,6 @@ import app.parchment.lib.transit.Reach
 import app.parchment.lib.transit.routeHex
 
 private val CHIP_WIDTH = 78.dp
-private val EDGE_FADE = 16.dp
 
 /**
  * `DepartureBoard.vue`: the runs around the planned one as countdown chips in a row, landing on the first catchable
@@ -80,19 +71,7 @@ fun DepartureBoard(
     LazyRow(
         modifier
             .fillMaxWidth()
-            .alpha(if (busy) 0.5f else 1f)
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-                val fade = EDGE_FADE.toPx()
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, fade), size = Size(fade, size.height), blendMode = BlendMode.DstIn)
-                drawRect(
-                    Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - fade, size.width),
-                    topLeft = Offset(size.width - fade, 0f),
-                    size = Size(fade, size.height),
-                    blendMode = BlendMode.DstIn,
-                )
-            },
+            .alpha(if (busy) 0.5f else 1f),
         state = list,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

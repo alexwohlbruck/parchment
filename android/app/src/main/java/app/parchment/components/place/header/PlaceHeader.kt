@@ -1,7 +1,8 @@
 package app.parchment.components.place.header
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.LogoTile
 import app.parchment.components.ui.NegativeColor
 import app.parchment.components.ui.PositiveColor
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,11 +18,6 @@ import app.parchment.components.ui.rememberChevronRotation
 import app.parchment.components.place.LocalPlaceTransition
 import app.parchment.components.place.placeTitle
 import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,7 +25,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,14 +44,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.foundation.Image
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -65,10 +56,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import app.parchment.components.ui.shimmer
 import app.parchment.lib.color.PaletteHue
 import app.parchment.lib.color.shade
 import app.parchment.lib.i18n.rememberTranslate
@@ -131,7 +120,7 @@ fun PlaceHeader(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LINE_GAP)) {
         Row(Modifier.padding(bottom = NAME_GAP - LINE_GAP), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            getLogoPhoto(place)?.let { Box(Modifier.onFirstLine()) { Logo(it.url) } }
+            getLogoPhoto(place)?.let { Box(Modifier.onFirstLine()) { LogoTile(it.url, LOGO_SIZE) } }
             Text(
                 name ?: type.orEmpty(),
                 style = MaterialTheme.typography.headlineSmall,
@@ -192,27 +181,6 @@ fun PlaceHeader(
             }
         }
         place.description?.value?.takeIf { it.isNotBlank() }?.let { Description(it, Modifier.padding(top = 8.dp - LINE_GAP)) }
-    }
-}
-
-/** The brand logo, hidden when it fails to load. */
-@Composable
-private fun Logo(url: String) {
-    val painter = rememberAsyncImagePainter(url)
-    val state by painter.state.collectAsState()
-    if (state is AsyncImagePainter.State.Error) return
-    val shape = MaterialTheme.shapes.small
-    Box(
-        Modifier
-            .size(LOGO_SIZE)
-            .clip(shape)
-            .border(Dp.Hairline, MaterialTheme.colorScheme.outlineVariant, shape)
-            .background(Color.White),
-    ) {
-        if (state !is AsyncImagePainter.State.Success) Box(Modifier.fillMaxSize().shimmer())
-        AnimatedVisibility(state is AsyncImagePainter.State.Success, enter = fadeIn(tween(200))) {
-            Image(painter, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-        }
     }
 }
 

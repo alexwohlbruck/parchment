@@ -1,5 +1,7 @@
 package app.parchment.components.guidance
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import app.parchment.components.guidance.panels.GuidancePanelHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,15 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,7 +88,7 @@ fun DockWatchCard(state: DockWatchState, onAccept: () -> Unit, onDismiss: () -> 
                     Button(onClick = onAccept, enabled = !state.switching, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Text(t("guidance.docks.switchTo", mapOf("station" to alternative.name)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("guidance.docks.keep")) }
+                    FilledTonalButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("guidance.docks.keep")) }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package app.parchment.views.directions
 
+import app.parchment.components.ui.baseContainer
+import androidx.compose.runtime.setValue
 import app.parchment.components.offline.OfflineDataNotice
 import app.parchment.components.sheet.SheetHeaderControls
 import app.parchment.components.ui.openInAppBrowser
@@ -72,7 +74,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -84,7 +86,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -376,13 +377,13 @@ fun TripDetail(route: Route.Trip) {
         when {
             trip != null -> {
                 stickyHeader(key = "hero") {
-                    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).onSizeChanged { heroHeight = it.height }) {
+                    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.baseContainer).onSizeChanged { heroHeight = it.height }) {
                         Hero(trip, use24Hour, metric, canSave, savedTrip != null, saving, onShare = ::share, onSave = ::toggleSaved) {
                             LiveStatus(adviceStatus, tracking, transit.switchedNote)
                         }
                         GuidanceStartButton(trip, guidanceStarter, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
                         GuidanceBlockedRow(guidanceStarter, Modifier.padding(start = 16.dp, end = 8.dp, bottom = 8.dp))
-                        HorizontalDivider(color = if (stuck) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.surfaceContainerLow)
+                        HorizontalDivider(color = if (stuck) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.baseContainer)
                     }
                 }
                 if (state.plannedOffline) item(key = "offline-notice") {
@@ -585,7 +586,7 @@ private fun Gone(onPlanAgain: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(t("directions.tripPage.gone"), style = MaterialTheme.typography.titleSmall)
         Text(t("directions.tripPage.goneBody"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = onPlanAgain, modifier = Modifier.padding(top = 8.dp)) {
+        FilledTonalButton(onClick = onPlanAgain, modifier = Modifier.padding(top = 8.dp)) {
             LucideIcon("RefreshCw", 16.dp)
             Spacer(Modifier.width(8.dp))
             Text(t("directions.tripPage.planAgain"))

@@ -1,5 +1,7 @@
 package app.parchment.components.guidance.panels
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,17 +30,15 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -234,7 +234,7 @@ private fun AheadRow(result: AheadResult, metric: Boolean, adding: String?, acti
                 maxLines = 1,
             )
         }
-        OutlinedButton(onClick = onAdd, enabled = adding == null, modifier = Modifier.heightIn(min = 36.dp)) {
+        FilledTonalButton(onClick = onAdd, enabled = adding == null, modifier = Modifier.heightIn(min = 36.dp)) {
             if (adding == place.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(action)
         }
     }

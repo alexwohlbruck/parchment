@@ -1,5 +1,10 @@
 package app.parchment.components.onboarding
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
+import app.parchment.components.ui.baseContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -25,22 +30,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -82,17 +82,16 @@ fun OnboardingScreen() {
     LaunchedEffect(identity.status, me?.id) { store.restore() }
     BackHandler(enabled = index > 0) { store.back() }
 
-    Scaffold(
+    PageScaffold(
         topBar = {
             Column {
-                TopAppBar(
+                PageTopAppBar(
                     title = {},
                     navigationIcon = {
                         if (index > 0) IconButton(onClick = store::back) {
                             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.general__back))
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 )
                 LinearProgressIndicator(
                     progress = { (index + 1f) / steps.size },
@@ -153,7 +152,7 @@ private val OnboardingStepFrame: StepFrame = { actions, body ->
         },
     ) {
         body()
-        actions.secondary?.let { OutlinedButton(onClick = it.onClick, enabled = it.enabled, modifier = Modifier.fillMaxWidth()) { Text(it.label) } }
+        actions.secondary?.let { FilledTonalButton(onClick = it.onClick, enabled = it.enabled, modifier = Modifier.fillMaxWidth()) { Text(it.label) } }
     }
 }
 
@@ -171,7 +170,7 @@ fun OnboardingPage(
                 content = content,
             )
         }
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+        Surface(color = MaterialTheme.colorScheme.baseContainer, tonalElevation = 0.dp) {
             Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
                 Row(
                     Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),

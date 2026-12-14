@@ -1,10 +1,11 @@
 package app.parchment.views.notes
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.baseContainer
 import app.parchment.components.moderation.ContentActionsMenu
 import app.parchment.lib.moderation.AuthorKey
 import app.parchment.lib.moderation.ReportTarget
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import app.parchment.components.ui.PositiveColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -156,7 +157,7 @@ fun NoteDetail(route: Route.Note) {
         }
         if (current != null && (connected || container.osmAccount.isConnectOffered)) {
             val hidden = LocalSheetHiddenBottom.current
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.offset { IntOffset(0, -hidden().roundToInt()) }.imePadding().onFocusChanged { if (it.hasFocus) raise() }) {
+            Surface(color = MaterialTheme.colorScheme.baseContainer, modifier = Modifier.offset { IntOffset(0, -hidden().roundToInt()) }.imePadding().onFocusChanged { if (it.hasFocus) raise() }) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val trimmed = text.trim()
                     when {
@@ -170,7 +171,7 @@ fun NoteDetail(route: Route.Note) {
                                 shape = RoundedCornerShape(16.dp),
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
+                                FilledTonalButton(
                                     onClick = { send(NoteAction.Close) { container.notesService.close(current.id, trimmed.ifEmpty { null }) } },
                                     enabled = sending == null,
                                     modifier = Modifier.weight(1f),
@@ -182,7 +183,7 @@ fun NoteDetail(route: Route.Note) {
                                 ) { ActionLabel(sending == NoteAction.Comment, "Send", t("notes.comment")) }
                             }
                         }
-                        else -> OutlinedButton(
+                        else -> FilledTonalButton(
                             onClick = { send(NoteAction.Reopen) { container.notesService.reopen(current.id, trimmed.ifEmpty { null }) } },
                             enabled = sending == null,
                             modifier = Modifier.fillMaxWidth(),

@@ -73,6 +73,7 @@
 * iPad: Settings keeps its list and the page side by side, with Close at the top right.
 * Deleting your account also removes you from friends' lists, shares and location sharing on other Parchment servers.
 * iPhone, iPad and Mac: buttons share one style, with Close always a plain ✕ and only a screen's main action in your theme colour.
+* Android: sheets, pages and cards share one set of backgrounds, Close sits in the same place on every sheet, and secondary buttons and toggles look the same everywhere.
 
 ### Fixed
 

@@ -11,6 +11,7 @@
 import { describe, test, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useNotesStore } from '@/stores/notes.store'
+import { useBlocksStore } from '@/stores/moderation/blocks.store'
 import type { OsmNote } from '@/types/notes.types'
 
 function makeNote(overrides: Partial<OsmNote> = {}): OsmNote {
@@ -29,6 +30,22 @@ describe('useNotesStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
+  })
+
+  describe('blocked mappers', () => {
+    test("their notes leave the map and their comments leave the rest", () => {
+      const store = useNotesStore()
+      const comment = (uid: number) => ({ uid, user: `u${uid}`, action: 'commented' as const, text: 't', date: '' })
+      store.mergeNotes([
+        makeNote({ id: 1, comments: [{ ...comment(7), action: 'opened' }] }),
+        makeNote({ id: 2, comments: [{ ...comment(8), action: 'opened' }, comment(7)] }),
+      ])
+      useBlocksStore().blocks = [{ id: 'b', authorKey: 'osm:7', label: 'u7', createdAt: '' }]
+
+      const visible = store.getNotesInBbox({ west: -75, east: -73, south: 39, north: 41 })
+      expect(visible.map(n => n.id)).toEqual([2])
+      expect(visible[0].comments.map(c => c.uid)).toEqual([8])
+    })
   })
 
   describe('mergeNotes', () => {

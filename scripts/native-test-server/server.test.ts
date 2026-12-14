@@ -7,6 +7,7 @@ import { identitySchema } from '../../server/src/controllers/user/user.schemas'
 import { categorySearchResponseSchema } from '../../server/src/controllers/search/search.schemas'
 import { personalBlobSchema } from '../../server/src/controllers/identity/identity.schemas'
 import { deviceListSchema } from '../../server/src/controllers/devices/devices.schemas'
+import { blockSchema, reportPageSchema } from '../../server/src/controllers/moderation/moderation.schemas'
 import {
   bookmarkSchema,
   bookmarkWithCollectionsSchema,
@@ -72,6 +73,24 @@ describe('account', () => {
   test('sessions include a watch', async () => {
     const list = await json('/auth/sessions')
     expect(list.some((s: { platform: string | null }) => s.platform === 'watchos')).toBe(true)
+  })
+})
+
+describe('account deletion and moderation', () => {
+  test('deleting the account needs the step-up code', async () => {
+    expect(await post('/users/me/delete/step-up', {})).toEqual({ method: 'email' })
+    const del = (body: unknown) => call('/users/me', { method: 'DELETE', body: JSON.stringify(body) })
+    expect((await del({ confirm: 'delete-my-account' })).status).toBe(401)
+    expect((await del({ confirm: 'delete-my-account', code: '12345678' })).status).toBe(204)
+  })
+
+  test('reports and blocks match the server schemas', async () => {
+    expectShape(reportPageSchema, await json('/moderation/reports?status=open'))
+    const { block } = await post('/moderation/blocks', { authorKey: 'mangrove:Sam', label: 'Sam' })
+    expectShape(blockSchema, block)
+    const { blocks } = await json('/moderation/blocks')
+    expect(blocks.map((b: { label: string }) => b.label)).toContain('Sam')
+    expect((await call(`/moderation/blocks/${block.id}`, { method: 'DELETE' })).status).toBe(204)
   })
 })
 

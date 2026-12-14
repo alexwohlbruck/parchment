@@ -18,6 +18,7 @@ import { isScopedTokenSecret, tokenRateProfile } from '../services/auth/access-t
 import { type TokenRateProfile } from '../types/access-token.types'
 import { DEFAULT_RATE_LIMITS } from '../types/rate-limit.types'
 import { requestIp, type SocketServer } from '../lib/http/client-ip'
+import { ACCOUNT_DELETED_PATH } from '../lib/federation/account-deletion'
 import { RateLimiter } from '../lib/http/rate-limiter'
 
 export interface RateLimitOptions {
@@ -138,7 +139,7 @@ export const federationRateLimit = new Elysia({ name: 'federation-rate-limit' })
   .onBeforeHandle((ctx) => {
     const limitCtx = ctx as unknown as LimitContext
     const path = new URL(ctx.request.url).pathname
-    if (path === '/federation/inbox') {
+    if (path === '/federation/inbox' || path === ACCOUNT_DELETED_PATH) {
       return enforce(limitCtx, inboxLimiter, 'federation-inbox', requestIp(limitCtx))
     }
     if (path.startsWith('/.well-known/user/') || path === '/.well-known/parchment-server') {

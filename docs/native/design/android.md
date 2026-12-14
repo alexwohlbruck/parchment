@@ -1,6 +1,6 @@
 # Android design rules
 
-One rule set for the Android phone, tablet and foldable app. It follows Material 3 (m3.material.io: buttons, bottom sheets, lists, chips, top app bars) and takes Google Maps for Android as the visual reference. It does not copy the Apple apps' look: their rules are in [buttons.md](buttons.md).
+One rule set for the Android phone, tablet and foldable app. It follows Material 3 (m3.material.io: buttons, bottom sheets, lists, chips, top app bars) and takes Google Maps for Android as the visual reference. It does not copy the Apple apps' look; their button rules are `buttons.md` in this folder.
 
 The rules live in `android/app/src/main/java/app/parchment/components/ui/`. Screens use those pieces and stock M3 components, and never pick a colour or button style themselves. `DesignRulesTest` (`app/src/test/.../components/ui/`) scans every screen outside `components/ui` and `widgets/` and fails the build on a white or black background, an outlined button or card, or a hand-picked `ButtonDefaults` colour.
 

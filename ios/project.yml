@@ -94,6 +94,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         LSApplicationCategoryType: public.app-category.navigation
+        # Only CryptoKit's standard algorithms; docs/native/store/export-compliance.md.
+        ITSAppUsesNonExemptEncryption: false
         ParchmentPush: $(PARCHMENT_PUSH)
         ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
         # Written by scripts/export-native-strings.ts from the web's locales.
@@ -460,6 +462,7 @@ targets:
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         CFBundleLocalizations: [en, es]
         WKApplication: true
+        ITSAppUsesNonExemptEncryption: false
         WKCompanionAppBundleIdentifier: app.parchment
         WKRunsIndependentlyOfCompanionApp: true
         WKBackgroundModes: [remote-notification]

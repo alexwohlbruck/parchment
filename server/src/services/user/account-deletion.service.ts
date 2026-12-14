@@ -8,6 +8,7 @@ import { plannedTrips } from '../../schema/planned-trips.schema'
 import { billing } from '../../config'
 import { logger } from '../../lib/logger'
 import { purgeHandle } from '../identity/handle-references.service'
+import { queueAccountDeletionNotices } from '../federation/account-deletion-notices.service'
 import { closeUserConnections } from '../realtime/registry.service'
 import { getPolar } from '../billing/polar.service'
 import { osmAccountToken, revokeOsmToken } from '../osm/osm-account.service'
@@ -33,7 +34,8 @@ async function deleteUnlinkedRows(tx: Tx, userId: string, handle: string | null)
  * Deletes a user and everything they own in one transaction, then cleans up
  * what lives outside the database: their avatar file, their OpenStreetMap
  * token and their billing customer. Those steps are best-effort; a failure is
- * logged and doesn't bring the account back.
+ * logged and doesn't bring the account back. Peer servers the user had any
+ * relationship with are told through queued account deletion notices.
  */
 export async function deleteAccount(userId: string): Promise<AccountDeletionResult> {
   const [user] = await db
@@ -48,6 +50,7 @@ export async function deleteAccount(userId: string): Promise<AccountDeletionResu
 
   const deleted = await db.transaction(async (tx) => {
     if (await isOnlyAdmin(tx, userId)) return false
+    if (handle) await queueAccountDeletionNotices(tx, userId, handle)
     await deleteUnlinkedRows(tx, userId, handle)
     await tx.delete(users).where(eq(users.id, userId))
     return true

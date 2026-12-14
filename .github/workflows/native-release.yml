@@ -18,9 +18,9 @@ on:
         type: boolean
         default: false
       platforms:
-        description: Which apps to build
+        description: Which apps to build (apple is iOS and Mac; ios leaves out the Mac)
         type: choice
-        options: [all, apple, android]
+        options: [all, apple, ios, android]
         default: all
 
 permissions:
@@ -169,6 +169,7 @@ jobs:
 
       # The Mac Catalyst app: the same project and bundle identifiers, uploaded as the app's macOS build.
       - name: Archive for Mac
+        if: inputs.platforms != 'ios'
         working-directory: ios
         run: |
           xcodebuild archive \
@@ -182,6 +183,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
       - name: Export and upload the Mac app
+        if: inputs.platforms != 'ios'
         working-directory: ios
         run: |
           xcodebuild -exportArchive \
@@ -203,7 +205,8 @@ jobs:
             scripts/changelog.sh latest --plain 4000 > "$RUNNER_TEMP/notes.txt" || true
           fi
           [ -s "$RUNNER_TEMP/notes.txt" ] || echo "Release $RELEASE_TAG" > "$RUNNER_TEMP/notes.txt"
-          for platform in IOS MAC_OS; do
+          platforms=$([ "${{ inputs.platforms }}" = ios ] && echo IOS || echo "IOS MAC_OS")
+          for platform in $platforms; do
             bun scripts/native/testflight-notes.ts \
               --bundle app.parchment \
               --platform "$platform" \
@@ -223,7 +226,7 @@ jobs:
 
   android:
     name: Native Android to Play
-    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && inputs.platforms != 'apple'
+    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && inputs.platforms != 'apple' && inputs.platforms != 'ios'
     env:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
       PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && 'internal' || vars.NATIVE_PLAY_TRACK || 'internal' }}

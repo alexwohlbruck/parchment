@@ -4,6 +4,7 @@ import { db } from '../../db'
 import { contentReports, userBlocks } from '../../schema/moderation.schema'
 import { users } from '../../schema/users.schema'
 import { generateId } from '../../lib/id'
+import { notifyAdminsOfReport } from './report-notifications.service'
 import { contentKey, type AuthorKey } from '../../lib/moderation/author-key'
 import type {
   ContentReport,
@@ -35,6 +36,7 @@ export async function createReport(reporterId: string, report: NewReport): Promi
     details: report.details?.trim() || null,
     context: report.context ?? {},
   })
+  void notifyAdminsOfReport(report)
   return { id }
 }
 

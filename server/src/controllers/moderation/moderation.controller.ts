@@ -41,7 +41,8 @@ member.post(
       summary: 'Report content',
       description:
         'Flag a review, map note, Ask answer or user for a moderator. `context` carries what the reporter saw, ' +
-        'since most reported content lives on another service. 30 reports a user an hour.',
+        'since most reported content lives on another service. The reported review, note or user is hidden from ' +
+        'the reporter from then on, and the server\'s admins get one email linking to Reports. 30 reports a user an hour.',
       responses: { 201: jsonResponse(t.Object({ id: t.String() }), 'The report was filed') },
     },
   },

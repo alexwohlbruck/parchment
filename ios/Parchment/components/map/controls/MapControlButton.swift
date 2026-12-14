@@ -32,8 +32,6 @@ struct MapControlButton: View {
     }
 }
 
-/// On the Mac the glass button style fills with the app's tint, so the control draws neutral glass itself, as the zoom
-/// capsule does and as Maps' controls are.
 private struct ControlGlass: ViewModifier {
     var grouped: Bool
 
@@ -44,14 +42,8 @@ private struct ControlGlass: ViewModifier {
                 .frame(width: MapControlMetrics.size, height: MapControlMetrics.size)
                 .contentShape(.rect)
                 .hoverEffect(.highlight)
-        } else if AppPlatform.isMac {
-            content
-                .buttonStyle(.plain)
-                .frame(width: MapControlMetrics.size, height: MapControlMetrics.size)
-                .contentShape(.circle)
-                .glassEffect(.regular.interactive(), in: .circle)
         } else {
-            content.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+            content.glassCircleButton(size: MapControlMetrics.size)
         }
     }
 }

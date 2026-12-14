@@ -11,9 +11,7 @@ struct SheetCloseItem: ToolbarContent {
     /// The Mac's card draws its own Close in its header (`PaneBar`).
     var body: some ToolbarContent {
         if !AppPlatform.isMac {
-            BarItem(placement: placement) {
-                Button(role: .close) { router.home() }
-            }
+            CloseItem(placement: placement) { router.home() }
         }
     }
 }
@@ -39,21 +37,5 @@ private struct SheetCloseToolbar: ViewModifier {
         content
             .onPreferenceChange(SheetCloseDeclaredKey.self) { declared = $0 }
             .toolbar { if !declared { SheetCloseItem(placement: .primaryAction) } }
-    }
-}
-
-/// Close in a card that draws its own header instead of a bar, as Maps' place card does.
-struct CardCloseButton: View {
-    static let size: CGFloat = 44
-    let action: () -> Void
-
-    var body: some View {
-        Button(role: .close, action: action) {
-            Image(systemName: "xmark").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-        .frame(width: Self.size, height: Self.size)
     }
 }

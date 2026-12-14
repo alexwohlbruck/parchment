@@ -166,18 +166,15 @@ struct PlaceTitleRow<Leading: View>: View {
                 Button { router.back() } label: {
                     Image(systemName: "chevron.backward").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .frame(width: CardCloseButton.size, height: CardCloseButton.size)
+                .glassCircleButton()
                 .padding(.vertical, -Self.overhang)
                 .accessibilityLabel(Text("general.back"))
             }
             // The Mac's card header carries Close already; on iPhone Duo's cover it stands in the status column.
             if inPane {
-                Color.clear.frame(width: CardCloseButton.size, height: CardCloseButton.size - Self.overhang * 2).accessibilityHidden(true)
+                Color.clear.frame(width: CloseButton.size, height: CloseButton.size - Self.overhang * 2).accessibilityHidden(true)
             } else if column == nil {
-                CardCloseButton { router.home() }
+                CloseButton { router.home() }
                     .padding(.vertical, -Self.overhang)
             }
         }
@@ -211,8 +208,8 @@ struct ColumnCloseButton: ViewModifier {
         content
             .overlay(alignment: .topTrailing) {
                 if layout == .phone, let column = map.controlColumn {
-                    CardCloseButton { router.home() }
-                        .offset(x: column.width / 2 + CardCloseButton.size / 2,
+                    CloseButton { router.home() }
+                        .offset(x: column.width / 2 + CloseButton.size / 2,
                                 y: max(headerTop, map.topInset + column.top + 8 - top))
                 }
             }

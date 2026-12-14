@@ -159,7 +159,7 @@ struct LayerEditorView: View {
                                    showsColors: false, lucideOnly: true)
                             .navigationTitle(Text("layers.meta.fields.icon"))
                             .navigationBarTitleDisplayMode(.inline)
-                            .toolbar { BarItem(placement: .cancellationAction) { Button(role: .close) { pickingIcon = false } } }
+                            .toolbar { CloseItem { pickingIcon = false } }
                     }
                     .presentationDetents([.medium, .large])
                 }

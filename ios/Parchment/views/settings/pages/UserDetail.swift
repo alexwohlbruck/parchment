@@ -31,7 +31,7 @@ struct UserDetail: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if user != nil, auth.permissions.contains(PermissionId.usersUpdate.rawValue) {
-                BarItem(placement: .primaryAction) { Button("general.edit") { editing = true } }
+                BarItem(placement: .primaryAction) { Button("general.edit", systemImage: "pencil") { editing = true } }
             }
         }
         .task(id: id) { await load() }

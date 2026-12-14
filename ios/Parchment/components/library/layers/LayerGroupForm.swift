@@ -49,13 +49,8 @@ struct LayerGroupForm: View {
             .navigationTitle(isCreating ? "layers.groups.create" : "layers.groups.edit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button("general.cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("general.save", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving) { save() }
             }
         }
         .interactiveDismissDisabled(isSaving)

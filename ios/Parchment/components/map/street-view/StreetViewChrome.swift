@@ -41,14 +41,10 @@ struct StreetViewChrome: View {
             } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 20, height: 20)
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .glassCircleButton()
             .accessibilityLabel(t("map.controls.swapViews"))
             Spacer()
-            Button(role: .close) { store.close() } label: { Image(systemName: "xmark").frame(width: 20, height: 20) }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel(t("general.close"))
+            CloseButton { store.close() }
         }
     }
 

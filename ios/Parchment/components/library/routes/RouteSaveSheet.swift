@@ -45,15 +45,8 @@ struct RouteSaveSheet: View {
             .navigationTitle(Text(title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving {
-                        ProgressView()
-                    } else {
-                        Button(role: .confirm, action: save) { Text("general.save") }
-                            .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("general.save", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty, busy: saving, action: save)
             }
         }
         .presentationDetents([.medium, .large])

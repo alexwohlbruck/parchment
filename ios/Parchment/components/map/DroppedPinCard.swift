@@ -60,9 +60,9 @@ struct DroppedPinCard: View {
                     .accessibilityFocused($titleFocused)
             }
             Spacer(minLength: 0)
-            CardCloseButton { store.close() }
+            CloseButton { store.close() }
         }
-        .frame(minHeight: CardCloseButton.size)
+        .frame(minHeight: CloseButton.size)
     }
 
     @ViewBuilder
@@ -105,9 +105,9 @@ struct DroppedPinCard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 50)
         if prominent {
-            Button(action: run) { content }.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14))
+            Button(action: run) { content }.actionButton(.primary).buttonBorderShape(.roundedRectangle(radius: 14))
         } else {
-            Button(action: run) { content }.buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 14))
+            Button(action: run) { content }.actionButton().buttonBorderShape(.roundedRectangle(radius: 14))
         }
     }
 

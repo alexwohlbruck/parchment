@@ -83,7 +83,7 @@ struct ConnectionsPage: View {
                 UIPasteboard.general.url = connectorURL
                 BannerStore.shared.show(String(localized: "settings.connections.assistants.url.copied"), systemImage: "doc.on.doc.fill")
             }
-            .buttonStyle(.bordered)
+            .actionButton()
         } label: {
             SettingsItem(title: Text("settings.connections.assistants.url.title"),
                          description: Text(verbatim: connectorURL.absoluteString), systemImage: "link")
@@ -94,7 +94,7 @@ struct ConnectionsPage: View {
         } else if !AskPreferencesStore.shared.preferences.enabled {
             LabeledContent {
                 Button("settings.connections.assistants.askOff.action") { router.push(.askSettings()) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             } label: {
                 SettingsItem(title: "settings.connections.assistants.askOff.title",
                              description: "settings.connections.assistants.askOff.description", systemImage: "questionmark.bubble")

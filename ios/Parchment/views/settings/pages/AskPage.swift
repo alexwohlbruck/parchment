@@ -88,9 +88,9 @@ struct AskPage: View {
                          description: Text(verbatim: t("settings.ask.history.clear.description", ["count": count])), systemImage: "trash")
             HStack(spacing: 8) {
                 Button("settings.ask.history.see") { router.push(.ask(AskQuery())) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                 Button("settings.ask.history.clear.action", role: .destructive) { confirmingClear = true }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .disabled(count == 0)
             }
             .controlSize(.small)

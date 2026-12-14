@@ -79,7 +79,7 @@ struct TransitRouteDetailView: View {
                 .padding(.vertical, 16)
             }
             .safeAreaBar(edge: .top) { header(line, now: now) }
-            .scrollEdgeEffectStyle(.hard, for: .top)
+            .pinnedHeader()
             .onChange(of: overlay(now), initial: true) { _, overlay in if isTop { overlays.show(overlay) } }
             .onChange(of: model.runningAtStops(now), initial: true) { _, running in
                 if isTop { StopServiceStore.shared.publish(.route(overlayKey), running) }
@@ -246,12 +246,9 @@ struct TransitRouteDetailView: View {
             RouteVehicleDot(routeType: line.routeType, color: line.routeColor, textColor: line.routeTextColor, size: 20)
             Text(verbatim: label).font(.subheadline).lineLimit(1)
             Spacer(minLength: 0)
-            Button { withAnimation(.smooth) { model.follow(nil) } } label: {
-                Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical).foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .frame(minWidth: 44, minHeight: 44)
-            .accessibilityLabel(Text("place.transit.stopFollowing"))
+            ClearButton(label: "place.transit.stopFollowing") { withAnimation(.smooth) { model.follow(nil) } }
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
         }
         .padding(.leading, 12)
         .frame(minHeight: 44)
@@ -316,7 +313,7 @@ struct TransitRouteDetailView: View {
             } description: {
                 Text("place.transit.lineUnavailableDescription")
             } actions: {
-                Button("offline.retry") { attempt += 1 }.buttonStyle(.bordered)
+                Button("offline.retry") { attempt += 1 }.actionButton()
             }
         }
     }

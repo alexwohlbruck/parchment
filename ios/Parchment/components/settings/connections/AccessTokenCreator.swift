@@ -58,17 +58,8 @@ struct AccessTokenCreator: View {
         .disabled(submitting)
         .navigationTitle("settings.auth.tokens.dialog.title")
         .toolbar {
-            BarItem(placement: .cancellationAction) {
-                Button("general.cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                if submitting {
-                    ProgressView()
-                } else {
-                    Button("settings.auth.tokens.dialog.submit") { Task { await submit() } }
-                        .disabled(!AccessTokenFormat.canSubmit(name: name, scopes: scopes))
-                }
-            }
+            CancelItem { dismiss() }
+            ConfirmItem("settings.auth.tokens.dialog.submit", disabled: !AccessTokenFormat.canSubmit(name: name, scopes: scopes), busy: submitting) { Task { await submit() } }
         }
     }
 
@@ -88,9 +79,7 @@ struct AccessTokenCreator: View {
         }
         .navigationTitle("settings.auth.tokens.dialog.createdTitle")
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("general.done") { dismiss() }
-            }
+            ConfirmItem { dismiss() }
         }
     }
 

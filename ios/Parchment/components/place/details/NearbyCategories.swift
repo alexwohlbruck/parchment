@@ -24,7 +24,7 @@ struct NearbyCategories: View {
                     }
                     .padding(.vertical, 2)
                 }
-                .edgeToEdgeScroll()
+                .horizontalStrip()
                 .scrollIndicators(.never)
                 .padding(.horizontal, -16)
             }
@@ -44,7 +44,7 @@ struct PlaceTypeChip: View {
                 Text(verbatim: category.name).font(.subheadline.weight(.medium)).lineLimit(1)
             }
         }
-        .buttonStyle(.glass)
+        .actionButton()
         .buttonBorderShape(.capsule)
     }
 }

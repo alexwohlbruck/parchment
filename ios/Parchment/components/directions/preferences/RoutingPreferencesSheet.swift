@@ -58,9 +58,7 @@ struct RoutingPreferencesSheet: View {
             .navigationTitle("directions.preferences.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done", role: .confirm) { dismiss() }
-                }
+                ConfirmItem { dismiss() }
             }
             .onChange(of: tab) { _, tab in
                 if selectedMode == SelectedMode.multi { preferences.routingTab = tab }

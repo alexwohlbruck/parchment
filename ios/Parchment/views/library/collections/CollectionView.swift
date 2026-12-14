@@ -59,19 +59,19 @@ struct CollectionView: View {
         .overlay { emptyState }
         .pageBar(title: Text(verbatim: title), search: $query, prompt: "library.search.bookmarks") {
             if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
-            if let collection {
-                Menu {
-                    CollectionMenuItems(collection: collection, actions: actions)
-                } label: {
-                    Label("general.more", systemImage: "ellipsis")
-                }
-            }
+        } overflow: {
+            if let collection { CollectionMenuItems(collection: collection, actions: actions) }
         }
-        .navigationSubtitle(collection.flatMap { $0.locked ? nil : $0.description?.nilIfEmpty } ?? "")
         .toolbarTitleDisplayMode(.large)
         .toolbar {
             if let collection {
                 ToolbarItem(placement: .largeTitle) { largeTitle(collection) }
+                if let description = collection.locked ? nil : collection.description?.nilIfEmpty {
+                    ToolbarItem(placement: .largeSubtitle) {
+                        Text(verbatim: description).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
         }
         .collectionActions(actions)
@@ -147,17 +147,18 @@ struct CollectionView: View {
     }
 
     private func largeTitle(_ collection: Collection) -> some View {
-        HStack(spacing: 10) {
-            ItemIcon(look: CollectionDisplay.icon(collection), size: .md)
+        HStack(spacing: 8) {
+            ItemIcon(look: CollectionDisplay.icon(collection), size: .sm)
             Text(verbatim: title)
-                .font(.largeTitle.bold())
+                .font(.title2.bold())
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
             if collection.isPrivate && !collection.locked {
-                Image(systemName: "lock.fill").font(.title3).foregroundStyle(.secondary)
+                Image(systemName: "lock.fill").font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
             }
         }
+        .padding(.top, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 

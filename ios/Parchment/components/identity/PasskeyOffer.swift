@@ -71,7 +71,7 @@ struct PasskeyOffer<Header: View>: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .actionButton(.primary)
         .controlSize(.large)
         .disabled(busy)
     }

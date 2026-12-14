@@ -116,7 +116,7 @@ struct PasskeyList: View {
         } else if identity.slotsLoaded {
             Button("settings.auth.passkeys.turnOn") { turnOnRecovery(passkey) }
                 .font(.footnote)
-                .buttonStyle(.bordered)
+                .actionButton()
                 .controlSize(.small)
                 .disabled(enabling != nil)
                 .accessibilityLabel(Text("settings.auth.passkeys.turnOnRecovery"))

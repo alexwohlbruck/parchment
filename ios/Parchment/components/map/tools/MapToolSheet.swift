@@ -58,8 +58,7 @@ struct MapToolSheet: View {
                 Button { store.undo() } label: {
                     Image(systemName: "arrow.uturn.backward").scaledFont(15, weight: .medium, relativeTo: .subheadline, cap: .xxxLarge)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
+                .glassCircleButton()
                 .disabled(!store.canUndo)
                 .keyboardShortcut("z", modifiers: .command)
                 .accessibilityLabel(Text("general.undo"))
@@ -69,11 +68,7 @@ struct MapToolSheet: View {
                         .hidden()
                 }
             }
-            Button(role: .close) { store.close() } label: {
-                Image(systemName: "xmark").scaledFont(15, weight: .medium, relativeTo: .subheadline, cap: .xxxLarge)
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            CloseButton { store.close() }
             .keyboardShortcut(.cancelAction)
             .accessibilityLabel(Text(closeLabel))
         }

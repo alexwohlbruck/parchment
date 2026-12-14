@@ -49,15 +49,11 @@ struct KeepUntilDateSheet: View {
                 .navigationTitle("offlineMaps.keep.title")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("general.save", systemImage: "checkmark") {
-                            choose(KeepUntil.localDay(date))
-                            dismiss()
-                        }
+                    ConfirmItem("general.save") {
+                        choose(KeepUntil.localDay(date))
+                        dismiss()
                     }
-                    BarItem(placement: .cancellationAction) {
-                        Button("general.cancel", systemImage: "xmark", role: .cancel) { dismiss() }
-                    }
+                    CancelItem { dismiss() }
                 }
         }
         .presentationDetents([.medium])

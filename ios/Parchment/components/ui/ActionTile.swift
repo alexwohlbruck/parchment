@@ -16,7 +16,8 @@ struct ActionLabel: View {
     }
 }
 
-/// The tile itself: any icon over any label, in the action row's metrics.
+/// The tile itself: any icon over any label, in the action row's metrics. Like `actionButton`, only the prominent
+/// tile takes the accent.
 struct ActionTile<Icon: View, Label: View>: View {
     var prominent = false
     @ViewBuilder let icon: Icon
@@ -27,10 +28,9 @@ struct ActionTile<Icon: View, Label: View>: View {
     var body: some View {
         VStack(spacing: 4) {
             icon.frame(height: 22)
-                .foregroundStyle(prominent ? Theme.primaryForeground : Theme.primary)
             label.font(.caption.weight(.medium)).lineLimit(1).fixedSize()
-                .foregroundStyle(prominent ? Theme.primaryForeground : .primary)
         }
+        .foregroundStyle(prominent ? Theme.primaryForeground : .primary)
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
         .modifier(TileSurface(prominent: prominent))

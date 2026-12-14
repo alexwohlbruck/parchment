@@ -139,14 +139,10 @@ struct AvatarCropSheet: View {
             .navigationTitle("profilePhoto.cropTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button("general.cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("profilePhoto.save") {
-                        if let jpeg = AvatarImage.jpeg(image, crop: crop, viewport: Self.viewport) { onUse(jpeg) }
-                        dismiss()
-                    }
+                CancelItem { dismiss() }
+                ConfirmItem("profilePhoto.save") {
+                    if let jpeg = AvatarImage.jpeg(image, crop: crop, viewport: Self.viewport) { onUse(jpeg) }
+                    dismiss()
                 }
             }
         }

@@ -41,9 +41,7 @@ struct ShareSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityHint(Text("sharing.description"))
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done") { dismiss() }
-                }
+                ConfirmItem { dismiss() }
             }
         }
         .interactiveDismissDisabled(rotating)
@@ -79,7 +77,7 @@ struct ShareSheet: View {
                             nameStack(friend.displayName, friend.friendHandle)
                             Spacer(minLength: 0)
                             Button("sharing.addAction") { add(friend, to: collection) }
-                                .buttonStyle(.bordered)
+                                .actionButton()
                                 .controlSize(.small)
                                 .disabled(mutating)
                         }

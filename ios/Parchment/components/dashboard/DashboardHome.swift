@@ -3,6 +3,7 @@ import SwiftUI
 struct DashboardHome: View {
     @Environment(WindowScope.self) private var scope
     @Environment(SheetZoom.self) private var zoom
+    @Environment(\.accountInVerticalBar) private var accountInBar
     var isCollapsed: Bool
     /// At half height only the library shows; what follows fades in as the sheet rises.
     var isHalf: Bool
@@ -161,11 +162,7 @@ struct DashboardHome: View {
                     .autocorrectionDisabled()
                     .onSubmit(commit)
                 if !query.isEmpty {
-                    Button { query = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("general.clearSearch"))
+                    ClearButton(label: "general.clearSearch") { query = "" }
                     .help(Text("general.clearSearch"))
                 } else if !isSearching, HotkeyService.isEnabled(.palette) {
                     PaletteButton()
@@ -182,18 +179,11 @@ struct DashboardHome: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { DashboardPeekDetent.searchHeight = $0 }
 
             if isSearching {
-                Button(action: endSearch) {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("general.close"))
+                CloseButton(size: MobileNavigation.searchHeight, action: endSearch)
             } else {
                 // At 280 wide the field keeps its 160 beside both only with the smallest targets and gaps.
                 SyncStatusChip(height: narrow ? 44 : MobileNavigation.searchHeight)
-                AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight)
+                if !accountInBar { AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight) }
             }
         }
     }

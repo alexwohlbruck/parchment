@@ -80,7 +80,7 @@ struct CanvasEditorView: View {
                         Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: {
                             Label("canvases.add.trigger", systemImage: "plus")
                         }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                     }
                     .padding(.vertical, 6)
                 } else {
@@ -136,13 +136,7 @@ struct CanvasEditorView: View {
                 .disabled(!editor.canRedo)
         }
         if let canvas = editor.canvas {
-            BarItem(placement: .topBarTrailing) {
-                Menu {
-                    CanvasEditorMenu(editor: editor, canvas: canvas, actions: actions)
-                } label: {
-                    Label("general.more", systemImage: "ellipsis")
-                }
-            }
+            OverflowItems { CanvasEditorMenu(editor: editor, canvas: canvas, actions: actions) }
         }
         SheetCloseItem()
     }
@@ -268,9 +262,7 @@ private struct CanvasFeatureCallout: View {
             HStack {
                 Text(verbatim: feature.title ?? "").font(.headline).foregroundStyle(.primary).textCase(nil)
                 Spacer()
-                Button(action: close) { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(Text("canvases.inspect.close"))
+                ClearButton(label: "canvases.inspect.close", action: close)
             }
         }
     }

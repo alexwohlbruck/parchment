@@ -84,7 +84,7 @@ struct OfflineMapsView: View {
             Text("offlineMaps.empty.description")
         } actions: {
             Button("offlineMaps.create") { router.push(.offlineMapsNew) }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .buttonBorderShape(.capsule)
         }
     }

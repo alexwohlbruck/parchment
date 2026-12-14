@@ -80,9 +80,7 @@ struct PublicCanvasView: View {
                     HStack {
                         Text(verbatim: inspected.feature.title ?? "").font(.headline).foregroundStyle(.primary).textCase(nil)
                         Spacer()
-                        Button { self.inspected = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel(Text("canvases.inspect.close"))
+                        ClearButton(label: "canvases.inspect.close") { self.inspected = nil }
                     }
                 }
             }

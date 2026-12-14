@@ -30,7 +30,7 @@ struct SearchView: View {
         List {
             if isCurrent, store.hasFinished || store.hasResults {
                 Section { SearchFilterBar(isCategory: isCategory) }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
@@ -129,7 +129,7 @@ struct SearchView: View {
                 } description: {
                     Text(verbatim: error)
                 } actions: {
-                    Button("offline.retry") { service.retry() }.buttonStyle(.bordered)
+                    Button("offline.retry") { service.retry() }.actionButton()
                 }
             } else if store.hasFinished, let findOnWeb {
                 VStack(spacing: 16) {

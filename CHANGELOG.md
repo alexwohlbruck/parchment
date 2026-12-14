@@ -53,6 +53,9 @@
 * iPhone, iPad, Mac, Apple Watch and Android: features your plan doesn't include now say which plan has them.
 * Ask only uses AI providers that don't train on your questions or keep them.
 * Content you report disappears for you right away.
+* iPhone Duo: Close sits at the top of the side bar with Done right below it, your account button joins the bar, and tabs and filters scroll clear of it.
+* iPhone and iPad: Close stays at the end of every bar, selected tabs no longer use the accent colour, and place cards lose the line under their name.
+* iPhone, iPad, Mac and Apple Watch: features your plan doesn't include now say which plan has them.
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
@@ -69,9 +72,11 @@
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
 * iPad: Settings keeps its list and the page side by side, with Close at the top right.
 * Deleting your account also removes you from friends' lists, shares and location sharing on other Parchment servers.
+* iPhone, iPad and Mac: buttons share one style, with Close always a plain ✕ and only a screen's main action in your theme colour.
 
 ### Fixed
 
+* iPhone and iPad: in Directions, the all-modes button shows the quickest time instead of an empty bar.
 * A mistyped code when confirming a key reset no longer signs you out.
 * Android: rotating your phone or tablet keeps the page you were on, how far its sheet was open and what you'd typed in search.
 * Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.

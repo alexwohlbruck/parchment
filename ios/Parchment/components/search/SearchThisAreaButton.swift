@@ -15,7 +15,7 @@ struct SearchThisAreaButton: View {
                     Label("map.searchThisArea", systemImage: "magnifyingglass")
                         .font(.subheadline.weight(.semibold))
                 }
-                .buttonStyle(.glass)
+                .actionButton()
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .offset(y: -8)).animation(.easeOut(duration: 0.2)),
                     removal: .opacity.combined(with: .offset(y: -8)).animation(.easeIn(duration: 0.15))

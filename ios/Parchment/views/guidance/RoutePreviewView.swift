@@ -16,11 +16,8 @@ struct RoutePreviewView: View {
             .overlay(alignment: .top) {
                 HStack {
                     Spacer()
-                    Button("guidance.preview.close", systemImage: "xmark", role: .close) { close() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.large)
+                    CloseButton { close() }
+                        .accessibilityLabel(Text("guidance.preview.close"))
                 }
                 .padding(.horizontal, 16)
             }
@@ -74,19 +71,19 @@ struct RoutePreviewView: View {
             }
             HStack(spacing: 10) {
                 Button("guidance.preview.overview") { preview.stepIndex = nil }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .disabled(preview.stepIndex == nil)
                 Spacer()
                 Text(verbatim: preview.stepIndex.map { t("guidance.preview.stepOf", ["n": $0 + 1, "total": preview.steps.count]) }
                     ?? t("guidance.preview.steps", ["n": preview.steps.count]))
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 Button { preview.previous() } label: { Image(systemName: "chevron.left").frame(width: 20, height: 20) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .buttonBorderShape(.circle)
                     .disabled(preview.stepIndex == nil)
                     .accessibilityLabel(Text("guidance.preview.previous"))
                 Button { preview.next() } label: { Image(systemName: "chevron.right").frame(width: 20, height: 20) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                     .buttonBorderShape(.circle)
                     .disabled(preview.stepIndex == preview.steps.count - 1)
                     .accessibilityLabel(Text("guidance.preview.next"))

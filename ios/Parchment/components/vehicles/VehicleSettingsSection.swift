@@ -150,10 +150,8 @@ struct VehicleEditor: View {
             .navigationTitle(isEditing ? "settings.vehicles.dialog.editTitle" : "settings.vehicles.dialog.addTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isEditing ? "general.save" : "general.add") { save() }.disabled(saving)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem(isEditing ? "general.save" : "general.add", disabled: saving) { save() }
             }
             .onChange(of: type) { if !Vehicles.fuelled.contains(type) { energy = nil } }
             .onAppear {

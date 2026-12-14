@@ -18,9 +18,7 @@ struct SyncQueueSheet: View {
             .navigationTitle("offline.sync.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { sync.reviewOpen = false }
-                }
+                CloseItem { sync.reviewOpen = false }
             }
         }
         .presentationDetents([.medium, .large])

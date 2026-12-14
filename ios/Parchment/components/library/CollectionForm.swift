@@ -72,13 +72,8 @@ struct CollectionForm: View {
             .navigationTitle(isCreating ? "library.dialog.createCollection.title" : "library.dialog.editCollection.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button("general.cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isCreating ? "general.create" : "general.save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem(isCreating ? "general.create" : "general.save", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving) { save() }
             }
         }
         .interactiveDismissDisabled(isSaving)

@@ -29,7 +29,7 @@ struct GuidanceSummary: View {
             Button(role: .destructive, action: onEnd) {
                 Text("guidance.exitShort").font(.headline).frame(minWidth: 64)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .tint(.red)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
@@ -73,13 +73,13 @@ struct ArrivalPanel: View {
                     Button { store.startRoam(mode) } label: {
                         Text(t("guidance.free.keepGoing.\(mode.rawValue)")).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                 } else if store.nextLeg != nil {
                     Button { store.continueToNextLeg() } label: { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent)
+                        .actionButton(.primary)
                 }
                 Button(action: onDone) { Text("guidance.arrival.done").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             }
             .controlSize(.large)
             .buttonBorderShape(.capsule)
@@ -102,7 +102,7 @@ struct HandoffCard: View {
             }
             Spacer(minLength: 0)
             Button("guidance.handoff.go", action: onGo)
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .buttonBorderShape(.capsule)
         }
         .padding(16)

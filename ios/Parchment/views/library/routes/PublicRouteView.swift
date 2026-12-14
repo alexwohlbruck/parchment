@@ -53,7 +53,7 @@ struct PublicRouteView: View {
             RouteStatsCard(stats: RouteEnvelope.stats(shared))
             if let gpxFile {
                 ShareLink(item: gpxFile) { Label("library.routeDetail.gpx", systemImage: "square.and.arrow.up") }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             }
         }
     }

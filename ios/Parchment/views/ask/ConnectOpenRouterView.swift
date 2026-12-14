@@ -17,7 +17,7 @@ struct ConnectOpenRouterView: View {
                     Label("ask.connect.failed", systemImage: "exclamationmark.triangle")
                 } actions: {
                     Button("ask.locked.addKey") { router.replace(with: .integrations(focus: "openrouter")) }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                         .controlSize(.small)
                 }
             } else {

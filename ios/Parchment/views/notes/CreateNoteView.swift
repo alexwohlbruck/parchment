@@ -62,7 +62,7 @@ struct CreateNoteView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .controlSize(.large)
                 .disabled(trimmed.isEmpty || sending || point == nil)
                 .listRowBackground(Color.clear)

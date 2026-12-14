@@ -28,11 +28,11 @@ struct RouteImportSheet: View {
             .navigationTitle(Text(verbatim: t("library.routeImport.title", ["name": track.name])))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+                CloseItem { dismiss() }
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: open) { Text("library.routeImport.open").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
                     .controlSize(.large)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)

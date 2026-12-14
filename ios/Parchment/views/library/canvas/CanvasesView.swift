@@ -48,7 +48,7 @@ struct CanvasesView: View {
                 } else if store.isOffline {
                     OfflineListState(retry: { Task { await store.refresh() } }) {
                         Button("canvases.actions.new", systemImage: "plus") { actions.create() }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 } else {
                     ContentUnavailableView {
@@ -57,7 +57,7 @@ struct CanvasesView: View {
                         Text("canvases.empty.description")
                     } actions: {
                         Button("canvases.actions.new", systemImage: "plus") { actions.create() }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 }
             } else if !query.isEmpty {

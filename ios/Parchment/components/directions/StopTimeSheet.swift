@@ -84,9 +84,7 @@ struct StopTimeSheet: View {
                                 Button { dwell = dwell == minutes ? nil : minutes } label: {
                                     Text(verbatim: WaypointTime.formatDwell(minutes)).frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.bordered)
-                                .tint(dwell == minutes ? Theme.primary : .secondary)
-                                .accessibilityAddTraits(dwell == minutes ? .isSelected : [])
+                                .chipButton(selected: dwell == minutes)
                             }
                         }
                     }
@@ -104,15 +102,11 @@ struct StopTimeSheet: View {
             .navigationTitle(Text(verbatim: heading))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done", role: .confirm) {
-                        onApply(WaypointTime.build(mode: role == .via ? mode : (role == .destination ? .arriveBy : .departAfter),
-                                                   time: timed ? date : nil, dwellMinutes: dwell))
-                        dismiss()
-                    }
+                CancelItem { dismiss() }
+                ConfirmItem {
+                    onApply(WaypointTime.build(mode: role == .via ? mode : (role == .destination ? .arriveBy : .departAfter),
+                                               time: timed ? date : nil, dwellMinutes: dwell))
+                    dismiss()
                 }
             }
         }
@@ -132,13 +126,11 @@ struct StopTimeSheet: View {
         HStack(spacing: 8) {
             if role == .via {
                 Button("directions.waypointTime.anyTime") { timed.toggle() }
-                    .buttonStyle(.bordered)
-                    .tint(timed ? .secondary : Theme.primary)
+                    .chipButton(selected: !timed)
             }
             ForEach(WaypointTime.quickOffsets, id: \.self) { minutes in
                 Button { shift(minutes) } label: { Text(verbatim: "+\(WaypointTime.formatDwell(minutes))").lineLimit(1) }
-                    .buttonStyle(.bordered)
-                    .tint(.secondary)
+                    .actionButton()
             }
         }
         .controlSize(.small)

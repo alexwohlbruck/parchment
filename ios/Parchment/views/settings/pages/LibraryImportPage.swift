@@ -28,9 +28,7 @@ struct LibraryImportPage: View {
         .navigationBarBackButtonHidden(model.step == .review || model.step == .saving)
         .toolbar {
             if model.step == .review {
-                BarItem(placement: .cancellationAction) {
-                    Button("libraryImport.review.cancel", role: .cancel) { model.reset() }
-                }
+                CancelItem(title: "libraryImport.review.cancel") { model.reset() }
             }
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
@@ -233,9 +231,9 @@ struct LibraryImportPage: View {
     private func barButton(_ title: LocalizedStringKey, prominent: Bool, action: @escaping () -> Void) -> some View {
         Group {
             if prominent {
-                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.actionButton(.primary)
             } else {
-                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.actionButton()
             }
         }
         .controlSize(.large)

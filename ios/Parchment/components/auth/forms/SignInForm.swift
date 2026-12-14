@@ -35,7 +35,7 @@ struct SignInForm: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .disabled(!emailValid || sending)
 
             if passkeysAvailable {
@@ -49,7 +49,7 @@ struct SignInForm: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .disabled(awaitingPasskey)
             }
 

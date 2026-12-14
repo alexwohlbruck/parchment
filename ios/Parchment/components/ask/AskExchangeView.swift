@@ -29,7 +29,7 @@ struct AskExchangeView: View {
                     Text(verbatim: exchange.error ?? "")
                 } actions: {
                     Button("ask.retry") { actions.retry(exchange) }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                         .controlSize(.small)
                 }
                 .padding(.vertical, -12)
@@ -127,7 +127,7 @@ struct AskExchangeView: View {
                             } label: {
                                 Label(WebLink.siteName(source.url), systemImage: "globe")
                             }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                             .buttonBorderShape(.capsule)
                             .controlSize(.small)
                             .disabled(url == nil)

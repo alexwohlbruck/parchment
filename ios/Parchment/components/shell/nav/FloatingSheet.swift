@@ -38,7 +38,7 @@ struct FloatingSheet: View {
         NavigationStack(path: path) {
             DashboardHome(isCollapsed: !pinned && detent == .peek && dragHeight == nil, isHalf: !pinned && detent == .half,
                           onSearchFocus: { set(.full) }, onLibraryBottom: { libraryBottom = $0 })
-                .toolbar(.hidden, for: .navigationBar)
+                .dashboardAccountBar()
                 .containerBackground(.clear, for: .navigation)
                 .navigationDestination(for: AppRoute.self) { route in
                     MapRouteView(route: route)

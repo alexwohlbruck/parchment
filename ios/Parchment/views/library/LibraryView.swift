@@ -27,7 +27,7 @@ struct LibraryView: View {
         .safeAreaBar(edge: .top, spacing: 0) {
             if canRead { tabs.padding(.bottom, 8) }
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
+        .pinnedHeader()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if canRead, archivedCount > 0 { archivedFooter }
         }
@@ -48,23 +48,25 @@ struct LibraryView: View {
         }
     }
 
-    /// Five tabs don't fit a segmented control on a phone, so they scroll like the web's tab strip.
+    /// Five tabs don't fit a segmented control on a phone, so they scroll like the web's tab strip, the open one in view.
     private var tabs: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(LibraryKind.allCases, id: \.self) { kind in
-                    tabButton(kind)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(LibraryKind.allCases, id: \.self) { kind in
+                        tabButton(kind).id(kind)
+                    }
                 }
             }
-            .padding(.horizontal, 16)
+            .horizontalStrip()
+            .onAppear { proxy.scrollTo(tab, anchor: .center) }
+            .onChange(of: tab) { _, tab in withAnimation(.smooth) { proxy.scrollTo(tab, anchor: .center) } }
         }
-        .scrollIndicators(.never)
     }
 
-    @ViewBuilder
     private func tabButton(_ kind: LibraryKind) -> some View {
         let count = count(kind)
-        let button = Button { router.replace(with: .library(tab: kind)) } label: {
+        return Button { router.replace(with: .library(tab: kind)) } label: {
             HStack(spacing: 6) {
                 Text(kind.tabTitle)
                 if count > 0 {
@@ -73,12 +75,7 @@ struct LibraryView: View {
                 }
             }
         }
-        .buttonBorderShape(.capsule)
-        if kind == tab {
-            button.buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
-        } else {
-            button.buttonStyle(.bordered).tint(.secondary)
-        }
+        .chipButton(selected: kind == tab)
     }
 
     /// Unarchived items only.

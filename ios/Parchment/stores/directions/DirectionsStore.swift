@@ -629,10 +629,7 @@ final class DirectionsStore {
     func placeTravelTime(from: Coordinates, to destination: Coordinates) -> (mode: String, time: TravelTime) {
         let key = travelKey([from, destination], departureTime: nil)
         let isLoading = pending.contains(key)
-        let time = selectedMode == SelectedMode.multi && planned[key]?.keys.contains(selectedMode) != true
-            ? ModeEstimates.fastest(planned: planned[key], estimated: estimated[key], loading: isLoading)
-            : ModeEstimates.travelTime(for: selectedMode, planned: planned[key], estimated: estimated[key], loading: isLoading)
-        return (selectedMode, time)
+        return (selectedMode, ModeEstimates.travelTime(for: selectedMode, planned: planned[key], estimated: estimated[key], loading: isLoading))
     }
 
     func estimatePlace(from: Coordinates, to destination: Coordinates) async {

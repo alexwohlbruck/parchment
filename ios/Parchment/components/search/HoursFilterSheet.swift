@@ -56,7 +56,7 @@ struct HoursFilterSheet: View {
                     Button { day = item.value } label: {
                         Text(verbatim: item.label).frame(minWidth: 36)
                     }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
                     .tint(selected ? Theme.primary : .primary)
@@ -107,7 +107,7 @@ struct HoursFilterSheet: View {
                 service.setFilter(SearchFilters.hoursId, .string(draft.serialized))
                 dismiss()
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
         }
     }
 

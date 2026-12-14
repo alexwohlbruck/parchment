@@ -17,13 +17,11 @@ struct TimelineView: View {
     var body: some View {
         content
             .pageBar(title: Text("timeline.title")) {
+                EmptyView()
+            } overflow: {
                 if gate == .open && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
-                    Menu {
-                        Button("locationRecording.timelineEntry", systemImage: "record.circle") {
-                            router.push(.behavior(section: "location-history"))
-                        }
-                    } label: {
-                        Label("general.more", systemImage: "ellipsis")
+                    Button("locationRecording.timelineEntry", systemImage: "record.circle") {
+                        router.push(.behavior(section: "location-history"))
                     }
                 }
             }
@@ -47,7 +45,7 @@ struct TimelineView: View {
                 Text("timeline.noIntegration.description") + Text(verbatim: "\n\n") + Text("timeline.noIntegration.details").foregroundStyle(.tertiary)
             } actions: {
                 Button("timeline.noIntegration.configure") { router.push(.integrations(capability: "locationHistory")) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
             }
         case .open:
             list

@@ -56,7 +56,7 @@ struct SatelliteImageryPage: View {
                 }
             }
             if !stack.isEmpty {
-                BarItem(placement: .primaryAction) { EditButton() }
+                BarItem(placement: .primaryAction) { EditItem() }
             }
         }
     }

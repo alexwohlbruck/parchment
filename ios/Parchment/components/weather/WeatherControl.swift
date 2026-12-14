@@ -51,9 +51,8 @@ struct WeatherControl: View {
             .foregroundStyle(.primary)
             .frame(minWidth: 36, minHeight: 28)
         }
-        .buttonStyle(.glass)
+        .actionButton()
         .buttonBorderShape(.capsule)
-        .tint(.primary)
         .controlSize(.large)
         .help(Text(verbatim: label(weather)))
         .accessibilityLabel(Text(verbatim: label(weather)))

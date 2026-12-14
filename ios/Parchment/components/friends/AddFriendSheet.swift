@@ -66,7 +66,7 @@ struct AddFriendSheet: View {
                                     .font(.title3)
                             } else {
                                 Button("friends.sendInvite") { send(found.handle) }
-                                    .buttonStyle(.borderedProminent)
+                                    .actionButton(.primary)
                                     .disabled(sending)
                             }
                         }
@@ -78,12 +78,10 @@ struct AddFriendSheet: View {
             .navigationTitle("friends.addDialog.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    if sent {
-                        Button(role: .confirm) { dismiss() }
-                    } else {
-                        Button(role: .cancel) { dismiss() }
-                    }
+                if sent {
+                    ConfirmItem { dismiss() }
+                } else {
+                    CancelItem { dismiss() }
                 }
             }
             .onAppear { focused = true }

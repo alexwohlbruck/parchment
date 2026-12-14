@@ -42,7 +42,7 @@ struct AskThreadList: View {
                 Label("ask.history.off.title", systemImage: "clock.arrow.circlepath")
             } actions: {
                 Button("ask.history.off.action") { router.push(.askSettings()) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .controlSize(.small)
             }
         }

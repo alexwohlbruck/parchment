@@ -33,10 +33,7 @@ struct AddServerForm: View {
         .navigationTitle("auth.server.addTitle")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("general.add", action: add)
-                    .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
+            ConfirmItem("general.add", disabled: address.trimmingCharacters(in: .whitespaces).isEmpty, action: add)
         }
         .onAppear { focused = true }
     }

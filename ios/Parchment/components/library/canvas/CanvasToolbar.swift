@@ -87,9 +87,8 @@ struct CanvasToolbar: View {
                 .scaledFont(17, weight: .semibold, relativeTo: .body, cap: .xxxLarge)
                 .frame(width: 30, height: 30)
         }
-        .buttonStyle(.glassProminent)
+        .actionButton(.primary)
         .buttonBorderShape(.circle)
-        .tint(Theme.primary)
         .disabled(!drawing.canFinish)
         .accessibilityLabel(Text("general.done"))
     }

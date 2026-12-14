@@ -48,9 +48,7 @@ struct CollectionPicker: View {
             .navigationTitle("library.actions.addToCollection")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done") { dismiss() }
-                }
+                ConfirmItem { dismiss() }
             }
         }
         .sheetDetents([.medium, .large])
@@ -136,23 +134,10 @@ struct CollectionPicker: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .modifier(FrequentButtonStyle(active: active))
-                .accessibilityAddTraits(active ? .isSelected : [])
+                .chipButton(selected: active)
             }
         }
         .controlSize(.regular)
-    }
-}
-
-private struct FrequentButtonStyle: ViewModifier {
-    let active: Bool
-
-    func body(content: Content) -> some View {
-        if active {
-            content.buttonStyle(.borderedProminent)
-        } else {
-            content.buttonStyle(.bordered).tint(.primary)
-        }
     }
 }
 

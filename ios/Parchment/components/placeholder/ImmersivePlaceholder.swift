@@ -15,11 +15,7 @@ struct ImmersivePlaceholder: View {
                         .font(.title2.weight(.semibold))
                     ComingSoon(details: route.debugParams)
                 }
-                Button("general.close", systemImage: "xmark", role: .close) { router.home() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .controlSize(.large)
+                CloseButton { router.home() }
             }
             .padding(20)
             .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))

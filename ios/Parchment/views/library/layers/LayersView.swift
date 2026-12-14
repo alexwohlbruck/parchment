@@ -17,7 +17,7 @@ struct LayersView: View {
         .listStyle(.plain)
         .overlay { emptyState }
         .pageBar(search: $query, prompt: "layers.search.placeholder") {
-            if !topItems.isEmpty && query.isEmpty { EditButton() }
+            if !topItems.isEmpty && query.isEmpty { EditItem() }
             Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
             Menu {
                 Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { router.push(.layerEditorNew()) }
@@ -54,7 +54,7 @@ struct LayersView: View {
                     Text("layers.empty.description")
                 } actions: {
                     Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                 }
             } else {
                 ContentUnavailableView(String(localized: "layers.empty.message"), systemImage: "folder")

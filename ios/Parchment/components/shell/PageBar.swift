@@ -7,15 +7,24 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// A page's title, search and trailing actions. iPhone and iPad put them in the navigation bar; the Mac's card
-    /// draws them in its own header, since Catalyst would move a card page's navigation bar into the window toolbar.
+    /// A page's title, search, trailing actions and the less frequent ones for the overflow menu. iPhone and iPad put
+    /// them in the navigation bar; the Mac's card draws them in its own header, since Catalyst would move a card page's
+    /// navigation bar into the window toolbar.
+    func pageBar<Actions: View, Overflow: View>(title: Text? = nil, search: Binding<String>? = nil,
+                                                prompt: LocalizedStringResource? = nil,
+                                                @ViewBuilder actions: () -> Actions,
+                                                @ViewBuilder overflow: () -> Overflow) -> some View {
+        modifier(PageBarModifier(title: title, search: search, prompt: prompt, actions: actions(), overflow: overflow()))
+    }
+
     func pageBar<Actions: View>(title: Text? = nil, search: Binding<String>? = nil, prompt: LocalizedStringResource? = nil,
                                 @ViewBuilder actions: () -> Actions) -> some View {
-        modifier(PageBarModifier(title: title, search: search, prompt: prompt, actions: actions()))
+        pageBar(title: title, search: search, prompt: prompt, actions: actions) { EmptyView() }
     }
 
     func pageBar(title: Text? = nil, search: Binding<String>? = nil, prompt: LocalizedStringResource? = nil) -> some View {
-        modifier(PageBarModifier(title: title, search: search, prompt: prompt, actions: Optional<EmptyView>.none))
+        modifier(PageBarModifier(title: title, search: search, prompt: prompt, actions: Optional<EmptyView>.none,
+                                 overflow: EmptyView()))
     }
 }
 
@@ -48,11 +57,14 @@ struct PaneBarHasSearchKey: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-private struct PageBarModifier<Actions: View>: ViewModifier {
+private struct PageBarModifier<Actions: View, Overflow: View>: ViewModifier {
     let title: Text?
     let search: Binding<String>?
     let prompt: LocalizedStringResource?
     let actions: Actions?
+    let overflow: Overflow
+
+    private var hasOverflow: Bool { Overflow.self != EmptyView.self }
 
     @Environment(\.isInPagePane) private var inPane
 
@@ -65,13 +77,23 @@ private struct PageBarModifier<Actions: View>: ViewModifier {
             content
                 .modifier(SearchableIfSet(text: search, prompt: prompt))
                 .modifier(NavigationTitleIfSet(title: title))
-                .modifier(TrailingToolbarIfSet(actions: actions))
+                .modifier(TrailingToolbarIfSet(actions: actions, overflow: hasOverflow ? overflow : nil))
         }
     }
 
     private var declared: PaneBarContent {
         PaneBarContent(title: title, search: search.map { PaneBarContent.Search(text: $0, prompt: prompt.map { String(localized: $0) } ?? "") },
-                       actions: actions.map { AnyView($0) })
+                       actions: paneActions)
+    }
+
+    private var paneActions: AnyView? {
+        guard actions != nil || hasOverflow else { return nil }
+        return AnyView(Group {
+            actions
+            if hasOverflow {
+                Menu { overflow } label: { Label("general.more", systemImage: "ellipsis") }
+            }
+        })
     }
 }
 
@@ -96,15 +118,18 @@ private struct NavigationTitleIfSet: ViewModifier {
     }
 }
 
-private struct TrailingToolbarIfSet<Actions: View>: ViewModifier {
+/// Close, then the page's actions, then its overflow menu: the order iPhone Duo's vertical bar reads top to bottom.
+private struct TrailingToolbarIfSet<Actions: View, Overflow: View>: ViewModifier {
     let actions: Actions?
+    let overflow: Overflow?
 
     func body(content: Content) -> some View {
-        if let actions {
+        if actions != nil || overflow != nil {
             content
                 .toolbar {
-                    BarItem(placement: .topBarTrailing) { actions }
                     SheetCloseItem()
+                    if let actions, Actions.self != EmptyView.self { BarItem(placement: .topBarTrailing, priority: .high) { actions } }
+                    if let overflow { OverflowItems { overflow } }
                 }
                 .declaresSheetClose()
         } else {

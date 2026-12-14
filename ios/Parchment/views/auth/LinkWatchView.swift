@@ -88,26 +88,12 @@ struct LinkWatchView: View {
     private var toolbar: some ToolbarContent {
         switch model.phase {
         case .entering:
-            BarItem(placement: .cancellationAction) {
-                Button("general.cancel") { router.home() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                if model.busy {
-                    ProgressView()
-                } else {
-                    Button("general.continue") { Task { await model.lookUp() } }
-                        .disabled(!model.complete)
-                }
-            }
+            CancelItem { router.home() }
+            ConfirmItem("general.continue", disabled: !model.complete, busy: model.busy) { Task { await model.lookUp() } }
         case .confirming:
-            BarItem(placement: .cancellationAction) {
-                Button("general.cancel") { Task { await model.decline() } }
-                    .disabled(model.busy)
-            }
+            CancelItem(disabled: model.busy) { Task { await model.decline() } }
         case .done:
-            ToolbarItem(placement: .confirmationAction) {
-                Button("general.done") { router.home() }
-            }
+            ConfirmItem { router.home() }
         }
     }
 }

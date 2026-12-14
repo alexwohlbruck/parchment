@@ -109,7 +109,7 @@ struct QuickEditSubmit: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .controlSize(.large)
             .disabled(!enabled || submitting)
             .listRowBackground(Color.clear)

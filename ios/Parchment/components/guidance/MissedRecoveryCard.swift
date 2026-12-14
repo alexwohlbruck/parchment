@@ -49,7 +49,7 @@ struct MissedRecoveryCard: View {
                     Button { onTake(better) } label: {
                         Text("guidance.recovery.switch").font(.headline).padding(.horizontal, 6).frame(minHeight: 36)
                     }
-                    .buttonStyle(.glassProminent)
+                    .actionButton(.primary)
                     .buttonBorderShape(.capsule)
                     .tint(.green)
                 }

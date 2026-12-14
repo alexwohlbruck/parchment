@@ -20,9 +20,7 @@ struct DeleteAccountSheet: View {
                 submit: { try await auth.deleteAccount(code: $0, passkey: $1) },
                 done: { dismiss() })
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.cancel") { dismiss() }
-                }
+                CancelItem { dismiss() }
             }
         }
     }

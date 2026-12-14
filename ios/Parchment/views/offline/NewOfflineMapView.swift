@@ -251,7 +251,7 @@ struct NewOfflineMapView: View {
                 Label(editing == nil ? "offlineMaps.new.download" : "offlineMaps.new.saveChanges", systemImage: "arrow.down.circle")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .controlSize(.large)
             .disabled(bounds == nil || tooLarge || connectivity.isOffline || saving)
         }

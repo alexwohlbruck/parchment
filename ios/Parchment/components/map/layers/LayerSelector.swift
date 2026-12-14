@@ -54,13 +54,11 @@ struct LayerSelector: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             }
-            .scrollEdgeEffectStyle(.hard, for: .top)
+            .pinnedHeader()
             .navigationTitle("layers.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                BarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { map.isLayerSelectorOpen = false }
-                }
+                CloseItem { map.isLayerSelectorOpen = false }
             }
         }
         .sheetDetents([fitted, .large], selection: detent)

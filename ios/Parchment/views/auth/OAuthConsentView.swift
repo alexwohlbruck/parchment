@@ -22,9 +22,7 @@ struct OAuthConsentView: View {
             content
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    BarItem(placement: .cancellationAction) {
-                        Button("oauthConsent.cancel", action: cancel).disabled(approving)
-                    }
+                    CancelItem(title: "oauthConsent.cancel", disabled: approving, action: cancel)
                 }
         }
         .task(id: query) { await load() }

@@ -53,10 +53,8 @@ struct GuidanceMapButtons: View {
             Image(systemName: systemImage)
                 .font((large ? Font.title2 : .title3).weight(.medium))
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: large ? 64 : 48, height: large ? 64 : 48)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
+        .glassCircleButton(size: large ? 64 : 48)
         .accessibilityLabel(Text(label))
     }
 }

@@ -86,7 +86,7 @@ struct RoutesView: View {
                         Label(String(localized: "library.empty.noRoutes"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                     } actions: {
                         Button("library.routeImport.draw") { router.push(.routeBuilder) }
-                            .buttonStyle(.borderedProminent)
+                            .actionButton(.primary)
                     }
                 }
             } else if !query.isEmpty {

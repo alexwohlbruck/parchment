@@ -43,12 +43,10 @@ struct RouteDetailView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .pageBar(title: Text(verbatim: title)) {
+            EmptyView()
+        } overflow: {
             if let saved {
-                Menu {
-                    RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute", onPage: true)
-                } label: {
-                    Label("general.more", systemImage: "ellipsis")
-                }
+                RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute", onPage: true)
             }
         }
         .toolbarTitleDisplayMode(.inline)

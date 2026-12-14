@@ -36,9 +36,7 @@ struct LayerStoreSheet: View {
                 LayerStoreDetail(templateId: item.templateId, edits: edits)
             }
             .toolbar {
-                BarItem(placement: .cancellationAction) {
-                    Button("general.close", systemImage: "xmark") { dismiss() }
-                }
+                CloseItem { dismiss() }
             }
         }
     }
@@ -87,7 +85,7 @@ private struct LayerStoreAddButton: View {
         } else {
             Button("layers.store.add", systemImage: "plus") { Task { await edits.add(item) } }
                 .font(.caption.weight(.medium))
-                .buttonStyle(.bordered)
+                .actionButton()
                 .controlSize(.small)
                 .disabled(edits.adding.contains(item.templateId))
         }

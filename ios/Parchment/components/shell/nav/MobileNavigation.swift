@@ -40,12 +40,15 @@ struct MobileNavigation: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        DashboardHome(
-            isCollapsed: detent == .peek,
-            isHalf: detent == .half,
-            onSearchFocus: { detent = .large },
-            onLibraryBottom: { DashboardHalfDetent.libraryBottom = $0 }
-        )
+        NavigationStack {
+            DashboardHome(
+                isCollapsed: detent == .peek,
+                isHalf: detent == .half,
+                onSearchFocus: { detent = .large },
+                onLibraryBottom: { DashboardHalfDetent.libraryBottom = $0 }
+            )
+            .dashboardAccountBar()
+        }
         .environment(\.sheetZoomNamespace, zoom)
         .sheetDetents([.peek, .half, .large], selection: $detent)
         .presentationDragIndicator(.hidden)

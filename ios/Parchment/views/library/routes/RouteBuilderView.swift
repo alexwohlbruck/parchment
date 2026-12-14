@@ -183,11 +183,11 @@ struct RouteBuilderView: View {
             } label: {
                 Text("directions.title").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .actionButton()
             Button { saving = true } label: {
                 Text(store.editingRouteId == nil ? "library.routeBuilder.save.route" : "library.routeBuilder.save.changes").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
         }
         .controlSize(.large)
         .disabled(!store.canRoute)
@@ -256,7 +256,7 @@ private struct RouteBuilderOptions: View {
                     } label: {
                         Label(bikeLabel, systemImage: "bicycle")
                     }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                 }
             }
             .controlSize(.small)
@@ -273,14 +273,8 @@ private struct RouteBuilderOptions: View {
         }
     }
 
-    @ViewBuilder
     private func toggle(_ key: LocalizedStringKey, _ symbol: String, _ isOn: Binding<Bool>) -> some View {
-        let button = Button { isOn.wrappedValue.toggle() } label: { Label(key, systemImage: symbol) }
-            .accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
-        if isOn.wrappedValue {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered).tint(.secondary)
-        }
+        Button { isOn.wrappedValue.toggle() } label: { Label(key, systemImage: symbol) }
+            .chipButton(selected: isOn.wrappedValue)
     }
 }

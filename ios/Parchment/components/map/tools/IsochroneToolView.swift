@@ -78,7 +78,7 @@ struct IsochroneToolView: View {
                 Text(store.failure == .unreachable ? "isochrone.unreachable" : "isochrone.errorGeneric")
                     .font(.subheadline).foregroundStyle(.secondary)
                 Button { store.retry() } label: { Label("isochrone.retry", systemImage: "arrow.clockwise") }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             }
         } else {
             Text(store.status == .loading ? "isochrone.loading" : "isochrone.empty")

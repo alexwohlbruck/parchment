@@ -204,7 +204,7 @@ struct AliasEditor: View {
                 Button(action: save) {
                     if saving { ProgressView() } else { Text("general.save") }
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .disabled(!canSave)
             }
         }

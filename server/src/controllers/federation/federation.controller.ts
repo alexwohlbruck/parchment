@@ -11,6 +11,8 @@ import {
 } from '../../services/federation/federation-auth.service'
 import { canonicalJson, NonCanonicalJsonError } from '../../lib/federation/canonical-json'
 import { parseHandle } from '../../lib/federation/handle'
+import { ACCOUNT_DELETED_PATH } from '../../lib/federation/account-deletion'
+import { handleAccountDeletedNotice } from '../../services/federation/account-deletion-notices.service'
 import { logger } from '../../lib/logger'
 import { federationRateLimit } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
@@ -145,6 +147,59 @@ app.post(
       tags: ['Federation'],
       description:
         'Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once. A body that is not valid RFC 8785 canonical JSON (integer-like keys, non-finite numbers, lone surrogates) is rejected with 400.',
+    },
+  },
+)
+
+/**
+ * Account deletion notice
+ * POST /federation/account-deleted
+ * A peer announces that one of its users deleted their account. Signed by the
+ * peer server alone, since the user's keys are gone.
+ */
+app.post(
+  ACCOUNT_DELETED_PATH,
+  async ({ body, request, status, set }) => {
+    let senderServerId: string
+    try {
+      ;({ senderServerId } = await verifyInboundRequest({
+        method: request.method,
+        path: ACCOUNT_DELETED_PATH,
+        bodyJson: canonicalJson(body),
+        headers: request.headers,
+      }))
+    } catch (err) {
+      logger.warn({ err: (err as Error).message }, 'Account deletion notice failed S2S auth')
+      return status(401, {
+        message: 'Federation auth failed',
+        supported_protocol_versions: getSupportedProtocolVersions(),
+      })
+    }
+
+    const result = await handleAccountDeletedNotice(body.handle, senderServerId)
+    if (result === 'not-hosted-by-sender') {
+      logger.warn({ sender: senderServerId, handle: body.handle }, 'Account deletion notice for a foreign handle')
+      return status(403, { message: 'Handle is not hosted by the sending server' })
+    }
+
+    set.status = 202
+    return { success: true }
+  },
+  {
+    body: t.Object({ handle: t.String({ maxLength: 320 }) }),
+    response: {
+      202: t.Object({ success: t.Boolean() }),
+      401: t.Object({
+        message: t.String(),
+        supported_protocol_versions: t.Array(t.Number()),
+      }),
+      403: t.Object({ message: t.String() }),
+    },
+    detail: {
+      tags: ['Federation'],
+      summary: 'Receive an account deletion notice',
+      description:
+        "A peer server announces that `handle`, one of its own users, deleted their account. The request carries only the server signature (`X-Parchment-*` headers over the canonical JSON body); the handle's domain must equal the sending server's id, or the notice is refused with 403. On success every local friendship, invitation, share in either direction, location-sharing row, key pin, block and cached profile naming the handle is removed. Repeating a notice is harmless.",
     },
   },
 )

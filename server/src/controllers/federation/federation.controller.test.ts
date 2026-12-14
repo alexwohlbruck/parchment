@@ -24,6 +24,14 @@ mock.module('../../services/federation/federation.service', () => ({
   processFederationMessage,
 }))
 
+const handleAccountDeletedNotice = mock(
+  async (_handle: string, _sender: string) => 'purged' as 'purged' | 'not-hosted-by-sender',
+)
+
+mock.module('../../services/federation/account-deletion-notices.service', () => ({
+  handleAccountDeletedNotice,
+}))
+
 let authThrows: Error | null = null
 const verifyInboundRequest = mock(async (_args: unknown) => {
   if (authThrows) throw authThrows
@@ -75,6 +83,8 @@ beforeEach(() => {
   processFederationMessage.mockClear()
   processFederationMessage.mockImplementation(async () => ({ success: true }))
   verifyInboundRequest.mockClear()
+  handleAccountDeletedNotice.mockClear()
+  handleAccountDeletedNotice.mockImplementation(async () => 'purged')
 })
 
 describe('GET /.well-known/parchment-server', () => {
@@ -234,4 +244,44 @@ describe('POST /federation/inbox — message handling', () => {
       expect(verifyInboundRequest).not.toHaveBeenCalled()
     })
   }
+})
+
+describe('POST /federation/account-deleted', () => {
+  const notice = { handle: 'bob@peer.example' }
+
+  test('purges the handle for the authenticated sender and answers 202', async () => {
+    const res = await req(app).post('/federation/account-deleted', { body: notice })
+
+    expect(res.status).toBe(202)
+    expect(handleAccountDeletedNotice).toHaveBeenCalledWith('bob@peer.example', 'peer.example')
+    const args = verifyInboundRequest.mock.calls[0][0] as any
+    expect(args.path).toBe('/federation/account-deleted')
+    expect(JSON.parse(args.bodyJson)).toEqual(notice)
+  })
+
+  test('401s without touching anything when the server signature fails', async () => {
+    authThrows = new Error('bad signature')
+
+    const res = await req(app).post('/federation/account-deleted', { body: notice })
+
+    expect(res.status).toBe(401)
+    expect(handleAccountDeletedNotice).not.toHaveBeenCalled()
+  })
+
+  test('403s for a handle the sender does not host', async () => {
+    handleAccountDeletedNotice.mockResolvedValueOnce('not-hosted-by-sender')
+
+    const res = await req(app).post('/federation/account-deleted', {
+      body: { handle: 'carol@victim.example' },
+    })
+
+    expect(res.status).toBe(403)
+  })
+
+  test('422s without a handle', async () => {
+    const res = await req(app).post('/federation/account-deleted', { body: {} })
+
+    expect(res.status).toBe(422)
+    expect(verifyInboundRequest).not.toHaveBeenCalled()
+  })
 })

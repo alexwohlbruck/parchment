@@ -24,7 +24,12 @@ object AuthorKey {
 }
 
 @Serializable
-enum class ReportContentType { @SerialName("review") Review, @SerialName("note") Note, @SerialName("ask-answer") AskAnswer, @SerialName("user") User }
+enum class ReportContentType(val wire: String) {
+    @SerialName("review") Review("review"),
+    @SerialName("note") Note("note"),
+    @SerialName("ask-answer") AskAnswer("ask-answer"),
+    @SerialName("user") User("user"),
+}
 
 @Serializable
 enum class ReportReason(val labelKey: String) {
@@ -52,6 +57,9 @@ data class ReportTarget(
     val authorName: String? = null,
     val context: ReportContext,
 ) {
+    /** `contentKey` in `author-key.ts`: how the server lists what this user reported. */
+    val contentKey: String get() = "${contentType.wire}:$contentId"
+
     companion object {
         private const val TEXT_LIMIT = 2000
 

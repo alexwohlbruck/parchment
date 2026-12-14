@@ -1,6 +1,6 @@
 package app.parchment
 
-import app.parchment.lib.moderation.AuthorKey
+import app.parchment.lib.moderation.ReportTarget
 import app.parchment.services.moderation.ModerationService
 import app.parchment.stores.moderation.BlocksStore
 import kotlinx.coroutines.flow.StateFlow
@@ -512,7 +512,7 @@ class AppContainer(context: Context) {
     val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
     val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update, integrationsStore::settle)
-    val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"), isHidden = { blocksStore.isBlocked(AuthorKey.note(it)) })
+    val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"), isHidden = { blocksStore.isHidden(ReportTarget.note(it)) })
     val centrePinStore = CentrePinStore()
     val osmAccount = OsmAccountService(api) { serverStore.selected.value }
     val notesService = NotesService(api, notesStore, osmAccount)

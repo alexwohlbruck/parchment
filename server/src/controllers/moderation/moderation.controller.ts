@@ -79,7 +79,7 @@ member.post(
       summary: 'Block an author',
       description:
         "Hides the author's content from the caller: reviews in place details, notes and comments in `GET /notes`, " +
-        'and friend invitations and shares from a blocked Parchment user. Blocking the same author again renames the entry.',
+        'and friend invitations, shares and shared collections from a blocked Parchment user. Blocking the same author again renames the entry.',
       responses: { 200: jsonResponse(t.Object({ block: blockSchema }), 'The block') },
     },
   },

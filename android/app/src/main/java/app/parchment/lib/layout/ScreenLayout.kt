@@ -33,6 +33,10 @@ data class ScreenLayout(
     val widthDp: Float,
     val heightDp: Float,
     val hinge: Hinge? = null,
+    /** A vertical fold the window reports even lying flat, when it doesn't split the window. */
+    val crease: Hinge? = null,
+    /** The device folds, whether or not it says where right now. */
+    val foldable: Boolean = false,
 ) {
     val narrow: Boolean get() = widthDp < NARROW_WIDTH_DP
 
@@ -80,6 +84,7 @@ fun screenLayout(
     hinges: List<Hinge> = emptyList(),
     tabletop: Boolean = false,
     input: InputEnvironment = InputEnvironment(),
+    foldable: Boolean = false,
 ): ScreenLayout {
     val across = hinges.firstOrNull { !it.vertical && (tabletop || it.separating) }
     if (across != null) return ScreenLayout(LayoutMode.Tabletop, widthDp, heightDp, across)
@@ -93,5 +98,8 @@ fun screenLayout(
         heightDp < COMPACT_HEIGHT_DP && widthDp > heightDp -> LayoutMode.Landscape
         else -> LayoutMode.forWidth(widthDp)
     }
-    return ScreenLayout(if (mode == LayoutMode.Expanded && input.desktop) LayoutMode.Desktop else mode, widthDp, heightDp)
+    return ScreenLayout(
+        if (mode == LayoutMode.Expanded && input.desktop) LayoutMode.Desktop else mode, widthDp, heightDp,
+        crease = hinges.firstOrNull { it.vertical }, foldable = foldable,
+    )
 }

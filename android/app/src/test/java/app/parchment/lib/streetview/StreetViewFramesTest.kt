@@ -40,4 +40,21 @@ class StreetViewFramesTest {
         val frames = streetViewFrames(screenLayout(900f, 804f, listOf(hinge), tabletop = true), Frame(0f, 300f, 0f, 0f))
         assertEquals(392f, frames.inset.bottom, 0.01f)
     }
+
+    @Test fun `a flat fold keeps the controls past its crease`() {
+        val crease = Hinge(420f, 0f, 424f, 900f, vertical = true, separating = false)
+        val frames = streetViewFrames(screenLayout(844f, 900f, listOf(crease)), none)
+        assertEquals(424f, frames.controls.left)
+        assertEquals(Frame(8f, 8f, 368f, 8f + 360f * 9f / 16f), frames.inset)
+    }
+
+    @Test fun `an open foldable that hides its crease keeps the controls in the end half`() {
+        val frames = streetViewFrames(screenLayout(844f, 900f, foldable = true), none)
+        assertEquals(422f, frames.controls.left)
+    }
+
+    @Test fun `a folded foldable and a tablet centre the controls`() {
+        assertEquals(0f, streetViewFrames(screenLayout(412f, 915f, foldable = true), none).controls.left)
+        assertEquals(0f, streetViewFrames(screenLayout(1280f, 800f), none).controls.left)
+    }
 }

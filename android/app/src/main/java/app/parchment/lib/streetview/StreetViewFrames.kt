@@ -22,7 +22,8 @@ private const val INSET_MAX_SHARE = 0.5f
 
 /**
  * `StreetViewPip.vue`'s inset, kept 16:9: full width under the status bar on a phone held upright, otherwise a card in
- * the top start corner, never across a book fold and above a tabletop one. [safe] is the system bars and cutouts.
+ * the top start corner, never across a book fold and above a tabletop one. [safe] is the system bars and cutouts. The
+ * controls stay off a flat fold's crease, or keep to the end half of an open foldable that doesn't say where it is.
  */
 fun streetViewFrames(layout: ScreenLayout, safe: Frame): StreetViewFrames {
     val width = layout.widthDp
@@ -39,7 +40,8 @@ fun streetViewFrames(layout: ScreenLayout, safe: Frame): StreetViewFrames {
         insetHeight = max(0f, bottomLimit - top)
         insetWidth = insetHeight * 16f / 9f
     }
-    val controlsLeft = max(safe.left, book?.right ?: 0f)
+    val unknownCrease = if (layout.foldable && layout.mode.wide) width / 2 else 0f
+    val controlsLeft = max(safe.left, book?.right ?: layout.crease?.right ?: unknownCrease)
     return StreetViewFrames(
         inset = Frame(left, top, left + insetWidth, top + insetHeight),
         controls = Frame(controlsLeft, safe.top, width - safe.right, height - safe.bottom),

@@ -80,7 +80,7 @@ struct VehicleDisc: View {
 
     var body: some View {
         LucideGlyph(name: Vehicles.icon(vehicle.type), size: size * 0.45)
-            .foregroundStyle(filled ? Color(.systemBackground) : .secondary)
+            .foregroundStyle(filled ? Color.knockout : .secondary)
             .frame(width: size, height: size)
             .background(filled ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.fill.tertiary), in: Circle())
     }

@@ -291,7 +291,7 @@ private struct HandoffRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
             Circle()
-                .fill(Color(.systemBackground))
+                .fill(Color.knockout)
                 .strokeBorder(above ?? Color(.separator), lineWidth: 3)
                 .frame(width: 16, height: 16)
                 .timelineNodes([node])

@@ -32,7 +32,7 @@ struct IconBadges: View {
         HStack(spacing: -6) {
             ForEach(Array(looks.prefix(3).enumerated()), id: \.offset) { _, look in
                 ItemIcon(look: look, size: .xxs, shape: .circle)
-                    .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(Color.knockout, lineWidth: 1.5))
             }
         }
     }

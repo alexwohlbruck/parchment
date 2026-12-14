@@ -36,13 +36,14 @@ final class StreetViewMapLayers: StreetViewMap {
 
     func flyStreetView(to point: Coordinates) {
         guard let mapView else { return }
-        let camera = mapView.camera.copy() as! MLNMapCamera
-        camera.centerCoordinate = CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
-        mapView.fly(to: camera, completionHandler: nil)
+        let center = CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
+        mapView.setCenter(center, zoomLevel: StreetViewRules.mapZoom(current: mapView.zoomLevel, opening: true), animated: true)
     }
 
-    func jumpStreetView(to point: Coordinates) {
-        mapView?.setCenter(CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng), animated: false)
+    func jumpStreetView(to point: Coordinates, opening: Bool) {
+        guard let mapView else { return }
+        let center = CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
+        mapView.setCenter(center, zoomLevel: StreetViewRules.mapZoom(current: mapView.zoomLevel, opening: opening), animated: false)
     }
 
     func showPegman(_ pegman: Pegman?) {

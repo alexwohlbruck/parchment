@@ -40,4 +40,23 @@ struct StreetViewFramesTests {
         let frames = StreetViewFrames(size: CGSize(width: 900, height: 700), safe: (24, 0, 20, 0), compactWidth: false, division: fold)
         #expect(frames.inset.maxY == 192)
     }
+
+    @Test func aFlatFoldablesControlsSitPastItsCrease() {
+        let crease = CGRect(x: 418, y: 0, width: 8, height: 900)
+        let frames = StreetViewFrames(size: CGSize(width: 844, height: 900), safe: (24, 0, 20, 0), compactWidth: false, crease: crease)
+        #expect(frames.controls.minX == crease.maxX)
+        #expect(frames.inset == CGRect(x: 8, y: 32, width: 360, height: 202.5))
+    }
+
+    @Test func aFoldableThatHidesItsCreaseKeepsTheControlsInTheTrailingHalf() {
+        let frames = StreetViewFrames(size: CGSize(width: 844, height: 900), safe: (24, 0, 20, 0), compactWidth: false, foldable: true)
+        #expect(frames.controls.minX == 422)
+    }
+
+    @Test func aFoldedFoldableAndAnyOtherDeviceCentreTheControls() {
+        let folded = StreetViewFrames(size: CGSize(width: 402, height: 874), safe: (62, 0, 34, 0), compactWidth: true, foldable: true)
+        let tablet = StreetViewFrames(size: CGSize(width: 820, height: 1180), safe: (24, 0, 20, 0), compactWidth: false)
+        #expect(folded.controls.minX == 0)
+        #expect(tablet.controls.minX == 0)
+    }
 }

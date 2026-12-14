@@ -22,6 +22,9 @@ nonisolated enum DeviceModel {
         "iPad17,1": "iPad Pro 11-inch", "iPad17,2": "iPad Pro 11-inch", "iPad17,3": "iPad Pro 13-inch", "iPad17,4": "iPad Pro 13-inch",
     ]
 
+    /// Foldables, whose crease the system may not report while they lie flat.
+    static let foldables: Set<String> = ["iPhone19,4"]
+
     static func name(identifier: String, tablet: Bool) -> String {
         names[identifier] ?? (tablet ? "iPad" : "iPhone")
     }

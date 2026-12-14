@@ -88,4 +88,11 @@ struct StreetViewRulesTests {
         #expect(PegmanShape.screenAngle(bearing: 10, mapBearing: 350) == 20)
         #expect(PegmanShape.screenAngle(bearing: 0, mapBearing: 90) == -90)
     }
+
+    @Test func openingFramesTheMapAtStreetLevelAndSteppingKeepsTheZoom() {
+        #expect(StreetViewRules.streetLevelZoom == 17)
+        #expect(StreetViewRules.mapZoom(current: 3, opening: true) == 17)
+        #expect(StreetViewRules.mapZoom(current: 18.5, opening: true) == 18.5)
+        #expect(StreetViewRules.mapZoom(current: 15, opening: false) == 15)
+    }
 }

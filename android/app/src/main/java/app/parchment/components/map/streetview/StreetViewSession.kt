@@ -26,11 +26,13 @@ import app.parchment.lib.api.ApiException
 import app.parchment.lib.geo.bearingDeg
 import app.parchment.lib.layers.LayerLibrary
 import app.parchment.lib.streetview.CameraType
+import app.parchment.lib.streetview.STREET_LEVEL_ZOOM
 import app.parchment.lib.streetview.STREET_VIEW_LAYER
 import app.parchment.lib.streetview.StreetOpenRequest
 import app.parchment.lib.streetview.StreetView
 import app.parchment.lib.streetview.autoEnablesCoverage
 import app.parchment.lib.streetview.replacesRoute
+import app.parchment.lib.streetview.streetMapZoom
 import app.parchment.lib.streetview.verticalFov
 import app.parchment.lib.streetview.zoomForFov
 import app.parchment.router.AppNavigator
@@ -137,7 +139,7 @@ fun rememberOpenStreetView(): (StreetOpenRequest) -> Unit {
 
 private fun openStreetView(state: StreetViewState, canvas: MapCanvasState, navigator: AppNavigator, request: StreetOpenRequest) {
     state.target = request.target
-    canvas.flyTo(request.position)
+    canvas.flyTo(request.position, streetMapZoom(canvas.zoom ?: STREET_LEVEL_ZOOM, opening = true))
     val route = Route.Street(request.imageId)
     if (replacesRoute(navigator.current is Route.Street)) navigator.replace(route) else navigator.navigate(route)
 }
@@ -210,7 +212,7 @@ fun StreetViewSession(state: StreetViewState, canvas: MapCanvasState, navigator:
             state.current = loaded
             state.texture = "$id@1"
             state.view = state.clamp(next)
-            canvas.jumpTo(position)
+            canvas.jumpTo(position, streetMapZoom(canvas.zoom ?: STREET_LEVEL_ZOOM, opening = first))
             state.loading = false
             if (previous != null) {
                 state.leaving = previous

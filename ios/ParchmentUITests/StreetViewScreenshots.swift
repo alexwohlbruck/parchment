@@ -118,6 +118,23 @@ nonisolated final class StreetViewScreenshots: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// A deep link to STREET_URL from a map at CAMERA, turned to its side unless UPRIGHT is set: OPEN_PATH, then
+    /// STEPPED_PATH after STEPS steps forward.
+    @MainActor func testDeepLink() throws {
+        if env["UPRIGHT"] == nil { XCUIDevice.shared.orientation = .landscapeLeft }
+        let app = launch(["-url", env["STREET_URL"] ?? "/street/900000000000001", "-camera", env["CAMERA"] ?? "39.5,-95,3"])
+        XCTAssertTrue(app.buttons["Swap views"].firstMatch.waitForExistence(timeout: 25))
+        sleep(UInt32(env["SETTLE"] ?? "8") ?? 8)
+        save("OPEN_PATH")
+        let forward = app.buttons["Step forward"].firstMatch
+        for _ in 0..<(Int(env["STEPS"] ?? "1") ?? 1) where forward.isEnabled {
+            forward.tap()
+            sleep(4)
+        }
+        save("STEPPED_PATH")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     private func save(_ key: String) {
         guard let path = env[key] else { return }
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: path))

@@ -14,9 +14,10 @@ nonisolated struct StreetViewFrames: Equatable, Sendable {
 
     /// `StreetViewPip.vue`'s inset, kept 16:9: full width under the status bar on a phone held upright, otherwise a
     /// card in the top leading corner. It stays out of the safe area and the system's occlusions (iPhone Duo's status
-    /// region), on the leading side of a vertical fold and above a horizontal one.
+    /// region), on the leading side of a vertical fold and above a horizontal one. The controls stay off a flat
+    /// foldable's `crease`, or keep to the trailing half of an open `foldable` that doesn't say where its crease is.
     init(size: CGSize, safe: (top: CGFloat, leading: CGFloat, bottom: CGFloat, trailing: CGFloat),
-         compactWidth: Bool, division: CGRect? = nil, occlusions: [CGRect] = []) {
+         compactWidth: Bool, division: CGRect? = nil, occlusions: [CGRect] = [], crease: CGRect? = nil, foldable: Bool = false) {
         let m = Self.margin
         let vertical = division.flatMap { $0.height > $0.width && $0.minX > 0 ? $0 : nil }
         let horizontal = division.flatMap { $0.width >= $0.height && $0.minY > 0 ? $0 : nil }
@@ -34,7 +35,9 @@ nonisolated struct StreetViewFrames: Equatable, Sendable {
             height = max(0, bottomLimit - top)
             width = height * 16 / 9
         }
-        let controlsLeft = max(safe.leading, vertical?.maxX ?? 0)
+        let flatCrease = crease.flatMap { $0.height > $0.width && $0.minX > 0 ? $0 : nil }
+        let unknownCrease = foldable && !compactWidth ? size.width / 2 : 0
+        let controlsLeft = max(safe.leading, vertical?.maxX ?? flatCrease?.maxX ?? unknownCrease)
         self.size = size
         inset = CGRect(x: left, y: top, width: width, height: height)
         controls = CGRect(x: controlsLeft, y: safe.top, width: max(0, size.width - safe.trailing - controlsLeft),

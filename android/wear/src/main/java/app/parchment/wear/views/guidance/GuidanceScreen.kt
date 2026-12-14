@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -102,6 +103,7 @@ fun GuidanceScreen(
     metric: Boolean,
     openSteps: () -> Unit,
     openVoice: () -> Unit,
+    arrival: ArrivalRow,
     done: () -> Unit,
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -123,7 +125,7 @@ fun GuidanceScreen(
             AnimatedPage(page, pager) {
                 when (page) {
                     0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local, headings, metric)
-                    1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice, metric)
+                    1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice, metric, arrival)
                     else -> MapPage(route, map)
                 }
             }
@@ -221,7 +223,10 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, s
 }
 
 @Composable
-private fun TripPage(state: WatchGuidanceState, local: WatchGuidanceSession.Local?, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit, openVoice: () -> Unit, metric: Boolean) {
+private fun TripPage(
+    state: WatchGuidanceState, local: WatchGuidanceSession.Local?, model: GuidanceViewModel, hasSteps: Boolean, openSteps: () -> Unit,
+    openVoice: () -> Unit, metric: Boolean, arrival: ArrivalRow,
+) {
     val list = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = list) { padding ->
@@ -234,6 +239,22 @@ private fun TripPage(state: WatchGuidanceState, local: WatchGuidanceSession.Loca
             }
             state.destinationName?.let { name ->
                 item { Text(name, Modifier.transformedItem(this, spec), style = MaterialTheme.typography.bodySmall, maxLines = 2, textAlign = TextAlign.Center) }
+            }
+            when {
+                arrival.sharingWith != null -> {
+                    item { ListText(t(R.string.watch__guidance__sharingArrival, "names" to arrival.sharingWith), spec) }
+                    if (arrival.queued) item { ListText(stringResource(R.string.watch__guidance__arrivalQueued), spec, small = true) }
+                }
+                arrival.canShare -> item {
+                    Button(
+                        onClick = arrival.open,
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                        icon = { Icon(Icons.Filled.Group, contentDescription = null) },
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        transformation = SurfaceTransformation(spec),
+                        label = { Text(stringResource(R.string.watch__guidance__shareArrival)) },
+                    )
+                }
             }
             local?.profile?.let { profile ->
                 item { ElevationProfile(profile, metric, Modifier.transformedItem(this, spec).padding(horizontal = RoundTextInset), position = local.along) }

@@ -41,9 +41,13 @@
 * Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
 * Timeline: tap a stay at one of your saved places to open that place.
 * iPhone Duo: the map fits every pose. Closed, controls sit beside the status bar; open, you get the iPad layout; half open, the map and your page split at the fold.
+* Apple Watch and Wear OS: friends, private collections and recent places show on your watch even with your phone left behind. Your phone sends the keys by itself, and you can turn this off in Navigation settings.
+* Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
+* See which watch can read your private data in Sessions.
 
 ### Changed
 
+* Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 * Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, the map controls grouped down the right edge with a 3D button, and the selected place marked with a pin in its category colour.
@@ -61,6 +65,8 @@
 
 ### Fixed
 
+* Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.
+* Timeline: flights show as flights even when they're the day's last trip or your phone's location points arrive late.
 * iPhone, iPad, Mac and Android: satellite imagery that loads slowly or fails shows the area a little softer until it arrives, instead of a blank or very blurry patch.
 * iPhone, iPad, Mac and Android: with 3D terrain on, roads and other map details fill in across a large map that isn't moving, instead of staying blank in patches until you pan.
 * Wear OS: on small round watches, the travel mode buttons and place details no longer run off the edge of the screen as you scroll.
@@ -115,6 +121,7 @@
 * iPad: the card sits as close to the bottom edge as to the side, and raising it no longer moves the map.
 * iPhone and iPad: a lowered sheet or card shows its page's whole title and search field instead of tucking the title under the buttons.
 * iPhone and iPad: the dashboard's tiles keep one text size instead of shrinking the longer names.
+* Apple Watch: after signing out on the watch, the last account's friends and places no longer come back the next time the app opens.
 
 ## [0.29.0] - 2026-12-11
 

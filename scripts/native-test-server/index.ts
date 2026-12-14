@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { DEFAULT_TOKEN } from './account'
 import { FIXTURE_SEED_HEX } from './identity'
@@ -12,6 +13,7 @@ const { values } = parseArgs({
     offline: { type: 'boolean', default: false },
     raster: { type: 'string' },
     quiet: { type: 'boolean', default: false },
+    writes: { type: 'string' },
     'google-key-file': { type: 'string' },
     'google-root-limit': { type: 'string', default: '3' },
   },
@@ -24,6 +26,11 @@ configurePhotorealistic({
 })
 
 const port = Number(values.port)
+const writes = values.writes
+const onWrite = writes
+  ? (method: string, path: string, body: unknown) =>
+      appendFileSync(writes, `${JSON.stringify({ at: new Date().toISOString(), method, path, body })}\n`)
+  : undefined
 const log = values.quiet ? undefined : (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`)
 
 Bun.serve({
@@ -33,7 +40,7 @@ Bun.serve({
   fetch(req, server) {
     // The realtime socket opens and stays quiet: no live pushes, and no reconnect loop in the app.
     if (new URL(req.url).pathname === '/realtime' && server.upgrade(req)) return undefined
-    return handle(req, { offline: values.offline, raster: values.raster, log })
+    return handle(req, { offline: values.offline, raster: values.raster, log, onWrite })
   },
   websocket: { message() {} },
 })

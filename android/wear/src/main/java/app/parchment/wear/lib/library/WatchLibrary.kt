@@ -5,7 +5,9 @@ import app.parchment.lib.library.frequentRank
 import app.parchment.lib.library.isSavedStopIcon
 import app.parchment.lib.place.savedPlaceId
 import app.parchment.lib.watch.WatchAccount
+import app.parchment.lib.watch.WatchCollection
 import app.parchment.lib.watch.WatchContext
+import app.parchment.lib.watch.WatchFriend
 import app.parchment.lib.watch.WatchPlace
 import app.parchment.lib.watch.WatchRecent
 import app.parchment.lib.watch.WatchSettings
@@ -27,17 +29,6 @@ data class ServerLibrary(
     val savedStops: List<WatchStop> = emptyList(),
     val collections: List<WatchCollection> = emptyList(),
     val fetchedAt: Long = 0,
-)
-
-/** A collection as the watch lists it (31o): the user's own, then those friends share, plaintext only. */
-@Serializable
-data class WatchCollection(
-    val id: String,
-    val name: String,
-    val places: List<WatchPlace>,
-    /** The friend who shared it; null for the user's own. */
-    val sharedBy: String? = null,
-    val writable: Boolean = true,
 )
 
 /** `GET /users/me/preferences`, as far as the watch reads it. */
@@ -100,14 +91,25 @@ fun watchCollections(owned: List<Collection>, shared: List<Collection>, bookmark
 private fun Bookmark.toWatchPlace(name: String, kind: String?) =
     WatchPlace(id, name, lat, lng, kind = kind?.ifEmpty { null }, path = savedPlaceId(externalIds)?.let { "/place/$it" })
 
+/** What 31m's keys opened on the watch, standing in for what the phone would send. */
+data class PrivateData(
+    val friends: List<WatchFriend>? = null,
+    val places: List<WatchPlace> = emptyList(),
+    val recents: List<WatchRecent> = emptyList(),
+)
+
 /**
  * What every screen reads. The server's rows lead and the phone adds only what it alone can open: encrypted
- * collections, friends, synced recents and upcoming trips. Recents opened on this watch come first.
+ * collections, friends, synced recents and upcoming trips; with 31m's keys the watch's own [opened] stand in. Recents
+ * opened on this watch come first.
  */
-fun mergeContexts(phone: WatchContext?, server: ServerLibrary?, watchRecents: List<WatchRecent>): WatchContext? {
+fun mergeContexts(phone: WatchContext?, server: ServerLibrary?, watchRecents: List<WatchRecent>, opened: PrivateData = PrivateData()): WatchContext? {
     if (phone == null && server == null) return null
     val base = phone ?: WatchContext()
-    if (server == null) return base.copy(recents = mergeRecents(watchRecents, base.recents))
+    val synced = opened.recents.ifEmpty { base.recents }
+    val friends = opened.friends ?: base.friends
+    fun List<WatchPlace>.plusPrivate() = this + opened.places.filter { place -> none { it.id == place.id } }
+    if (server == null) return base.copy(recents = mergeRecents(watchRecents, synced), friends = friends, favourites = base.favourites.plusPrivate())
     return base.copy(
         account = server.account ?: base.account,
         settings = base.settings.copy(
@@ -116,9 +118,10 @@ fun mergeContexts(phone: WatchContext?, server: ServerLibrary?, watchRecents: Li
             haptics = server.settings.haptics,
         ),
         frequents = server.frequents,
-        favourites = server.favourites + base.favourites.filter { place -> server.favourites.none { it.id == place.id } },
+        favourites = (server.favourites + base.favourites.filter { place -> server.favourites.none { it.id == place.id } }).plusPrivate(),
         savedStops = server.savedStops + base.savedStops.filter { stop -> server.savedStops.none { it.id == stop.id } },
-        recents = mergeRecents(watchRecents, base.recents),
+        recents = mergeRecents(watchRecents, synced),
+        friends = friends,
     )
 }
 

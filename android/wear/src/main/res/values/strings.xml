@@ -854,6 +854,8 @@
     <string name="friends__addDialog__userNotFound">User not found. Check the handle and try again.</string>
     <string name="friends__addFirstFriend">Add your first friend</string>
     <string name="friends__addFriend">Add friend</string>
+    <string name="friends__arrival__arrived">{name} has arrived</string>
+    <string name="friends__arrival__onTheWay">{name} is on the way, arriving at {time}</string>
     <string name="friends__cancel">Cancel</string>
     <string name="friends__countMany">{n} friends</string>
     <string name="friends__countOne">{n} friend</string>
@@ -3583,6 +3585,7 @@
     <string name="settings__auth__scopes__trips_read__title">Plan trips</string>
     <string name="settings__auth__scopes__weather_read__description">Weather, air quality and wildfires</string>
     <string name="settings__auth__scopes__weather_read__title">Check the weather</string>
+    <string name="settings__auth__sessions__canReadPrivate">Can read private data</string>
     <string name="settings__auth__sessions__columns__device">Device</string>
     <string name="settings__auth__sessions__columns__signedIn">Signed in</string>
     <string name="settings__auth__sessions__deleteCurrentDescription">You\'re signed in here — continuing will sign you out immediately.</string>
@@ -4266,6 +4269,7 @@
     <string name="timeline__modes__driving">Drove {distance}</string>
     <string name="timeline__modes__flight">Flight</string>
     <string name="timeline__modes__transit">Rode transit {distance}</string>
+    <string name="timeline__modes__unknown">Traveled {distance}</string>
     <string name="timeline__modes__walking">Walked {distance}</string>
     <string name="timeline__next">Next</string>
     <string name="timeline__noEvents">No location history for this range</string>
@@ -4311,12 +4315,15 @@
     <string name="watch__companion__update">Update Parchment on your phone</string>
     <string name="watch__departure__countDown">Count down</string>
     <string name="watch__departure__counting">Counting down</string>
+    <string name="watch__guidance__arrivalQueued">Sends when your phone is back</string>
     <string name="watch__guidance__backToRoute">Head back to the route</string>
     <string name="watch__guidance__continueOnPhone">Continue here</string>
     <string name="watch__guidance__lowBattery">Saving battery: taps only</string>
     <string name="watch__guidance__needsPhone">Open Parchment on your phone to start</string>
     <string name="watch__guidance__onWatch">Guiding on your watch</string>
     <string name="watch__guidance__phoneAway">Phone out of reach</string>
+    <string name="watch__guidance__shareArrival">Share arrival</string>
+    <string name="watch__guidance__sharingArrival">Sharing arrival with {names}</string>
     <string name="watch__guidance__then">Then {road}</string>
     <string name="watch__guidance__tookOver">Guiding on your watch</string>
     <string name="watch__guidance__voice__all">Voice and taps</string>
@@ -4326,6 +4333,9 @@
     <string name="watch__home__map">Map</string>
     <string name="watch__home__noPlaces">Save places on your phone to see them here</string>
     <string name="watch__home__saved">Saved places</string>
+    <string name="watch__keys__detail">Your watch can show them without your phone. If you lose your watch, reset your keys</string>
+    <string name="watch__keys__noLock">Set a screen lock to use this</string>
+    <string name="watch__keys__toggle">Friends and private places on your watch</string>
     <string name="watch__leaveBy__notify">Leave now for {place} · {plan}</string>
     <string name="watch__link__codeLabel">Code from your watch</string>
     <string name="watch__link__confirm">Sign in to Parchment on your {device}?</string>

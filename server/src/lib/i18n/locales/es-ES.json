@@ -24,6 +24,7 @@
       "tokenScope": "Este token no permite eso",
       "tokenNotAllowed": "Los tokens no sirven aquí. Inicia sesión.",
       "companionNotAllowed": "Un reloj solo puede iniciar sesión desde una sesión de teléfono o navegador",
+      "keyScopeWatchOnly": "Solo la sesión de un reloj puede guardar claves de lectura",
       "deviceCodePending": "Esperando a que se introduzca el código",
       "deviceCodeSlowDown": "Consultas demasiado rápidas. Espera más entre solicitudes",
       "deviceCodeExpired": "Este código ha caducado",

@@ -44,6 +44,7 @@ fun watchGuidanceState(
             val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(nowMs + (seconds * 1000).toLong()))
             t("guidance.background.eta", mapOf("time" to time))
         },
+        arrivesAt = summary?.remainingSeconds?.let { nowMs + (it * 1000).toLong() },
         remainingText = summary?.remainingSeconds?.let { formatDurationLong(it, t("directions.duration.hoursLong"), t("directions.duration.minutes")) },
         progress = content.progress,
         transit = stage?.let { s ->

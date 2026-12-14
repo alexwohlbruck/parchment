@@ -168,7 +168,7 @@ private struct DepartsIn: View {
     }
 }
 
-/// Page 2: when it arrives, what's left, the sound when the watch guides, and Mute, Steps and End.
+/// Page 2: when it arrives, what's left, Share arrival, the sound when the watch guides, and Mute, Steps and End.
 private struct TripPage: View {
     let state: WatchGuidanceState
     @State private var mirror = GuidanceMirrorStore.shared
@@ -183,6 +183,7 @@ private struct TripPage: View {
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
+            ShareArrivalRow(state: state)
             if local.isActive, let profile = local.profile {
                 VStack(alignment: .leading) {
                     ElevationChart(profile: profile, position: local.along, metric: metric)

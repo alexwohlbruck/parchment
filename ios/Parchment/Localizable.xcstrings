@@ -14519,6 +14519,40 @@
         }
       }
     },
+    "friends.arrival.arrived": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} has arrived"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} ha llegado"
+          }
+        }
+      }
+    },
+    "friends.arrival.onTheWay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} is on the way, arriving at {time}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} va de camino y llega a las {time}"
+          }
+        }
+      }
+    },
     "friends.cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -60912,6 +60946,23 @@
         }
       }
     },
+    "settings.auth.sessions.canReadPrivate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can read private data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede leer datos privados"
+          }
+        }
+      }
+    },
     "settings.auth.sessions.columns.device": {
       "extractionState": "manual",
       "localizations": {
@@ -72523,6 +72574,23 @@
         }
       }
     },
+    "timeline.modes.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traveled {distance}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorriste {distance}"
+          }
+        }
+      }
+    },
     "timeline.modes.walking": {
       "extractionState": "manual",
       "localizations": {
@@ -73288,6 +73356,23 @@
         }
       }
     },
+    "watch.guidance.arrivalQueued": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends when your phone is back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se enviará cuando vuelva tu teléfono"
+          }
+        }
+      }
+    },
     "watch.guidance.backToRoute": {
       "extractionState": "manual",
       "localizations": {
@@ -73386,6 +73471,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Teléfono fuera de alcance"
+          }
+        }
+      }
+    },
+    "watch.guidance.shareArrival": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share arrival"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir llegada"
+          }
+        }
+      }
+    },
+    "watch.guidance.sharingArrival": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing arrival with {names}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartiendo llegada con {names}"
           }
         }
       }
@@ -73539,6 +73658,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lugares guardados"
+          }
+        }
+      }
+    },
+    "watch.keys.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your watch can show them without your phone. If you lose your watch, reset your keys"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu reloj puede mostrarlos sin el teléfono. Si pierdes el reloj, restablece tus claves"
+          }
+        }
+      }
+    },
+    "watch.keys.noLock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a screen lock to use this"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura un bloqueo de pantalla para usar esto"
+          }
+        }
+      }
+    },
+    "watch.keys.toggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friends and private places on your watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amigos y lugares privados en tu reloj"
           }
         }
       }

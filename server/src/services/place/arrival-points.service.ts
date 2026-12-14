@@ -45,7 +45,7 @@ async function listChildren(parent: Place): Promise<Place[]> {
 }
 
 /** Areas around a point, smallest first. */
-async function containingAreas(lat: number, lng: number): Promise<Place[]> {
+export async function containingAreas(lat: number, lng: number): Promise<Place[]> {
   const parents = barrelman(IntegrationCapabilityId.SPATIAL_PARENTS)?.capabilities.spatialParents
   return (await parents?.getContainingAreas(lat, lng)) ?? []
 }

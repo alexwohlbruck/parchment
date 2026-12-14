@@ -453,7 +453,7 @@ class AppContainer(context: Context) {
     private val lookNotifications = LookNotifications(context.applicationContext, strings)
     private val revocationsStore = RevocationsStore(scope, identityStore, RevocationsService(api))
     private val collectionKeysStore = CollectionKeysStore(friendsStore, friendKeyPinsStore, identityStore::encryptionPrivateKey)
-    private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
+    val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
     val privatePointsStore = PrivatePointsStore(collectionsService).also { points -> collectionKeysStore.onVersionChange = points::clear }
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val sharingStore = SharingStore(accountScope, SharingService(api), identityStore, friendsStore, friendKeyPinsStore, collectionsStore, collectionsService, collectionKeysStore, privatePointsStore)
@@ -708,6 +708,8 @@ class AppContainer(context: Context) {
     val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
     val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext)
     val watchLink by lazy { app.parchment.services.watch.WatchLinkService(context.applicationContext, this, scope) }
+    val watchKeys by lazy { app.parchment.services.watch.WatchKeySync(context.applicationContext, this, scope) }
+    val arrivalShare by lazy { app.parchment.stores.friends.ArrivalShareStore(locationSharingStore, friendsStore) }
 
     private val preferencesService = PreferencesService(api)
     val askStore = AskStore()

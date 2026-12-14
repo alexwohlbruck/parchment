@@ -79,6 +79,11 @@ struct SessionList: View {
             details(of: session)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if session.keyScope == "watch-read" {
+                Text("settings.auth.sessions.canReadPrivate")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
         .swipeActions {
             Button(role: .destructive) {

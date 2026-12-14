@@ -1,6 +1,7 @@
 // Sets TestFlight's "What to Test" for an uploaded build through the App Store Connect API (docs/native/release.md).
 //   ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=AuthKey.p8 \
-//   bun scripts/native/testflight-notes.ts --bundle app.parchment --version 0.28.11 --build 10028110 --notes notes.txt
+//   bun scripts/native/testflight-notes.ts --bundle app.parchment --version 0.28.11 --build 10028110 --notes notes.txt \
+//     [--platform IOS|MAC_OS]
 // Waits for the build to appear after upload, which takes a few minutes.
 import { createPrivateKey, sign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -21,6 +22,12 @@ export function ascToken(keyId: string, issuerId: string, pem: string, now = Mat
     dsaEncoding: 'ieee-p1363',
   })
   return `${header}.${payload}.${base64url(signature)}`
+}
+
+/** The build to annotate. The iPhone and Mac uploads share a version and build number, so the platform tells them apart. */
+export function buildQuery(appId: string, version: string, build: string, platform = 'IOS'): string {
+  const filters = { app: appId, version: build, 'preReleaseVersion.version': version, 'preReleaseVersion.platform': platform }
+  return `/builds?${Object.entries(filters).map(([key, value]) => `filter[${key}]=${encodeURIComponent(value)}`).join('&')}&limit=1`
 }
 
 type Resource = { id: string; attributes: Record<string, unknown> }
@@ -49,8 +56,7 @@ async function main() {
   const apps = await api<{ data: Resource[] }>(`/apps?filter[bundleId]=${encodeURIComponent(arg('bundle'))}`)
   const app = apps.data[0] ?? (() => { throw new Error(`No App Store Connect app for ${arg('bundle')}`) })()
 
-  const query = `/builds?filter[app]=${app.id}&filter[version]=${encodeURIComponent(arg('build'))}`
-    + `&filter[preReleaseVersion.version]=${encodeURIComponent(arg('version'))}&limit=1`
+  const query = buildQuery(app.id, arg('version'), arg('build'), args.includes('--platform') ? arg('platform') : undefined)
   const deadline = Date.now() + timeoutMs
   let build: Resource | undefined
   while (!(build = (await api<{ data: Resource[] }>(query)).data[0])) {

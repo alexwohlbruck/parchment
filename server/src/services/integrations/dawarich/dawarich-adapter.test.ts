@@ -191,10 +191,10 @@ describe('DawarichAdapter', () => {
       expect(modeFromJourney('boat')).toBe(TravelMode.TRANSIT)
     })
 
-    test('unknown / null mode falls back to WALKING placeholder (no guessing)', () => {
-      expect(modeFromJourney('unknown')).toBe(TravelMode.WALKING)
-      expect(modeFromJourney(null)).toBe(TravelMode.WALKING)
-      expect(modeFromJourney('something-novel')).toBe(TravelMode.WALKING)
+    test('an unknown, missing or novel mode stays unknown rather than reading as a walk', () => {
+      expect(modeFromJourney('unknown')).toBe(TravelMode.UNKNOWN)
+      expect(modeFromJourney(null)).toBe(TravelMode.UNKNOWN)
+      expect(modeFromJourney('something-novel')).toBe(TravelMode.UNKNOWN)
     })
   })
 

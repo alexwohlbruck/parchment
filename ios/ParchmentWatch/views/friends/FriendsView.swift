@@ -1,11 +1,12 @@
 import ParchmentKit
 import SwiftUI
 
-/// Friends sharing with the user (31f), nearest first, as the phone last decrypted them. Away from the phone it says so
-/// rather than looking empty, until 31m decides whether the watch may decrypt them itself.
+/// Friends sharing with the user (31f), nearest first. With 31m's keys the watch decrypts them itself, polling while this
+/// screen is open; without them they're the phone's last list, and away from the phone it says so.
 struct FriendsView: View {
     @State private var contexts = WatchContextStore.shared
     @State private var link = PhoneLink.shared
+    @State private var keys = WatchKeysStore.shared
     @State private var here: Coordinates?
 
     var body: some View {
@@ -13,7 +14,7 @@ struct FriendsView: View {
             List {
                 if let context = contexts.context {
                     let rows = WatchFriends.rows(context.friends, here: here ?? context.phoneLocation, now: timeline.date)
-                    if rows.isEmpty, link.isReachable {
+                    if rows.isEmpty, link.isReachable || keys.hasKeys {
                         Text(t("platform.widget.friends.none"))
                             .foregroundStyle(.secondary)
                     }
@@ -35,7 +36,7 @@ struct FriendsView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                if !link.isReachable {
+                if !link.isReachable, !keys.hasKeys {
                     Text(t("watch.companion.friends"))
                         .foregroundStyle(.secondary)
                 }
@@ -47,6 +48,12 @@ struct FriendsView: View {
             if LaunchFixture.name != nil { return here = WatchFixture.here }
             #endif
             here = await WatchLocation.shared.here(fallback: contexts.context?.phoneLocation)
+        }
+        .task(id: keys.hasKeys) {
+            while keys.hasKeys, !Task.isCancelled {
+                await keys.refreshFriends()
+                try? await Task.sleep(for: WatchKeysStore.friendsPoll)
+            }
         }
     }
 }

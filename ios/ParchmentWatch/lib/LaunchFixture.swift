@@ -6,11 +6,11 @@ import SwiftUI
 /// `-watch-fixture <name>`: the watch loads `WatchFixture`'s data with no phone or server, for screenshots.
 enum LaunchFixture {
     static var name: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
-    /// `-watch-screen <name>` opens one screen at launch, as named in `path`, or `code` / `email` for sign-in.
+    /// `-watch-screen <name>` opens one screen at launch, as named in `path` (`collection:<id>` for any collection), or `code` / `email` for sign-in.
     static var screen: String? { UserDefaults.standard.string(forKey: "watch-screen") }
 
     /// `-watch-typed-email`, `-watch-typed-code`, `-watch-typed-search`: submitted as if typed, because UI tests can't open
-    /// the watch's system input sheet.
+    /// the watch's system input sheet. `-watch-typed-share-arrival <handles>` shares arrival with them, comma-separated.
     /// Each is submitted once per launch.
     static func typed(_ field: String) -> String? {
         guard !submitted.contains(field) else { return nil }
@@ -93,6 +93,7 @@ enum LaunchFixture {
         case "map": [.map(.here)]
         case "map-place": [.map(.place(work))]
         case "map-route": [.map(.place(work, route: WatchFixture.route(to: work, mode: "walking").path))]
+        case let name? where name.hasPrefix("collection:"): [.collections, .collection(String(name.dropFirst("collection:".count)))]
         default: []
         }
     }

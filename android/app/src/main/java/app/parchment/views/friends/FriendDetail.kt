@@ -1,5 +1,8 @@
 package app.parchment.views.friends
 
+import app.parchment.lib.watch.FriendArrival
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.draw.clip
@@ -265,6 +268,11 @@ private fun Hero(friend: Friendship, position: FriendPosition?, tick: Long, upda
                 val ago = formatTimeAgo(Instant.ofEpochMilli(sampled), translate, Instant.ofEpochMilli(tick), absoluteAfterDays = Int.MAX_VALUE)
                 StatusDot(stale)
                 Text(listOf(label, ago).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+            }
+            FriendArrival.text(entry.location.arrival, name, tick, translate) {
+                DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it))
+            }?.let { arrival ->
+                Text(arrival, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -21,7 +21,15 @@ object WatchPaths {
     const val IMAGE_ASSET = "image"
     /** The guided route's steps, sent once per route. */
     const val ROUTE = "/parchment/route"
+    /** 31m: the watch's link key, put by the watch for the phone to seal read keys to. */
+    const val LINK_KEY = "/parchment/linkKey"
+    /** 31m: the sealed read keys ([WatchKeyEnvelope]), or their revocation, put by the phone. */
+    const val KEYS = "/parchment/keys"
 }
+
+/** The watch's link key and its id, as the phone seals bundles to them. */
+@Serializable
+data class WatchLinkKey(val deviceId: String, val publicKey: String)
 
 /** The watch's session: made by the phone (`POST /auth/sessions/companion`), a device code, or email sign-in. */
 @Serializable
@@ -89,6 +97,12 @@ sealed interface WatchCommand {
         override val name get() = "handoff"
     }
 
+    /** Share arrival (31o): the phone tells the chosen friends, through its own location sharing. */
+    @Serializable
+    data class ShareArrival(val arrival: WatchArrival) : WatchCommand {
+        override val name get() = "shareArrival"
+    }
+
     @Serializable
     data class Ownership(val owner: GuidanceOwner, val progress: WatchProgress? = null) : WatchCommand {
         override val name get() = "ownership"
@@ -134,6 +148,12 @@ object WatchCodec {
     fun steps(steps: WatchRouteSteps) = encode(WatchRouteSteps.serializer(), steps)
     fun steps(bytes: ByteArray) = decode(WatchRouteSteps.serializer(), bytes)
 
+    fun keys(envelope: WatchKeyEnvelope) = encode(WatchKeyEnvelope.serializer(), envelope)
+    fun keys(bytes: ByteArray) = decode(WatchKeyEnvelope.serializer(), bytes)
+
+    fun linkKey(key: WatchLinkKey) = encode(WatchLinkKey.serializer(), key)
+    fun linkKey(bytes: ByteArray) = decode(WatchLinkKey.serializer(), bytes)
+
     /** The command at `/parchment/cmd/<name>/<id>`; [id] routes the reply back. */
     fun command(id: String, command: WatchCommand): WatchMessage {
         val bytes = when (command) {
@@ -145,6 +165,7 @@ object WatchCodec {
             is WatchCommand.AddMarkedLocation -> encode(WatchCommand.AddMarkedLocation.serializer(), command)
             is WatchCommand.Handoff -> encode(WatchCommand.Handoff.serializer(), command)
             is WatchCommand.Ownership -> encode(WatchCommand.Ownership.serializer(), command)
+            is WatchCommand.ShareArrival -> encode(WatchCommand.ShareArrival.serializer(), command)
             WatchCommand.EndGuidance, WatchCommand.RefreshContext -> "{}".toByteArray()
         }
         return WatchMessage("${WatchPaths.COMMAND}${command.name}/$id", bytes)
@@ -165,6 +186,7 @@ object WatchCodec {
             "addMarkedLocation" -> decode(WatchCommand.AddMarkedLocation.serializer(), bytes)
             "handoff" -> decode(WatchCommand.Handoff.serializer(), bytes)
             "ownership" -> decode(WatchCommand.Ownership.serializer(), bytes)
+            "shareArrival" -> decode(WatchCommand.ShareArrival.serializer(), bytes)
             else -> null
         } ?: return null
         return id to command

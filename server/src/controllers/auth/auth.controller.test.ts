@@ -642,6 +642,32 @@ describe('GET /auth/sessions', () => {
   })
 })
 
+describe('PUT /auth/sessions/current/key-scope', () => {
+  const watchAgent = 'Parchment/1.4.0 (watchOS; Watch7,5)'
+
+  test("records a watch's read keys, shown on its Sessions row", async () => {
+    dbMock.queueSelect([{ userAgent: watchAgent }])
+    const res = await req(app).put('/auth/sessions/current/key-scope', { body: { scope: 'watch-read' } })
+    expect(res.status).toBe(204)
+
+    const row = { createdAt: new Date(), expiresAt: new Date(), ipv4: null }
+    dbMock.queueSelect([{ id: 'session-for-test-user-1', ...row, userAgent: watchAgent, keyScope: 'watch-read' }])
+    const listed = await req(app).get('/auth/sessions')
+    expect(listed.body[0]).toMatchObject({ platform: 'watchos', keyScope: 'watch-read' })
+  })
+
+  test("refuses a session that isn't a watch's", async () => {
+    dbMock.queueSelect([{ userAgent: 'Mozilla/5.0' }])
+    const res = await req(app).put('/auth/sessions/current/key-scope', { body: { scope: 'watch-read' } })
+    expect(res.status).toBe(403)
+  })
+
+  test('accepts only a known scope', async () => {
+    const res = await req(app).put('/auth/sessions/current/key-scope', { body: { scope: 'seed' } })
+    expect(res.status).toBe(422)
+  })
+})
+
 describe('passkey management', () => {
   test('lists the caller’s passkeys without their key material', async () => {
     dbMock.queueSelect([

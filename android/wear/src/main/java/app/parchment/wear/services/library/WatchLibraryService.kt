@@ -9,7 +9,7 @@ import app.parchment.types.Collection
 import app.parchment.types.User
 import app.parchment.wear.lib.library.ServerLibrary
 import app.parchment.wear.lib.library.SyncedPreferences
-import app.parchment.wear.lib.library.WatchCollection
+import app.parchment.lib.watch.WatchCollection
 import app.parchment.wear.lib.library.serverLibrary
 import app.parchment.wear.lib.library.watchCollections
 import app.parchment.wear.stores.WatchStore

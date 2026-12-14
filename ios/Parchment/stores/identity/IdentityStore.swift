@@ -142,6 +142,7 @@ final class IdentityStore: AccountScoped {
         if let fixture = LaunchOptions.fixtureSeed {
             seed = fixture
             keys = try? KeyDerivation.keys(seed: fixture)
+            if identity == nil { identity = try? await service.identity(server: account.server) }
             return
         }
         #endif

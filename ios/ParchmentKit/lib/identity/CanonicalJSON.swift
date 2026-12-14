@@ -1,22 +1,21 @@
 import Foundation
-import ParchmentKit
 
 /// Port of the server's `canonical-json.ts` (RFC 8785 as the web implements it). Swift strings can't hold
 /// lone surrogates, so that rejection can't arise here.
-nonisolated enum CanonicalJSON {
-    enum Error: Swift.Error, Equatable {
+public nonisolated enum CanonicalJSON {
+    public enum Error: Swift.Error, Equatable {
         case integerLikeKey(String)
         case nonFiniteNumber
         case typeKey
     }
 
-    static func string(_ value: JSONValue) throws -> String {
+    public static func string(_ value: JSONValue) throws -> String {
         try check(value)
         return JSONText.string(value)
     }
 
     /// The v2 federation signable: every envelope field except the signature.
-    static func clientSignableV2(protocolVersion: Int, messageType: String, messageVersion: Int, from: String, to: String,
+    public static func clientSignableV2(protocolVersion: Int, messageType: String, messageVersion: Int, from: String, to: String,
                                  nonce: String, timestamp: String, payload: [String: JSONValue]) throws -> String {
         try string(.object([
             "protocol_version": .number(Double(protocolVersion)),

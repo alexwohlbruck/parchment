@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 import Testing
 @testable import Parchment
 

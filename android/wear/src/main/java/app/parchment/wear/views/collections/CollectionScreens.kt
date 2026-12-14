@@ -28,7 +28,7 @@ import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.components.placeIcon
 import app.parchment.wear.components.plural
 import app.parchment.wear.components.t
-import app.parchment.wear.lib.library.WatchCollection
+import app.parchment.lib.watch.WatchCollection
 
 /** Collections as guides (31o): the user's own, then those friends share, each with how many places it holds. */
 @Composable

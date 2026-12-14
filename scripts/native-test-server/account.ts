@@ -49,9 +49,9 @@ const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOS
 
 export function sessions(): Serialized<SessionSummary>[] {
   return [
-    { id: 'sess-iphone', current: true, createdAt: daysAgo(2), expiresAt: inDays(28), ipv4: '127.0.0.1', userAgent: 'Parchment/1.0 (iPhone; iOS 26.2)', platform: null, model: null },
-    { id: 'sess-watch', current: false, createdAt: daysAgo(2), expiresAt: inDays(28), ipv4: null, userAgent: 'ParchmentWatch/1.0 (Watch7,5; watchOS 26.2)', platform: 'watchos', model: 'Watch7,5' },
-    { id: 'sess-mac', current: false, createdAt: daysAgo(9), expiresAt: inDays(21), ipv4: '127.0.0.1', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_2) AppleWebKit/605.1.15 Safari/605.1.15', platform: null, model: null },
-    { id: 'sess-pixel', current: false, createdAt: daysAgo(15), expiresAt: inDays(15), ipv4: '127.0.0.1', userAgent: 'Parchment/1.0 (Android 16; Pixel 9 Pro)', platform: null, model: null },
+    { id: 'sess-iphone', current: true, createdAt: daysAgo(2), expiresAt: inDays(28), ipv4: '127.0.0.1', userAgent: 'Parchment/1.0 (iPhone; iOS 26.2)', platform: null, model: null, keyScope: null },
+    { id: 'sess-watch', current: false, createdAt: daysAgo(2), expiresAt: inDays(28), ipv4: null, userAgent: 'ParchmentWatch/1.0 (Watch7,5; watchOS 26.2)', platform: 'watchos', model: 'Watch7,5', keyScope: 'watch-read' },
+    { id: 'sess-mac', current: false, createdAt: daysAgo(9), expiresAt: inDays(21), ipv4: '127.0.0.1', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_2) AppleWebKit/605.1.15 Safari/605.1.15', platform: null, model: null, keyScope: null },
+    { id: 'sess-pixel', current: false, createdAt: daysAgo(15), expiresAt: inDays(15), ipv4: '127.0.0.1', userAgent: 'Parchment/1.0 (Android 16; Pixel 9 Pro)', platform: null, model: null, keyScope: null },
   ]
 }

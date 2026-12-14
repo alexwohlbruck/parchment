@@ -10,6 +10,8 @@ export interface Options {
   /** A `parchment-render` origin to draw the watch map from, instead of the numbered test tiles. */
   raster?: string
   log?: (line: string) => void
+  /** Every write no route claims, with its body, for checking what an app sent. */
+  onWrite?: (method: string, path: string, body: unknown) => void
 }
 
 const ASSETS = new URL('./assets/', import.meta.url)
@@ -93,6 +95,7 @@ export async function handle(req: Request, options: Options = {}): Promise<Respo
     }
   }
   if (method !== 'GET') {
+    options.onWrite?.(method, path, body)
     const res = acceptWrite(method, body)
     log('accepted write', res)
     return res

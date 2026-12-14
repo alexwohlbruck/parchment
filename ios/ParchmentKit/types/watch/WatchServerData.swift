@@ -13,11 +13,13 @@ public nonisolated struct WatchServerData: Codable, Equatable, Sendable {
     public var savedStops: [WatchContext.Stop]
     /// Nil in data stored before 31o.
     public var collections: [WatchCollection]?
+    /// The identity's key version, which 31m's keys must match.
+    public var kmVersion: Int?
     public var fetchedAt: Date
 
     public init(handle: String? = nil, units: UnitSystem? = nil, language: String? = nil, haptics: Bool? = nil, leaveBy: Bool? = nil,
                 frequents: [WatchContext.Place] = [], favourites: [WatchContext.Place] = [], savedStops: [WatchContext.Stop] = [],
-                collections: [WatchCollection]? = nil, fetchedAt: Date) {
+                collections: [WatchCollection]? = nil, kmVersion: Int? = nil, fetchedAt: Date) {
         self.handle = handle
         self.units = units
         self.language = language
@@ -27,6 +29,7 @@ public nonisolated struct WatchServerData: Codable, Equatable, Sendable {
         self.favourites = favourites
         self.savedStops = savedStops
         self.collections = collections
+        self.kmVersion = kmVersion
         self.fetchedAt = fetchedAt
     }
 }

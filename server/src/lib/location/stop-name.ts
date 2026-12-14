@@ -4,19 +4,38 @@ import * as turf from '@turf/turf'
 import { metersBetween } from '../geo/distance'
 import { SOURCE } from '../../constants/sources'
 import type { FrequentType } from '../../schema/library.schema'
-import type { LocationHistoryEntry } from '../../types/location-history.types'
+import type {
+  LocationHistoryEntry,
+  LocationHistoryFlightEnd,
+  LocationHistorySegment,
+  LocationHistoryStop,
+} from '../../types/location-history.types'
 import type { Place } from '../../types/place.types'
-import type { Coordinate } from '../../types/unified-routing.types'
+import { TravelMode, type Coordinate } from '../../types/unified-routing.types'
+import { isDestinationPoint, isFixture, tagsOf, venueKind } from './venue-category'
 
 export const STOP_NAME_THRESHOLDS = {
   frequentRadiusM: 50,
   bookmarkRadiusM: 25,
   /** A point place this close counts only when it shares the stay's building. */
   pointPlaceReachM: 15,
+  /** A long stay this close to a business is at it, even in a building it shares. */
+  pointPlaceSureM: 8,
+  longStaySec: 20 * 60,
+  /** Shorter stays are too rough to pick one business out of a building. */
+  shortStaySec: 10 * 60,
   addressReachM: 40,
-  /** Wider areas (parks are fine, districts aren't) say where, not what. */
+  /** Wider named areas (parks are fine, districts aren't) say where, not what. */
   maxAreaSpanM: 2_000,
+  /** Airports, campuses and parks name a stay anywhere inside them up to this size. */
+  maxVenueSpanM: 12_000,
+  /** A stay this close to where a flight took off or landed, with no more than a walk between, was at that airport. */
+  airportStayReachM: 3_000,
+  airportWalkM: 1_000,
 } as const
+
+/** Joins a venue and the part of it the stay was in: "LaGuardia Airport · Terminal B". */
+export const VENUE_PART_SEPARATOR = ' · '
 
 const N = STOP_NAME_THRESHOLDS
 
@@ -117,27 +136,78 @@ export function matchSavedPlace(at: Coordinate, saved: SavedPlace[], places: Par
   return best?.saved ?? null
 }
 
-/**
- * The place the stay was inside (the smallest area holding it, or a point place in the same
- * building), else the street address of the building or the nearest address point.
- * Never a neighbouring place: the nearest point of interest is often next door.
- */
-export function labelFromPlaces(at: Coordinate, places: Partial<Place>[]): StopLabel | null {
-  const buildings = places.filter((p) => isBuilding(p) && placeContains(p, at))
+function isPolygon(place: Partial<Place>): boolean {
+  return polygonsOf(place).length > 0
+}
 
-  const areas = places
-    .filter((p) => isVisitable(p) && polygonsOf(p).length > 0 && spanMeters(p) <= N.maxAreaSpanM && placeContains(p, at))
+/** Named areas holding the stay that name it, smallest first. */
+function containingVenues(at: Coordinate, places: Partial<Place>[]): Partial<Place>[] {
+  return places
+    .filter((p) => {
+      if (!isVisitable(p) || !isPolygon(p)) return false
+      const tags = tagsOf(p)
+      const kind = venueKind(tags)
+      if (!kind && (isFixture(tags) || !(isBuilding(p) || isDestinationPoint(tags)))) return false
+      return spanMeters(p) <= (kind ? N.maxVenueSpanM : N.maxAreaSpanM) && placeContains(p, at)
+    })
     .sort((a, b) => spanMeters(a) - spanMeters(b))
-  const points = places.filter(
-    (p) =>
-      isVisitable(p) &&
-      !isBuilding(p) &&
-      p.geometry?.value.type === 'point' &&
-      metersBetween(at, p.geometry.value.center) <= N.pointPlaceReachM &&
-      buildings.some((b) => placeContains(b, p.geometry!.value.center)),
+}
+
+/** The venue a stay names: the smallest one holding it, or an airport with the terminal inside it. */
+function venueName(venues: Partial<Place>[]): Partial<Place> & { label: string } | null {
+  const airport = venues.find((v) => venueKind(tagsOf(v)) === 'airport')
+  if (airport) {
+    const name = airport.name!.value!
+    const terminal = venues.find((v) => venueKind(tagsOf(v)) === 'terminal')
+    const part = terminal?.name?.value
+    const label = !part ? name : part.includes(name) ? part : `${name}${VENUE_PART_SEPARATOR}${part}`
+    return { ...airport, label }
+  }
+  const smallest = venues[0]
+  return smallest ? { ...smallest, label: smallest.name!.value! } : null
+}
+
+export interface StayContext {
+  /** Seconds. Short stays never pick one business out of a shared building. */
+  duration?: number
+}
+
+/** A business in the stay's building that is clearly where they went. */
+function destinationPoint(at: Coordinate, places: Partial<Place>[], buildings: Partial<Place>[], stay: StayContext) {
+  const named = places.filter(
+    (p) => isVisitable(p) && !isBuilding(p) && p.geometry?.value.type === 'point' && isDestinationPoint(tagsOf(p)),
   )
-  const visited = areas[0] ?? points[0]
-  if (visited) return { kind: 'place', name: visited.name!.value!, locality: localityOf(visited) }
+  const short = (stay.duration ?? 0) < N.shortStaySec
+  const long = (stay.duration ?? 0) >= N.longStaySec
+  for (const p of named) {
+    const center = p.geometry!.value.center
+    const meters = metersBetween(at, center)
+    if (meters > N.pointPlaceReachM) continue
+    const building = buildings.find((b) => placeContains(b, center))
+    if (!building) continue
+    const neighbours = named.filter((o) => o !== p && placeContains(building, o.geometry!.value.center))
+    if (neighbours.length === 0) return p
+    if (!short && long && meters <= N.pointPlaceSureM) return p
+  }
+  return null
+}
+
+/**
+ * The place a person would say they were at: the named venue or building holding the stay
+ * (airport, terminal, mall, station, campus, park…), else a business that is alone in its
+ * building or plainly the one visited, else the street address. Fixtures such as ATMs and
+ * ticket machines never name a stay, and neither does the place next door.
+ */
+export function labelFromPlaces(at: Coordinate, places: Partial<Place>[], stay: StayContext = {}): StopLabel | null {
+  const buildings = places
+    .filter((p) => isBuilding(p) && spanMeters(p) <= N.maxAreaSpanM && placeContains(p, at))
+    .sort((a, b) => spanMeters(a) - spanMeters(b))
+
+  const venue = venueName(containingVenues(at, places))
+  if (venue) return { kind: 'place', name: venue.label, locality: localityOf(venue) }
+
+  const point = destinationPoint(at, places, buildings, stay)
+  if (point) return { kind: 'place', name: point.name!.value!, locality: localityOf(point) }
 
   const addressed = places
     .filter((p) => streetAddress(p) && !isVisitable(p))
@@ -147,6 +217,35 @@ export function labelFromPlaces(at: Coordinate, places: Partial<Place>[]): StopL
   const home = buildings.find(streetAddress) ?? addressed[0]?.p
   if (home) return { kind: 'address', name: streetAddress(home)!, locality: localityOf(home) }
   return null
+}
+
+function renameAtAirport(stop: LocationHistoryStop | undefined, airport: LocationHistoryFlightEnd | null, at: Coordinate | undefined) {
+  if (!stop || stop.bookmarkId || !airport?.code || !at) return
+  if (metersBetween(stop.coordinate, at) > N.airportStayReachM || stop.name?.startsWith(airport.name)) return
+  stop.name = airport.name
+}
+
+/** The first stay in `entries`, unless more than a walk lies between. */
+function adjacentStay(entries: LocationHistoryEntry[]): LocationHistoryStop | undefined {
+  let moved = 0
+  for (const e of entries) {
+    if (e.type === 'stop') return e
+    moved += e.distance
+    if (e.mode === TravelMode.FLIGHT || moved > N.airportWalkM) return undefined
+  }
+  return undefined
+}
+
+/** The stays right before and after a flight name the airport it left from or landed at. */
+export function nameAirportStays(entries: LocationHistoryEntry[]): void {
+  entries.forEach((e, i) => {
+    if (e.type !== 'segment' || !e.flight) return
+    const flight: LocationHistorySegment = e
+    const before = adjacentStay(entries.slice(0, i).reverse())
+    const after = adjacentStay(entries.slice(i + 1))
+    renameAtAirport(before, flight.flight!.from, flight.geometry[0])
+    renameAtAirport(after, flight.flight!.to, flight.geometry.length > 1 ? flight.geometry[flight.geometry.length - 1] : undefined)
+  })
 }
 
 /** Stays at one saved place with nothing in between read as one stay. */

@@ -76,6 +76,7 @@
 
 ### Fixed
 
+* iPhone Duo: Lookout's title shows in full on the open screen, with Add friend in the More menu.
 * iPhone and iPad: in Directions, the all-modes button shows the quickest time instead of an empty bar.
 * A mistyped code when confirming a key reset no longer signs you out.
 * Android: rotating your phone or tablet keeps the page you were on, how far its sheet was open and what you'd typed in search.

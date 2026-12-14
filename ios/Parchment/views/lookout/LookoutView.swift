@@ -11,6 +11,8 @@ struct LookoutView: View {
     @State private var adding = false
     @State private var identityFlow: RecoveryWordsSheet.Mode?
     @State private var removing: Friendship?
+    /// A card too narrow for the title beside Back, Add friend, the overflow menu and Close.
+    @State private var narrow = false
 
     private let friends = FriendsStore.shared
     private let locations = FriendLocationsStore.shared
@@ -38,6 +40,7 @@ struct LookoutView: View {
         .refreshable { await refresh() }
         .navigationTitle("lookout.title")
         .toolbar { toolbar }
+        .onGeometryChange(for: Bool.self) { $0.size.width < 360 } action: { narrow = $0 }
         .declaresSheetClose()
         .sheet(isPresented: $adding) { AddFriendSheet() }
         .sheet(item: $identityFlow, onDismiss: { Task { await refresh() } }) { RecoveryWordsSheet(mode: $0) }
@@ -78,18 +81,24 @@ struct LookoutView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         SheetCloseItem()
         if tab == .friends, friends.canReadSocial {
-            BarItem(placement: .topBarTrailing, priority: .high) {
-                Button("friends.addFriend", systemImage: "person.badge.plus") {
-                    if identityReady { adding = true } else { identityFlow = identity.status == .needsRestore ? .restore : .setup }
-                }
+            let overflow = sharing.activeCount > 0
+            if !(overflow && narrow) {
+                BarItem(placement: .topBarTrailing, priority: .high) { addFriend }
             }
-            if sharing.activeCount > 0 {
+            if overflow {
                 OverflowItems {
+                    if narrow { addFriend }
                     Button("friends.sharing.stopAll", systemImage: "location.slash", role: .destructive) {
                         Task { await sharing.stopAll() }
                     }
                 }
             }
+        }
+    }
+
+    private var addFriend: some View {
+        Button("friends.addFriend", systemImage: "person.badge.plus") {
+            if identityReady { adding = true } else { identityFlow = identity.status == .needsRestore ? .restore : .setup }
         }
     }
 

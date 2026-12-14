@@ -63,12 +63,17 @@ struct ContentSheet: View {
     /// The route's heights, with its measured peek in place of the first once it has one.
     private func snapPoints(_ route: AppRoute) -> [SheetMeta.SnapPoint] {
         var points = route.sheet.snapPoints
-        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] { points[0] = .height(peek) }
+        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] {
+            points[0] = .height(peek)
+        } else if case .height(let peek) = points[0] {
+            points[0] = .height(SheetPeek.clearingBar(sheets.barHeight[route], peek: peek, screenHeight: map.screenHeight))
+        }
         return points
     }
 
     private func page(_ route: AppRoute) -> some View {
         MapRouteView(route: route)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { sheets.noteBar($0, for: route) }
             .sheetCloseToolbar()
             .toolbarTitleDisplayMode(.inlineLarge)
             .pushZoomTransition(for: route, in: pushZoom)

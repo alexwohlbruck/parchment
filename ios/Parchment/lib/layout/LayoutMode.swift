@@ -138,4 +138,11 @@ nonisolated enum SheetPeek {
     static func height(content: CGFloat, bottomInset: CGFloat, screenHeight: CGFloat, usesCard: Bool) -> CGFloat {
         usesCard ? content.rounded() : min((content - bottomInset).rounded(), screenHeight / 2 - 24)
     }
+
+    /// A fixed phone peek grows to show the page's whole bar (actions, large title, subtitle, search field).
+    /// A detent's height is the room above the home indicator, so the bar needs no safe-area allowance.
+    static func clearingBar(_ bar: CGFloat?, peek: CGFloat, screenHeight: CGFloat) -> CGFloat {
+        guard let bar, bar > 0 else { return peek }
+        return max(peek, min(bar + 8, screenHeight / 2 - 24))
+    }
 }

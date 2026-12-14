@@ -46,6 +46,11 @@ describe('withoutBlockedReviews', () => {
     expect(result.reviews!.map((r) => r.value.id)).toEqual(['b', 'c'])
   })
 
+  test('removes reviews the user reported', () => {
+    const result = withoutBlockedReviews(place, new Set(), new Set(['review:mangrove:b']))
+    expect(result.reviews!.map((r) => r.value.id)).toEqual(['a', 'c'])
+  })
+
   test('returns the same object when nothing is blocked', () => {
     expect(withoutBlockedReviews(place, new Set())).toBe(place)
     expect(withoutBlockedReviews(place, new Set(['osm:1']))).toBe(place)
@@ -53,6 +58,12 @@ describe('withoutBlockedReviews', () => {
 })
 
 describe('withoutBlockedNotes', () => {
+  test('drops notes the user reported', () => {
+    const result = withoutBlockedNotes([note(1, [7]), note(2, [8])], new Set(), new Set(['note:1']))
+    expect(result.map((n) => n.id)).toEqual([2])
+  })
+
+
   test('drops notes a blocked user opened and their comments elsewhere', () => {
     const notes = [note(1, [7, 8]), note(2, [8, 7, 9])]
     const result = withoutBlockedNotes(notes, new Set(['osm:7']))

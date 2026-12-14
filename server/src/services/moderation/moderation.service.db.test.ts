@@ -14,6 +14,7 @@ import { shares } from '../../schema/shares.schema'
 import {
   addBlock,
   blockedAuthorKeys,
+  reportedContentKeys,
   createReport,
   listBlocks,
   listReports,
@@ -123,6 +124,7 @@ describe('reports', () => {
       context: { text: 'Buy now!', placeName: 'Cafe' },
     })
     reportIds.push(id)
+    expect(await reportedContentKeys(ME)).toContain('review:rev-1')
 
     const open = await listReports({ status: 'open', limit: 100 })
     const filed = open.data.find((r) => r.id === id)!

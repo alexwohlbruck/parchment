@@ -3,6 +3,7 @@ import SwiftUI
 struct DashboardHome: View {
     @Environment(WindowScope.self) private var scope
     @Environment(SheetZoom.self) private var zoom
+    @Environment(\.accountInVerticalBar) private var accountInBar
     var isCollapsed: Bool
     /// At half height only the library shows; what follows fades in as the sheet rises.
     var isHalf: Bool
@@ -182,7 +183,7 @@ struct DashboardHome: View {
             } else {
                 // At 280 wide the field keeps its 160 beside both only with the smallest targets and gaps.
                 SyncStatusChip(height: narrow ? 44 : MobileNavigation.searchHeight)
-                AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight)
+                if !accountInBar { AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight) }
             }
         }
     }

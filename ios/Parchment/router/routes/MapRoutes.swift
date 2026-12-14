@@ -45,6 +45,7 @@ struct MapRouteView: View {
         case .linkWatch(let code): LinkWatchView(code: code)
         case .privacy: LegalPage(path: "privacy")
         case .terms: LegalPage(path: "terms")
+        case .deleteAccount: LegalPage(path: "delete-account")
         case .notFound: NotFoundView()
         default: EmptyView()
         }

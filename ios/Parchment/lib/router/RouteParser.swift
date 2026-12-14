@@ -25,6 +25,7 @@ enum RouteParser {
         case .linkWatch(let code): build("link", query: ["code": code])
         case .privacy: build("privacy")
         case .terms: build("terms")
+        case .deleteAccount: build("delete-account")
         case .map: "/"
         case .place(let type, let id, let q): build("place", type, id, query: q.items)
         case .placeProvider(let provider, let placeId, let q): build("place", "provider", provider, placeId, query: q.items)
@@ -113,6 +114,7 @@ enum RouteParser {
         if p.match("link") != nil { return .linkWatch(code: p.query["code"]) }
         if p.match("privacy") != nil { return .privacy }
         if p.match("terms") != nil { return .terms }
+        if p.match("delete-account") != nil { return .deleteAccount }
         if p.match("offline") != nil { return .offline(from: p.query["from"]) }
         if p.match("dashboard") != nil { return .dashboard }
         if p.match("directions") != nil { return .directions(p.directionsQuery) }

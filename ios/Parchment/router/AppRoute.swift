@@ -6,6 +6,7 @@ enum AppRoute: Hashable {
     case linkWatch(code: String? = nil)
     case privacy
     case terms
+    case deleteAccount
     case map
     case place(type: String, id: String, query: PlaceQuery = PlaceQuery())
     case placeProvider(provider: String, placeId: String, query: PlaceQuery = PlaceQuery())
@@ -93,6 +94,7 @@ enum AppRoute: Hashable {
         case linkWatch = "link-watch"
         case privacy
         case terms
+        case deleteAccount = "delete-account"
         case map
         case place
         case placeProvider = "place-provider"
@@ -168,6 +170,7 @@ enum AppRoute: Hashable {
         case .linkWatch: .linkWatch
         case .privacy: .privacy
         case .terms: .terms
+        case .deleteAccount: .deleteAccount
         case .map: .map
         case .place: .place
         case .placeProvider: .placeProvider

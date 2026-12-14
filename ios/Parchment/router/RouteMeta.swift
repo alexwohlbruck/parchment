@@ -39,7 +39,7 @@ extension AppRoute {
             .immersive
         case .street:
             .hiddenUI
-        case .oauthConsent, .linkWatch, .privacy, .terms, .notFound:
+        case .oauthConsent, .linkWatch, .privacy, .terms, .deleteAccount, .notFound:
             .page
         case .settings, .account, .passkeys, .sessions, .behavior, .appearance, .satelliteImagery, .users, .userDetail, .roles, .roleDetail,
              .permissionsPage, .permissionDetail, .navigationSettings, .askSettings, .connections, .integrations,

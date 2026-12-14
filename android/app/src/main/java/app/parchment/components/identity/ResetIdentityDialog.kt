@@ -1,33 +1,25 @@
 package app.parchment.components.identity
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.DestructiveTextButton
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
-import app.parchment.components.ui.rememberStrings
 import app.parchment.components.ui.t
-import app.parchment.lib.api.ApiException
 import app.parchment.components.auth.StepUpCopy
 import app.parchment.components.auth.StepUpDialog
 import kotlinx.coroutines.CancellationException
@@ -66,11 +58,11 @@ private fun TypeToConfirm(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(
+            DestructiveTextButton(
+                label = t("settings.identity.recoveryKey.reset.typePromptTitle"),
                 onClick = onConfirm,
                 enabled = typed == CONFIRM_WORD,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(t("settings.identity.recoveryKey.reset.typePromptTitle")) }
+            )
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("general.cancel")) } },
     )

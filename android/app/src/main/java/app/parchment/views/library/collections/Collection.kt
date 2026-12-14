@@ -1,5 +1,7 @@
 package app.parchment.views.library.collections
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,17 +18,15 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -238,6 +238,6 @@ private fun LockedNotice(sharer: String?, canUnlock: Boolean, onUnlock: () -> Un
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (sharer == null && canUnlock) OutlinedButton(onClick = onUnlock, modifier = Modifier.padding(top = 8.dp)) { Text(t("library.entities.collections.lockedNotice.unlock")) }
+        if (sharer == null && canUnlock) FilledTonalButton(onClick = onUnlock, modifier = Modifier.padding(top = 8.dp)) { Text(t("library.entities.collections.lockedNotice.unlock")) }
     }
 }

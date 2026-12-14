@@ -1,5 +1,6 @@
 package app.parchment.components.about
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,13 +24,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -151,7 +151,7 @@ private fun AboutHome(credits: Credits, mapData: List<MapAttribution>, onOpen: (
             }
         }
         item {
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = { openInAppBrowser(context, links.contribute) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 48.dp),
             ) {
@@ -215,7 +215,7 @@ private fun SocialLinks(links: List<SocialLink>) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         links.forEach { link ->
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = { openExternally(context, link.url) },
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 shape = RoundedCornerShape(12.dp),

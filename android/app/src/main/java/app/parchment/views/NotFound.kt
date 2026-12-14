@@ -1,5 +1,6 @@
 package app.parchment.views
 
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -15,11 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,7 +52,7 @@ fun NotFound() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(onClick = navigator::home, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+                FilledTonalButton(onClick = navigator::home, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                     Text(stringResource(R.string.notFound__action), Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }

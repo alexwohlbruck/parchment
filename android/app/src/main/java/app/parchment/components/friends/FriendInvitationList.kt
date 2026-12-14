@@ -1,7 +1,7 @@
 package app.parchment.components.friends
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.moderation.ContentActionsMenu
 import app.parchment.lib.moderation.ReportTarget
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,7 +75,7 @@ private fun InvitationGroup(incoming: Boolean, all: List<FriendInvitation>, ourD
                     }
                     Button(onClick = { act(invitation, store::accept) }, enabled = !working) { Text(t("friends.accept")) }
                 } else {
-                    OutlinedButton(onClick = { act(invitation, store::cancel) }, enabled = !working) { Text(t("friends.cancel")) }
+                    FilledTonalButton(onClick = { act(invitation, store::cancel) }, enabled = !working) { Text(t("friends.cancel")) }
                 }
             }
         })

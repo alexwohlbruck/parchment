@@ -1,5 +1,9 @@
 package app.parchment.components.directions
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.DropdownChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.layout.FlowRow
 import android.text.format.DateFormat
 import androidx.compose.animation.core.LinearEasing
@@ -8,33 +12,23 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -54,8 +48,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val CONTROL_HEIGHT = 32.dp
-private val CONTROL_PADDING = PaddingValues(horizontal = 12.dp)
 
 /** The row under the stops, like the web's: When, then Sort, View, Route preferences and Refresh at the far end, at the compact size. */
 @Composable
@@ -84,17 +76,12 @@ fun DirectionsToolbar(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         val set = departureTime != null || arriveBy != null
-        OutlinedButton(
+        DropdownChip(
+            whenLabel(departureTime, arriveBy),
             onClick = onWhen,
-            modifier = Modifier.height(CONTROL_HEIGHT),
-            contentPadding = CONTROL_PADDING,
-            colors = if (set) ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary) else ButtonDefaults.outlinedButtonColors(),
-            border = if (set) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else ButtonDefaults.outlinedButtonBorder(),
-        ) {
-            LucideIcon("Clock", 16.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(whenLabel(departureTime, arriveBy), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
+            selected = set,
+            leadingIcon = { LucideIcon("Clock", FilterChipDefaults.IconSize) },
+        )
         Spacer(Modifier.weight(1f))
         SortSelect(sort, onSort)
         ViewMenu(view, grouped, onView, onGrouped)
@@ -138,9 +125,7 @@ private fun SortSelect(sort: String, onSort: (String) -> Unit) {
     val t = rememberTranslate()
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.height(CONTROL_HEIGHT), contentPadding = CONTROL_PADDING) {
-            Text(t("directions.sort.$sort", emptyMap()), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
+        DropdownChip(t("directions.sort.$sort", emptyMap()), onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             TRIP_SORTS.forEach { value ->
                 DropdownMenuItem(

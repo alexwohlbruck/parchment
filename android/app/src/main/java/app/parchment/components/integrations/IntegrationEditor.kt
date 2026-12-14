@@ -1,5 +1,7 @@
 package app.parchment.components.integrations
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,17 +15,15 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -168,7 +168,7 @@ fun IntegrationEditor(entry: IntegrationEntry, onDismiss: () -> Unit, onSaved: (
                         supporting = t("settings.integrations.test.description"),
                         trailing = {
                             if (testing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else OutlinedButton(onClick = {
+                            else FilledTonalButton(onClick = {
                                 testing = true
                                 scope.launch {
                                     try {

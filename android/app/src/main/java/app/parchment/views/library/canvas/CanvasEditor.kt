@@ -1,5 +1,7 @@
 package app.parchment.views.library.canvas
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,19 +12,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -75,9 +74,6 @@ import app.parchment.components.library.canvas.editor.CanvasToolbar
 import app.parchment.components.library.canvas.editor.CanvasTools
 import app.parchment.lib.canvas.adoptStyle
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import app.parchment.components.library.canvas.editor.CanvasEditorModel
 import app.parchment.components.library.canvas.editor.CanvasLegendCard
@@ -104,7 +100,6 @@ import app.parchment.lib.canvas.CanvasLayer
 import app.parchment.lib.canvas.INSPECTABLE_KINDS
 import app.parchment.lib.canvas.InspectedFeature
 import app.parchment.lib.canvas.MetricKind
-import app.parchment.lib.canvas.StackGroup
 import app.parchment.lib.canvas.ancestorGroups
 import app.parchment.lib.canvas.annotationBounds
 import app.parchment.lib.canvas.annotationMeasurement
@@ -133,10 +128,8 @@ import app.parchment.lib.canvas.setMapSettings
 import app.parchment.lib.canvas.stackRows
 import app.parchment.lib.canvas.addGroup
 import app.parchment.lib.canvas.newGroup
-import app.parchment.lib.geofile.GeoFormat
 import app.parchment.lib.geofile.geoFilename
 import app.parchment.lib.geofile.writeGeoFile
-import app.parchment.lib.library.routeBody
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.measure.MeasureSystem
 import app.parchment.lib.measure.formatMeasureArea
@@ -614,7 +607,7 @@ private fun StackPage(
                 Text(t("canvases.stack.emptyHint"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 var adding by remember { mutableStateOf(false) }
                 Box(Modifier.padding(top = 12.dp)) {
-                    androidx.compose.material3.OutlinedButton(onClick = { adding = true }) {
+                    androidx.compose.material3.FilledTonalButton(onClick = { adding = true }) {
                         LucideIcon("Plus", 18.dp, tint = LocalContentColor.current)
                         Text(t("canvases.add.trigger"), modifier = Modifier.padding(start = 8.dp))
                     }

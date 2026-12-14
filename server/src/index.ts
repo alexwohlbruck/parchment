@@ -55,6 +55,7 @@ import {
   oauth as oauthController,
   deviceCodes as deviceCodesController,
   devices as devicesController,
+  moderation as moderationController,
 } from './controllers'
 import { initializeIntegrations } from './services/integrations/integrations.service'
 import { migrateLegacyAvatars } from './services/user/avatar.service'
@@ -162,6 +163,7 @@ async function main() {
   app.use(oauthController)
   app.use(deviceCodesController)
   app.use(devicesController)
+  app.use(moderationController)
 
   // Wire realtime subscribers (local WS fanout, and — in Phase 4 —
   // federation forwarding). Must run before the first write path emits.

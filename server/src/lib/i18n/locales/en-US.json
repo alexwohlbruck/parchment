@@ -238,6 +238,11 @@
       "packInvalid": "That area or route can't be saved",
       "packTooLarge": "That area is too big to save. Try a smaller one",
       "packStorageFull": "Offline maps can't be made right now. Try again later"
+    },
+    "moderation": {
+      "reportNotFound": "Report not found",
+      "blockNotFound": "Block not found",
+      "cannotBlockSelf": "You can't block yourself"
     }
   },
   "chips": {

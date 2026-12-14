@@ -40,6 +40,7 @@ export enum PermissionId {
   NOTES_WRITE = 'notes:write',
   PLACES_LISTINGS_WRITE = 'places:listings:write',
   ACCESS_TOKENS_UNLIMITED = 'access-tokens:unlimited',
+  MODERATION_MANAGE = 'moderation:manage',
 }
 
 export type PermissionRule =

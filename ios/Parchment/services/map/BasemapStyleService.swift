@@ -30,6 +30,9 @@ final class BasemapStyleService {
     private var overlaysCache: (file: URL, overlays: [String: [String: JSONValue]])?
     private var portolanFile: URL?
     private var portolanData: Data?
+    private var controlsCache: (file: URL, data: Data?)?
+    /// Each section of `controls.json` parsed once per export, by the type it parses into.
+    private var parsedControlsCache: (file: URL, values: [ObjectIdentifier: Any])?
 
     init(cache: BasemapCache = .live, session: URLSession = .shared) {
         self.cache = cache
@@ -111,43 +114,43 @@ final class BasemapStyleService {
     }
 
     func terrainControls() -> TerrainControls? {
-        controls().flatMap { try? TerrainControls.parse(controls: $0) }
+        parsedControls(TerrainControls.parse(controls:))
     }
 
     func globeSkyControls() -> GlobeSky.Controls {
-        controls().flatMap { try? GlobeSky.Controls.parse(controls: $0) } ?? .none
+        parsedControls(GlobeSky.Controls.parse(controls:)) ?? .none
     }
 
     func deckControls() -> DeckControls? {
-        controls().flatMap { try? DeckControls.parse(controls: $0) }
+        parsedControls(DeckControls.parse(controls:)) ?? nil
     }
 
     func landmarkControls() -> Landmarks.Controls? {
-        controls().flatMap { try? Landmarks.Controls.parse(controls: $0) }
+        parsedControls(Landmarks.Controls.parse(controls:)) ?? nil
     }
 
     func buildingControls() -> BuildingControls? {
-        controls().flatMap { try? BuildingControls.parse(controls: $0) }
+        parsedControls(BuildingControls.parse(controls:))
     }
 
     func shadingControls() -> ShadingControls? {
-        controls().flatMap { try? ShadingControls.parse(controls: $0) }
+        parsedControls(ShadingControls.parse(controls:))
     }
 
     func layerAppearances() -> LayerAppearanceTable {
-        controls().flatMap { try? LayerAppearanceControls.parse(controls: $0).table } ?? [:]
+        parsedControls(LayerAppearanceControls.parse(controls:))?.table ?? [:]
     }
 
     func appearancePreviewPaths() -> [LayerAppearanceControls.PreviewPath] {
-        controls().flatMap { try? LayerAppearanceControls.parse(controls: $0).paths } ?? []
+        parsedControls(LayerAppearanceControls.parse(controls:))?.paths ?? []
     }
 
     func temporalLayers() -> [TemporalLayer] {
-        controls().flatMap { try? LayerAppearanceControls.parse(controls: $0).temporalLayers } ?? []
+        parsedControls(LayerAppearanceControls.parse(controls:))?.temporalLayers ?? []
     }
 
     func isolatedCollisionLayers() -> [String] {
-        controls().flatMap { try? IsolatedCollision.layers(controls: $0) } ?? []
+        parsedControls(IsolatedCollision.layers(controls:)) ?? []
     }
 
     /// `settings-index.json`: every settings page's sections and items, for search.
@@ -164,8 +167,23 @@ final class BasemapStyleService {
         cache.file(file).flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
     }
 
+    private func parsedControls<Value>(_ parse: (Data) throws -> Value) -> Value? {
+        guard let file = cache.file(\.controlsFile) else { return nil }
+        if parsedControlsCache?.file != file { parsedControlsCache = (file, [:]) }
+        let key = ObjectIdentifier(Value.self)
+        if let known = parsedControlsCache?.values[key] { return known as? Value }
+        let value = controls().flatMap { try? parse($0) }
+        parsedControlsCache?.values[key] = value as Any
+        return value
+    }
+
+    /// `controls.json`, read once per export: the map asks for its sections on every camera change.
     private func controls() -> Data? {
-        cache.file(\.controlsFile).flatMap { try? Data(contentsOf: $0) }
+        guard let file = cache.file(\.controlsFile) else { return nil }
+        if let controlsCache, controlsCache.file == file { return controlsCache.data }
+        let data = try? Data(contentsOf: file)
+        controlsCache = (file, data)
+        return data
     }
 
     /// Checks the manifest and caches any changed files for this variant, for the next style load.

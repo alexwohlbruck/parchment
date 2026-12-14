@@ -24,7 +24,8 @@ struct MapView: View {
     @Environment(DirectionsStore.self) private var directions
 
     var body: some View {
-        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, seasons: settings.seasons, layers: layerState, accent: accent,
+        let basemap = basemap
+        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, seasons: settings.seasons, layers: layerState(basemap), accent: accent,
                   searchResults: mapResults, savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: placeStore.route != nil ? placeStore.currentPlace?.id : nil),
@@ -167,7 +168,7 @@ struct MapView: View {
         )
     }
 
-    private var layerState: MapLayerState {
+    private func layerState(_ basemap: BasemapSelection) -> MapLayerState {
         MapLayerState(
             labels: settings.labelGroups.merging(["poi": settings.poiLabels && !search.showsOnMap && collections.openCollectionId == nil]) { $1 },
             basemapGroups: LayerGroups.defaultBasemapGroups.merging(layers.library.basemapGroups) { $1 },

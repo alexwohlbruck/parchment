@@ -80,10 +80,11 @@ struct HingeTests {
     }
 
     @Test func aFixedPeekGrowsToShowThePagesBar() {
-        #expect(SheetPeek.clearingBar(178, peek: 125, screenHeight: 874) == 186)
-        #expect(SheetPeek.clearingBar(80, peek: 125, screenHeight: 874) == 125)
-        #expect(SheetPeek.clearingBar(nil, peek: 125, screenHeight: 874) == 125)
-        #expect(SheetPeek.clearingBar(600, peek: 125, screenHeight: 874) == CGFloat(874 / 2 - 24))
+        #expect(SheetPeek.clearingBar(178, peek: 125, limit: 413) == 186)
+        #expect(SheetPeek.clearingBar(178, peek: 125, below: 8, limit: 413) == 194)
+        #expect(SheetPeek.clearingBar(80, peek: 125, limit: 413) == 125)
+        #expect(SheetPeek.clearingBar(nil, peek: 125, limit: 413) == 125)
+        #expect(SheetPeek.clearingBar(600, peek: 125, limit: 413) == 413)
     }
 
     @Test func theCardsPeekIsTheWholeContent() {

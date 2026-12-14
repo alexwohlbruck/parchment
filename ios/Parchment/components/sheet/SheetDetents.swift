@@ -69,3 +69,19 @@ nonisolated enum SheetStep {
     /// Window velocities point down, so a flick upward is strongly negative.
     static func isFlick(_ velocity: CGFloat) -> Bool { velocity < -flickSpeed }
 }
+
+extension View {
+    /// `--sheet peek` lowers a content view to its peek once it has measured itself at half, for screenshots.
+    @ViewBuilder
+    func lowersToPeekAtLaunch(_ lower: @escaping @MainActor () -> Void) -> some View {
+        #if DEBUG
+        task {
+            guard LaunchOptions.sheet == "peek" else { return }
+            try? await Task.sleep(for: .seconds(3))
+            lower()
+        }
+        #else
+        self
+        #endif
+    }
+}

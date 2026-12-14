@@ -15,12 +15,10 @@ struct ContentSheet: View {
         _detent = State(initialValue: Self.launchDetent(route) ?? route.sheet.initial.detent)
     }
 
-    /// `--sheet` opens a content view at that height too, for screenshots.
+    /// `--sheet` opens a content view at that height too, for screenshots; `peek` lowers it once it has measured itself.
     private static func launchDetent(_ route: AppRoute) -> PresentationDetent? {
         #if DEBUG
-        let points = route.sheet.snapPoints
         switch LaunchOptions.sheet {
-        case "peek": return points.first?.detent
         case "full": return .large
         default: break
         }
@@ -38,6 +36,7 @@ struct ContentSheet: View {
         .sheetDetents(snapPoints.map(\.detent), selection: $detent)
         .presentationBackgroundInteraction(.enabled(upThrough: meta.lastBelowFull.detent))
         .presentationDragIndicator(.visible)
+        .lowersToPeekAtLaunch { detent = self.snapPoints(router.route)[0].detent }
         .interactiveDismissDisabled(!meta.dismissable)
         .onChange(of: router.route) { _, route in
             if route.container == .contentSheet { detent = route.sheet.initial.detent }
@@ -66,7 +65,7 @@ struct ContentSheet: View {
         if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] {
             points[0] = .height(peek)
         } else if case .height(let peek) = points[0] {
-            points[0] = .height(SheetPeek.clearingBar(sheets.barHeight[route], peek: peek, screenHeight: map.screenHeight))
+            points[0] = .height(SheetPeek.clearingBar(sheets.barHeight[route], peek: peek, limit: map.screenHeight / 2 - 24))
         }
         return points
     }

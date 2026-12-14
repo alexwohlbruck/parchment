@@ -42,6 +42,7 @@ struct FloatingSheet: View {
                 .containerBackground(.clear, for: .navigation)
                 .navigationDestination(for: AppRoute.self) { route in
                     MapRouteView(route: route)
+                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { sheets.noteBar($0, for: route) }
                         .sheetCloseToolbar()
                         .toolbarTitleDisplayMode(.inlineLarge)
                         .containerBackground(.clear, for: .navigation)
@@ -74,6 +75,7 @@ struct FloatingSheet: View {
         .onChange(of: router.route) { _, route in
             if route.container == .contentSheet { set(.half) }
         }
+        .lowersToPeekAtLaunch { if router.isContentOpen { set(.peek) } }
         .onChange(of: sheets.contentDetentRequest) { _, request in
             guard let request, let index = router.route.sheet.snapPoints.firstIndex(of: request.point) else { return }
             set(FloatingSheetMetrics.Detent(rawValue: min(index, 2)) ?? .half)
@@ -88,7 +90,12 @@ struct FloatingSheet: View {
         }
         let route = router.route
         var points = route.sheet.snapPoints
-        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] { points[0] = .height(peek) }
+        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] {
+            points[0] = .height(peek)
+        } else if case .height(let peek) = points[0] {
+            points[0] = .height(SheetPeek.clearingBar(sheets.barHeight[route], peek: peek,
+                                                      below: FloatingSheetMetrics.bottomRoom(safeBottom: map.bottomInset), limit: available / 2))
+        }
         func resolve(_ point: SheetMeta.SnapPoint) -> CGFloat {
             switch point {
             case .height(let height): height

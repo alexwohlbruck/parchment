@@ -15,9 +15,8 @@ import type { Language } from '../../lib/i18n/i18n.types'
 import { hasPermission } from '../auth/auth.service'
 import { getPermissions, getRoles } from '../auth/permissions.service'
 import { sendMail } from '../email/mailer.service'
-import { purgeHandle } from '../identity/handle-references.service'
-import { closeUserConnections } from '../realtime/registry.service'
-import { getUserHandle, insertUserWithRoles } from './user.service'
+import { insertUserWithRoles } from './user.service'
+import { isOnlyAdmin } from './role.service'
 
 const DEFAULT_PAGE_SIZE = 25
 const MAX_PAGE_SIZE = 100
@@ -43,22 +42,6 @@ async function userExists(id: string): Promise<boolean> {
     .where(eq(users.id, id))
     .limit(1)
   return !!existing
-}
-
-/**
- * Locks every admin assignment, so concurrent demotions or deletions of two
- * admins can't each count the other as the one who remains.
- */
-async function isOnlyAdmin(
-  tx: Pick<typeof db, 'select'>,
-  userId: string,
-): Promise<boolean> {
-  const admins = await tx
-    .select({ userId: usersToRoles.userId })
-    .from(usersToRoles)
-    .where(eq(usersToRoles.roleId, 'admin'))
-    .for('update')
-  return admins.length > 0 && admins.every((a) => a.userId === userId)
 }
 
 export async function listUsersPage(query: { page?: number; limit?: number }) {
@@ -275,26 +258,6 @@ export async function updateUserAsAdmin(id: string, patch: AdminUserPatch) {
     .where(eq(usersToRoles.userId, id))
 
   return { user: { ...updated, roles: updatedRoles } }
-}
-
-export type DeleteUserResult = 'deleted' | 'not-found' | 'last-admin'
-
-export async function deleteUser(id: string): Promise<DeleteUserResult> {
-  if (!(await userExists(id))) return 'not-found'
-
-  const handle = await getUserHandle(id)
-  const deleted = await db.transaction(async (tx) => {
-    if (await isOnlyAdmin(tx, id)) return false
-    await tx.delete(sessions).where(eq(sessions.userId, id))
-    if (handle) await purgeHandle(tx, handle)
-    await tx.delete(users).where(eq(users.id, id))
-    return true
-  })
-  if (!deleted) return 'last-admin'
-
-  closeUserConnections(id)
-
-  return 'deleted'
 }
 
 /** Signs the caller in as another user. Returns null when the target does not exist. */

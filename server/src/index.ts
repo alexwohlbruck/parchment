@@ -69,6 +69,7 @@ import { startSessionWatchdog } from './services/realtime/session-watchdog.servi
 import { startListingSweeper } from './services/web-place/web-place-listings.service'
 import { startDeviceTransferSweep } from './services/identity/device-transfer.service'
 import { startDeviceCodeSweep } from './services/auth/device-code.service'
+import { startAccountDeletionNoticeSweep } from './services/federation/account-deletion-notices.service'
 import { apiRateLimit } from './middleware/rate-limit.middleware'
 import { syncPermissionsAndRoles } from './seed/sync-permissions'
 import { i18nPlugin } from './middleware/i18n.middleware'
@@ -209,6 +210,7 @@ async function main() {
   startInvitationSweep()
   startPushTokenSweep()
   startOnRequestHoldSweep()
+  startAccountDeletionNoticeSweep()
 
   try {
     clearProductCache()

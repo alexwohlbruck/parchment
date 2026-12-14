@@ -18,7 +18,7 @@ import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { verifySignature, MalformedSignatureInputError } from '../../lib/federation/signature'
 import { parseHandle } from '../../lib/federation/handle'
-import { isTimestampFresh } from '../../lib/federation/canonical-message'
+import { generateNonce, isTimestampFresh } from '../../lib/federation/canonical-message'
 import { buildClientSignableV2, canonicalJson } from '../../lib/federation/canonical-json'
 import {
   resolvePeerServer,
@@ -247,6 +247,39 @@ export async function sendFederationMessage(
     )
     return false
   }
+}
+
+/**
+ * POST a server-signed body to `path` on a peer server. Unlike
+ * `sendFederationMessage` there is no user signature: the server vouches for
+ * the request on its own. Throws on any failure.
+ */
+export async function postSignedToPeer(
+  domain: string,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const peer = await resolvePeerServer(domain)
+  const bodyJson = canonicalJson(body)
+  const serverAuthHeaders = await signOutboundRequest({
+    method: 'POST',
+    path,
+    bodyJson,
+    peerServerId: peer.serverId,
+    nonce: generateNonce(),
+    timestamp: new Date().toISOString(),
+  })
+  const url = `${isLocalDevHost(domain) ? 'http' : 'https'}://${domain}${path}`
+  await assertPublicUrl(url)
+  await axios.post(url, bodyJson, {
+    ...outboundRequestConfig,
+    timeout: 15000,
+    headers: {
+      'Content-Type': 'application/json',
+      'User-Agent': `Parchment Federation/${process.env.npm_package_version || '1.0.0'}`,
+      ...serverAuthHeaders,
+    },
+  })
 }
 
 // ============================================================================

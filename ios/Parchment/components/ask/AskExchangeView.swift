@@ -59,7 +59,7 @@ struct AskExchangeView: View {
                         PlaceRow(place: draft.place).disabled(true).padding(.horizontal, 12).padding(.vertical, 8)
                     }
                 }
-                .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+                .insetCard(cornerRadius: 16)
             }
             if !exchange.places.isEmpty {
                 AskPlaceCards(citations: exchange.places, browsing: $browsing)

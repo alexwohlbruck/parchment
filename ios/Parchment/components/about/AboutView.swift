@@ -158,7 +158,7 @@ private struct AboutBackdrop: View {
                                      startPoint: .top, endPoint: .bottom))
                 .accessibilityHidden(true)
         }
-        .background(Color(.systemGroupedBackground))
+        .surfaceBackground()
         .clipped()
         .ignoresSafeArea()
     }

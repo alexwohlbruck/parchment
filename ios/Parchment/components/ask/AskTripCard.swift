@@ -13,7 +13,7 @@ struct AskTripCard: View {
             DirectionsLoading()
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
-                .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+                .insetCard(cornerRadius: 16)
         case .failed:
             Button {
                 router.push(.directions())
@@ -48,7 +48,7 @@ struct AskTripCard: View {
             .controlSize(.small)
             .padding(10)
         }
-        .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard(cornerRadius: 16)
         .clipShape(.rect(cornerRadius: 16, style: .continuous))
     }
 
@@ -80,7 +80,7 @@ struct AskRouteCard: View {
                     RouteRow(route: route, actions: actions).padding(.horizontal, 12).padding(.vertical, 8)
                 }
                 .buttonStyle(PressedRowStyle())
-                .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+                .insetCard(cornerRadius: 16)
                 .clipShape(.rect(cornerRadius: 16, style: .continuous))
                 .routeActions(actions)
             }
@@ -113,6 +113,6 @@ struct AskCanvasRow: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 56)
-        .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard(cornerRadius: 16)
     }
 }

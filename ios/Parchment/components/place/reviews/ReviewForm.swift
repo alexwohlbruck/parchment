@@ -33,13 +33,13 @@ struct ReviewForm: View {
                 .focused($typing)
                 .lineLimit(4...10)
                 .padding(10)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 10, style: .continuous))
+                .insetCard(cornerRadius: 10)
             TextField("place.reviews.form.nickname", text: $nickname.max(80))
                 .focused($typing)
                 .textContentType(.nickname)
                 .padding(10)
                 .frame(minHeight: 44)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 10, style: .continuous))
+                .insetCard(cornerRadius: 10)
             Text("place.reviews.form.publicNotice").font(.footnote).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 Button {

@@ -30,7 +30,7 @@ struct NotFoundView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground))
+        .surfaceBackground()
         .onAppear { afloat = true }
     }
 }

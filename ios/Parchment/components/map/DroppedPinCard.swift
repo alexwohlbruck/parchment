@@ -127,7 +127,7 @@ struct DroppedPinCard: View {
         }
         .tint(.primary)
         .menuOrder(.fixed)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
+        .insetCard(cornerRadius: 26)
     }
 
     @ViewBuilder

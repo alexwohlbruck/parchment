@@ -39,7 +39,6 @@ struct TransitRouteDetailView: View {
         }
         .pageBar(title: Text(verbatim: model.route.map(Self.name) ?? ""))
         .toolbar(model.phase == .loaded ? .hidden : .automatic, for: .navigationBar)
-        .presentationBackground(Color(.systemBackground))
         .environment(\.openInApp) { browser = BrowserPage(url: $0) }
         .fullScreenCover(item: $browser) { SafariView(url: $0.url).ignoresSafeArea() }
         .task(id: attempt) { await model.load() }

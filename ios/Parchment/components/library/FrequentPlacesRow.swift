@@ -112,7 +112,7 @@ struct FrequentPlacesRow: View {
             .padding(Self.tilePadding)
             .frame(width: Self.tileWidth)
             .frame(minHeight: Self.tileHeight)
-            .background(.fill.quaternary, in: Self.tileShape)
+            .insetCard(cornerRadius: Self.tileRadius)
             .contentShape(.contextMenuPreview, Self.tileShape)
             .contentShape(Self.tileShape)
             .sheetZoomSource(Self.zoomID(bookmark))

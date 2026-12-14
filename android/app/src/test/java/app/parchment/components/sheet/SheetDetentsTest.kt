@@ -42,4 +42,14 @@ class SheetDetentsTest {
     fun `a measured half stays clear of the peek`() {
         assertEquals(876f, resolveDetentOffsets(1000f, 40f, peekHeight = 100f, minGap = 24f, halfHeight = 50f).half)
     }
+
+    @Test
+    fun `a sheet keeps its detent when its anchors move`() {
+        assertEquals(SheetDetent.Half, retainedDetent(SheetDetent.Half, { true }) { SheetDetent.Hidden })
+    }
+
+    @Test
+    fun `a sheet whose detent is gone settles at the nearest one`() {
+        assertEquals(SheetDetent.Peek, retainedDetent(SheetDetent.Hidden, { it != SheetDetent.Hidden }) { SheetDetent.Peek })
+    }
 }

@@ -70,6 +70,7 @@
 ### Fixed
 
 * A mistyped code when confirming a key reset no longer signs you out.
+* Android: rotating your phone or tablet keeps the page you were on, how far its sheet was open and what you'd typed in search.
 * Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.
 * Timeline: flights show as flights even when they're the day's last trip or your phone's location points arrive late.
 * iPhone, iPad, Mac and Android: satellite imagery that loads slowly or fails shows the area a little softer until it arrives, instead of a blank or very blurry patch.

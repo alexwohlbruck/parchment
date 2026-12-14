@@ -99,6 +99,7 @@ import app.parchment.components.sheet.rememberBottomSheetState
 import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.components.shell.nav.DesktopShell
 import app.parchment.components.shell.nav.rememberDesktopShellState
+import app.parchment.components.shell.nav.rememberNavigationState
 import app.parchment.components.shell.LocalShellStart
 import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.LayersPreview
@@ -176,6 +177,7 @@ fun MapScreen(
 
     val desktop = LocalLayoutMode.current == LayoutMode.Desktop && !publicOnly
     val shell = rememberDesktopShellState(LocalScreenLayout.current.widthDp, LocalLaunchOptions.current.sidebar)
+    val navigation = rememberNavigationState { navigator.contentStack }
     var shellEnd by remember { mutableStateOf(0.dp) }
     if (!desktop) shellEnd = 0.dp
 
@@ -395,6 +397,7 @@ fun MapScreen(
         if (desktop) {
             DesktopShell(
                 shell,
+                navigation,
                 navigator,
                 routeContent = routeContent,
                 onMapStart = { shellEnd = it },
@@ -402,7 +405,7 @@ fun MapScreen(
                 initialSearch = initialSearch,
             )
         } else {
-            MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
+            MobileNavigation(dashboardState, navigation, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
         }
 
         val shown = if (contentOpen) content else lastContent.routes
@@ -425,7 +428,7 @@ fun MapScreen(
                     LocalSheetRaise provides { if (contentState.detent != SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Full) } },
                     LocalSheetFull provides (contentState.detent == SheetDetent.Full || contentState.offsets.half == contentState.offsets.full),
                 ) {
-                ContentNavDisplay(shown, navigator::back, routeContent)
+                ContentNavDisplay(shown, navigation.contentViews, navigator::back, routeContent)
                 }
             }
         }

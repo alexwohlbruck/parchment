@@ -7,6 +7,8 @@ export enum AppRoute {
   SIGNIN = 'signin',
   OAUTH_CONSENT = 'oauth-consent',
   LINK_WATCH = 'link-watch',
+  PRIVACY = 'privacy',
+  TERMS = 'terms',
   MAP = 'map',
   PLACE = 'place',
   PLACE_PROVIDER = 'place-provider',

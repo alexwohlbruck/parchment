@@ -123,6 +123,8 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
+      # Signs with the imported distribution identity. Left to itself, automatic signing mints an Apple Development
+      # certificate per runner, and the next runner can't use it.
       - name: Archive
         working-directory: ios
         run: |
@@ -131,6 +133,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$ARCHIVE" \
             -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
@@ -173,6 +176,7 @@ jobs:
             -destination 'generic/platform=macOS,variant=Mac Catalyst' \
             -archivePath "$MAC_ARCHIVE" \
             -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \

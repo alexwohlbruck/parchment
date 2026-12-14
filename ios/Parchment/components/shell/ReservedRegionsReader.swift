@@ -34,7 +34,7 @@ private struct ReservedRegionsReader: ViewModifier {
 
 #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
 @available(iOS 27.1, *)
-private extension Hinge.Pose {
+extension Hinge.Pose {
     init?(_ status: DeviceHinge.Status) {
         switch status {
         case .closed: self = .closed

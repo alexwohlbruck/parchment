@@ -130,6 +130,7 @@
 * Street view keeps the imagery in view on a sideways phone, a tablet, a foldable or a Mac, with the map in a small corner card clear of the camera, the sidebar and the fold.
 * Street view's small map opens on the street you're looking at and follows you as you step, instead of showing the whole country.
 * Street view's step buttons stay off the crease of a foldable opened flat.
+* iPhone Duo: closing it from tabletop onto the cover screen held sideways shows the side card, instead of a sheet that stayed up until the app was reopened.
 
 ## [0.29.0] - 2026-12-11
 

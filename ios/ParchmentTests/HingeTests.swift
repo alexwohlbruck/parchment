@@ -114,4 +114,31 @@ struct HingeTests {
         #expect(FloatingSheetMetrics.clearOfFold(0, hinge: book) == 0)
         #expect(FloatingSheetMetrics.clearOfFold(443.5, hinge: Hinge(pose: .open, division: book.division)) == 443.5)
     }
+
+    @Test func aHalfOpenPageKeepsToOneSideOfTheFold() {
+        let window = CGSize(width: 867, height: 635)
+        let book = Hinge(pose: .partiallyOpen, division: CGRect(x: 455.5, y: 0, width: 40, height: 635))
+        #expect(book.pageRoom(in: window) == CGSize(width: 455.5, height: 635))
+        let tabletop = Hinge(pose: .partiallyOpen, division: CGRect(x: 0, y: 373.5, width: 669, height: 40))
+        #expect(tabletop.pageRoom(in: CGSize(width: 669, height: 835)) == CGSize(width: 669, height: 373.5))
+        #expect(Hinge(pose: .open).pageRoom(in: window) == window)
+        #expect(Hinge().pageRoom(in: window) == window)
+    }
+
+    /// Folding tabletop to a sideways cover reads tabletop, phone for a moment, then landscape.
+    @Test func foldingToACoverOnItsSideNeverPresentsThePhoneSheetOnTheWay() {
+        let closed = Hinge(pose: .closed, division: across)
+        let passing = LayoutMode(regularWidth: false, hinge: closed)
+        let settled = LayoutMode(regularWidth: false, compactHeight: true, hinge: closed)
+        #expect(passing == .phone)
+        #expect(passing.holdsPhoneSheet(after: .tabletop))
+        #expect(settled == .landscape)
+        #expect(!settled.holdsPhoneSheet(after: passing))
+    }
+
+    @Test func thePhoneSheetPresentsAtOnceWhenNoCardWasUp() {
+        #expect(!LayoutMode.phone.holdsPhoneSheet(after: .phone))
+        #expect(LayoutMode.phone.holdsPhoneSheet(after: .landscape))
+        #expect(LayoutMode.phone.holdsPhoneSheet(after: .wide))
+    }
 }

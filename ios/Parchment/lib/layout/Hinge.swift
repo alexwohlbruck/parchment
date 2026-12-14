@@ -26,6 +26,28 @@ nonisolated struct Hinge: Equatable, Sendable {
 
     /// Half open like a book: the card takes the leading half, the map the trailing one.
     var isBook: Bool { pose == .partiallyOpen && verticalDivision != nil }
+
+    /// The room a single centred page, such as sign-in, keeps to while half open: leading of a vertical fold, above a
+    /// horizontal one, where the keyboard rises below it.
+    func pageRoom(in size: CGSize) -> CGSize {
+        guard pose == .partiallyOpen, let division else { return size }
+        if let vertical = verticalDivision, vertical.minX > 0 { return CGSize(width: vertical.minX, height: size.height) }
+        if division.minY > 0 { return CGSize(width: size.width, height: division.minY) }
+        return size
+    }
+
+    /// The band iPhone Duo reports for its fold.
+    static let creaseWidth: CGFloat = 40
+
+    /// The division, or while flat open, when the system reports none, the crease across the middle of the long side.
+    func division(orCreaseIn size: CGSize) -> CGRect? {
+        if let division { return division }
+        guard pose == .open, size.width > 0, size.height > 0 else { return nil }
+        let half = Self.creaseWidth / 2
+        return size.width > size.height
+            ? CGRect(x: size.width / 2 - half, y: 0, width: Self.creaseWidth, height: size.height)
+            : CGRect(x: 0, y: size.height / 2 - half, width: size.width, height: Self.creaseWidth)
+    }
 }
 
 extension LayoutMode {

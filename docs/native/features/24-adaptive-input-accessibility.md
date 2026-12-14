@@ -846,10 +846,12 @@ Apple's foldable (iPhone19,4) has a cover screen and a nearly square inner scree
 
 **Layout** (`lib/layout/Hinge.swift`, `ControlColumn.swift`; read once at the root by `ReservedRegionsReader`):
 
-- **Closed:** the phone layout. The status column belongs to the system's bar, as in Settings and Safari: content stays out of it, and the map's controls stand in it, centred, below the status region (`ControlColumn`). Close is a toolbar item (`SheetCloseItem`), so the system puts it in the same column with the page's other buttons. Horizontal strips scroll out under the column to the screen edge (`edgeToEdgeScroll`).
-- **Open:** 24b's wide layout. The inner screen is short (635 pt of room), so a wide card shorter than 650 pt rises to two thirds at half instead of a strip. Controls stand in the status column too.
+- **Closed:** the phone layout. The status column belongs to the system's bar, as in Settings and Safari: content stays out of it, and the map's controls stand in it, centred, below the status region (`ControlColumn`). Close is a toolbar item (`SheetCloseItem`), so the system puts it in the same column with the page's other buttons. Horizontal strips scroll out under the column to the screen edge (`edgeToEdgeScroll`). Held on its side one way, the cover puts the status region at the column's foot (window 594 × 432, region from y 384): the controls then stop above it (`ControlColumn.bottom`).
+- **Open:** 24b's wide layout. The inner screen is short (635 pt of room), so a wide card shorter than 650 pt rises to two thirds at half instead of a strip. Controls stand in the status column too. Flat, the system reports regular width, pose `fullyOpen` and no division, so `Hinge.division(orCreaseIn:)` stands in a 40 pt crease across the middle of the long side; street view's step buttons and credit start past it, as in book.
 - **Book** (half open, vertical fold): the card is the whole leading half up to the fold, less the margins, as on the Pixel Fold. The map's padding, the attribution and the street-imagery peek start past the fold.
 - **Tabletop** (half open, horizontal fold): `LayoutMode.tabletop`. The map takes the top half and the card the bottom, full width and pinned at its full height with no drag; the controls stay above the fold. Guidance keeps its own sheet.
+- **Folding to the cover:** the size class changes about 250 ms before the window, so the layout reads `phone` for a moment between tabletop (or open) and a sideways cover's `landscape`. A sheet presented then is queued until the scene is back in a window and stays up after its binding is false, so the phone sheet follows a layout that has held for 400 ms when it comes from a card layout (`holdsPhoneSheet(after:)`, `phoneSheetSettle`).
+- **Sign-in:** half open, the form keeps to the leading half of a book fold and above a tabletop fold, where the keyboard rises below it (`Hinge.pageRoom`). Flat open it stays centred.
 - **Continuity:** the route, the content stack and the camera live in the router and stores, so folding is a re-layout. A place opened flat stays open through book, tabletop and closed.
 - **Fallback:** older toolchains (`#if compiler(>=6.4)`) and Mac Catalyst read no hinge and no regions, so every other device keeps 24b and 24d unchanged.
 
@@ -867,9 +869,9 @@ Apple's foldable (iPhone19,4) has a cover screen and a nearly square inner scree
 
 **Not done:**
 
-- A tabletop fold straight to a cover rotated on its side leaves the phone sheet up until relaunch, instead of the side card.
 - Lookout's inline title truncates beside four bar items in a 320 pt card (proposal below).
-- Guidance, sign-in, widgets and Live Activities weren't shot: guidance needs a planned route, sign-in a signed-out session.
+- Widgets and Live Activities weren't shot. Guidance and sign-in were, closed, open, book and tabletop (`duo-audit/guidance`, `duo-audit/sign-in`): guidance needed no change; in tabletop its banner and dash stay where they are on any wide window (proposal 2).
+- In tabletop, sign-in's terms line sits just below the fold until the form is scrolled.
 
 **Proposals** (not built):
 

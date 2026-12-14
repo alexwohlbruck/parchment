@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `StreetViewPip.vue` and `Map.vue`'s teleports: while street view is open, the imagery and the one map share the
@@ -77,7 +78,8 @@ struct StreetViewLayout<Map: View>: View {
     private func frames(_ geo: GeometryProxy, size: CGSize) -> StreetViewFrames {
         let safe = geo.safeAreaInsets
         return StreetViewFrames(size: size, safe: (safe.top, max(safe.leading, sidebarCover), safe.bottom, safe.trailing),
-                                compactWidth: sizeClass == .compact, division: regions.division, occlusions: regions.occlusions)
+                                compactWidth: sizeClass == .compact, division: regions.division, occlusions: regions.occlusions,
+                                crease: regions.crease, foldable: deviceFolds)
     }
 
     /// The peek's thumbnail over the imagery while it grows, until the first texture is drawn.
@@ -141,10 +143,13 @@ struct StreetViewLayout<Map: View>: View {
     }
 }
 
-/// A foldable's division and the regions the system draws over, such as iPhone Duo's status region, in the reading
-/// view's own coordinates.
+private let deviceFolds = DeviceModel.foldables.contains(AppInfo.modelIdentifier)
+
+/// A foldable's division, its crease even while it lies flat, and the regions the system draws over, such as iPhone
+/// Duo's status region, in the reading view's own coordinates.
 nonisolated private struct ReservedRegions: Equatable, Sendable {
     var division: CGRect?
+    var crease: CGRect?
     var occlusions: [CGRect] = []
 }
 
@@ -155,8 +160,9 @@ private extension View {
         #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
         if #available(iOS 27.1, *) {
             onGeometryChange(for: ReservedRegions.self) { proxy in
-                ReservedRegions(division: proxy.reservedRegions(kind: .division).first(where: \.isActive)?.frame,
-                                occlusions: proxy.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame))
+                let divisions = proxy.reservedRegions(kind: .division, options: .includeInactive)
+                return ReservedRegions(division: divisions.first(where: \.isActive)?.frame, crease: divisions.first?.frame,
+                                       occlusions: proxy.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame))
             } action: { regions.wrappedValue = $0 }
         } else {
             self

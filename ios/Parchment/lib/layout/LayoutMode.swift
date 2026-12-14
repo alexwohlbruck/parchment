@@ -20,6 +20,15 @@ nonisolated enum LayoutMode: Sendable {
     /// The bottom-leading floating card instead of the phone sheets.
     var usesCard: Bool { self != .phone }
 
+    /// How long a phone layout reached from a card one must hold before its sheet presents. Folding to the cover
+    /// passes through phone for a moment, and a sheet presented then stays up after the layout moves on.
+    static let phoneSheetSettle: Duration = .milliseconds(400)
+
+    /// Whether arriving here from `old` waits `phoneSheetSettle` before presenting the phone sheet.
+    func holdsPhoneSheet(after old: LayoutMode) -> Bool {
+        self == .phone && old.usesCard
+    }
+
     /// The zoom buttons show on wide layouts until the user picks, as the web's desktop default; a narrow window has
     /// no room for them.
     func zoomControlShown(chosen: Bool?, narrow: Bool = false) -> Bool {

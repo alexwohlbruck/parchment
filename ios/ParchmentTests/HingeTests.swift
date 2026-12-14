@@ -114,4 +114,21 @@ struct HingeTests {
         #expect(FloatingSheetMetrics.clearOfFold(0, hinge: book) == 0)
         #expect(FloatingSheetMetrics.clearOfFold(443.5, hinge: Hinge(pose: .open, division: book.division)) == 443.5)
     }
+
+    /// Folding tabletop to a sideways cover reads tabletop, phone for a moment, then landscape.
+    @Test func foldingToACoverOnItsSideNeverPresentsThePhoneSheetOnTheWay() {
+        let closed = Hinge(pose: .closed, division: across)
+        let passing = LayoutMode(regularWidth: false, hinge: closed)
+        let settled = LayoutMode(regularWidth: false, compactHeight: true, hinge: closed)
+        #expect(passing == .phone)
+        #expect(passing.holdsPhoneSheet(after: .tabletop))
+        #expect(settled == .landscape)
+        #expect(!settled.holdsPhoneSheet(after: passing))
+    }
+
+    @Test func thePhoneSheetPresentsAtOnceWhenNoCardWasUp() {
+        #expect(!LayoutMode.phone.holdsPhoneSheet(after: .phone))
+        #expect(LayoutMode.phone.holdsPhoneSheet(after: .landscape))
+        #expect(LayoutMode.phone.holdsPhoneSheet(after: .wide))
+    }
 }

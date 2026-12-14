@@ -15,6 +15,8 @@ struct AppView: View {
     @State private var safeArea = EdgeInsets()
     @State private var hinge = Hinge()
     @State private var occlusions: [CGRect] = []
+    /// The layout the phone sheet follows: a card layout at once, phone only once it has held for a moment.
+    @State private var sheetLayout = LayoutMode.phone
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -40,7 +42,7 @@ struct AppView: View {
                         CommandPaletteWindow.update(visible: visible, in: scope)
                     }
                     .aboutSheet(when: !showsSheets)
-                    .sheet(isPresented: .constant(showsSheets && !layout.usesCard)) {
+                    .sheet(isPresented: .constant(showsSheets && !layout.usesCard && !sheetLayout.usesCard)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
@@ -52,6 +54,14 @@ struct AppView: View {
                         map.sideInsets = sides
                     }
                     .onChange(of: layout, initial: true) { old, new in switchLayout(from: old, to: new) }
+                    .task(id: layout) {
+                        guard layout != sheetLayout else { return }
+                        if layout.holdsPhoneSheet(after: sheetLayout) {
+                            try? await Task.sleep(for: LayoutMode.phoneSheetSettle)
+                            guard !Task.isCancelled else { return }
+                        }
+                        sheetLayout = layout
+                    }
                     .onChange(of: cardPadding, initial: true) { _, padding in
                         map.leadingCover = padding.leading
                         map.floatingBottomCover = padding.bottom

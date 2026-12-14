@@ -123,6 +123,7 @@
 * iPhone and iPad: the dashboard's tiles keep one text size instead of shrinking the longer names.
 * Apple Watch: after signing out on the watch, the last account's friends and places no longer come back the next time the app opens.
 * Street view keeps the imagery in view on a sideways phone, a tablet, a foldable or a Mac, with the map in a small corner card clear of the camera, the sidebar and the fold.
+* iPhone Duo: closing it from tabletop onto the cover screen held sideways shows the side card, instead of a sheet that stayed up until the app was reopened.
 
 ## [0.29.0] - 2026-12-11
 

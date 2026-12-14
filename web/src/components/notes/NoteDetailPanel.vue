@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/tooltip'
 import type { OsmNote } from '@/types/notes.types'
 import NoteComment from './NoteComment.vue'
+import ContentActions from '@/components/moderation/ContentActions.vue'
+import { noteTarget } from '@/lib/moderation/report-target'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { IntegrationId } from '@/types/integrations.types'
 
@@ -108,6 +110,11 @@ function handleReopen() {
 
       <template #actions>
         <div class="flex items-center gap-2" v-if="!loading && note">
+          <ContentActions
+            v-if="isAuthenticated"
+            :target="noteTarget(note)"
+            :report-label="t('moderation.reportNote')"
+          />
           <Badge
             :variant="noteStatus === 'open' ? 'success' : 'secondary'"
             class="px-1.5 font-medium"

@@ -1,6 +1,6 @@
 import { appendFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { DEFAULT_TOKEN } from './account'
+import { DEFAULT_TOKEN, revokedPermissions } from './account'
 import { FIXTURE_SEED_HEX } from './identity'
 import { handle } from './server'
 import { configurePhotorealistic } from './modules/photorealistic'
@@ -16,6 +16,7 @@ const { values } = parseArgs({
     writes: { type: 'string' },
     'google-key-file': { type: 'string' },
     'google-root-limit': { type: 'string', default: '3' },
+    revoke: { type: 'string' },
   },
 })
 
@@ -24,6 +25,8 @@ configurePhotorealistic({
   googleKey: googleKeyFile ? await Bun.file(googleKeyFile).text() : null,
   googleRootLimit: Number(values['google-root-limit']),
 })
+
+for (const id of values.revoke?.split(',') ?? []) revokedPermissions.add(id.trim())
 
 const port = Number(values.port)
 const writes = values.writes

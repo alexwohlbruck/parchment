@@ -23,6 +23,8 @@ enum RouteParser {
         case .signin: build("signin")
         case .oauthConsent(let query): build("oauth", "authorize", query: query)
         case .linkWatch(let code): build("link", query: ["code": code])
+        case .privacy: build("privacy")
+        case .terms: build("terms")
         case .map: "/"
         case .place(let type, let id, let q): build("place", type, id, query: q.items)
         case .placeProvider(let provider, let placeId, let q): build("place", "provider", provider, placeId, query: q.items)
@@ -74,6 +76,7 @@ enum RouteParser {
         case .roleDetail(let id): build("settings", "roles", id)
         case .permissionsPage: build("settings", "permissions")
         case .permissionDetail(let id): build("settings", "permissions", id)
+        case .reports: build("settings", "reports")
         case .navigationSettings(let section): build("settings", "navigation", fragment: section)
         case .askSettings(let section): build("settings", "ask", fragment: section)
         case .connections(let section): build("settings", "connections", fragment: section)
@@ -108,6 +111,8 @@ enum RouteParser {
         if p.match("signin") != nil { return .signin }
         if p.match("oauth", "authorize") != nil { return .oauthConsent(query: p.query) }
         if p.match("link") != nil { return .linkWatch(code: p.query["code"]) }
+        if p.match("privacy") != nil { return .privacy }
+        if p.match("terms") != nil { return .terms }
         if p.match("offline") != nil { return .offline(from: p.query["from"]) }
         if p.match("dashboard") != nil { return .dashboard }
         if p.match("directions") != nil { return .directions(p.directionsQuery) }
@@ -220,6 +225,7 @@ enum RouteParser {
         if let m = p.match("settings", "roles", ":") { return .roleDetail(id: m[0]) }
         if p.match("settings", "permissions") != nil { return .permissionsPage }
         if let m = p.match("settings", "permissions", ":") { return .permissionDetail(id: m[0]) }
+        if p.match("settings", "reports") != nil { return .reports }
         if p.match("settings", "integrations") != nil {
             return .integrations(capability: p.query["capability"], focus: p.query["integration"])
         }

@@ -2,6 +2,8 @@
 
 ### Added
 
+* Delete your account from Settings → Account on the web, iPhone, iPad, Mac, Android and both watches. Everything in it goes right away.
+* Report a review, map note, Ask answer or friend invitation, and block someone to hide their content. Manage blocks in Settings → Account.
 * Mac, iPad and Android with a mouse: choose how the map handles your mouse and trackpad, like Apple or Google Maps or like the web, where right-click and drag turns and tilts the map.
 * Apple Watch and Wear OS: see what's leaving the stops near you with live countdowns, check your saved stops, and get a reminder before your train.
 * Apple Watch and Wear OS: search by voice or keyboard, or tap a category like Coffee or Groceries, then get directions to any result.
@@ -47,6 +49,7 @@
 
 ### Changed
 
+* iPhone, iPad, Mac and Apple Watch: features your plan doesn't include now say which plan has them.
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
@@ -62,10 +65,13 @@
 * iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
 * iPad: Settings keeps its list and the page side by side, with Close at the top right.
+* Deleting your account also removes you from friends' lists, shares and location sharing on other Parchment servers.
 * iPhone, iPad and Mac: buttons share one style, with Close always a plain ✕ and only a screen's main action in your theme colour.
 
 ### Fixed
 
+* A mistyped code when confirming a key reset no longer signs you out.
+* Android: rotating your phone or tablet keeps the page you were on, how far its sheet was open and what you'd typed in search.
 * Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.
 * Timeline: flights show as flights even when they're the day's last trip or your phone's location points arrive late.
 * iPhone, iPad, Mac and Android: satellite imagery that loads slowly or fails shows the area a little softer until it arrives, instead of a blank or very blurry patch.
@@ -126,6 +132,7 @@
 * Street view keeps the imagery in view on a sideways phone, a tablet, a foldable or a Mac, with the map in a small corner card clear of the camera, the sidebar and the fold.
 * Street view's small map opens on the street you're looking at and follows you as you step, instead of showing the whole country.
 * Street view's step buttons stay off the crease of a foldable opened flat.
+* iPhone Duo: closing it from tabletop onto the cover screen held sideways shows the side card, instead of a sheet that stayed up until the app was reopened.
 
 ## [0.29.0] - 2026-12-11
 

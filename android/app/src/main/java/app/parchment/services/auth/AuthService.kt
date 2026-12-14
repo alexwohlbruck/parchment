@@ -11,6 +11,9 @@ import app.parchment.types.SessionSummary
 import app.parchment.types.SignedIn
 import java.net.URLEncoder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -101,6 +104,20 @@ class AuthService(private val api: ApiClient, private val passkeys: PasskeyServi
         val id = credentialIdOf(responseJson) ?: return null
         return PasskeyPrf.outputFrom(responseJson)?.let { PrfOutput(id, it) }
     }
+
+    /** `{ method: "passkey", options }` or `{ method: "email" }`, before deleting the account. */
+    suspend fun deletionStepUp(server: String, email: Boolean): JsonObject =
+        api.post("users/me/delete/step-up", (if (email) buildJsonObject { put("method", "email") } else buildJsonObject {}).toString(), server)
+
+    /** Deletes the account and everything in it. [proof] carries `code` or `passkey`. */
+    suspend fun deleteAccount(server: String, proof: Map<String, JsonElement>) {
+        val body = JsonObject(mapOf("confirm" to JsonPrimitive("delete-my-account")) + proof)
+        api.send("DELETE", "users/me", body.toString(), server)
+    }
+
+    /** A passkey assertion answering a step-up's options; null when dismissed. */
+    suspend fun stepUpPasskeyProof(activity: Activity, optionsJson: String): JsonElement? =
+        passkeys.authenticate(activity, optionsJson)?.let { Json.parseToJsonElement(it) }
 
     private fun assertionOf(responseJson: String) = PrfAssertion(credentialIdOf(responseJson), prfOf(responseJson))
 

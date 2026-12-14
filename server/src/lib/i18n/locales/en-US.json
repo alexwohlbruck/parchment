@@ -203,7 +203,8 @@
       "eraseConfirmationRequired": "Confirmation required. Pass `{ \"confirm\": \"erase-all-my-data\" }`.",
       "stepUpFailed": "Couldn't confirm it's you. Try again.",
       "invalidAlias": "Invalid alias. Use 3-30 alphanumeric characters or underscores.",
-      "noPendingRevocation": "No pending revocation"
+      "noPendingRevocation": "No pending revocation",
+      "lastAdminCannotLeave": "Make someone else an admin before deleting your account"
     },
     "vehicle": {
       "notFound": "Vehicle not found"
@@ -238,6 +239,11 @@
       "packInvalid": "That area or route can't be saved",
       "packTooLarge": "That area is too big to save. Try a smaller one",
       "packStorageFull": "Offline maps can't be made right now. Try again later"
+    },
+    "moderation": {
+      "reportNotFound": "Report not found",
+      "blockNotFound": "Block not found",
+      "cannotBlockSelf": "You can't block yourself"
     }
   },
   "chips": {

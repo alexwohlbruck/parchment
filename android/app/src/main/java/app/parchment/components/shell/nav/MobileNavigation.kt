@@ -2,7 +2,7 @@ package app.parchment.components.shell.nav
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +35,7 @@ fun rememberPeekHeight(): Dp = rememberSearchHeight() + DASHBOARD_INSET * 2
 @Composable
 fun MobileNavigation(
     sheetState: BottomSheetState,
+    navigation: NavigationState,
     onNavigate: (Route) -> Unit,
     modifier: Modifier = Modifier,
     covered: Boolean = false,
@@ -43,12 +44,16 @@ fun MobileNavigation(
     initialSearch: String? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val scrollState = rememberScrollState()
+    val scrollState = navigation.dashboardScroll
     val focusManager = LocalFocusManager.current
-    val search = rememberDashboardSearch(initialSearch)
+    val search = navigation.search
+    DashboardSearchEffects(search, initialSearch)
 
-    LaunchedEffect(sheetState.detent) {
-        if (sheetState.detent == SheetDetent.Peek) {
+    LaunchedEffect(sheetState) {
+        // A search carried over from the desktop panel opens the sheet to show it.
+        if (search.active) sheetState.snapTo(SheetDetent.Full)
+        snapshotFlow { sheetState.detent }.collect { detent ->
+            if (detent != SheetDetent.Peek) return@collect
             // A cursor resting in the field from a keyboard launch stays; only an open search is closed.
             if (search.active) {
                 focusManager.clearFocus()

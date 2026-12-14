@@ -1,5 +1,8 @@
 package app.parchment.components.place.reviews
 
+import app.parchment.components.moderation.ContentActionsMenu
+import app.parchment.lib.moderation.AuthorKey
+import app.parchment.lib.moderation.ReportTarget
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,7 +82,10 @@ fun ReviewsSection(place: Place, openUrl: (String) -> Unit, onChanged: suspend (
     val successKey = if (own != null) "place.reviews.form.updated" else "place.reviews.form.posted"
 
     // The person's own review shows apart, so it leaves the list.
-    val reviews = place.reviews.orEmpty().filter { own == null || it.value.id != own.signature }
+    val blocks by container.blocksStore.blocks.collectAsStateWithLifecycle()
+    val reviews = place.reviews.orEmpty().filter {
+        (own == null || it.value.id != own.signature) && !container.blocksStore.isBlocked(AuthorKey.review(it), blocks)
+    }
     val rating = place.ratings?.rating?.value
     val reviewCount = place.ratings?.reviewCount?.value ?: 0.0
     val sourceNames = place.sources.associate { it.id to it.name }
@@ -143,11 +149,13 @@ fun ReviewsSection(place: Place, openUrl: (String) -> Unit, onChanged: suspend (
                 val review = attributed.value
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (review.rating != null || review.authorName != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            review.rating?.let { StarRating(it, size = 12.dp) }
-                            review.authorName?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        review.rating?.let { StarRating(it, size = 12.dp) }
+                        review.authorName?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
                         }
+                        Spacer(Modifier.weight(1f))
+                        ContentActionsMenu(ReportTarget.review(attributed, place.id, place.name?.value), t("moderation.reportReview"))
                     }
                     Text(review.text, style = MaterialTheme.typography.bodyMedium)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

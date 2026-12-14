@@ -5,18 +5,8 @@ import ParchmentKit
 struct IdentityResetService {
     var api: ApiClient = .shared
 
-    enum StepUp {
-        case passkey(WebAuthn.RequestOptions)
-        case email
-    }
-
-    /// The server picks the proof: a passkey when it can verify one, else an emailed code.
-    func stepUp(email: Bool = false, server: URL) async throws -> StepUp {
-        struct Response: Decodable { var method: String; var options: WebAuthn.RequestOptions? }
-        let body: [String: String] = email ? ["method": "email"] : [:]
-        let response: Response = try await api.post("users/me/identity/reset/step-up", body: body, server: server)
-        if response.method == "passkey", let options = response.options { return .passkey(options) }
-        return .email
+    func stepUp(email: Bool = false, server: URL) async throws -> StepUpService.Challenge {
+        try await StepUpService(api: api).begin("users/me/identity/reset/step-up", email: email, server: server)
     }
 
     func reset(code: String?, passkey: WebAuthn.AuthenticationCredential?, server: URL) async throws {

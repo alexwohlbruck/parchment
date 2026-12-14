@@ -43,6 +43,8 @@ enum SettingsIndex {
             SettingsPageDef(id: "users", route: .users, titleKey: "settings.users.title", systemImage: "person.2",
                             admin: true, permissions: .any([.usersRead, .rolesRead, .permissionsRead]),
                             sectionKeys: ["settings.users.users.title", "settings.users.roles.title", "settings.users.permissions.title"]),
+            SettingsPageDef(id: "reports", route: .reports, titleKey: "settings.reports.title", systemImage: "flag",
+                            admin: true, permissions: .only(.moderationManage), sectionKeys: ["settings.reports.title"]),
         ]
         #if DEBUG
         pages.append(SettingsPageDef(id: "developer", route: .developer, titleKey: "settings.developer.title", systemImage: "chevron.left.forwardslash.chevron.right",

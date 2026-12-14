@@ -37,6 +37,14 @@ struct AskExchangeView: View {
             if !exchange.text.isEmpty {
                 AskAnswerText(text: exchange.text, names: exchange.places.map { $0.place.name?.value ?? $0.place.placeType?.value ?? "" },
                               reveals: exchange.status == .running)
+                if exchange.status == .done {
+                    HStack {
+                        Spacer()
+                        ContentActionsMenu(target: .askAnswer(id: "ask-\(exchange.id.uuidString)", text: exchange.text,
+                                                              question: exchange.question),
+                                           reportTitle: String(localized: "moderation.reportAnswer"))
+                    }
+                }
             }
             if let trip = exchange.trip, let plan = exchange.plan { AskTripCard(trip: trip, plan: plan) }
             if let route = exchange.route { AskRouteCard(saved: route) }

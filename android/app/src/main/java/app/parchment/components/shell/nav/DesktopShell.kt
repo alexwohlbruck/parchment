@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PermanentNavigationDrawer
@@ -53,7 +52,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.search.SearchSession
 import app.parchment.components.sheet.ContentNavDisplay
 import app.parchment.components.sheet.LocalPaneTitle
 import app.parchment.components.sheet.LocalSheetControls
@@ -97,6 +95,7 @@ fun rememberDesktopShellState(windowWidthDp: Float, sidebar: String?): DesktopSh
 @Composable
 fun DesktopShell(
     state: DesktopShellState,
+    navigation: NavigationState,
     navigator: AppNavigator,
     routeContent: @Composable (Route) -> Unit,
     onMapStart: (Dp) -> Unit,
@@ -104,7 +103,8 @@ fun DesktopShell(
     initialSearch: String? = null,
 ) {
     val content = navigator.contentStack
-    val search = rememberDashboardSearch(initialSearch)
+    val search = navigation.search
+    DashboardSearchEffects(search, initialSearch)
     val searchRequested = LocalAppContainer.current.searchRequested
     LaunchedEffect(content.lastOrNull()) { if (content.isNotEmpty()) state.panelShown = true }
     LaunchedEffect(search) { snapshotFlow { search.active }.collect { if (it) state.panelShown = true } }
@@ -141,7 +141,7 @@ fun DesktopShell(
             value = value,
             listPane = {
                 AnimatedPane {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) { DesktopPanel(content, navigator, search, routeContent) }
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) { DesktopPanel(content, navigator, navigation, routeContent) }
                 }
             },
             detailPane = {
@@ -183,7 +183,7 @@ private val PanelAnchors = listOf(PaneExpansionAnchor.Offset.fromStart(416.dp), 
 
 /** The dashboard at the list pane's root; a view opened from it slides in over it, with back and close in its header. */
 @Composable
-private fun DesktopPanel(content: List<Route>, navigator: AppNavigator, search: SearchSession, routeContent: @Composable (Route) -> Unit) {
+private fun DesktopPanel(content: List<Route>, navigator: AppNavigator, navigation: NavigationState, routeContent: @Composable (Route) -> Unit) {
     val axis = rememberSharedAxisX()
     val back = rememberPredictiveBack(enabled = content.size == 1, onBack = navigator::back)
     var title by remember { mutableStateOf<String?>(null) }
@@ -198,7 +198,7 @@ private fun DesktopPanel(content: List<Route>, navigator: AppNavigator, search: 
     ) {
         AnimatedContent(content.isEmpty(), transitionSpec = { axis.between(ahead = !targetState) }, label = "panel") { home ->
             if (home) {
-                DesktopDashboard(search, navigator::navigate, rememberScrollState())
+                DesktopDashboard(navigation.search, navigator::navigate, navigation.dashboardScroll)
             } else {
                 val shown = content.ifEmpty { last.routes }.ifEmpty { return@AnimatedContent }
                 val meta = shown.last().sheet
@@ -207,7 +207,7 @@ private fun DesktopPanel(content: List<Route>, navigator: AppNavigator, search: 
                         LocalSheetControls provides SheetControls(shown.size > 1, navigator::back, navigator::home, inHeader = meta.headerControls),
                         LocalPaneTitle provides { title = it },
                     ) {
-                        Column(Modifier.padding(top = 8.dp)) { ContentNavDisplay(shown, navigator::back, routeContent) }
+                        Column(Modifier.padding(top = 8.dp)) { ContentNavDisplay(shown, navigation.contentViews, navigator::back, routeContent) }
                     }
                     if (!meta.headerControls) SheetActionButtons(
                         canGoBack = shown.size > 1,

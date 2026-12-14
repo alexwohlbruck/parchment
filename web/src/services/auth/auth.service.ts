@@ -5,6 +5,8 @@ import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useAppService } from '@/services/app.service'
 import { useIntegrationService } from '@/services/integrations/integrations.service'
 import { clearAllUserCaches } from '@/services/auth/user-cache.service'
+import { deleteServerAccount } from '@/services/auth/account-deletion.service'
+import type { StepUpProof } from '@/services/auth/step-up.service'
 import { fetchPreferences } from '@/services/preferences.service'
 import { adoptAccountPreferences } from '@/stores/preferences/account-preferences'
 import { useVehiclesStore } from '@/stores/vehicles.store'
@@ -151,16 +153,24 @@ function authService() {
     return response
   }
 
+  /** Forgets the session and wipes this device's copy of the account: caches, keys and identity. */
+  async function wipeLocalSession() {
+    setAuthHeader(null)
+    await clearAllUserCaches()
+    await useIdentityStore().clear()
+    authStore.unsetAuthenticatedUser()
+  }
+
   async function signOut() {
     const response = await api.delete('auth/sessions')
-    setAuthHeader(null)
-
-    await clearAllUserCaches()
-    const identityStore = useIdentityStore()
-    await identityStore.clear()
-
-    authStore.unsetAuthenticatedUser()
+    await wipeLocalSession()
     return response
+  }
+
+  /** Deletes the account on the server, then wipes it from this device. */
+  async function deleteAccount(proof: StepUpProof) {
+    await deleteServerAccount(proof)
+    await wipeLocalSession()
   }
 
   /**
@@ -419,6 +429,7 @@ function authService() {
     verifyEmail,
     signIn,
     signOut,
+    deleteAccount,
     confirmAndSignOut,
     registerPasskey,
     assertPasskeyForPrf,

@@ -69,6 +69,7 @@ struct NoteDetailView: View {
                         NoteBadgeIcon(closed: note.status == .closed)
                         Text(verbatim: t("notes.noteTitle", ["id": String(note.id)])).font(.title3.bold())
                         Spacer(minLength: 8)
+                        ContentActionsMenu(target: .note(note), reportTitle: String(localized: "moderation.reportNote"))
                         Text(note.status == .open ? "notes.open" : "notes.closed")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(note.status == .open ? Color.green : .secondary)
@@ -81,7 +82,8 @@ struct NoteDetailView: View {
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 }
                 Section {
-                    ForEach(Array(note.comments.enumerated()), id: \.offset) { _, comment in
+                    ForEach(Array(note.comments.filter { !BlocksStore.shared.isBlocked($0.uid.map(AuthorKey.osm)) }.enumerated()),
+                            id: \.offset) { _, comment in
                         NoteCommentRow(comment: comment)
                             .listRowBackground(comment.isBareAction ? Color.clear : nil)
                     }

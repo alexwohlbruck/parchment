@@ -23,6 +23,7 @@ import { friendsAccountScope } from '@/stores/friends/friends.store'
 import { devicesAccountScope } from '@/stores/devices/devices.store'
 import { locationSettingsAccountScope } from '@/stores/friends/location-settings.store'
 import { friendKeyPinsAccountScope } from '@/stores/friends/friend-key-pins.store'
+import { blocksAccountScope } from '@/stores/moderation/blocks.store'
 
 /** Everything the web keeps for an account. Device-level state (device id, theme, server, settings) stays out. */
 export const ACCOUNT_SCOPES: readonly AccountScope[] = [
@@ -47,6 +48,7 @@ export const ACCOUNT_SCOPES: readonly AccountScope[] = [
   devicesAccountScope,
   locationSettingsAccountScope,
   friendKeyPinsAccountScope,
+  blocksAccountScope,
   { storageKeys: ['onboarding-step'] },
 ]
 

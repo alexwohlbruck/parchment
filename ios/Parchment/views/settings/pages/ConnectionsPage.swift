@@ -89,8 +89,8 @@ struct ConnectionsPage: View {
                          description: Text(verbatim: connectorURL.absoluteString), systemImage: "link")
         }
         if !auth.hasPermission(.only(.premiumAsk)) {
-            SettingsItem(title: "settings.connections.assistants.needsPremium.title",
-                         description: "settings.connections.assistants.needsPremium.description", systemImage: "questionmark.bubble")
+            SettingsItem(title: Text("settings.connections.assistants.needsPremium.title"),
+                         description: Text(verbatim: LockedFeature.note(.premium)), systemImage: "questionmark.bubble")
         } else if !AskPreferencesStore.shared.preferences.enabled {
             LabeledContent {
                 Button("settings.connections.assistants.askOff.action") { router.push(.askSettings()) }

@@ -4,6 +4,8 @@ enum AppRoute: Hashable {
     case signin
     case oauthConsent(query: [String: String] = [:])
     case linkWatch(code: String? = nil)
+    case privacy
+    case terms
     case map
     case place(type: String, id: String, query: PlaceQuery = PlaceQuery())
     case placeProvider(provider: String, placeId: String, query: PlaceQuery = PlaceQuery())
@@ -54,6 +56,7 @@ enum AppRoute: Hashable {
     case roleDetail(id: String)
     case permissionsPage
     case permissionDetail(id: String)
+    case reports
     /// `section` is the page's scroll target, e.g. `vehicles` from the old `/settings/vehicles`.
     case navigationSettings(section: String? = nil)
     case askSettings(section: String? = nil)
@@ -88,6 +91,8 @@ enum AppRoute: Hashable {
         case signin
         case oauthConsent = "oauth-consent"
         case linkWatch = "link-watch"
+        case privacy
+        case terms
         case map
         case place
         case placeProvider = "place-provider"
@@ -129,6 +134,7 @@ enum AppRoute: Hashable {
         case roleDetail = "role-detail"
         case permissionsPage = "permissions"
         case permissionDetail = "permission-detail"
+        case reports
         case navigationSettings = "navigation"
         case askSettings = "ask-settings"
         case connections
@@ -160,6 +166,8 @@ enum AppRoute: Hashable {
         case .signin: .signin
         case .oauthConsent: .oauthConsent
         case .linkWatch: .linkWatch
+        case .privacy: .privacy
+        case .terms: .terms
         case .map: .map
         case .place: .place
         case .placeProvider: .placeProvider
@@ -198,6 +206,7 @@ enum AppRoute: Hashable {
         case .roleDetail: .roleDetail
         case .permissionsPage: .permissionsPage
         case .permissionDetail: .permissionDetail
+        case .reports: .reports
         case .navigationSettings: .navigationSettings
         case .askSettings: .askSettings
         case .connections: .connections

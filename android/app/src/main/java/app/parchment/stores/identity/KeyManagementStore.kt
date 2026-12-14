@@ -1,5 +1,6 @@
 package app.parchment.stores.identity
 
+import app.parchment.lib.auth.StepUpChallenge
 import android.app.Activity
 import android.util.Log
 import app.parchment.lib.identity.Base64Text
@@ -70,12 +71,6 @@ class TransferException(val problem: TransferProblem, val serverMessage: String?
 /** A receiver's session: its ephemeral key pair and what the QR shows. */
 class ReceivingTransfer(val sessionId: String, val keys: KeyPair) {
     val qr: TransferQrPayload get() = TransferQrPayload(sessionId, Base64Text.encode(keys.publicKey))
-}
-
-/** How a reset proves it's the account holder. */
-sealed interface ResetStepUp {
-    class Passkey(val optionsJson: String) : ResetStepUp
-    data object Email : ResetStepUp
 }
 
 /**
@@ -261,11 +256,7 @@ class KeyManagementStore(
     }
 
     /** Asks the server how a reset proves it's the account holder; [email] asks for a code even with a passkey. */
-    suspend fun resetStepUp(email: Boolean = false): ResetStepUp {
-        val answer = service.resetStepUp(session().server, email)
-        val options = answer["options"]
-        return if (answer["method"]?.jsonPrimitive?.contentOrNull == "passkey" && options != null) ResetStepUp.Passkey(options.toString()) else ResetStepUp.Email
-    }
+    suspend fun resetStepUp(email: Boolean = false): StepUpChallenge = StepUpChallenge.of(service.resetStepUp(session().server, email))
 
     /** Runs the passkey assertion for a reset. Null when dismissed. */
     suspend fun resetPasskeyProof(activity: Activity, optionsJson: String): JsonElement? =

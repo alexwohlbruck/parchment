@@ -1,5 +1,8 @@
 package app.parchment
 
+import app.parchment.lib.moderation.AuthorKey
+import app.parchment.services.moderation.ModerationService
+import app.parchment.stores.moderation.BlocksStore
 import kotlinx.coroutines.flow.StateFlow
 import app.parchment.lib.guidance.FreeMode
 import app.parchment.services.weather.WeatherService
@@ -412,6 +415,7 @@ class AppContainer(context: Context) {
             BootstrapStep("categories") { categoryPaletteStore.refresh() },
             BootstrapStep("recents", LIBRARY_READ) { recentsStore.hydrate() },
             BootstrapStep("vehicles") { vehiclesStore.refresh() },
+            BootstrapStep("blocks") { blocksStore.refresh() },
         ),
         realtime = realtime,
         queue = mutationQueue,
@@ -439,6 +443,7 @@ class AppContainer(context: Context) {
     val friendLocationsStore = FriendLocationsStore(scope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial)
         .also { locations -> friendsStore.afterKeySync = locations::fetch }
     val vehiclesStore = VehiclesStore(VehiclesService(api))
+    val blocksStore = BlocksStore(ModerationService(api))
     val locationSharingStore = LocationSharingStore(
         context.applicationContext, scope, accountScope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial,
         onError = { historyStore.error(errorMessage(it, context.resources)) },
@@ -507,7 +512,7 @@ class AppContainer(context: Context) {
     val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
     val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update, integrationsStore::settle)
-    val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"))
+    val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"), isHidden = { blocksStore.isBlocked(AuthorKey.note(it)) })
     val centrePinStore = CentrePinStore()
     val osmAccount = OsmAccountService(api) { serverStore.selected.value }
     val notesService = NotesService(api, notesStore, osmAccount)
@@ -730,7 +735,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, devicesStore, vehiclesStore, askHistoryStore)
+        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, devicesStore, vehiclesStore, askHistoryStore, blocksStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         registerLibraryMutations(mutationRegistry, bookmarksStore, canvasesStore, routesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(

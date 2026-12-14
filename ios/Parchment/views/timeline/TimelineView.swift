@@ -37,7 +37,7 @@ struct TimelineView: View {
     @ViewBuilder private var content: some View {
         switch gate {
         case .locked:
-            unavailable("subscription.upgradeBanner.title", "subscription.upgradeBanner.description", systemImage: "lock")
+            LockedFeatureView(tier: .basic)
         case .waiting:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .noIntegration:
@@ -136,7 +136,7 @@ struct TimelineView: View {
             ProgressView()
         } else if let failure = store.failure {
             if failure == .noAccess {
-                unavailable("subscription.upgradeBanner.title", "subscription.upgradeBanner.description", systemImage: "lock")
+                LockedFeatureView(tier: .basic)
             } else {
                 ContentUnavailableView {
                     Label("timeline.loadFailed", systemImage: "clock.arrow.circlepath")
@@ -149,11 +149,6 @@ struct TimelineView: View {
         } else if store.data != nil, store.entries.isEmpty {
             ContentUnavailableView("timeline.noEvents", systemImage: "clock.arrow.circlepath")
         }
-    }
-
-    private func unavailable(_ title: String, _ description: String, systemImage: String) -> some View {
-        let tier = t("settings.billing.plan.basic")
-        return ContentUnavailableView(t(title, ["tier": tier]), systemImage: systemImage, description: Text(verbatim: t(description, ["tier": tier])))
     }
 
     // MARK: Behaviour

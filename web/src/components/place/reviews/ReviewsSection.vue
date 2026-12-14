@@ -28,6 +28,10 @@ import {
   type ReviewInput,
 } from '@/services/place/mangrove-review.service'
 import type { Place } from '@/types/place.types'
+import ContentActions from '@/components/moderation/ContentActions.vue'
+import { useBlocksStore } from '@/stores/moderation/blocks.store'
+import { reviewTarget } from '@/lib/moderation/report-target'
+import { reviewAuthorKey } from '@server/lib/moderation/author-key'
 
 dayjs.extend(relativeTime)
 
@@ -60,9 +64,14 @@ const editing = ref(false)
 /** The post, update or delete waiting on the person to sign in. */
 const pendingAction = ref<(() => Promise<void>) | null>(null)
 
+const blocksStore = useBlocksStore()
+void blocksStore.ensureLoaded()
+
 const reviews = computed(() =>
   (props.place.reviews ?? []).filter(
-    (review) => review.value.id !== ownReview.value?.signature,
+    (review) =>
+      review.value.id !== ownReview.value?.signature &&
+      !blocksStore.isBlocked(reviewAuthorKey(review)),
   ),
 )
 const hasReviews = computed(() => reviews.value.length > 0)
@@ -233,10 +242,7 @@ function stopEditing() {
           :key="review.value.id"
           class="border-t pt-3 first:border-t-0 first:pt-0"
         >
-          <div
-            v-if="review.value.rating !== undefined || review.value.authorName"
-            class="mb-1 flex items-center gap-2 text-xs"
-          >
+          <div class="mb-1 flex items-center gap-2 text-xs">
             <StarRating
               v-if="review.value.rating !== undefined"
               :rating="review.value.rating"
@@ -245,6 +251,11 @@ function stopEditing() {
             <span v-if="review.value.authorName" class="font-medium">
               {{ review.value.authorName }}
             </span>
+            <ContentActions
+              class="ml-auto"
+              :target="reviewTarget(review, place)"
+              :report-label="t('moderation.reportReview')"
+            />
           </div>
           <p class="text-sm leading-relaxed text-foreground">
             {{ review.value.text }}

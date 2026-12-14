@@ -54,6 +54,7 @@ fun accentColorScheme(accent: AccentColor, dark: Boolean): ColorScheme {
     val surfaceContainer = if (dark) card else muted
     // The web's muted text sits near 4.2:1 on its light surfaces; secondary text on sheets must reach 4.5:1.
     val secondaryText = mutedForeground.atLeast(MIN_TEXT_CONTRAST, listOf(surfaceContainerLow, surfaceContainer))
+    val tonal = Color(t.secondary).atLeast(MIN_TONAL_CONTRAST, listOf(surfaceContainerLow, surfaceContainer))
     return base.copy(
         primary = primary,
         onPrimary = Color(t.primaryForeground),
@@ -61,8 +62,8 @@ fun accentColorScheme(accent: AccentColor, dark: Boolean): ColorScheme {
         onPrimaryContainer = primary.withHsl(saturation = 1.2, lightness = if (dark) 88.0 else 18.0),
         secondary = secondaryText,
         onSecondary = background,
-        secondaryContainer = Color(t.secondary),
-        onSecondaryContainer = Color(t.secondaryForeground),
+        secondaryContainer = tonal,
+        onSecondaryContainer = Color(t.secondaryForeground).atLeast(MIN_TEXT_CONTRAST, listOf(tonal)),
         background = background,
         onBackground = foreground,
         surface = background,
@@ -83,6 +84,9 @@ fun accentColorScheme(accent: AccentColor, dark: Boolean): ColorScheme {
 }
 
 const val MIN_TEXT_CONTRAST = 4.5
+
+/** Tonal buttons and selected chips must stand apart from the sheet they sit on. */
+const val MIN_TONAL_CONTRAST = 1.25
 
 /**
  * The scheme at the system's contrast level (`UiModeManager.getContrast()`, 0 standard to 1 high): secondary text

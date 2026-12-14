@@ -30,6 +30,7 @@ struct WaypointInput: View {
 
     private static let markerColumn: CGFloat = 20
     private static let swapColumn: CGFloat = 44
+    private static let swapSize: CGFloat = 32
     private static let rowHeight: CGFloat = 44
 
     struct LegRow: Equatable {
@@ -46,7 +47,7 @@ struct WaypointInput: View {
                 if index < legRows.count, let leg = legRows[index] { legRow(leg) }
             }
             if let onAddStop {
-                Divider().padding(.leading, Self.markerColumn + 24)
+                Divider().padding(.leading, Self.markerColumn + 12).padding(.trailing, Self.swapColumn)
                 addStop(onAddStop)
             }
         }
@@ -130,10 +131,10 @@ struct WaypointInput: View {
                 .disabled(waypoints.count <= 2 && waypoint.point == nil && text(index).isEmpty)
         } label: {
             Image(systemName: "ellipsis")
-                .foregroundStyle(.secondary)
                 .frame(width: 32, height: Self.rowHeight)
                 .contentShape(.rect)
         }
+        .tint(.secondary)
         .accessibilityLabel(Text("general.more"))
     }
 
@@ -221,13 +222,11 @@ struct WaypointInput: View {
             onSwap(index)
         } label: {
             Image(systemName: "arrow.up.arrow.down")
-                .font(.body.weight(.medium))
+                .font(.subheadline.weight(.semibold))
                 .rotationEffect(.degrees(swapTurns[index, default: 0]))
-                .frame(width: Self.swapColumn, height: Self.swapColumn)
-                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .glassCircleButton(size: Self.swapSize)
+        .frame(width: Self.swapColumn)
         .accessibilityLabel(Text("directions.swap"))
     }
 }

@@ -18,6 +18,8 @@ struct DirectionsView: View {
     @State private var awaitingLocation: Int?
     @State private var navigationInset: CGFloat = 0
     @State private var stopsHeight: CGFloat = 0
+    /// The modes and the trip options under the stops, which the peek shows in full, as Maps' directions card does.
+    @State private var controlsHeight: CGFloat = 0
     @State private var lastQuietPlan = Date.distantPast
     @State private var lastMissedReplan = Date.distantPast
     /// Fields the rider has typed in since focusing them.
@@ -51,12 +53,17 @@ struct DirectionsView: View {
                             )
                             .transition(.opacity)
                         } else {
-                            ModeToggles(selection: store.selection, showsTimes: showsTimes, time: { store.modeTime($0) }) {
-                                store.setModeSelection($0)
+                            VStack(alignment: .leading, spacing: 12) {
+                                ModeToggles(selection: store.selection, showsTimes: showsTimes, time: { store.modeTime($0) }) {
+                                    store.setModeSelection($0)
+                                }
+                                DirectionsToolbar(store: store, onWhen: { showsTime = true }, onPreferences: { showsPreferences = true })
                             }
                             .padding(.horizontal, Self.inset)
-                            DirectionsToolbar(store: store, onWhen: { showsTime = true }, onPreferences: { showsPreferences = true })
-                                .padding(.horizontal, Self.inset)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                                controlsHeight = $0
+                                updatePeek()
+                            }
                             results
                         }
                     }
@@ -397,7 +404,8 @@ struct DirectionsView: View {
     /// The peek shows the stops under the sheet's chrome.
     private func updatePeek() {
         guard map.screenHeight > 0, navigationInset > 0, stopsHeight > 0 else { return }
-        let peek = SheetPeek.height(content: navigationInset + stopsHeight + 12, bottomInset: UIApplication.shared.windowBottomInset,
+        let controls = focus == nil && controlsHeight > 0 ? controlsHeight + 4 + 12 : 0
+        let peek = SheetPeek.height(content: navigationInset + stopsHeight + controls + 12, bottomInset: UIApplication.shared.windowBottomInset,
                                     screenHeight: map.screenHeight, usesCard: map.isWide)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }

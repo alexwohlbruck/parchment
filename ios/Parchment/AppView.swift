@@ -48,7 +48,7 @@ struct AppView: View {
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
                     .readsReservedRegions(hinge: $hinge, occlusions: $occlusions)
-                    .onChange(of: ControlColumn.trailing(width: window.width, trailingInset: safeArea.trailing, occlusions: occlusions),
+                    .onChange(of: ControlColumn.trailing(size: window, trailingInset: safeArea.trailing, occlusions: occlusions),
                               initial: true) { _, column in map.controlColumn = column }
                     .onChange(of: HorizontalInsets(leading: safeArea.leading, trailing: safeArea.trailing), initial: true) { _, sides in
                         map.sideInsets = sides

@@ -62,6 +62,7 @@
 * iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
 * iPad: Settings keeps its list and the page side by side, with Close at the top right.
+* iPhone, iPad and Mac: buttons share one style, with Close always a plain ✕ and only a screen's main action in your theme colour.
 
 ### Fixed
 

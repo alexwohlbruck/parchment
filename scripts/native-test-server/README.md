@@ -4,6 +4,7 @@ A stand-in Parchment API for screenshots and tests of the iOS, Mac, Android and 
 
 ```sh
 bun scripts/native-test-server/index.ts --port 8790          # --offline: no upstream requests at all
+bun scripts/native-test-server/index.ts --revoke social:read  # hold every permission but these, e.g. to see a locked feature
 ```
 
 It always answers as **Ferdinand Magellan** (`magellan@parchment.test`), a premium subscriber holding every permission in `server/src/constants/permissions.ts` and every role, admin included, so no screen shows an upsell. Any bearer token signs in; the default is `native-test-session`.

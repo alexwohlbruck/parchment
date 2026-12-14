@@ -123,6 +123,37 @@ final class AuthStore {
         if server == self.server { forget() }
     }
 
+    enum DeletionFailure: LocalizedError {
+        case verify, lastAdmin, server(String?)
+
+        var errorDescription: String? {
+            switch self {
+            case .verify: String(localized: "settings.account.deleteAccount.verifyFailed")
+            case .lastAdmin: String(localized: "settings.account.deleteAccount.lastAdmin")
+            case .server(let message): message ?? String(localized: "settings.account.deleteAccount.failed")
+            }
+        }
+    }
+
+    func deletionStepUp(email: Bool = false) async throws -> StepUpService.Challenge {
+        try await AccountDeletionService(api: api).stepUp(email: email, server: server)
+    }
+
+    /// Deletes the account on the server, then wipes it from this device, which also signs the watch out.
+    func deleteAccount(code: String? = nil, passkey: WebAuthn.AuthenticationCredential? = nil) async throws {
+        do {
+            try await AccountDeletionService(api: api).delete(code: code, passkey: passkey, server: server)
+        } catch ApiError.status(403, _) {
+            throw DeletionFailure.verify
+        } catch ApiError.status(409, _) {
+            throw DeletionFailure.lastAdmin
+        } catch {
+            throw DeletionFailure.server((error as? ApiError)?.message)
+        }
+        await MangroveStore.shared.signOut()
+        end()
+    }
+
     /// Ends the session here without asking the server, for a session already signed out there.
     func endLocalSession() {
         end()

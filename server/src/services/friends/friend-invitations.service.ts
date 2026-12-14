@@ -20,6 +20,7 @@ import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
 import { logger } from '../../lib/logger'
+import { handleNotBlockedBy } from '../moderation/moderation.service'
 import { findLocalUserIdByAlias, findLocalUserIdByHandle, friendshipOf } from './friendships.service'
 
 /** The nonce and timestamp a client signed into a v2 federation envelope. */
@@ -509,6 +510,7 @@ export async function getInvitations(
     eq(friendInvitations.localUserId, userId),
     eq(friendInvitations.status, 'pending'),
     notExpired(),
+    handleNotBlockedBy(userId, friendInvitations.fromHandle),
   ]
 
   if (direction) {

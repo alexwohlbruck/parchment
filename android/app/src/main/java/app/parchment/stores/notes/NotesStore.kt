@@ -10,7 +10,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 
 /** `notes.store.ts`: the notes seen so far and when each tile was fetched, kept a day on disk as the web's `notes-cache` is. */
-class NotesStore(private val file: File, private val now: () -> Long = System::currentTimeMillis) {
+class NotesStore(
+    private val file: File,
+    private val now: () -> Long = System::currentTimeMillis,
+    /** Notes a blocked mapper opened stay off the map. */
+    private val isHidden: (OsmNote) -> Boolean = { false },
+) {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _cache = MutableStateFlow(
@@ -22,7 +27,7 @@ class NotesStore(private val file: File, private val now: () -> Long = System::c
 
     fun unloadedTiles(bbox: NoteTiles.Bbox): List<String> = _cache.value.unloadedTiles(bbox, now())
 
-    fun notesIn(bbox: NoteTiles.Bbox): List<OsmNote> = _cache.value.notesIn(bbox)
+    fun notesIn(bbox: NoteTiles.Bbox): List<OsmNote> = _cache.value.notesIn(bbox).filterNot(isHidden)
 
     fun loaded(tiles: List<String>, notes: List<OsmNote>) {
         _cache.value = _cache.value.markLoaded(tiles, now())

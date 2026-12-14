@@ -88,7 +88,7 @@ export function useNotesLayerService() {
 
     // Watch notes data changes (e.g. status updates from detail panel)
     watch(
-      () => notesStore.notes,
+      () => notesStore.visibleNotes,
       () => {
         if (!isLayerVisible.value) return
         showNotesForCurrentView()

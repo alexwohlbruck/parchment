@@ -43,6 +43,8 @@ struct MapRouteView: View {
         case .offlineMapsNew, .offlineMapsEdit: NewOfflineMapView(route: route)
         case .oauthConsent(let query): OAuthConsentView(query: query, route: route)
         case .linkWatch(let code): LinkWatchView(code: code)
+        case .privacy: LegalPage(path: "privacy")
+        case .terms: LegalPage(path: "terms")
         case .notFound: NotFoundView()
         default: EmptyView()
         }

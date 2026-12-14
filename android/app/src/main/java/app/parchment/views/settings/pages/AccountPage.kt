@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.auth.DeleteAccountDialog
 import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.moderation.BlockedDialog
 import app.parchment.components.dataexport.DataExportDialog
 import app.parchment.components.library.libraryimport.LibraryImportDialog
 import app.parchment.components.identity.IdentitySettings
@@ -68,6 +70,8 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
     var editingName by remember { mutableStateOf(launch.settingsPreview == SettingsPreview.EditName) }
     var photoBusy by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmDeletion by remember { mutableStateOf(false) }
+    var showingBlocked by remember { mutableStateOf(route.section == "blocked") }
 
     var recoveryWords by remember { mutableStateOf<RecoveryWordsMode?>(null) }
     val preview = launch.settingsPreview?.routeName
@@ -157,9 +161,26 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
             SettingsSection(
                 listOf(
                     SettingsRow(
+                        headline = stringResource(R.string.settings__account__blocked__title),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_block)) },
+                        onClick = { showingBlocked = true },
+                    ),
+                ),
+            )
+        }
+        item {
+            SettingsSection(
+                listOf(
+                    SettingsRow(
                         headline = stringResource(R.string.palette__commands__signOut__name),
                         leading = { SettingsIcon(painterResource(R.drawable.ic_logout)) },
                         onClick = { confirmSignOut = true },
+                        destructive = true,
+                    ),
+                    SettingsRow(
+                        headline = stringResource(R.string.settings__account__deleteAccount__title),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_delete)) },
+                        onClick = { confirmDeletion = true },
                         destructive = true,
                     ),
                 ),
@@ -181,6 +202,8 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
         )
     }
     if (confirmSignOut) SignOutDialog { confirmSignOut = false }
+    if (confirmDeletion) DeleteAccountDialog { confirmDeletion = false }
+    if (showingBlocked) BlockedDialog { showingBlocked = false }
     recoveryWords?.let { mode -> RecoveryWordsDialog(mode) { recoveryWords = null } }
     if (importing) LibraryImportDialog(onDismiss = { importing = false }, preview = preview?.takeIf { it.startsWith("import-") })
     if (exporting) DataExportDialog(onDismiss = { exporting = false }, privatePreview = preview == "export-private")

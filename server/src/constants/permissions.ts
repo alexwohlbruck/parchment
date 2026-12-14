@@ -193,4 +193,9 @@ export const permissions: {
     name: 'Unlimited API keys',
     description: 'Create API keys that skip every rate limit',
   },
+  {
+    id: PermissionId.MODERATION_MANAGE,
+    name: 'Moderate content',
+    description: 'Review reports about reviews, map notes, Ask answers and users',
+  },
 ]

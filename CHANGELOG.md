@@ -2,6 +2,8 @@
 
 ### Added
 
+* Delete your account from Settings → Account on the web, iPhone, iPad, Mac, Android and both watches. Everything in it goes right away.
+* Report a review, map note, Ask answer or friend invitation, and block someone to hide their content. Manage blocks in Settings → Account.
 * Mac, iPad and Android with a mouse: choose how the map handles your mouse and trackpad, like Apple or Google Maps or like the web, where right-click and drag turns and tilts the map.
 * Apple Watch and Wear OS: see what's leaving the stops near you with live countdowns, check your saved stops, and get a reminder before your train.
 * Apple Watch and Wear OS: search by voice or keyboard, or tap a category like Coffee or Groceries, then get directions to any result.
@@ -47,6 +49,7 @@
 
 ### Changed
 
+* iPhone, iPad, Mac and Apple Watch: features your plan doesn't include now say which plan has them.
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
@@ -65,6 +68,7 @@
 
 ### Fixed
 
+* A mistyped code when confirming a key reset no longer signs you out.
 * Timeline: a stay is named after the venue you were at, like "LaGuardia Airport", not an ATM or shop inside it.
 * Timeline: flights show as flights even when they're the day's last trip or your phone's location points arrive late.
 * iPhone, iPad, Mac and Android: satellite imagery that loads slowly or fails shows the area a little softer until it arrives, instead of a blank or very blurry patch.

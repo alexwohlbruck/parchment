@@ -12,11 +12,12 @@ Companions: [`listing.md`](listing.md), [`export-compliance.md`](export-complian
 
 ## Blockers
 
-1. **No account deletion.** Apple 5.1.1(v) needs in-app deletion; Play needs an in-app path and a web URL. The only
-   delete route, `DELETE /users/:id`, is admin-only and refuses the caller's own id. No app or web screen offers it.
-   The Play form's "users can request deletion" answer can't be Yes until this exists.
-2. **No privacy policy URL.** Both stores require one (see `listing.md`, blocker 1). The policy has to match these
-   answers.
+1. ~~No account deletion.~~ Built on `feature/store-musts`: **Settings → Account → Delete account** on web, iOS, Mac,
+   Android and both watches, backed by `DELETE /users/me` after a passkey or emailed-code step-up. Play's web URL can be
+   `https://map.parchment.app/settings/account#delete-account` **[Alex: confirm]**.
+2. **No privacy policy URL.** Drafts are in [`privacy-policy.md`](privacy-policy.md) and
+   [`terms-of-service.md`](terms-of-service.md), served at `/privacy` and `/terms` only in development or when a build
+   sets `VITE_LEGAL_PAGES=true`. They go live once Alex fills in the **[Alex: …]** gaps and sets the flag.
 3. **`PrivacyInfo.xcprivacy` declares no collected data.** `ios/Parchment/PrivacyInfo.xcprivacy` has an empty
    `NSPrivacyCollectedDataTypes`. Fill it in to match the label below before submitting.
 
@@ -150,8 +151,8 @@ None of these is a tracking or advertising partner.
 | Does your app collect or share any of the required user data types? | Yes |
 | Is all of the user data collected by your app encrypted in transit? | Yes. Android blocks cleartext traffic except `localhost` and the emulator host (`res/xml/network_security_config.xml`). iOS ATS allows only `localhost` |
 | Which account creation methods does your app support? | Email (one-time code) and passkeys. No social sign-in |
-| Do you provide a way for users to request that their data is deleted? | **No today; must be Yes before submitting** (Blocker 1). Needs an in-app path and a web URL, suggested `https://map.parchment.app/settings/account` |
-| Delete account URL (App content → Data deletion) | None yet |
+| Do you provide a way for users to request that their data is deleted? | Yes. In the app (Settings → Account → Delete account) and on the web |
+| Delete account URL (App content → Data deletion) | `https://map.parchment.app/settings/account#delete-account` **[Alex: confirm]** |
 | Data shared with third parties | None. Every recipient above is a service provider acting for Parchment, or the transfer is one the user starts (Mangrove reviews, Dawarich, OpenStreetMap edits), which Play doesn't count as sharing |
 | Independent security review | No |
 
@@ -238,30 +239,32 @@ an assistant, not messages between people.
 
 ## Open questions for Alex
 
-1. **Account deletion.** What should it remove, and how fast? Today's admin `deleteUser` leaves behind the avatar
-   file, the Polar customer, Quackback posts, Axiom logs and federated copies on other servers. It probably also fails
-   for users with their own integration: `integrations.user_id` is `ON DELETE no action`. Which web URL should Play
-   link to?
-2. **Is Axiom (or another OTLP target) on in production, and for how long are logs kept?** If traces dropped query
-   strings and failure logs dropped coordinates and search text, Search History could become "not collected" and
-   Play rows could be marked ephemeral. Should the server stop logging these?
-3. **OpenRouter data policy.** The request sets no provider data-collection preference and no zero-data-retention
-   routing. Is OpenRouter's account-level setting "no training, no retention"? The privacy policy has to name what
-   happens to Ask questions.
-4. **Push at launch.** iOS has `PARCHMENT_PUSH: "NO"`, and Android only gets FCM when CI has `google-services.json`.
-   If push is off for 1.0, Device ID shrinks to the app-generated id and the Firebase installation id goes away.
-5. **Cleartext Home and Work, and vehicles' parked spots.** These keep Physical Address and Precise Location as
-   linked collected data. Should they move to the encrypted scheme before launch?
-6. **Purchases.** Subscriptions are bought only on the web. Confirm the apps never link to checkout (Apple 3.1.1), and
-   that Purchases stays "No".
-7. **Feedback board.** Is Quackback self-hosted? Feedback screenshots are stored as public files: should the privacy
-   policy say so, or should they be private?
-8. **Session IPs.** `sessions.ipv4` exists but isn't written (`TODO` in `services/auth/session.service.ts`). If it
-   gets filled in, update the diagnostics rows.
-9. **DiceBear.** It receives the user's alias in the avatar URL from every device that shows it. Keep it, or generate
-   avatars locally or through the server?
-10. **Android `AD_ID`.** No library declares it today. Add `tools:node="remove"` for
-    `com.google.android.gms.permission.AD_ID` as insurance, and answer "No" to the advertising ID question in the Play
-    Console.
-11. **One record.** Mac Catalyst and watchOS share the iOS App Store record, and Wear OS shares the Play listing.
-    These answers cover all of them. Confirm no Mac-only or watch-only data flows are planned for 1.0.
+Answered from the code on `feature/store-musts` where possible; the rest are marked **[Alex: …]** and also appear in the
+policy drafts.
+
+1. **Account deletion.** Answered: it is immediate and removes every row that names the user or their handle (a
+   DB-backed test sweeps every `*user_id` and `*handle` column), deletes the avatar file, revokes the OpenStreetMap
+   token, and deletes the Polar customer, which cancels the subscription. The `integrations.user_id` foreign key that
+   would have blocked it is handled by deleting those rows first. Still left behind: Quackback posts (feedback isn't
+   linked to an account id, so it can't be found), Axiom logs, database backups, Mangrove reviews and OSM edits (public
+   under the user's own accounts there), and copies on friends' federated servers. Reports the user filed stay with
+   the reporter cleared. **[Alex: confirm the Play deletion URL, and whether Quackback posts should be deleted by
+   email.]**
+2. **Axiom.** Not answerable from the code: it depends on production env. **[Alex: is it on, and for how long are logs
+   kept?]**
+3. **OpenRouter.** Confirmed from the code: no `provider.data_collection` or zero-data-retention preference is sent.
+   **[Alex: the account-level setting, and whether to add `data_collection: "deny"`.]**
+4. **Push at launch.** iOS: off (`PARCHMENT_PUSH: "NO"`). Android: only when CI has `google-services.json`. **[Alex:
+   ship Android with push?]**
+5. **Cleartext Home, Work and parked spots.** Unchanged; the policy says they are stored readable. **[Alex: move to
+   the encrypted scheme before launch?]**
+6. **Purchases.** Answered for Apple: on this branch the iPhone, iPad, Mac and watch apps no longer link to web
+   checkout; locked features say "Available on Parchment Basic" with no link or price. Purchases stays "No".
+   Android keeps its web upgrade link, as decided. **[Alex: Google Play's payments policy generally requires Play
+   Billing for digital subscriptions bought in the app. Confirm the Android link is acceptable.]**
+7. **Feedback board.** Not answerable from the code. Screenshots are public files (`feedback/<uuid>.webp`), and the
+   policy says so. **[Alex: is Quackback self-hosted?]**
+8. **Session IPs.** Confirmed: `sessions.ipv4` is never written (`TODO` in `services/auth/session.service.ts`).
+9. **DiceBear.** Unchanged; the policy lists it. **[Alex: keep it?]**
+10. **Android `AD_ID`.** Unchanged. Answer "No" in the Play Console.
+11. **One record.** No Mac-only or watch-only data flows exist in the code. **[Alex: confirm none are planned.]**

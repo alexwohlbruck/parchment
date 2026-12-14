@@ -42,6 +42,7 @@ export default {
       { name: 'OSM', description: 'OpenStreetMap account, presets and edits' },
       { name: 'Notes', description: 'OpenStreetMap notes' },
       { name: 'Vehicles', description: "The user's own cars and bikes" },
+      { name: 'Moderation', description: 'Reports about user content, and the authors each user has blocked' },
       { name: 'Subscriptions', description: 'Plans, checkout and billing' },
       { name: 'Speech', description: 'Spoken guidance voices and synthesis' },
       { name: 'Realtime', description: 'Live event connection and tickets' },

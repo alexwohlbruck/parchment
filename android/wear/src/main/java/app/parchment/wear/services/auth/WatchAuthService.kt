@@ -70,6 +70,40 @@ class WatchAuthService(
         wipe()
     }
 
+    enum class DeletionResult { Deleted, WrongCode, LastAdmin, Failed }
+
+    /** Emails the code that confirms deleting the account; a passkey can't be asserted on the watch. */
+    suspend fun requestDeletionCode(): Boolean {
+        val session = sessions.session.value ?: return false
+        return runCatching {
+            api.send("POST", "/users/me/delete/step-up", buildJsonObject { put("method", "email") }.toString(), server = session.server)
+        }.isSuccess
+    }
+
+    /** Deletes the account everywhere, then wipes this watch as a sign-out does. */
+    suspend fun deleteAccount(code: String): DeletionResult {
+        val session = sessions.session.value ?: return DeletionResult.Failed
+        val body = buildJsonObject {
+            put("confirm", "delete-my-account")
+            put("code", code.filter(Char::isDigit))
+        }
+        return try {
+            api.send("DELETE", "/users/me", body.toString(), server = session.server)
+            wipe()
+            DeletionResult.Deleted
+        } catch (e: ApiException) {
+            when (e.status) {
+                403 -> DeletionResult.WrongCode
+                409 -> DeletionResult.LastAdmin
+                else -> DeletionResult.Failed
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            DeletionResult.Failed
+        }
+    }
+
     /**
      * A `sessionRevoked` push may name an older session this watch has since replaced, so the server decides: no user
      * (204) or a 401 means this session is gone.

@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import { setUnauthorizedHandler } from '@/lib/api'
 import Signin from '@/views/auth/Signin.vue'
@@ -8,6 +8,27 @@ import { AppRoute } from './app-route'
 import { installGuards, redirectUnauthorized } from './guards'
 import { mapRoute } from './routes/map-routes'
 import { settingsRoute } from './routes/settings-routes'
+
+// Drafts awaiting approval: routed in development, or when a build sets VITE_LEGAL_PAGES.
+const LEGAL_ROUTES: RouteRecordRaw[] =
+  import.meta.env.DEV || import.meta.env.VITE_LEGAL_PAGES === 'true'
+    ? [
+        {
+          path: '/privacy',
+          name: AppRoute.PRIVACY,
+          component: () => import('@/views/legal/LegalPage.vue'),
+          props: { doc: 'privacy' },
+          meta: { hideUI: true },
+        },
+        {
+          path: '/terms',
+          name: AppRoute.TERMS,
+          component: () => import('@/views/legal/LegalPage.vue'),
+          props: { doc: 'terms' },
+          meta: { hideUI: true },
+        },
+      ]
+    : []
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -43,6 +64,7 @@ const router = createRouter({
         hideUI: true,
       },
     },
+    ...LEGAL_ROUTES,
     mapRoute,
     settingsRoute,
     {

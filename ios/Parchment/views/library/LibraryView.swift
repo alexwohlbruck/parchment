@@ -118,9 +118,7 @@ struct LibraryView: View {
     }
 
     private var upgrade: some View {
-        let tier = String(localized: "settings.billing.plan.basic")
-        return ContentUnavailableView(t("subscription.upgradeBanner.title", ["tier": tier]), systemImage: "sparkles",
-                                      description: Text(t("subscription.upgradeBanner.description", ["tier": tier])))
+        LockedFeatureView(tier: .basic, systemImage: "sparkles")
     }
 }
 

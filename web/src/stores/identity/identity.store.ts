@@ -22,10 +22,8 @@ import {
   enrollExistingPasskeyAsSlot,
   unlockSeedWithPasskey,
 } from '@/services/identity/passkey-slot.service'
-import {
-  resetServerIdentity,
-  type ResetProof,
-} from '@/services/identity/identity-reset.service'
+import { resetServerIdentity } from '@/services/identity/identity-reset.service'
+import type { StepUpProof } from '@/services/auth/step-up.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import {
@@ -328,7 +326,7 @@ export const useIdentityStore = defineStore('identity', () => {
    * This is the only path short of "make a new account" when every
    * other recovery tier has failed. Irreversible.
    */
-  async function resetIdentity(proof: ResetProof): Promise<{
+  async function resetIdentity(proof: StepUpProof): Promise<{
     success: boolean
     error?: string
   }> {

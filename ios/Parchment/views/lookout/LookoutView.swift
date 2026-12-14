@@ -96,9 +96,7 @@ struct LookoutView: View {
     }
 
     private var upgrade: some View {
-        let tier = t("settings.billing.plan.basic")
-        return ContentUnavailableView(t("subscription.upgradeBanner.title", ["tier": tier]), systemImage: "lock",
-                                      description: Text(verbatim: t("subscription.upgradeBanner.description", ["tier": tier])))
+        LockedFeatureView(tier: .basic)
             .background(surface)
     }
 
@@ -214,7 +212,8 @@ struct LookoutView: View {
                 .listRowBackground(Color.clear)
             }
         } else {
-            InvitationSection(direction: .incoming, invitations: friends.incoming)
+            InvitationSection(direction: .incoming,
+                              invitations: friends.incoming.filter { !BlocksStore.shared.isBlocked(AuthorKey.parchment($0.fromHandle)) })
             InvitationSection(direction: .outgoing, invitations: friends.outgoing)
         }
     }
@@ -266,6 +265,8 @@ private struct InvitationSection: View {
                     HandleRow(handle: invitation.otherHandle)
                     Spacer(minLength: 8)
                     if direction == .incoming {
+                        ContentActionsMenu(target: .user(invitation.fromHandle),
+                                           reportTitle: t("moderation.reportUser", ["name": invitation.fromHandle]))
                         Button("friends.decline", systemImage: "xmark") { act(invitation) { try await friends.reject($0) } }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.bordered)

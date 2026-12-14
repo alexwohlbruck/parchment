@@ -112,10 +112,12 @@ Add these under Settings → Secrets and variables → Actions → Secrets.
 | `APPLE_API_KEY` | The App Store Connect API key's ID |
 | `APPLE_API_ISSUER` | The key's issuer ID |
 | `APPLE_API_KEY_CONTENT` | The key file's contents, `-----BEGIN PRIVATE KEY-----` and all |
-| `APPLE_CERTIFICATE_BASE64` | Optional. A `.p12` of the team's Apple Distribution identity, base64 |
+| `APPLE_CERTIFICATE_BASE64` | A `.p12` of the team's Apple Distribution identity, base64 |
 | `APPLE_CERTIFICATE_PASSWORD` | The password set when exporting that `.p12` |
-| `APPLE_MACOS_CERTIFICATE_BASE64` | Optional. A `.p12` of the Mac Installer Distribution identity, for the Mac upload |
-| `APPLE_MACOS_CERTIFICATE_PASSWORD` | Its password |
+
+Automatic signing archives with a development identity before export re-signs for distribution. CI makes one per run
+with `scripts/native/development-certificate.ts` and revokes it when the job ends, so no development `.p12` is stored.
+`APPLE_MACOS_CERTIFICATE_*` holds a Developer ID identity from the retired Tauri app; the App Store builds don't use it.
 
 **The API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → generate a
 key with the **Admin** role. Admin lets Xcode create provisioning profiles and use cloud-managed distribution

@@ -123,6 +123,10 @@
       "description": "The user's own cars and bikes"
     },
     {
+      "name": "Moderation",
+      "description": "Reports about user content, and the authors each user has blocked"
+    },
+    {
       "name": "Subscriptions",
       "description": "Plans, checkout and billing"
     },
@@ -38707,7 +38711,7 @@
           "Location"
         ],
         "summary": "Location history for a time range",
-        "description": "Stops and trips in order, plus daily distance totals.\n\nEach stop is named by where the user was: their saved place within about 50 m (Home, Work, School) or 25 m (other bookmarks), or whose mapped footprint holds the stop, with `bookmarkId` set; else the place whose area holds it (or a point place in the same building); else the street address there. The tracker's own name is the last fallback.\n\nA flown stretch (fixes over 250 km/h, or at cruising altitude, covering 100 km or more) is split out as `mode: \"flight\"` with `flight.from`/`flight.to` (airport with IATA `code`, else the city) and a great-circle `geometry`.\n\nA remaining trip the tracker labelled driving (or an implausibly fast walk) is checked against the transit timetable; when the fixes and a scheduled ride agree, it is returned with `mode: \"transit\"`, `transitLegs` (line, boarding and alighting stations, times, route shape) and a `geometry` snapped to the route shapes.",
+        "description": "Stops and trips in order, plus daily distance totals.\n\nEach stop is named by where the user was: their saved place within about 50 m (Home, Work, School) or 25 m (other bookmarks), or whose mapped footprint holds the stop, with `bookmarkId` set; else the venue or named building holding it (an airport reads with its terminal: \"LaGuardia Airport · Terminal B\"); else a business clearly visited (alone in its building, or a long stay right at it), never a fixture such as an ATM or ticket machine; else the street address there. The tracker's own name is the last fallback. A stop right before or after a flight takes the airport's name.\n\nA flown stretch (fixes over 250 km/h, or at cruising altitude, covering 100 km or more) is split out as `mode: \"flight\"` with `flight.from`/`flight.to` (airport with IATA `code`, else the city) and a great-circle `geometry`. A trip fast and long enough is a flight from its ends alone, even while it is ongoing (`flight.to` null until it lands). A trip the tracker couldn't classify has `mode: \"unknown\"`.\n\nA remaining trip the tracker labelled driving (or an implausibly fast walk) is checked against the transit timetable; when the fixes and a scheduled ride agree, it is returned with `mode: \"transit\"`, `transitLegs` (line, boarding and alighting stations, times, route shape) and a `geometry` snapped to the route shapes.",
         "responses": {
           "200": {}
         }
@@ -38940,6 +38944,919 @@
         }
       }
     },
+    "/moderation/reports": {
+      "post": {
+        "parameters": [],
+        "operationId": "postModerationReports",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Report content",
+        "description": "Flag a review, map note, Ask answer or user for a moderator. `context` carries what the reporter saw, since most reported content lives on another service. 30 reports a user an hour.",
+        "responses": {
+          "201": {
+            "description": "The report was filed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contentType": {
+                    "anyOf": [
+                      {
+                        "const": "review",
+                        "type": "string"
+                      },
+                      {
+                        "const": "note",
+                        "type": "string"
+                      },
+                      {
+                        "const": "ask-answer",
+                        "type": "string"
+                      },
+                      {
+                        "const": "user",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "contentId": {
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "Review id, OSM note id, Ask message id or handle",
+                    "type": "string"
+                  },
+                  "authorKey": {
+                    "maxLength": 300,
+                    "description": "Who wrote it, e.g. `osm:123` or `mangrove:Sam`",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "const": "spam",
+                        "type": "string"
+                      },
+                      {
+                        "const": "offensive",
+                        "type": "string"
+                      },
+                      {
+                        "const": "harassment",
+                        "type": "string"
+                      },
+                      {
+                        "const": "false-info",
+                        "type": "string"
+                      },
+                      {
+                        "const": "other",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "details": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  "context": {
+                    "additionalProperties": false,
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "maxLength": 2000,
+                        "description": "The reported text as the reporter saw it",
+                        "type": "string"
+                      },
+                      "authorName": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "placeId": {
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "placeName": {
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "url": {
+                        "maxLength": 1000,
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "contentType",
+                  "contentId",
+                  "reason"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contentType": {
+                    "anyOf": [
+                      {
+                        "const": "review",
+                        "type": "string"
+                      },
+                      {
+                        "const": "note",
+                        "type": "string"
+                      },
+                      {
+                        "const": "ask-answer",
+                        "type": "string"
+                      },
+                      {
+                        "const": "user",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "contentId": {
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "Review id, OSM note id, Ask message id or handle",
+                    "type": "string"
+                  },
+                  "authorKey": {
+                    "maxLength": 300,
+                    "description": "Who wrote it, e.g. `osm:123` or `mangrove:Sam`",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "const": "spam",
+                        "type": "string"
+                      },
+                      {
+                        "const": "offensive",
+                        "type": "string"
+                      },
+                      {
+                        "const": "harassment",
+                        "type": "string"
+                      },
+                      {
+                        "const": "false-info",
+                        "type": "string"
+                      },
+                      {
+                        "const": "other",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "details": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  "context": {
+                    "additionalProperties": false,
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "maxLength": 2000,
+                        "description": "The reported text as the reporter saw it",
+                        "type": "string"
+                      },
+                      "authorName": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "placeId": {
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "placeName": {
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "url": {
+                        "maxLength": 1000,
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "contentType",
+                  "contentId",
+                  "reason"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contentType": {
+                    "anyOf": [
+                      {
+                        "const": "review",
+                        "type": "string"
+                      },
+                      {
+                        "const": "note",
+                        "type": "string"
+                      },
+                      {
+                        "const": "ask-answer",
+                        "type": "string"
+                      },
+                      {
+                        "const": "user",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "contentId": {
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "Review id, OSM note id, Ask message id or handle",
+                    "type": "string"
+                  },
+                  "authorKey": {
+                    "maxLength": 300,
+                    "description": "Who wrote it, e.g. `osm:123` or `mangrove:Sam`",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "const": "spam",
+                        "type": "string"
+                      },
+                      {
+                        "const": "offensive",
+                        "type": "string"
+                      },
+                      {
+                        "const": "harassment",
+                        "type": "string"
+                      },
+                      {
+                        "const": "false-info",
+                        "type": "string"
+                      },
+                      {
+                        "const": "other",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "details": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  "context": {
+                    "additionalProperties": false,
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "maxLength": 2000,
+                        "description": "The reported text as the reporter saw it",
+                        "type": "string"
+                      },
+                      "authorName": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "placeId": {
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "placeName": {
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "url": {
+                        "maxLength": 1000,
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "contentType",
+                  "contentId",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "open",
+                  "type": "string"
+                },
+                {
+                  "const": "resolved",
+                  "type": "string"
+                },
+                {
+                  "const": "dismissed",
+                  "type": "string"
+                }
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "anyOf": [
+                {
+                  "format": "numeric",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "type": "number"
+                }
+              ]
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "anyOf": [
+                {
+                  "format": "numeric",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "maximum": 100,
+                  "type": "number"
+                }
+              ]
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "operationId": "getModerationReports",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "List reports",
+        "description": "Moderators only. Newest first.",
+        "responses": {
+          "200": {
+            "description": "A page of reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "reporterId": {
+                            "anyOf": [
+                              {
+                                "description": "Null once the reporter has deleted their account",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reporterEmail": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "contentType": {
+                            "anyOf": [
+                              {
+                                "const": "review",
+                                "type": "string"
+                              },
+                              {
+                                "const": "note",
+                                "type": "string"
+                              },
+                              {
+                                "const": "ask-answer",
+                                "type": "string"
+                              },
+                              {
+                                "const": "user",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "contentId": {
+                            "type": "string"
+                          },
+                          "authorKey": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "const": "spam",
+                                "type": "string"
+                              },
+                              {
+                                "const": "offensive",
+                                "type": "string"
+                              },
+                              {
+                                "const": "harassment",
+                                "type": "string"
+                              },
+                              {
+                                "const": "false-info",
+                                "type": "string"
+                              },
+                              {
+                                "const": "other",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "details": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "context": {
+                            "additionalProperties": false,
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "maxLength": 2000,
+                                "description": "The reported text as the reporter saw it",
+                                "type": "string"
+                              },
+                              "authorName": {
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "placeId": {
+                                "maxLength": 300,
+                                "type": "string"
+                              },
+                              "placeName": {
+                                "maxLength": 300,
+                                "type": "string"
+                              },
+                              "url": {
+                                "maxLength": 1000,
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "status": {
+                            "anyOf": [
+                              {
+                                "const": "open",
+                                "type": "string"
+                              },
+                              {
+                                "const": "resolved",
+                                "type": "string"
+                              },
+                              {
+                                "const": "dismissed",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "resolvedAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reporterId",
+                          "reporterEmail",
+                          "contentType",
+                          "contentId",
+                          "authorKey",
+                          "reason",
+                          "details",
+                          "context",
+                          "status",
+                          "createdAt",
+                          "resolvedAt"
+                        ]
+                      }
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "page": {
+                      "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "total",
+                    "page",
+                    "limit"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/blocks": {
+      "get": {
+        "operationId": "getModerationBlocks",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "List the caller's blocks",
+        "responses": {
+          "200": {
+            "description": "Blocked authors, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "blocks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "authorKey": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "authorKey",
+                          "label",
+                          "createdAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "blocks"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [],
+        "operationId": "postModerationBlocks",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Block an author",
+        "description": "Hides the author's content from the caller: reviews in place details, notes and comments in `GET /notes`, and friend invitations and shares from a blocked Parchment user. Blocking the same author again renames the entry.",
+        "responses": {
+          "200": {
+            "description": "The block",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "block": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "authorKey": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "authorKey",
+                        "label",
+                        "createdAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "block"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "authorKey": {
+                    "minLength": 3,
+                    "maxLength": 300,
+                    "pattern": "^[a-z0-9-]+:.+$",
+                    "description": "`parchment:<handle>`, `osm:<uid>` or `<review source>:<author name>`",
+                    "type": "string"
+                  },
+                  "label": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Name to show in the block list",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "authorKey",
+                  "label"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "authorKey": {
+                    "minLength": 3,
+                    "maxLength": 300,
+                    "pattern": "^[a-z0-9-]+:.+$",
+                    "description": "`parchment:<handle>`, `osm:<uid>` or `<review source>:<author name>`",
+                    "type": "string"
+                  },
+                  "label": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Name to show in the block list",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "authorKey",
+                  "label"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "authorKey": {
+                    "minLength": 3,
+                    "maxLength": 300,
+                    "pattern": "^[a-z0-9-]+:.+$",
+                    "description": "`parchment:<handle>`, `osm:<uid>` or `<review source>:<author name>`",
+                    "type": "string"
+                  },
+                  "label": {
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Name to show in the block list",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "authorKey",
+                  "label"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/blocks/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteModerationBlocksById",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Unblock an author",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          }
+        }
+      }
+    },
+    "/moderation/reports/{id}": {
+      "patch": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "patchModerationReportsById",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Resolve or dismiss a report",
+        "description": "Moderators only. Setting `open` reopens it.",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "anyOf": [
+                      {
+                        "const": "open",
+                        "type": "string"
+                      },
+                      {
+                        "const": "resolved",
+                        "type": "string"
+                      },
+                      {
+                        "const": "dismissed",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "anyOf": [
+                      {
+                        "const": "open",
+                        "type": "string"
+                      },
+                      {
+                        "const": "resolved",
+                        "type": "string"
+                      },
+                      {
+                        "const": "dismissed",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "anyOf": [
+                      {
+                        "const": "open",
+                        "type": "string"
+                      },
+                      {
+                        "const": "resolved",
+                        "type": "string"
+                      },
+                      {
+                        "const": "dismissed",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/notes/": {
       "get": {
         "parameters": [
@@ -38975,6 +39892,7 @@
           "Notes"
         ],
         "summary": "Fetch OSM notes in a bounding box",
+        "description": "Public. When signed in, notes opened by OpenStreetMap users the caller blocked are left out, as are those users' comments.",
         "responses": {
           "200": {}
         }
@@ -58622,7 +59540,7 @@
           "Users",
           "Federation"
         ],
-        "description": "Start the re-authentication an identity reset requires. Returns passkey assertion options when the user has a passkey, otherwise emails a one-time code. Pass `method: \"email\"` to force the code. Shares a limit of 10 a user every 15 minutes with the reset itself.",
+        "description": "Start the re-authentication an identity reset requires. Returns passkey assertion options when the user has a passkey, otherwise emails a one-time code. Pass `method: \"email\"` to force the code. Shares a limit of 10 a user every 15 minutes with the actions it unlocks.",
         "responses": {
           "200": {
             "description": "How to prove it is the user",
@@ -58731,6 +59649,359 @@
                     "type": "string"
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/delete/step-up": {
+      "post": {
+        "parameters": [],
+        "operationId": "postUsersMeDeleteStep-up",
+        "tags": [
+          "Users"
+        ],
+        "description": "Start the re-authentication deleting the account requires. Returns passkey assertion options when the user has a passkey, otherwise emails a one-time code. Pass `method: \"email\"` to force the code. Shares a limit of 10 a user every 15 minutes with the actions it unlocks.",
+        "responses": {
+          "200": {
+            "description": "How to prove it is the user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "method": {
+                          "const": "passkey",
+                          "type": "string"
+                        },
+                        "options": {
+                          "additionalProperties": true,
+                          "description": "WebAuthn `PublicKeyCredentialRequestOptionsJSON`.",
+                          "type": "object",
+                          "properties": {
+                            "challenge": {
+                              "type": "string"
+                            },
+                            "timeout": {
+                              "type": "number"
+                            },
+                            "rpId": {
+                              "type": "string"
+                            },
+                            "allowCredentials": {
+                              "type": "array",
+                              "items": {
+                                "additionalProperties": true,
+                                "type": "object",
+                                "properties": {}
+                              }
+                            },
+                            "userVerification": {
+                              "type": "string"
+                            },
+                            "extensions": {
+                              "additionalProperties": true,
+                              "type": "object",
+                              "properties": {}
+                            }
+                          },
+                          "required": [
+                            "challenge"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "method",
+                        "options"
+                      ]
+                    },
+                    {
+                      "description": "A one-time code was emailed.",
+                      "type": "object",
+                      "properties": {
+                        "method": {
+                          "const": "email",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "method"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "const": "email",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "const": "email",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "const": "email",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "delete": {
+        "parameters": [],
+        "operationId": "deleteUsersMe",
+        "tags": [
+          "Users"
+        ],
+        "summary": "Delete my account",
+        "description": "Deletes the signed-in user and everything they own, immediately and for good: sessions, devices and push tokens, keys and encrypted data, library, trips, location sharing, friends, shares, blocks, integrations and preferences. Collections they shared disappear from recipients' lists on this server. Afterwards the avatar file is deleted, the OpenStreetMap token revoked and the billing customer removed. Reports they filed are kept without their name. Requires a fresh step-up from `/me/delete/step-up`: the passkey assertion as `passkey`, or the emailed code as `code`. 409 when they are the only admin.",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "const": "delete-my-account",
+                    "type": "string"
+                  },
+                  "code": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "passkey": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "rawId": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "authenticatorData": {
+                            "type": "string"
+                          },
+                          "clientDataJSON": {
+                            "type": "string"
+                          },
+                          "signature": {
+                            "type": "string"
+                          },
+                          "userHandle": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "authenticatorData",
+                          "clientDataJSON",
+                          "signature"
+                        ]
+                      },
+                      "clientExtensionResults": {
+                        "description": "WebAuthn client extension outputs.",
+                        "type": "object",
+                        "patternProperties": {
+                          "^(.*)$": {}
+                        }
+                      },
+                      "authenticatorAttachment": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response"
+                    ]
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "const": "delete-my-account",
+                    "type": "string"
+                  },
+                  "code": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "passkey": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "rawId": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "authenticatorData": {
+                            "type": "string"
+                          },
+                          "clientDataJSON": {
+                            "type": "string"
+                          },
+                          "signature": {
+                            "type": "string"
+                          },
+                          "userHandle": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "authenticatorData",
+                          "clientDataJSON",
+                          "signature"
+                        ]
+                      },
+                      "clientExtensionResults": {
+                        "description": "WebAuthn client extension outputs.",
+                        "type": "object",
+                        "patternProperties": {
+                          "^(.*)$": {}
+                        }
+                      },
+                      "authenticatorAttachment": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response"
+                    ]
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "const": "delete-my-account",
+                    "type": "string"
+                  },
+                  "code": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "passkey": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "rawId": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "authenticatorData": {
+                            "type": "string"
+                          },
+                          "clientDataJSON": {
+                            "type": "string"
+                          },
+                          "signature": {
+                            "type": "string"
+                          },
+                          "userHandle": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "authenticatorData",
+                          "clientDataJSON",
+                          "signature"
+                        ]
+                      },
+                      "clientExtensionResults": {
+                        "description": "WebAuthn client extension outputs.",
+                        "type": "object",
+                        "patternProperties": {
+                          "^(.*)$": {}
+                        }
+                      },
+                      "authenticatorAttachment": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response"
+                    ]
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
               }
             }
           }

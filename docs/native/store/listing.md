@@ -32,10 +32,12 @@ URLs checked read-only on 2026-12-13 (`curl -sI` / `curl -s -o /dev/null -w '%{h
 3. **No support page or contact email.** Apple requires a support URL that leads to contact information. Options:
    a `parchment.app/support` page with an email, or GitHub Issues for now (works, but asks users for a GitHub
    account). Play requires a contact email; no public `@parchment.app` address appears anywhere in the repo.
+   **Contact for now:** `alexwohlbruck@gmail.com`, as the policy drafts give it.
 4. **Users can't delete their own account.** Apple 5.1.1(v) requires in-app account deletion for apps that create
    accounts, and Play requires an in-app path plus a web URL for deletion requests (Data safety form). The server's
    `DELETE /users/:id` refuses the caller's own id (`errors.user.cannotDeleteSelf`), and no app or web screen offers
    it. Needs a "Delete account" flow on all three apps and a web page or form Play can link to.
+   **Done:** Delete account ships on every app and the web; Play's URL is `https://map.parchment.app/delete-account`.
 5. **Paid tiers bought outside the app (Apple).** Library, Lookout and others show "Upgrade to Basic / This feature
    requires a Basic subscription" (`LibraryView.swift`, `LookoutView.swift`) when the account's role lacks access, and
    subscriptions are sold on the web through Polar. App Store 3.1.1 / 3.1.3(b) let an app unlock what was bought
@@ -259,7 +261,7 @@ If the Wear OS app doesn't ship with this release, drop the *On your wrist* para
 | Website | `https://parchment.app` (200) |
 | Phone | Optional, leave empty |
 | Privacy policy | **Blocker 1.** `https://parchment.app/privacy` once published |
-| Account deletion URL (Data safety) | **Blocker 4.** Needs a page |
+| Account deletion URL (Data safety) | `https://map.parchment.app/delete-account` (public; links to the in-app and web paths) |
 
 ### Wear OS listing notes
 

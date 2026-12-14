@@ -5,11 +5,13 @@ import ParchmentKit
 /// the system moves it into the bar beside the status region with the page's other items.
 struct SheetCloseItem: ToolbarContent {
     @Environment(Router.self) private var router
+    /// Added by the container rather than the page, it takes the placement that follows the page's own items.
+    var placement: ToolbarItemPlacement = .topBarTrailing
 
     /// The Mac's card draws its own Close in its header (`PaneBar`).
     var body: some ToolbarContent {
         if !AppPlatform.isMac {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: placement) {
                 Button(role: .close) { router.home() }
             }
         }
@@ -36,7 +38,7 @@ private struct SheetCloseToolbar: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onPreferenceChange(SheetCloseDeclaredKey.self) { declared = $0 }
-            .toolbar { if !declared { SheetCloseItem() } }
+            .toolbar { if !declared { SheetCloseItem(placement: .primaryAction) } }
     }
 }
 

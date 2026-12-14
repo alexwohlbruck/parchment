@@ -24,10 +24,7 @@ struct ArchiveView: View {
             case .collections:
                 List {
                     ForEach(collections.archived) { collection in
-                        Button { router.push(.collection(id: collection.id)) } label: {
-                            CollectionRow(collection: collection, actions: actions)
-                        }
-                        .buttonStyle(.plain)
+                        CollectionRow(collection: collection, actions: actions) { router.push(.collection(id: collection.id)) }
                     }
                     .bareRows()
                 }
@@ -37,8 +34,7 @@ struct ArchiveView: View {
             case .routes:
                 List {
                     ForEach(routes.archived) { route in
-                        Button { router.push(.routeDetail(id: route.id)) } label: { RouteRow(route: route, actions: routeActions) }
-                            .buttonStyle(.plain)
+                        RouteRow(route: route, actions: routeActions) { router.push(.routeDetail(id: route.id)) }
                     }
                     .bareRows()
                 }
@@ -68,8 +64,7 @@ struct ArchiveView: View {
             case .canvases:
                 List {
                     ForEach(canvases.archived) { canvas in
-                        Button { router.push(.canvasEditor(id: canvas.id)) } label: { CanvasRow(canvas: canvas, actions: canvasActions) }
-                            .buttonStyle(.plain)
+                        CanvasRow(canvas: canvas, actions: canvasActions) { router.push(.canvasEditor(id: canvas.id)) }
                     }
                     .bareRows()
                 }
@@ -107,12 +102,7 @@ private struct ArchivedLayerRow: View {
             ItemIcon(item.icon ?? LucideIcon.fallback, iconPack: .lucide, color: .cobalt, size: .sm, variant: .ghost)
             Text(verbatim: item.name).lineLimit(1)
             Spacer(minLength: 0)
-            Menu { items } label: {
-                Image(systemName: "ellipsis").frame(width: 32, height: 32).contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("general.more"))
+            MoreMenu { items }
         }
         .frame(minHeight: 44)
         .contextMenu { items }

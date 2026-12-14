@@ -147,25 +147,25 @@ struct PaneBar: View {
 
     static let rowHeight: CGFloat = 44
     static let searchHeight: CGFloat = 40
+    /// Maps' card header items.
+    static let itemSize: CGFloat = 28
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 if router.contentStack.count > 1 {
                     Button("general.back", systemImage: "chevron.backward") { router.back() }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.circle)
+                        .glyphButton(width: Self.itemSize, filled: true)
                 }
                 title.font(.title2.bold()).lineLimit(1)
                 Spacer(minLength: 0)
-                // Catalyst draws a bordered menu as a wide pop-up bezel, so the page's actions are plain glyphs.
-                content.actions.buttonStyle(.borderless)
-                Button(role: .close) { router.home() }
+                content.actions.glyphButton(width: Self.itemSize)
+                Button("general.close", systemImage: "xmark", role: .close) { router.home() }
                     .help(Text("general.close"))
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.circle)
+                    .glyphButton(width: Self.itemSize, filled: true)
             }
             .labelStyle(.iconOnly)
+            .font(.body.weight(.medium))
             .tint(.primary)
             .frame(height: Self.rowHeight)
 

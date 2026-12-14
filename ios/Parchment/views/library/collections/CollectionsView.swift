@@ -22,10 +22,9 @@ struct CollectionsView: View {
                         .listRowSeparator(.hidden)
                 }
                 ForEach(rows) { collection in
-                    Button { router.push(.collection(id: collection.id)) } label: {
-                        CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions)
+                    CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions) {
+                        router.push(.collection(id: collection.id))
                     }
-                    .buttonStyle(.plain)
                     .opensInNewWindow(.collection(id: collection.id))
                 }
             }

@@ -30,6 +30,7 @@ struct AskThreadList: View {
                     Text(verbatim: t("ask.history.groups.\(section.group.rawValue)"))
                 }
             }
+            .bareRows()
         }
         .listStyle(.plain)
     }

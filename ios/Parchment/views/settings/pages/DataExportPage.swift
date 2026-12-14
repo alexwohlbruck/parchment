@@ -8,7 +8,7 @@ struct DataExportPage: View {
     @State private var askingForKey = false
 
     var body: some View {
-        Form {
+        GroupedForm {
             Section {
                 ForEach(ExportFormat.Module.allCases, id: \.self) { module in
                     Toggle(isOn: binding(module)) { row(module) }
@@ -60,7 +60,7 @@ struct DataExportPage: View {
                     .foregroundStyle(.secondary)
             }
         } icon: {
-            SettingsIcon(systemImage: Self.symbol(module))
+            RowIcon(systemImage: Self.symbol(module))
         }
     }
 

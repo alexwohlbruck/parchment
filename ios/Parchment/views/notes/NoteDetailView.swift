@@ -58,42 +58,46 @@ struct NoteDetailView: View {
 
     private var thread: some View {
         List {
-            if loading {
-                ForEach(0..<2, id: \.self) { _ in
-                    NoteCommentRow(comment: OsmNoteComment(date: "", user: "Placeholder name", text: "A comment of about this length, over two lines"))
-                        .redacted(reason: .placeholder)
-                }
-            } else if let note {
-                Section {
-                    HStack(spacing: 10) {
-                        NoteBadgeIcon(closed: note.status == .closed)
-                        Text(verbatim: t("notes.noteTitle", ["id": String(note.id)])).font(.title3.bold())
-                        Spacer(minLength: 8)
-                        ContentActionsMenu(target: .note(note), reportTitle: String(localized: "moderation.reportNote"))
-                        Text(note.status == .open ? "notes.open" : "notes.closed")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(note.status == .open ? Color.green : .secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(note.status == .open ? AnyShapeStyle(Color.green.opacity(0.15)) : AnyShapeStyle(.fill.tertiary),
-                                        in: Capsule())
+            Group {
+                if loading {
+                    ForEach(0..<2, id: \.self) { _ in
+                        NoteCommentRow(comment: OsmNoteComment(date: "", user: "Placeholder name", text: "A comment of about this length, over two lines"))
+                            .redacted(reason: .placeholder)
                     }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
-                Section {
-                    ForEach(Array(note.comments.filter { !BlocksStore.shared.isBlocked($0.uid.map(AuthorKey.osm)) }.enumerated()),
-                            id: \.offset) { _, comment in
-                        NoteCommentRow(comment: comment)
-                            .listRowBackground(comment.isBareAction ? Color.clear : nil)
+                } else if let note {
+                    Section {
+                        HStack(spacing: 10) {
+                            NoteBadgeIcon(closed: note.status == .closed)
+                            Text(verbatim: t("notes.noteTitle", ["id": String(note.id)])).font(.title3.bold())
+                            Spacer(minLength: 8)
+                            ContentActionsMenu(target: .note(note), reportTitle: String(localized: "moderation.reportNote"))
+                            Text(note.status == .open ? "notes.open" : "notes.closed")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(note.status == .open ? Color.green : .secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(note.status == .open ? AnyShapeStyle(Color.green.opacity(0.15)) : AnyShapeStyle(.fill.tertiary),
+                                            in: Capsule())
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     }
+                    Section {
+                        ForEach(Array(note.comments.filter { !BlocksStore.shared.isBlocked($0.uid.map(AuthorKey.osm)) }.enumerated()),
+                                id: \.offset) { _, comment in
+                            NoteCommentRow(comment: comment)
+                                .listRowBackground(PlatterFill().opacity(comment.isBareAction ? 0 : 1))
+                        }
+                    }
+                } else {
+                    ContentUnavailableView("quickEdit.loadErrorTitle", systemImage: "exclamationmark.triangle")
+                        .listRowBackground(Color.clear)
                 }
-            } else {
-                ContentUnavailableView("quickEdit.loadErrorTitle", systemImage: "exclamationmark.triangle")
-                    .listRowBackground(Color.clear)
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)

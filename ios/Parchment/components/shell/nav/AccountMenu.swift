@@ -77,7 +77,7 @@ struct AccountMenu: View {
             .fill(.red)
             .frame(width: diameter, height: diameter)
             .padding(2)
-            .background(.background, in: .circle)
+            .background(Color.knockout, in: .circle)
             .offset(x: -inset + 2, y: inset - 2)
     }
 

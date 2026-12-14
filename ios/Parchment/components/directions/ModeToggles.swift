@@ -34,8 +34,7 @@ struct ModeToggles: View {
             .frame(maxWidth: .infinity, minHeight: showsTimes ? 48 : 36)
             .background {
                 if isOn {
-                    Capsule().fill(Color(.systemBackground))
-                        .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                    Color.clear.controlGlass(in: .capsule)
                 }
             }
             .contentShape(.capsule)

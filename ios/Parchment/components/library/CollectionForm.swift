@@ -35,7 +35,7 @@ struct CollectionForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("library.form.placeholders.collectionName", text: $name)
                         .submitLabel(.done)

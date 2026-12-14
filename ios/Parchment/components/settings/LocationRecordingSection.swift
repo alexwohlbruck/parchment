@@ -22,7 +22,7 @@ struct LocationRecordingSection: View {
                             .contentTransition(.opacity)
                     }
                 } icon: {
-                    SettingsIcon(systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    RowIcon(systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                 }
             }
             .disabled(!store.hasTracker || store.isTurningOn)

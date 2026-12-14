@@ -22,7 +22,7 @@ struct AddFriendSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     HStack {
                         TextField("friends.addDialog.handleLabel", text: $handle,

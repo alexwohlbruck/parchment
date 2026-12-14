@@ -44,7 +44,7 @@ struct LayerEditorView: View {
     private var isDirty: Bool { draft != pristine }
 
     var body: some View {
-        Form {
+        GroupedForm {
             identity
             if let error = preview.error {
                 Label(t("layers.editor.previewFailed", ["error": error]), systemImage: "exclamationmark.triangle")

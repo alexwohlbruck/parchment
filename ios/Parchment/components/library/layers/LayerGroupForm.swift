@@ -25,7 +25,7 @@ struct LayerGroupForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section("layers.groups.fields.name") {
                     TextField("layers.groups.fields.namePlaceholder", text: $name)
                         .submitLabel(.done)

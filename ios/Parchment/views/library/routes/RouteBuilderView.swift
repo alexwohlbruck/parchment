@@ -21,19 +21,22 @@ struct RouteBuilderView: View {
 
     var body: some View {
         List(selection: RouteInsightsStore.shared.climbSelection) {
-            HStack(spacing: 4) {
-                modePicker
-                history
+            Group {
+                HStack(spacing: 4) {
+                    modePicker
+                    history
+                }
+                .bareListRow()
+                RouteBuilderOptions(store: store).bareListRow()
+                shapingRow.bareListRow()
+                stats.bareListRow()
+                actions.bareListRow()
+                if let path = store.path, path.geometry.count > 1 {
+                    RouteClimbSection(geometry: path.geometry, elevation: path.elevation)
+                    RouteTurnSection(geometry: path.geometry, segments: path.segments)
+                }
             }
-            .bareListRow()
-            RouteBuilderOptions(store: store).bareListRow()
-            shapingRow.bareListRow()
-            stats.bareListRow()
-            actions.bareListRow()
-            if let path = store.path, path.geometry.count > 1 {
-                RouteClimbSection(geometry: path.geometry, elevation: path.elevation)
-                RouteTurnSection(geometry: path.geometry, segments: path.segments)
-            }
+            .bareRows()
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

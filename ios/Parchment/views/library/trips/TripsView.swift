@@ -20,6 +20,7 @@ struct TripsView: View {
                     SavedTripRow(trip: trip, actions: actions)
                 }
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))

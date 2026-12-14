@@ -12,7 +12,7 @@ struct LayerStyleImportSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 if let parsed {
                     Section {
                         ForEach(parsed.candidates) { candidate in

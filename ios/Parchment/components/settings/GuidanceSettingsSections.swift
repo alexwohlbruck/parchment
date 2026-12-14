@@ -150,7 +150,7 @@ private struct MarkerPage: View {
     private var indicators: [VehicleIndicator] { VehicleIndicators.indicators[mode] ?? [] }
 
     var body: some View {
-        Form {
+        GroupedForm {
             if indicators.count > 1 {
                 Section {
                     Picker(selection: Binding(get: { choice.indicator }, set: { set(indicator: $0) })) {

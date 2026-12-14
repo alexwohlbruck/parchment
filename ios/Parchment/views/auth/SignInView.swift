@@ -28,7 +28,7 @@ struct SignInView: View {
                         }
                     }
                     .padding(24)
-                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 28, style: .continuous))
+                    .insetCard(cornerRadius: 28)
                     .animation(.smooth, value: step)
 
                     Text("auth.signIn.termsAndPrivacy")
@@ -47,7 +47,7 @@ struct SignInView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .readsReservedRegions(hinge: $hinge, occlusions: $occlusions)
-        .background(Color(.systemGroupedBackground))
+        .surfaceBackground()
     }
 
     private var header: some View {

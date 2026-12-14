@@ -27,32 +27,35 @@ struct CollectionView: View {
 
     var body: some View {
         List {
-            if let collection {
-                if collection.isArchived { archivedBanner(collection).listRowSeparator(.hidden) }
-                if collection.locked {
-                    CollectionLockedNotice(sharerName: sharerName(collection)) { restoring = true }
-                        .listRowSeparator(.hidden)
-                } else {
-                    if facets.count >= 2 {
-                        PlaceTypeFilterBar(facets: facets, selected: typeFilter)
-                            .listRowInsets(EdgeInsets())
+            Group {
+                if let collection {
+                    if collection.isArchived { archivedBanner(collection).listRowSeparator(.hidden) }
+                    if collection.locked {
+                        CollectionLockedNotice(sharerName: sharerName(collection)) { restoring = true }
                             .listRowSeparator(.hidden)
-                    }
-                    ForEach(rows) { bookmark in
-                        BookmarkRow(bookmark: bookmark, badges: badges(bookmark), onOpen: { open(bookmark) }) {
-                            if !collection.isPrivate {
-                                Button("general.edit", systemImage: "pencil") { editing = bookmark }
-                                Button("library.actions.addToCollection", systemImage: "folder.badge.plus") { filing = bookmark }
-                            }
-                            if collection.canWrite { removeButton(bookmark, collection) }
+                    } else {
+                        if facets.count >= 2 {
+                            PlaceTypeFilterBar(facets: facets, selected: typeFilter)
+                                .listRowInsets(EdgeInsets())
+                                .listRowSeparator(.hidden)
                         }
-                        .pushZoomSource(Self.zoomID(bookmark))
+                        ForEach(rows) { bookmark in
+                            BookmarkRow(bookmark: bookmark, badges: badges(bookmark), onOpen: { open(bookmark) }) {
+                                if !collection.isPrivate {
+                                    Button("general.edit", systemImage: "pencil") { editing = bookmark }
+                                    Button("library.actions.addToCollection", systemImage: "folder.badge.plus") { filing = bookmark }
+                                }
+                                if collection.canWrite { removeButton(bookmark, collection) }
+                            }
+                            .pushZoomSource(Self.zoomID(bookmark))
+                        }
                     }
+                } else if !loaded {
+                    HStack { Spacer(); ProgressView("library.loading.collection"); Spacer() }
+                        .listRowSeparator(.hidden)
                 }
-            } else if !loaded {
-                HStack { Spacer(); ProgressView("library.loading.collection"); Spacer() }
-                    .listRowSeparator(.hidden)
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))

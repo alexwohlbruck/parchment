@@ -19,7 +19,7 @@ struct RouteSaveSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("library.routeBuilder.save.namePlaceholder", text: $name)
                         .focused($nameFocused)

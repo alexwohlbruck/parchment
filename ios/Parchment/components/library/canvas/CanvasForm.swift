@@ -31,7 +31,7 @@ struct CanvasForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     HStack(spacing: 12) {
                         Button { isPickingIcon = true } label: { ItemIcon(look: look, size: .md) }

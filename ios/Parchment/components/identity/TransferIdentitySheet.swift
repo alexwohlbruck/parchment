@@ -86,7 +86,7 @@ struct TransferIdentitySheet: View {
     // MARK: steps
 
     private var chooser: some View {
-        Form {
+        GroupedForm {
             Section {
                 if identity.readableSeed != nil, QRScanner.isSupported {
                     choice("settings.identity.transferDevice.choose.currentDeviceLabel", "settings.identity.transferDevice.choose.currentDeviceHint",

@@ -15,7 +15,7 @@ struct InviteUserSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("settings.users.users.email", text: $email)
                         .keyboardType(.emailAddress)

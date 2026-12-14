@@ -130,7 +130,7 @@ struct VehicleEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("settings.vehicles.form.name", text: $name, prompt: Text("settings.vehicles.form.namePlaceholder"))
                     Picker("settings.vehicles.form.type", selection: $type) {

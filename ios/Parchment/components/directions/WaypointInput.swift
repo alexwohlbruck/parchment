@@ -52,8 +52,8 @@ struct WaypointInput: View {
             }
         }
         .padding(.leading, 12)
-        .cardBackground(in: .rect(cornerRadius: 12, style: .continuous), onGlass: .none)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
+        .clipShape(.rect(cornerRadius: InsetCard.cornerRadius, style: .continuous))
         .onChange(of: focus) { _, focus in if focused != focus { focused = focus } }
         .onChange(of: focused) { _, focused in if focus != focused { focus = focused } }
     }
@@ -202,7 +202,7 @@ struct WaypointInput: View {
                      shape: .circle)
         } else {
             Circle()
-                .fill(Color(.systemBackground))
+                .fill(Color.knockout)
                 .strokeBorder(.primary.opacity(0.6), lineWidth: 1.5)
                 .frame(width: 16, height: 16)
         }

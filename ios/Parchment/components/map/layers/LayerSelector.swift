@@ -34,32 +34,29 @@ struct LayerSelector: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                content
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 16)
-                    .frame(minHeight: Self.minContentHeight, alignment: .top)
-            }
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentSize.height + geometry.contentInsets.top
-            } action: { _, height in
-                fittedHeight = height
-            }
-            .safeAreaBar(edge: .top, spacing: 0) {
-                Picker("layers.title", selection: $tab) {
-                    ForEach(LayerSelectorTab.allCases) { Text($0.title).tag($0) }
+            List { content.platterRows() }
+                .groupedList()
+                .toggleStyle(.switch)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentSize.height + geometry.contentInsets.top
+                } action: { _, height in
+                    fittedHeight = height
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
-            }
-            .pinnedHeader()
-            .navigationTitle("layers.title")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                CloseItem { map.isLayerSelectorOpen = false }
-            }
+                .safeAreaBar(edge: .top, spacing: 0) {
+                    Picker("layers.title", selection: $tab) {
+                        ForEach(LayerSelectorTab.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                }
+                .pinnedHeader()
+                .navigationTitle("layers.title")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    CloseItem { map.isLayerSelectorOpen = false }
+                }
         }
         .sheetDetents([fitted, .large], selection: detent)
         .presentationBackgroundInteraction(.enabled(upThrough: fitted))
@@ -82,65 +79,47 @@ struct LayerSelector: View {
             if let projection = saved.projection {
                 SavedPlacesSelector(projection: projection, placeCount: projection.rows.reduce(0) { $0 + $1.count })
             } else {
-                ContentUnavailableView(
-                "layers.selector.emptyCollections.title",
-                systemImage: "bookmark",
-                description: Text("layers.selector.emptyCollections.description")
-                )
+                empty("layers.selector.emptyCollections.title", systemImage: "bookmark",
+                      description: "layers.selector.emptyCollections.description")
             }
         case .canvases:
             if !CanvasesStore.shared.unarchived.isEmpty {
                 CanvasesSelector(canvases: CanvasesStore.shared.canvases.filter { !$0.isArchived }.sorted { $0.updatedAt > $1.updatedAt })
             } else {
-                ContentUnavailableView(
-                "canvases.empty.title",
-                systemImage: "paintbrush.pointed",
-                description: Text("canvases.empty.description")
+                empty("canvases.empty.title", systemImage: "paintbrush.pointed", description: "canvases.empty.description")
+            }
+        }
+    }
+
+    private func empty(_ title: LocalizedStringKey, systemImage: String, description: LocalizedStringKey) -> some View {
+        ContentUnavailableView(title, systemImage: systemImage, description: Text(description))
+            .frame(minHeight: Self.minContentHeight - 60)
+            .listRowBackground(Color.clear)
+    }
+
+    @ViewBuilder
+    private var mapTab: some View {
+        Section("layers.selector.baseMap") {
+            BasemapPicker(selection: $settings.basemap, imageryAvailable: imageryAvailable)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
+        Section("layers.selector.overlays") {
+            ForEach(nodes) { node in
+                LayerSelectorRow(
+                    node: node,
+                    isExpanded: expanded.contains(node.id),
+                    onToggleExpanded: { toggleExpanded(node.id) },
+                    previewPaths: styles.appearancePreviewPaths()
                 )
             }
         }
-    }
-
-    private var mapTab: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            section("layers.selector.baseMap") {
-                BasemapPicker(selection: $settings.basemap, imageryAvailable: imageryAvailable)
-            }
-            section("layers.selector.overlays") {
-                VStack(spacing: 0) {
-                    ForEach(Array(nodes.enumerated()), id: \.element.id) { index, node in
-                        if index > 0 { Divider().padding(.leading, 58) }
-                        LayerSelectorRow(
-                            node: node,
-                            isExpanded: expanded.contains(node.id),
-                            onToggleExpanded: { toggleExpanded(node.id) },
-                            previewPaths: styles.appearancePreviewPaths()
-                        )
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                    }
-                }
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16, style: .continuous))
-            }
-            if mapTime.isActive {
-                section("layers.time.title") {
-                    MapTimeControl()
-                        .padding(12)
-                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16, style: .continuous))
-                }
-            }
-        }
         .animation(.snappy, value: expanded)
-    }
-
-    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
-                .padding(.leading, 4)
-                .accessibilityAddTraits(.isHeader)
-            content()
+        if mapTime.isActive {
+            Section("layers.time.title") {
+                MapTimeControl()
+                    .padding(.vertical, 6)
+            }
         }
     }
 

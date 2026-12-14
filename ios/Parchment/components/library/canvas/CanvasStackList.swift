@@ -71,7 +71,7 @@ private struct CanvasRowShell<Leading: View, Trailing: View, Menu: View>: View {
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8))
         .contentShape(.rect)
         .onTapGesture { editor.select(editor.selectedId == id ? nil : id) }
-        .listRowBackground(editor.selectedId == id || editor.freshId == id ? Color.accentColor.opacity(editor.freshId == id ? 0.2 : 0.12) : nil)
+        .listRowBackground(editor.selectedId == id || editor.freshId == id ? Color.accentColor.opacity(editor.freshId == id ? 0.2 : 0.12) : Color.clear)
         .animation(.easeOut(duration: 0.4), value: editor.freshId == id)
         .contextMenu { menu }
         .id(id)

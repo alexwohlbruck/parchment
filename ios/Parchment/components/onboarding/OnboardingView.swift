@@ -14,7 +14,7 @@ struct OnboardingScreen: View {
                     .shadow(color: .black.opacity(0.18), radius: 30, y: 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background(Surface.opaque.page.ignoresSafeArea())
         } else {
             OnboardingView()
         }

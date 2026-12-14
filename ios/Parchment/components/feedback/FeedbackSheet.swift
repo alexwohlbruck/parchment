@@ -24,7 +24,7 @@ struct FeedbackSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 if loading {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if !boards.isEmpty {

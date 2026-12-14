@@ -13,7 +13,7 @@ struct ReportSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section("moderation.reportTitle") {
                     Picker("moderation.reportTitle", selection: $reason) {
                         ForEach(ReportReason.allCases, id: \.self) { reason in

@@ -7,7 +7,7 @@ import SwiftUI
 /// Start and Preview are 14e's.
 struct TripDetailView: View {
     @Environment(Router.self) private var router
-    @Environment(\.pageSurface) private var surface
+    @Environment(\.surface) private var surface
     let route: AppRoute
 
     @State private var stored: TripOption?
@@ -168,7 +168,7 @@ struct TripDetailView: View {
             .controlSize(.small)
         }
         .padding(12)
-        .cardBackground(in: .rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
     }
 
     // MARK: Live transit
@@ -319,7 +319,7 @@ struct TripDetailView: View {
                     await transit.tick(trip, prefs: prefs, now: context.date, start: store.trips?.waypoints.first?.coordinate)
                 }
         }
-        .background(surface)
+        .background(surface.page)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
             heroHeight = $0
             updatePeek()

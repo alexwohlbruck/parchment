@@ -80,7 +80,7 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
     @ViewBuilder
     private var background: some View {
         if reduceTransparency {
-            Color(uiColor: .systemBackground)
+            Surface.opaque.page
         } else {
             Color.clear.glassEffect(.regular, in: .rect(cornerRadius: Self.corner, style: .continuous))
         }

@@ -30,7 +30,7 @@ struct TripTimeSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Picker("directions.waypointTime.when", selection: $kind) {
                     Text("directions.waypointTime.leaveAfter").tag(Kind.leaveAfter)
                     Text("directions.waypointTime.arriveBy").tag(Kind.arriveBy)

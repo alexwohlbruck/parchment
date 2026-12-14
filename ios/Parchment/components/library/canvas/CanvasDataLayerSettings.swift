@@ -34,7 +34,7 @@ struct CanvasDataLayerSettings: View {
         }
         let colorBy = style["colorBy"]
         let mode = colorBy?["kind"]?.stringValue ?? "simple"
-        return Form {
+        return GroupedForm {
             if layer.url?.nilIfEmpty != nil, remote == nil {
                 Section { Label("canvases.dataSettings.loading", systemImage: "arrow.down.circle") }
             }

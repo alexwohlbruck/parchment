@@ -19,6 +19,7 @@ struct DashboardHome: View {
     @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.surface) private var surface
     @Environment(\.isNarrowWindow) private var narrow
 
     private static let sectionsTop: CGFloat = 12
@@ -89,19 +90,22 @@ struct DashboardHome: View {
 
     private var home: some View {
         List {
-            VStack(alignment: .leading, spacing: 8) {
-                section("library.title", tiles: libraryTiles)
-                FrequentPlacesRow(inset: MobileNavigation.inset).padding(.horizontal, -MobileNavigation.inset)
+            Group {
+                VStack(alignment: .leading, spacing: 8) {
+                    section("library.title", tiles: libraryTiles)
+                    FrequentPlacesRow(inset: MobileNavigation.inset).padding(.horizontal, -MobileNavigation.inset)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
+                }
+                .opacity(isCollapsed ? 0 : 1)
+                .dashboardRow(top: Self.sectionsTop)
+                section("navigation.title", tiles: navigationTiles)
+                    .opacity(isCollapsed || isHalf ? 0 : 1)
+                    .dashboardRow(top: Self.sectionSpacing)
+                recents
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
-            }
-            .opacity(isCollapsed ? 0 : 1)
-            .dashboardRow(top: Self.sectionsTop)
-            section("navigation.title", tiles: navigationTiles)
-                .opacity(isCollapsed || isHalf ? 0 : 1)
-                .dashboardRow(top: Self.sectionSpacing)
-            recents
+            .bareRows()
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -243,7 +247,7 @@ struct DashboardHome: View {
                                     .padding(.bottom, 5)
                             }
                         }
-                        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+                        .insetCard(cornerRadius: 16)
                         .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -317,7 +321,7 @@ struct DashboardHome: View {
         let bottom = last ? Self.cardRadius : 0
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
                                       topTrailingRadius: top, style: .continuous)
-            .fill(.fill.quaternary)
+            .fill(surface.platter)
             .padding(.horizontal, MobileNavigation.inset)
     }
 }

@@ -21,7 +21,7 @@ struct CollectionRow: View {
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.secondary)
                         .padding(2)
-                        .background(Color(.systemBackground), in: .circle)
+                        .background(Color.knockout, in: .circle)
                         .accessibilityLabel(Text("library.entities.collections.lastSaved"))
                 }
             }
@@ -29,7 +29,7 @@ struct CollectionRow: View {
                 if let sender = sharer {
                     RemoteAvatar(url: sender.pictureURL(server: AuthStore.shared.server), initials: sender.initials, size: 16)
                         .padding(1.5)
-                        .background(Color(.systemBackground), in: .circle)
+                        .background(Color.knockout, in: .circle)
                         .offset(x: 5, y: 5)
                         .accessibilityHidden(false)
                         .accessibilityLabel(Text(t("library.entities.collections.sharedBy", ["name": sender.displayName])))

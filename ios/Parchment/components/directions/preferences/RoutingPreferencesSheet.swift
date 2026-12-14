@@ -20,7 +20,7 @@ struct RoutingPreferencesSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section("directions.preferences.general") {
                     RoutingGeneralFields(layout: .compact)
                 }

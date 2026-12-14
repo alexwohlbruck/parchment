@@ -20,7 +20,7 @@ struct RoleEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("general.name", text: $name)
                     TextField("general.description", text: $description, axis: .vertical).lineLimit(2...4)

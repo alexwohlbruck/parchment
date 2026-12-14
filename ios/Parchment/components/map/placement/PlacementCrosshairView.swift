@@ -49,7 +49,7 @@ final class PlacementCrosshairView: UIView {
     }
 
     private func updateColors() {
-        halo.strokeColor = UIColor.systemBackground.resolvedColor(with: traitCollection).cgColor
+        halo.strokeColor = UIColor.knockout.resolvedColor(with: traitCollection).cgColor
         cross.strokeColor = UIColor.label.resolvedColor(with: traitCollection).cgColor
     }
 }

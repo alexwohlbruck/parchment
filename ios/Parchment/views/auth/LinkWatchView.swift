@@ -34,7 +34,7 @@ struct LinkWatchView: View {
 
     private var entry: some View {
         @Bindable var model = model
-        return Form {
+        return GroupedForm {
             Section {
                 TextField("watch.link.codeLabel", text: $model.code)
                     .font(.title3)
@@ -54,7 +54,7 @@ struct LinkWatchView: View {
     }
 
     private func confirmation(_ request: DeviceCodeRequest) -> some View {
-        Form {
+        GroupedForm {
             Section {
                 VStack(spacing: 8) {
                     Image(systemName: request.platform.systemImage)

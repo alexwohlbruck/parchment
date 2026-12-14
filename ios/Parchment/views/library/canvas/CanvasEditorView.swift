@@ -67,38 +67,41 @@ struct CanvasEditorView: View {
     private func stack(_ editor: CanvasEditorStore) -> some View {
         ScrollViewReader { proxy in
         List {
-            if let inspected = editor.inspected {
-                CanvasFeatureCallout(feature: inspected.feature) { editor.closeCallout() }
-            }
-            Section {
-                if editor.entries.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("canvases.stack.empty")
-                            Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: {
-                            Label("canvases.add.trigger", systemImage: "plus")
-                        }
-                        .actionButton()
-                    }
-                    .padding(.vertical, 6)
-                } else {
-                    CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
+            Group {
+                if let inspected = editor.inspected {
+                    CanvasFeatureCallout(feature: inspected.feature) { editor.closeCallout() }
                 }
-            } header: {
-                HStack {
-                    Text("canvases.stack.title")
-                    Spacer()
-                    Menu {
-                        Button("canvases.groups.add", systemImage: "folder.badge.plus") { editor.addGroup() }
-                        CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople)
-                    } label: {
-                        Image(systemName: "plus").imageScale(.large).frame(width: 44, height: 44).contentShape(.rect)
+                Section {
+                    if editor.entries.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("canvases.stack.empty")
+                                Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: {
+                                Label("canvases.add.trigger", systemImage: "plus")
+                            }
+                            .actionButton()
+                        }
+                        .padding(.vertical, 6)
+                    } else {
+                        CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
                     }
-                    .accessibilityLabel(Text("canvases.add.trigger"))
+                } header: {
+                    HStack {
+                        Text("canvases.stack.title")
+                        Spacer()
+                        Menu {
+                            Button("canvases.groups.add", systemImage: "folder.badge.plus") { editor.addGroup() }
+                            CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople)
+                        } label: {
+                            Image(systemName: "plus").imageScale(.large).frame(width: 44, height: 44).contentShape(.rect)
+                        }
+                        .accessibilityLabel(Text("canvases.add.trigger"))
+                    }
                 }
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .contentMargins(.top, 0, for: .scrollContent)
@@ -187,7 +190,7 @@ private struct CanvasEditorHeader: View {
             .font(.system(size: 9, weight: .semibold))
             .foregroundStyle(color)
             .padding(2)
-            .background(.background, in: .circle)
+            .background(Color.knockout, in: .circle)
             .symbolEffect(.pulse, isActive: editor.status == .saving)
             .accessibilityLabel(Text(label))
             .accessibilityAddTraits(.updatesFrequently)

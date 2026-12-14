@@ -42,7 +42,7 @@ struct ProfileNameEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 TextField("onboarding.profile.firstName", text: $firstName)
                     .textContentType(.givenName)
                 TextField("onboarding.profile.lastName", text: $lastName)

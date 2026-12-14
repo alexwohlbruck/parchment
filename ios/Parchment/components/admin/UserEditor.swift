@@ -26,7 +26,7 @@ struct UserEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("onboarding.profile.firstName", text: $firstName).textContentType(.givenName)
                     TextField("onboarding.profile.lastName", text: $lastName).textContentType(.familyName)

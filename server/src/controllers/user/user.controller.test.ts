@@ -174,7 +174,9 @@ mock.module('../../services/federation/federation.service', () => ({
   getServerDomain: () => 'parchment.test',
 }))
 
+const realHandle = await import('../../lib/federation/handle')
 mock.module('../../lib/federation/handle', () => ({
+  ...realHandle,
   isValidAlias: (alias: string) => /^[a-zA-Z0-9_]{3,30}$/.test(alias),
 }))
 

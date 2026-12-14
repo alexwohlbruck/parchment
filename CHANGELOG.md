@@ -53,7 +53,7 @@
 * iPhone, iPad, Mac, Apple Watch and Android: features your plan doesn't include now say which plan has them.
 * Ask only uses AI providers that don't train on your questions or keep them.
 * Content you report disappears for you right away.
-* iPhone Duo: Close sits at the top of the side bar with Done right below it, your account button joins the bar, and tabs and filters scroll clear of it.
+* iPhone Duo: Close sits at the top of the side bar with Done right below it, your account button joins the bar, and tabs and filters stop before it instead of running underneath.
 * iPhone and iPad: Close stays at the end of every bar, selected tabs no longer use the accent colour, and place cards lose the line under their name.
 * iPhone, iPad, Mac and Apple Watch: features your plan doesn't include now say which plan has them.
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".

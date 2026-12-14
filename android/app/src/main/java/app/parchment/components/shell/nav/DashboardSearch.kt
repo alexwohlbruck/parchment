@@ -45,6 +45,6 @@ fun DashboardSearchEffects(search: SearchSession, initialSearch: String?) {
     }
     if (initialSearch != null) LaunchedEffect(Unit) {
         search.focus.requestFocus()
-        search.query.setTextAndPlaceCursorAtEnd(initialSearch)
+        if (search.query.text.isEmpty()) search.query.setTextAndPlaceCursorAtEnd(initialSearch)
     }
 }

@@ -16,7 +16,6 @@ import {
   updateRole,
 } from '../../services/user/role.service'
 import {
-  deleteUser,
   getUserDetail,
   impersonateUser,
   inviteUser,
@@ -24,6 +23,7 @@ import {
   updateUserAsAdmin,
 } from '../../services/user/user-admin.service'
 import { completeOnboarding } from '../../services/user/onboarding.service'
+import { deleteAccount } from '../../services/user/account-deletion.service'
 import { savePreferences } from '../../services/user/preferences-sync.service'
 import { generateId } from '../../lib/id'
 import { permissions, requireAuth } from '../../middleware/auth.middleware'
@@ -64,7 +64,7 @@ import { isValidAlias } from '../../lib/federation/handle'
 import { billing } from '../../config'
 import { getAdminUserSubscriptionInfo } from '../../services/billing/subscription.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
-import { LANGUAGES } from '../../lib/i18n/i18n.types'
+import { LANGUAGES, type Language } from '../../lib/i18n/i18n.types'
 import { PasskeyAssertionSchema } from '../../types/webauthn-api.types'
 import { NO_CONTENT } from '../../types/api-response.types'
 import {
@@ -456,7 +456,7 @@ app.group('', (admin) =>
           return status(400, { message: t('errors.user.cannotDeleteSelf') })
         }
 
-        const result = await deleteUser(params.id)
+        const result = await deleteAccount(params.id)
         if (result === 'not-found') {
           return status(404, { message: t('errors.notFound.user') })
         }
@@ -535,34 +535,100 @@ const stepUpRateLimit = rateLimitHandler(
   byUser,
 )
 
-app.use(requireAuth).post(
-  '/me/identity/reset/step-up',
-  async ({ user, body, cookie: { step_up_challenge }, language }) => {
-    const challenge = await beginStepUp(user.id, {
-      preferEmail: body?.method === 'email',
-      language,
-    })
-    if (challenge.method === 'passkey') {
-      step_up_challenge.set({
-        value: challenge.options.challenge,
-        ...stepUpCookie,
-      })
+const stepUpRoute = {
+  beforeHandle: stepUpRateLimit,
+  body: t.Optional(t.Object({ method: t.Optional(t.Literal('email')) })),
+} as const
+
+const stepUpDescription =
+  'Returns passkey assertion options when the user has a passkey, otherwise emails a one-time code. ' +
+  'Pass `method: "email"` to force the code. Shares a limit of 10 a user every 15 minutes with the ' +
+  'actions it unlocks.'
+
+async function startStepUp(
+  userId: string,
+  method: 'email' | undefined,
+  language: Language,
+  challengeCookie: { set(options: typeof stepUpCookie & { value: string }): unknown },
+) {
+  const challenge = await beginStepUp(userId, { preferEmail: method === 'email', language })
+  if (challenge.method === 'passkey') {
+    challengeCookie.set({ value: challenge.options.challenge, ...stepUpCookie })
+  }
+  return challenge
+}
+
+const stepUpHandler = ({
+  user,
+  body,
+  cookie: { step_up_challenge },
+  language,
+}: {
+  user: { id: string }
+  body?: { method?: 'email' } | null
+  cookie: Record<string, { set(options: typeof stepUpCookie & { value: string }): unknown }>
+  language: Language
+}) => startStepUp(user.id, body?.method, language, step_up_challenge)
+
+/** Consumes the pending step-up challenge and checks the proof against it. */
+function confirmStepUp(
+  userId: string,
+  proof: { passkey?: unknown; code?: string },
+  challengeCookie: { value: unknown; remove(): void },
+) {
+  const expected = typeof challengeCookie.value === 'string' ? challengeCookie.value : undefined
+  challengeCookie.remove()
+  return verifyStepUp(userId, { passkey: proof.passkey as StepUpProof['passkey'], code: proof.code }, expected)
+}
+
+app.use(requireAuth).post('/me/identity/reset/step-up', stepUpHandler, {
+  ...stepUpRoute,
+  detail: {
+    tags: ['Users', 'Federation'],
+    description: `Start the re-authentication an identity reset requires. ${stepUpDescription}`,
+    responses: { 200: jsonResponse(stepUpChallengeSchema, 'How to prove it is the user') },
+  },
+})
+
+app.use(requireAuth).post('/me/delete/step-up', stepUpHandler, {
+  ...stepUpRoute,
+  detail: {
+    tags: ['Users'],
+    description: `Start the re-authentication deleting the account requires. ${stepUpDescription}`,
+    responses: { 200: jsonResponse(stepUpChallengeSchema, 'How to prove it is the user') },
+  },
+})
+
+app.use(requireAuth).delete(
+  '/me',
+  async ({ user, body, status, t, cookie: { step_up_challenge } }) => {
+    if (!(await confirmStepUp(user.id, body, step_up_challenge))) {
+      return status(401, { message: t('errors.user.stepUpFailed') })
     }
-    return challenge
+    const result = await deleteAccount(user.id)
+    if (result === 'last-admin') {
+      return status(409, { message: t('errors.user.lastAdminCannotLeave') })
+    }
+    return status(204)
   },
   {
     beforeHandle: stepUpRateLimit,
-    body: t.Optional(
-      t.Object({ method: t.Optional(t.Literal('email')) }),
-    ),
+    body: t.Object({
+      confirm: t.Literal('delete-my-account'),
+      code: t.Optional(t.String({ maxLength: 16 })),
+      passkey: t.Optional(PasskeyAssertionSchema),
+    }),
     detail: {
-      tags: ['Users', 'Federation'],
+      tags: ['Users'],
+      summary: 'Delete my account',
       description:
-        'Start the re-authentication an identity reset requires. Returns ' +
-        'passkey assertion options when the user has a passkey, otherwise ' +
-        'emails a one-time code. Pass `method: "email"` to force the code. ' +
-        'Shares a limit of 10 a user every 15 minutes with the reset itself.',
-      responses: { 200: jsonResponse(stepUpChallengeSchema, 'How to prove it is the user') },
+        'Deletes the signed-in user and everything they own, immediately and for good: sessions, devices and ' +
+        'push tokens, keys and encrypted data, library, trips, location sharing, friends, shares, blocks, ' +
+        'integrations and preferences. Collections they shared disappear from recipients\' lists on this server. ' +
+        'Afterwards the avatar file is deleted, the OpenStreetMap token revoked and the billing customer removed. ' +
+        'Reports they filed are kept without their name. Requires a fresh step-up from `/me/delete/step-up`: ' +
+        'the passkey assertion as `passkey`, or the emailed code as `code`. 409 when they are the only admin.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -575,17 +641,7 @@ app.use(requireAuth).post(
         message: t('errors.user.eraseConfirmationRequired'),
       })
     }
-    const expected =
-      typeof step_up_challenge.value === 'string'
-        ? step_up_challenge.value
-        : undefined
-    step_up_challenge.remove()
-    const verified = await verifyStepUp(
-      user.id,
-      { passkey: body.passkey as StepUpProof['passkey'], code: body.code },
-      expected,
-    )
-    if (!verified) {
+    if (!(await confirmStepUp(user.id, body, step_up_challenge))) {
       return status(401, { message: t('errors.user.stepUpFailed') })
     }
     await resetUserIdentity(user.id)

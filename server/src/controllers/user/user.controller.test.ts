@@ -120,6 +120,10 @@ const verifyStepUp = mock(
 )
 mock.module('../../services/auth/step-up.service', () => ({ beginStepUp, verifyStepUp }))
 
+let deletionResult: 'deleted' | 'not-found' | 'last-admin' = 'deleted'
+const deleteAccount = mock(async (_userId: string) => deletionResult)
+mock.module('../../services/user/account-deletion.service', () => ({ deleteAccount }))
+
 class RotationConflict extends Error {}
 class RotationIncomplete extends Error {
   constructor(readonly missing: string[]) {
@@ -194,6 +198,8 @@ const app = createTestApp(userController)
 beforeEach(() => {
   resetAuth()
   dbMock.reset()
+  deletionResult = 'deleted'
+  deleteAccount.mockClear()
   permissions = [PermissionId.USERS_UPDATE]
   callerRoles = [{ id: 'user' }]
   getPermissions.mockClear()
@@ -629,6 +635,50 @@ describe('POST /users/me/identity/reset', () => {
 
     expect(res.status).toBe(401)
     expect(resetUserIdentity).not.toHaveBeenCalled()
+  })
+})
+
+describe('DELETE /users/me', () => {
+  test('deletes the account after a fresh step-up', async () => {
+    const res = await req(app).delete('/users/me', {
+      body: { confirm: 'delete-my-account', code: '12345678' },
+    })
+
+    expect(res.status).toBe(204)
+    expect(deleteAccount).toHaveBeenCalledWith(TEST_USER.id)
+  })
+
+  test('refuses without a valid step-up', async () => {
+    const res = await req(app).delete('/users/me', {
+      body: { confirm: 'delete-my-account', code: '00000000' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test('requires the literal confirmation string', async () => {
+    const res = await req(app).delete('/users/me', { body: { confirm: 'yes', code: '12345678' } })
+
+    expect(res.status).toBe(422)
+    expect(deleteAccount).not.toHaveBeenCalled()
+  })
+
+  test('tells the only admin to hand over first', async () => {
+    deletionResult = 'last-admin'
+
+    const res = await req(app).delete('/users/me', {
+      body: { confirm: 'delete-my-account', code: '12345678' },
+    })
+
+    expect(res.status).toBe(409)
+  })
+
+  test('its step-up sets the passkey challenge cookie', async () => {
+    const res = await req(app).post('/users/me/delete/step-up', { body: { method: 'email' } })
+
+    expect(res.status).toBe(200)
+    expect(beginStepUp).toHaveBeenCalledWith(TEST_USER.id, expect.objectContaining({ preferEmail: true }))
   })
 })
 
@@ -1154,40 +1204,34 @@ describe('admin user routes', () => {
     expect(dbMock.inserted).toEqual([[{ userId: 'u1', roleId: 'user' }]])
   })
 
-  test('deleting a user ends their sessions and removes the row', async () => {
-    dbMock.queueSelect([{ id: 'u1' }])
-    dbMock.queueSelect([{ userId: 'admin-1' }])
-
+  test('deleting a user deletes their account', async () => {
     const res = await req(app).delete('/users/u1')
 
     expect(res.status).toBe(204)
-    expect(dbMock.deleteCount).toBe(2)
+    expect(deleteAccount).toHaveBeenCalledWith('u1')
   })
 
   test('deleting yourself is refused', async () => {
     const res = await req(app).delete(`/users/${TEST_USER.id}`)
 
     expect(res.status).toBe(400)
-    expect(dbMock.selectCount).toBe(0)
+    expect(deleteAccount).not.toHaveBeenCalled()
   })
 
   test('deleting an unknown user is a 404', async () => {
-    dbMock.queueSelect([])
+    deletionResult = 'not-found'
 
     const res = await req(app).delete('/users/ghost')
 
     expect(res.status).toBe(404)
-    expect(dbMock.deleteCount).toBe(0)
   })
 
   test('deleting the last admin is refused', async () => {
-    dbMock.queueSelect([{ id: 'u1' }])
-    dbMock.queueSelect([{ userId: 'u1' }])
+    deletionResult = 'last-admin'
 
     const res = await req(app).delete('/users/u1')
 
     expect(res.status).toBe(400)
-    expect(dbMock.deleteCount).toBe(0)
   })
 
   test('inviting a user creates the account in one transaction, then emails them', async () => {

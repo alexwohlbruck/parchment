@@ -12,12 +12,10 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.command.hasHardwareKeyboard
 import app.parchment.router.LocalLaunchOptions
 import app.parchment.components.search.SearchSession
-import app.parchment.components.search.rememberSearchSession
 
-/** The dashboard's search, focused when the app asks for it (a shortcut, the rail) or a debug launch types [initialSearch]. */
+/** Focuses the dashboard's [search] when the app asks for it (a shortcut, the rail) or a debug launch types [initialSearch]. */
 @Composable
-fun rememberDashboardSearch(initialSearch: String?): SearchSession {
-    val search = rememberSearchSession()
+fun DashboardSearchEffects(search: SearchSession, initialSearch: String?) {
     val container = LocalAppContainer.current
     val searchRequested by container.searchRequested.collectAsStateWithLifecycle()
     LaunchedEffect(searchRequested) {
@@ -49,5 +47,4 @@ fun rememberDashboardSearch(initialSearch: String?): SearchSession {
         search.focus.requestFocus()
         search.query.setTextAndPlaceCursorAtEnd(initialSearch)
     }
-    return search
 }

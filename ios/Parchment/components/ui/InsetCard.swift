@@ -1,14 +1,23 @@
 import SwiftUI
 
 extension View {
-    /// The filled, rounded well that groups content inside a sheet: callouts, pickers, stat strips and inline cards.
+    /// Groups content inside a sheet or card on the surface's platter: callouts, pickers, stat strips and inline cards.
     func insetCard(cornerRadius: CGFloat = InsetCard.cornerRadius) -> some View {
-        background(Color(.tertiarySystemFill), in: .rect(cornerRadius: cornerRadius, style: .continuous))
+        modifier(Platter(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
     }
 }
 
 enum InsetCard {
     static let cornerRadius: CGFloat = 12
+}
+
+private struct Platter<S: Shape>: ViewModifier {
+    let shape: S
+    @Environment(\.surface) private var surface
+
+    func body(content: Content) -> some View {
+        content.background(surface.platter, in: shape)
+    }
 }
 
 /// A one-line callout inside a sheet: a symbol and a footnote on an inset card, secondary unless `tint` is set.
@@ -30,15 +39,18 @@ struct InlineNotice: View {
     }
 
     var body: some View {
-        Label { text } icon: { Image(systemName: systemImage) }
+        let label = Label { text } icon: { Image(systemName: systemImage) }
             .font(.footnote)
             .foregroundStyle(tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background((tint ?? Color(.tertiarySystemFill)).opacity(tint == nil ? 1 : 0.12),
-                        in: .rect(cornerRadius: InsetCard.cornerRadius, style: .continuous))
             .accessibilityElement(children: .combine)
+        if let tint {
+            label.background(tint.opacity(0.12), in: .rect(cornerRadius: InsetCard.cornerRadius, style: .continuous))
+        } else {
+            label.insetCard()
+        }
     }
 }
 

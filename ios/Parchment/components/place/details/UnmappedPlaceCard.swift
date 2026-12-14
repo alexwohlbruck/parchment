@@ -41,7 +41,7 @@ struct UnmappedPlaceCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .cardBackground(in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))

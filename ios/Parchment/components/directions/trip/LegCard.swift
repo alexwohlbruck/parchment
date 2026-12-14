@@ -181,7 +181,7 @@ struct LegCard: View {
                 }
             }
             .padding(.horizontal, 12)
-            .cardBackground(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
         } else if !detail.instructions.isEmpty {
             turnList
         }
@@ -363,7 +363,7 @@ private struct SharedBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .cardBackground(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
     }
 
     private var provider: String {

@@ -20,9 +20,16 @@ private struct GrowingSheet: ViewModifier {
     let selection: Binding<PresentationDetent>?
     @State private var own: PresentationDetent?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    /// The system draws a sheet opaque once it reaches the top of the screen, whichever detent took it there.
+    @State private var reachesTop = false
 
     func body(content: Content) -> some View {
         content
+            .scrollContentBackground(.hidden)
+            .surfaceBackground()
+            .surface(current.wrappedValue == .large || reachesTop || reduceTransparency ? .opaque : .glass)
+            .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < SheetSurface.opaqueTop } action: { reachesTop = $0 }
             .presentationDetents(Set(detents), selection: current)
             .presentationContentInteraction(.resizes)
             .gesture(CardScrollGesture(actions: actions))
@@ -53,6 +60,11 @@ private struct GrowingSheet: ViewModifier {
         guard detents.indices.contains(next), next != index else { return }
         withAnimation(reduceMotion ? nil : .smooth) { current.wrappedValue = detents[next] }
     }
+}
+
+enum SheetSurface {
+    /// A sheet whose top is above this, in window points, is at full height.
+    static let opaqueTop: CGFloat = 100
 }
 
 /// Where a drag the sheet took from its list leaves it: one detent in the drag's direction, or the tallest for a flick.

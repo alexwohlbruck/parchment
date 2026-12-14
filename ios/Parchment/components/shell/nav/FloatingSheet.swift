@@ -51,8 +51,7 @@ struct FloatingSheet: View {
         }
         .safeAreaPadding(.bottom, FloatingSheetMetrics.bottomRoom(safeBottom: map.bottomInset))
         .environment(\.pushZoomNamespace, pushZoom)
-        .environment(\.pageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.clear))
-        .environment(\.groupedPageSurface, reduceTransparency ? AnyShapeStyle(Color(.systemGroupedBackground)) : AnyShapeStyle(.clear))
+        .surface(reduceTransparency ? .opaque : .glass)
         .frame(width: width, height: height, alignment: .top)
         .background { background }
         .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
@@ -108,7 +107,7 @@ struct FloatingSheet: View {
     @ViewBuilder
     private var background: some View {
         if reduceTransparency {
-            Color(uiColor: .systemBackground)
+            Surface.opaque.page
         } else {
             Color.clear.glassEffect(.regular, in: .rect(cornerRadius: Self.corner, style: .continuous))
         }

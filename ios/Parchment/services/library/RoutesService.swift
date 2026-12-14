@@ -125,7 +125,7 @@ struct SavedTripsService {
     }
 
     /// `openTrip`: either envelope failing leaves its field empty.
-    static func open(_ trip: SavedTrip, seed: Data?, userId: String) -> SavedTrip {
+    nonisolated static func open(_ trip: SavedTrip, seed: Data?, userId: String) -> SavedTrip {
         var trip = trip
         trip.name = nil
         trip.body = nil

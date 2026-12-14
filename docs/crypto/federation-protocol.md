@@ -137,10 +137,40 @@ location-sharing state. Client pins are also dropped locally. Already-
 captured ciphertext can't be un-leaked, but the ECIES forward-secrecy
 shape limits the window.
 
+## Account deletion
+
+When a user deletes their account, their home server tells every peer
+server they had a relationship with (friendship, invitation either way,
+share either way, location sharing, pending revocation). The user's keys
+are gone by then, so the server signs alone:
+
+```
+POST https://{peer}/federation/account-deleted
+X-Parchment-* headers as above, path "/federation/account-deleted"
+{ "handle": "alice@parchment.example" }
+→ 202 { "success": true }
+```
+
+The receiver verifies the server signature, then refuses (403) unless the
+handle's domain equals the sender's `server_id`: a server can only announce
+its own users. It then removes every row naming the handle: friendships,
+invitations, shares to it, incoming shares from it, location-sharing config
+and encrypted locations, key pins, blocks and pending revocations. Affected
+local users get a `friendship:removed` realtime event. Repeats are no-ops.
+
+The sender queues one notice per peer domain in `account_deletion_notices`,
+in the same transaction that deletes the account, with no foreign key to the
+user. A sweep delivers due notices every minute with a fresh nonce and
+timestamp; a failure backs off from 1 minute, doubling to a 12-hour cap, and
+is dropped after 20 attempts (about 6 days). Servers that understand the
+notice advertise the `account-deletion` capability.
+
+Implementation: `server/src/services/federation/account-deletion-notices.service.ts`.
+
 ## Rate limits
 
 - `/.well-known/*`: 60/min per IP.
-- `/federation/inbox`: 120/min per IP.
+- `/federation/inbox` and `/federation/account-deleted`: 120/min per IP, shared.
 
 Implementation: `server/src/middleware/rate-limit.middleware.ts`.
 

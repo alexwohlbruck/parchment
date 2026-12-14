@@ -75,6 +75,10 @@ targets:
       - name: Bundle basemap styles
         script: exec "$SRCROOT/scripts/bundle-basemap.sh"
         basedOnDependencyAnalysis: false
+    postBuildScripts:
+      - name: Leave out CarPlay
+        script: exec "$SRCROOT/scripts/strip-carplay.sh"
+        basedOnDependencyAnalysis: false
     entitlements:
       path: Parchment/Parchment.entitlements
       properties:
@@ -224,6 +228,9 @@ targets:
         # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
         # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
+        # Device builds drop the CarPlay scenes until the entitlement is granted (strip-carplay.sh).
+        PARCHMENT_CARPLAY: "NO"
+        PARCHMENT_CARPLAY[sdk=iphonesimulator*]: "YES"
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Parchment.entitlements
 
   ParchmentKit:

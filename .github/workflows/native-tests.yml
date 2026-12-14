@@ -108,6 +108,10 @@ jobs:
           cd server && bun install --frozen-lockfile
           cd ../web && bun install --frozen-lockfile
 
+      - name: Build script tests
+        if: steps.engine.outputs.ready == 'true'
+        run: bun test scripts/native/strip-carplay.test.ts
+
       - name: Generate the Xcode project
         if: steps.engine.outputs.ready == 'true'
         working-directory: ios

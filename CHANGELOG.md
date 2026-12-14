@@ -4,6 +4,8 @@
 
 ### Changed
 
+* The 3D map no longer draws power lines or the overhead wires above light rail and streetcar tracks.
+
 ### Fixed
 
 ## [0.30.1] - 2026-12-13

@@ -1,9 +1,10 @@
 # Releasing the native apps
 
 The native iOS and Android apps ship from the same release as everything else. `deploy.sh` stamps their versions,
-merging `dev` into `main` tags the release, and `release.yml` calls `native-release.yml`. That workflow builds both
-apps, signs them, and uploads them to TestFlight and the Play internal track, using the release's CHANGELOG section
-as the notes.
+merging `dev` into `main` tags the release, and `release.yml` calls `native-release.yml`. That workflow builds the
+iPhone app (with its watch app and extensions), the Mac Catalyst app, and the Android phone and Wear OS apps, signs
+them, and uploads them to TestFlight and the Play internal track, using the release's CHANGELOG section as the notes.
+The Wear OS bundle goes to Play's `wear:` form-factor track of the same name.
 
 Pull requests that touch `ios/`, `android/`, the web's i18n JSON or the string export run `native-tests.yml`: the
 native strings check, the Android unit tests and lint, and the iOS unit tests.
@@ -30,10 +31,13 @@ Actions → Variables). Before turning it on:
 | `ios/project.yml` | `CURRENT_PROJECT_VERSION` | `10028111` |
 | `android/app/build.gradle.kts` | `versionName` | `0.28.11-1` |
 | `android/app/build.gradle.kts` | `versionCode` | `10028111` |
+| `android/wear/build.gradle.kts` | `versionName` | `0.28.11-1` |
+| `android/wear/build.gradle.kts` | `versionCode` | `20028111` (the phone's plus 10,000,000) |
 
 The build number is `major·100000 + minor·1000 + patch·10 + hotfix` plus 10,000,000, and always at least one above
 the number already stamped. The offset keeps every native build above the builds the retired Tauri apps uploaded to
-`app.parchment` on both stores, which used the formula without it.
+`app.parchment` on both stores, which used the formula without it. Play needs a distinct version code for each bundle
+in one app, so the Wear OS app adds another 10,000,000.
 
 ## The map engine
 
@@ -75,6 +79,18 @@ Then set `maplibre = "13.8.0-parchment.1"` in `libs.versions.toml`. To build loc
 the fork with that `VERSION_NAME`, or download the release into the sibling checkout with
 `scripts/native/fetch-maplibre-native.sh all ../maplibre-native`.
 
+## What each build leaves out
+
+- **CarPlay:** `scripts/strip-carplay.sh` removes the CarPlay scenes from the built Info.plist unless
+  `PARCHMENT_CARPLAY` is `YES`, which only Simulator builds set. Once Apple grants
+  `com.apple.developer.carplay-maps`, add it to the app's entitlements and set `PARCHMENT_CARPLAY: "YES"` for every
+  SDK.
+- **Push:** `PARCHMENT_PUSH` and `PARCHMENT_LOCATION_PUSH` stay `NO` until the capabilities are on the App IDs.
+
+Every target that calls a required-reason API (UserDefaults, file dates, disk space, uptime) carries a
+`PrivacyInfo.xcprivacy`; add the reason there when code starts using another one. Encryption is declared in
+Info.plist (`ITSAppUsesNonExemptEncryption`, see [`store/export-compliance.md`](store/export-compliance.md)).
+
 ## Secrets
 
 Add these under Settings → Secrets and variables → Actions → Secrets.
@@ -99,7 +115,9 @@ the "Apple Development" and "Apple Distribution" certificates for team QPNGAD5BD
 them as one `.p12` with a password, then `base64 -i Certificates.p12 | pbcopy`.
 
 The archive signs with automatic signing, creating profiles for the app and its extensions (`app.parchment`,
-`.kit`, `.widgets`, `.share`, `.location-push`, `.notification-service`). Each of those App IDs must exist with its
+`.kit`, `.widgets`, `.share`, `.location-push`, `.notification-service`, `.watchkitapp`,
+`.watchkitapp.widgets`), for iOS and for Mac Catalyst. The Mac upload is a signed installer package, so the `.p12` should
+also hold a "Mac Installer Distribution" identity. Each of those App IDs must exist with its
 capabilities (App Groups `group.app.parchment`, Associated Domains, Keychain Sharing) in Certificates, Identifiers &
 Profiles. Xcode registers missing ones, but a capability that needs Apple's approval, such as CarPlay navigation or
 location push, has to be granted first.

@@ -69,6 +69,7 @@
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
 * iPad: Settings keeps its list and the page side by side, with Close at the top right.
 * Deleting your account also removes you from friends' lists, shares and location sharing on other Parchment servers.
+* Android: sheets, pages and cards share one set of backgrounds, Close sits in the same place on every sheet, and secondary buttons and toggles look the same everywhere.
 
 ### Fixed
 

@@ -1,5 +1,7 @@
 package app.parchment.components.settings
 
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,12 +15,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -43,12 +41,10 @@ fun EditorDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(title) },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     navigationIcon = {
                         IconButton(onClick = onDismiss, enabled = !busy) {
                             Icon(painterResource(R.drawable.ic_close), contentDescription = t("general.close"))

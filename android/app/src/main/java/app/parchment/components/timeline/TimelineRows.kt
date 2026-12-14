@@ -1,5 +1,7 @@
 package app.parchment.components.timeline
 
+import app.parchment.components.ui.baseContainer
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +88,7 @@ fun TimelineStopRow(stop: LocationHistoryStop, dayKey: String, onClick: () -> Un
     val start = TimelineDays.parse(stop.startTime)
     val end = TimelineDays.parse(stop.endTime)
     val times = listOfNotNull(start?.let { TimelineDays.startLabel(it, dayKey, is24) }, end?.let { TimelineDays.timeLabel(it, is24) }).joinToString(" – ")
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
+    val surface = MaterialTheme.colorScheme.baseContainer
     Box(modifier) {
         RailRow(onClick, glyph = {
             Box(Modifier.size(14.dp).background(surface, CircleShape), contentAlignment = Alignment.Center) {
@@ -112,7 +114,7 @@ fun TimelineStopRow(stop: LocationHistoryStop, dayKey: String, onClick: () -> Un
 @Composable
 fun TimelineSegmentRow(segment: LocationHistorySegment, dayKey: String, metric: Boolean, modifier: Modifier = Modifier) {
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
+    val surface = MaterialTheme.colorScheme.baseContainer
     val start = TimelineDays.parse(segment.startTime)?.let { TimelineDays.startLabel(it, dayKey, is24) }
     val distance = TimelineDays.formatDistance(segment.distance, metric)
     val ride = TimelineRide.of(segment)
@@ -175,7 +177,7 @@ fun TimelineDayHeader(title: String, summary: TimelineSummary, metric: Boolean) 
         summary.distance.takeIf { it > 0 }?.let { TimelineDays.formatDistance(it, metric) },
     ).joinToString(" · ")
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).heightIn(min = 40.dp).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.baseContainer).heightIn(min = 40.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -190,7 +192,7 @@ fun TimelineTotals(summary: TimelineSummary, metric: Boolean, modifier: Modifier
     Card(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer),
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             Total(summary.places.toString(), t("timeline.stats.places"))

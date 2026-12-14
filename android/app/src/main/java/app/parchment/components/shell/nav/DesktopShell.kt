@@ -1,5 +1,8 @@
 package app.parchment.components.shell.nav
 
+import app.parchment.components.ui.baseContainer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -30,12 +33,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -141,7 +142,7 @@ fun DesktopShell(
             value = value,
             listPane = {
                 AnimatedPane {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) { DesktopPanel(content, navigator, navigation, routeContent) }
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.baseContainer) { DesktopPanel(content, navigator, navigation, routeContent) }
                 }
             },
             detailPane = {
@@ -213,7 +214,7 @@ private fun DesktopPanel(content: List<Route>, navigator: AppNavigator, navigati
                         canGoBack = shown.size > 1,
                         onBack = navigator::back,
                         onClose = navigator::home,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 12.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(end = 4.dp),
                     )
                 }
             }

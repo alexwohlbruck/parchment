@@ -1,5 +1,6 @@
 package app.parchment.components.weather
 
+import app.parchment.components.ui.floatingContainer
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -89,7 +90,7 @@ private fun WeatherChip(weather: WeatherData, imperial: Boolean, onClick: () -> 
         Surface(
             onClick = onClick,
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = MaterialTheme.colorScheme.floatingContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = 3.dp,
             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp).semantics { contentDescription = label },

@@ -1,5 +1,6 @@
 package app.parchment.components.sheet
 
+import app.parchment.components.ui.baseContainer
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.predictiveBackSheet
@@ -247,7 +248,7 @@ fun BottomSheet(
                 .then(if (tabletopTop == null) Modifier.nestedScroll(nestedScroll) else Modifier)
                 .anchoredDraggable(state.draggable, Orientation.Vertical, enabled = tabletopTop == null, flingBehavior = flingBehavior),
             shape = if (floating) MaterialTheme.shapes.extraLarge else BottomSheetDefaults.ExpandedShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.colorScheme.baseContainer,
             shadowElevation = 6.dp,
         ) {
             Box {
@@ -258,7 +259,7 @@ fun BottomSheet(
                         .offset { IntOffset(0, (containerHeight - state.top - bottomInset).roundToInt()) }
                         .fillMaxWidth()
                         .height(with(density) { bottomInset.toDp() })
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                        .background(MaterialTheme.colorScheme.baseContainer),
                 )
             }
         }

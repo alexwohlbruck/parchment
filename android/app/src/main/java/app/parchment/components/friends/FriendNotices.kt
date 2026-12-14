@@ -1,5 +1,6 @@
 package app.parchment.components.friends
 
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,7 +53,7 @@ private fun Notice(icon: Int, title: String, description: String?, outlined: Boo
             content()
         }
     }
-    if (outlined) OutlinedCard(Modifier.fillMaxWidth()) { body() }
+    if (outlined) Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) { body() }
     else Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.secondaryContainer)) { body() }
 }
 

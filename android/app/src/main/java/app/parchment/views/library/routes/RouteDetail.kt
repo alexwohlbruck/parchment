@@ -1,5 +1,6 @@
 package app.parchment.views.library.routes
 
+import app.parchment.components.ui.groupedContainer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -49,19 +49,16 @@ import app.parchment.components.directions.longDuration
 import app.parchment.components.library.collections.Loading
 import app.parchment.components.library.routes.RouteMenu
 import app.parchment.components.map.RouteLineDrawing
-import app.parchment.components.place.card.cssColor
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
 import app.parchment.lib.directions.DirectionsUrlState
 import app.parchment.lib.directions.DirectionsUrlWaypoint
-import app.parchment.lib.directions.getTravelModeColor
 import app.parchment.lib.directions.serializeDirectionsQuery
 import app.parchment.lib.geofile.geoFilename
 import app.parchment.lib.library.GPX_MIME
 import app.parchment.lib.library.routeBody
 import app.parchment.lib.library.routeDirectionsMode
 import app.parchment.lib.library.routeGpx
-import app.parchment.lib.library.routeModeIcon
 import app.parchment.components.library.routes.RouteClimbList
 import app.parchment.components.library.routes.RouteInsights
 import app.parchment.components.library.routes.RouteTurnList
@@ -170,7 +167,7 @@ internal fun StatsCard(saved: SavedRoute, body: RouteBody?) {
     val metric = unitSystem == UnitSystem.Metric
     val stats = routeStats(saved, body)
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(formatDistance(stats.distance, metric), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

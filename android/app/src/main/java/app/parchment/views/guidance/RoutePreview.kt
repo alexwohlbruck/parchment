@@ -1,5 +1,6 @@
 package app.parchment.views.guidance
 
+import app.parchment.components.ui.baseContainer
 import app.parchment.components.map.streetview.StreetStepImage
 import app.parchment.components.map.streetview.rememberOpenStreetView
 import androidx.compose.foundation.layout.Arrangement
@@ -136,7 +137,7 @@ private fun PreviewCard(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val step = state.step
     val route = state.route ?: return
-    Surface(modifier, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 3.dp) {
+    Surface(modifier, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.baseContainer, shadowElevation = 3.dp) {
         Column(Modifier.padding(top = 8.dp, bottom = 8.dp)) {
             Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
                 if (step != null) {

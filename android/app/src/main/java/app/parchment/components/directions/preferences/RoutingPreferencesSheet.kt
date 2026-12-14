@@ -1,5 +1,6 @@
 package app.parchment.components.directions.preferences
 
+import app.parchment.components.ui.baseContainer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -81,7 +82,7 @@ fun RoutingPreferencesSheet(selectedMode: String, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.baseContainer,
     ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
@@ -100,7 +101,7 @@ fun RoutingPreferencesSheet(selectedMode: String, onDismiss: () -> Unit) {
             Column {
                 PrimaryTabRow(
                     selectedTabIndex = ROUTING_MODES.indexOf(tab),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    containerColor = MaterialTheme.colorScheme.baseContainer,
                 ) {
                     ROUTING_MODES.forEach { mode ->
                         val label = t("directions.preferences.modes.$mode")

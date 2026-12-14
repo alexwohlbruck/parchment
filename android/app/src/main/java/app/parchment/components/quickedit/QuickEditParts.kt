@@ -1,7 +1,12 @@
 package app.parchment.components.quickedit
 
-import androidx.compose.runtime.getValue
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.insetContainer
+import app.parchment.components.ui.LogoTile
 import app.parchment.components.ui.WarningColor
 import app.parchment.components.ui.PositiveColor
 import androidx.compose.foundation.BorderStroke
@@ -29,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -118,10 +121,12 @@ fun PresetIcon(preset: PresetSummary, size: ItemIconSize = ItemIconSize.Sm) {
 /** `BrandLogo.vue`: a chain's logo, or its initial while there's none. */
 @Composable
 fun BrandLogo(url: String?, name: String) {
-    Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (url != null) AsyncImage(url, contentDescription = null, modifier = Modifier.size(32.dp).background(Color.White).padding(3.dp))
+    val initial = @Composable {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.insetContainer), contentAlignment = Alignment.Center) {
+            Text(name.take(1).uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
+    if (url == null) initial() else LogoTile(url, 32.dp, shape = CircleShape, fallback = initial)
 }
 
 /** `PresetPicker.vue`: search place types from two letters, with chains below them. */
@@ -445,7 +450,7 @@ private fun TagPairRow(
 /** `DuplicateList.vue`: places like this one already nearby, each with a way to edit it instead. */
 @Composable
 fun DuplicateList(candidates: List<DuplicateCandidate>, edit: (DuplicateCandidate) -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, WarningColor.copy(alpha = 0.5f))) {
+    Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, WarningColor.copy(alpha = 0.5f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = WarningColor, modifier = Modifier.size(18.dp))

@@ -1,5 +1,8 @@
 package app.parchment.components.place.card
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.NegativeColor
 import app.parchment.components.ui.PositiveColor
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.widthIn
@@ -76,7 +78,7 @@ fun rememberPlaceDisplay(place: Place): PlaceDisplay {
 @Composable
 fun PlaceCard(place: Place, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val route = rememberPlaceRoute(place)
-    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth().placeContainer(route)) {
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth().placeContainer(route), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         PlaceRowContent(place, route, Modifier.padding(12.dp))
     }
 }

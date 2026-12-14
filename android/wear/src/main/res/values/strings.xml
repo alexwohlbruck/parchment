@@ -2609,6 +2609,8 @@
     <string name="palette__commands__batterySaver__keywords">power energy low battery oled</string>
     <string name="palette__commands__batterySaver__name">Battery saver</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__name">Map engine</string>
+    <string name="palette__commands__chooseMapEngine__arguments__engine__values__immersive__description">Experimental WebGPU map, without Parchment\'s overlays</string>
+    <string name="palette__commands__chooseMapEngine__arguments__engine__values__immersive__name">ImmersiveMap</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__mapbox__description">Realistic 3D buildings and lighting</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__mapbox__name">Mapbox GL</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__maplibre__description">Parchment\'s own map style, with shadows and 3D trees</string>

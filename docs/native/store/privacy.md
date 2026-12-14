@@ -13,11 +13,15 @@ Companions: [`listing.md`](listing.md), [`export-compliance.md`](export-complian
 ## Blockers
 
 1. ~~No account deletion.~~ Built on `feature/store-musts`: **Settings → Account → Delete account** on web, iOS, Mac,
-   Android and both watches, backed by `DELETE /users/me` after a passkey or emailed-code step-up. Play's web URL can be
-   `https://map.parchment.app/settings/account#delete-account` **[Alex: confirm]**.
+   Android and both watches, backed by `DELETE /users/me` after a passkey or emailed-code step-up. Play's deletion URL
+   is the public page `https://map.parchment.app/delete-account`, which names the app, explains deleting in the app, on
+   the web and by email, and lists what is deleted and kept. Its web link,
+   `https://map.parchment.app/settings/account#delete-account`, sends a signed-out visitor to sign in with the hash
+   kept, then scrolls to the section.
 2. **No privacy policy URL.** Drafts are in [`privacy-policy.md`](privacy-policy.md) and
    [`terms-of-service.md`](terms-of-service.md), served at `/privacy` and `/terms` only in development or when a build
-   sets `VITE_LEGAL_PAGES=true`. They go live once Alex fills in the **[Alex: …]** gaps and sets the flag.
+   sets `VITE_LEGAL_PAGES=true`. They go live once Alex sets the effective dates, settles the EU/UK note, and sets the
+   flag. `/delete-account` is always routed.
 3. **`PrivacyInfo.xcprivacy` declares no collected data.** `ios/Parchment/PrivacyInfo.xcprivacy` has an empty
    `NSPrivacyCollectedDataTypes`. Fill it in to match the label below before submitting.
 
@@ -34,7 +38,7 @@ Companions: [`listing.md`](listing.md), [`export-compliance.md`](export-complian
 - **Server logs.** Every request gets an OpenTelemetry span with method, URL (sensitive query keys redacted, but search
   text and coordinates kept), user agent and request id. There is no user id on spans. Failed (4xx/5xx) and slow
   (over 3 s) requests are also logged with user id, client IP, user agent, query and the redacted request body. Both
-  go to Axiom or another OTLP target when one is configured.
+  go to Axiom in production, kept up to 30 days (assumed; see open question 2).
 - **End-to-end encryption.** Much of the user's private data is sealed on the device under keys from the identity
   seed. The server stores only ciphertext. See [End-to-end encrypted data](#end-to-end-encrypted-data).
 
@@ -69,7 +73,7 @@ and fast, which Apple counts as App Functionality.
 | **Search History** | Yes | Yes | No | App Functionality | Search text is sent to the server and to search providers. Saved search history is end-to-end encrypted, but query strings are kept in request traces and, for failed requests, in logs with the user id. See open question 2 |
 | **Identifiers** · User ID | Yes | Yes | No | App Functionality | Account id, federation handle (`alias@server`), public keys |
 | **Identifiers** · Device ID | Yes | Yes | No | App Functionality | App-generated device id (`devices.id`), APNs and FCM push tokens (`push_tokens`), Firebase installation id (FCM SDK) |
-| **Purchases** | No | | | | The apps read subscription status but don't collect purchases. See open question 6 |
+| **Purchases** | No | | | | The apps read subscription status but don't collect purchases. iOS and Android locked features say "Available on Parchment Basic" with no link |
 | **Usage Data** · Product Interaction | Yes | Yes | No | App Functionality | Monthly Ask question, token and cost counts per user (`ask_usage`) for plan allowances. Request traces record which endpoints are called |
 | **Usage Data** · Advertising Data | No | | | | |
 | **Usage Data** · Other Usage Data | No | | | | |
@@ -112,15 +116,14 @@ None of these is a tracking or advertising partner.
 
 | Party | From | Receives | Linked to user |
 |---|---|---|---|
-| OpenRouter, and the model provider it routes to (default `anthropic/claude-haiku-5.5`) | Server | Ask questions, earlier turns, map centre and time zone, the place asked about, tool results including saved places and vehicles | No user id sent; server's key, or the user's own key |
+| OpenRouter, and the model provider it routes to (default `anthropic/claude-haiku-5.5`) | Server | Ask questions, earlier turns, map centre and time zone, the place asked about, tool results including saved places and vehicles. Every request sends `provider: { data_collection: "deny", zdr: true }` | No user id sent; server's key, or the user's own key |
 | Google Maps/Places, Foursquare, Geoapify, Nominatim, Overpass | Server | Search text, coordinates, place ids | No |
-| GraphHopper, Geoapify (routing), Valhalla, Barrelman (self-hosted) | Server | Route origin, destination and waypoints | No |
+| GraphHopper, Geoapify (routing) | Server | Route origin, destination and waypoints | No |
 | Transitland, OpenWeatherMap, OpenAQ, NASA FIRMS | Server | Coordinates or areas | No |
 | LiteAPI, SerpApi | Server | Hotel searches: area, dates, guest count | No |
-| Axiom (or another OTLP target) | Server | Traces and failure logs (see *How the data moves*) | Failure logs carry the user id |
-| Quackback (feedback board) | Server | Name, email, feedback text and screenshots | Yes |
+| Axiom | Server | Traces and failure logs (see *How the data moves*) | Failure logs carry the user id |
 | Polar (billing, web only) | Server | User id and email at checkout | Yes |
-| SMTP provider | Server | Email address, sign-in codes, invitations | Yes |
+| Resend (email) | Server | Email address, sign-in codes, invitations, report alerts to admins | Yes |
 | Apple Push Notification service, Firebase Cloud Messaging | Server and device | Push token, generic alert text. No names or places | Device token only |
 | Mapillary (Meta) | Device | Image ids, and coordinates with a 30 m radius for nearby images | No |
 | Mangrove | Device | Reviews the user writes, with the place's name and coordinates, under the user's Mangrove identity | User's own Mangrove account; user-initiated |
@@ -129,6 +132,9 @@ None of these is a tracking or advertising partner.
 | Wikimedia, Foursquare CDN, Google (photo redirect), Mapillary CDN | Device | IP and the image URL of the place being viewed | No |
 | Hugging Face (iOS only) | Device | One-time download of the on-device voice model; IP only | No |
 | User's own Dawarich, user-added canvas sources | Device | Location history; tile requests | User-controlled |
+
+Self-hosted, so not third parties: Pelias (address search), MOTIS and Valhalla (routing), Barrelman (map engine) and
+Quackback (feedback board). Namecheap is only the domain registrar and receives no user data.
 
 ### Third-party SDKs
 
@@ -152,7 +158,7 @@ None of these is a tracking or advertising partner.
 | Is all of the user data collected by your app encrypted in transit? | Yes. Android blocks cleartext traffic except `localhost` and the emulator host (`res/xml/network_security_config.xml`). iOS ATS allows only `localhost` |
 | Which account creation methods does your app support? | Email (one-time code) and passkeys. No social sign-in |
 | Do you provide a way for users to request that their data is deleted? | Yes. In the app (Settings → Account → Delete account) and on the web |
-| Delete account URL (App content → Data deletion) | `https://map.parchment.app/settings/account#delete-account` **[Alex: confirm]** |
+| Delete account URL (App content → Data deletion) | `https://map.parchment.app/delete-account` |
 | Data shared with third parties | None. Every recipient above is a service provider acting for Parchment, or the transfer is one the user starts (Mangrove reviews, Dawarich, OpenStreetMap edits), which Play doesn't count as sharing |
 | Independent security review | No |
 
@@ -239,32 +245,25 @@ an assistant, not messages between people.
 
 ## Open questions for Alex
 
-Answered from the code on `feature/store-musts` where possible; the rest are marked **[Alex: …]** and also appear in the
-policy drafts.
+Settled on `feature/store-legal` (2026-12-14): the operator (Alex Wohlbruck, New York), the contact email, governing
+law, the refund default, OpenRouter (`data_collection: "deny"` and `zdr: true` on every request), self-hosted Pelias,
+MOTIS, Valhalla and Quackback, Resend for email, feedback posts kept after deletion, the Play deletion URL, Android's
+locked-feature text, and report handling (reported content hides from the reporter; admins get one email per report).
 
-1. **Account deletion.** Answered: it is immediate and removes every row that names the user or their handle (a
-   DB-backed test sweeps every `*user_id` and `*handle` column), deletes the avatar file, revokes the OpenStreetMap
-   token, and deletes the Polar customer, which cancels the subscription. The `integrations.user_id` foreign key that
-   would have blocked it is handled by deleting those rows first. Still left behind: Quackback posts (feedback isn't
-   linked to an account id, so it can't be found), Axiom logs, database backups, Mangrove reviews and OSM edits (public
-   under the user's own accounts there), and copies on friends' federated servers. Reports the user filed stay with
-   the reporter cleared. **[Alex: confirm the Play deletion URL, and whether Quackback posts should be deleted by
-   email.]**
-2. **Axiom.** Not answerable from the code: it depends on production env. **[Alex: is it on, and for how long are logs
-   kept?]**
-3. **OpenRouter.** Confirmed from the code: no `provider.data_collection` or zero-data-retention preference is sent.
-   **[Alex: the account-level setting, and whether to add `data_collection: "deny"`.]**
-4. **Push at launch.** iOS: off (`PARCHMENT_PUSH: "NO"`). Android: only when CI has `google-services.json`. **[Alex:
-   ship Android with push?]**
-5. **Cleartext Home, Work and parked spots.** Unchanged; the policy says they are stored readable. **[Alex: move to
-   the encrypted scheme before launch?]**
-6. **Purchases.** Answered for Apple: on this branch the iPhone, iPad, Mac and watch apps no longer link to web
-   checkout; locked features say "Available on Parchment Basic" with no link or price. Purchases stays "No".
-   Android keeps its web upgrade link, as decided. **[Alex: Google Play's payments policy generally requires Play
-   Billing for digital subscriptions bought in the app. Confirm the Android link is acceptable.]**
-7. **Feedback board.** Not answerable from the code. Screenshots are public files (`feedback/<uuid>.webp`), and the
-   policy says so. **[Alex: is Quackback self-hosted?]**
-8. **Session IPs.** Confirmed: `sessions.ipv4` is never written (`TODO` in `services/auth/session.service.ts`).
-9. **DiceBear.** Unchanged; the policy lists it. **[Alex: keep it?]**
-10. **Android `AD_ID`.** Unchanged. Answer "No" in the Play Console.
-11. **One record.** No Mac-only or watch-only data flows exist in the code. **[Alex: confirm none are planned.]**
+Still open:
+
+1. **Effective dates** for both drafts (**[Alex: …]** at the top of each).
+2. **Axiom and backup retention.** Infisical wasn't signed in on the machine that checked, and Axiom's API needs a
+   token, so the 30-day log retention is assumed (Axiom's default on its free plan). No backup job exists in the repo
+   (`docker-compose.prod.yml`, `deploy.sh`, `scripts/`): the database lives only on the `server-db` volume. The
+   policies say backups are kept up to 30 days; confirm, or set up backups that match.
+3. **OpenRouter Safety Retention.** `zdr: true` still admits endpoints that keep prompts briefly for abuse checks
+   unless the OpenRouter account's privacy setting is "ZDR only". Set it so, or the policy's "don't keep them" should
+   gain "except briefly to prevent abuse". Some models have no ZDR endpoint and will fail under `zdr: true`.
+4. **EU and UK.** Whether to name a legal basis and the right to complain to a data protection authority.
+5. **Refund policy.** A default (cancel any time; stores' own refunds; 14 days on the web) until Alex decides.
+6. **Push at launch.** iOS: off (`PARCHMENT_PUSH: "NO"`). Android: only when CI has `google-services.json`.
+7. **Cleartext Home, Work and parked spots.** The policy says they are stored readable.
+8. **DiceBear.** Still listed.
+9. **One record.** No Mac-only or watch-only data flows exist in the code; confirm none are planned.
+10. **Session IPs.** Confirmed: `sessions.ipv4` is never written. Android `AD_ID`: answer "No".

@@ -1,5 +1,7 @@
 package app.parchment.views.library
 
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.subscription.LockedFeature
 import androidx.compose.animation.AnimatedContent
 import app.parchment.components.ui.rememberSharedAxisX
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +67,7 @@ fun Library(route: Route.Library) {
     Column(Modifier.fillMaxSize()) {
         SheetHeader(t("library.title"))
         if (LIBRARY_READ !in permissions) {
-            UpgradeMessage()
+            LockedMessage()
             return
         }
         PrimaryScrollableTabRow(selectedTabIndex = route.tab.ordinal, edgePadding = 16.dp, containerColor = Color.Transparent) {
@@ -113,11 +115,9 @@ fun Library(route: Route.Library) {
     }
 }
 
-/** The web's `UpgradeBanner feature="library" required-tier="basic"`, without a purchase button until Billing. */
 @Composable
-private fun UpgradeMessage() {
-    val tier = t("settings.billing.plan.basic")
-    EmptyState(t("subscription.upgradeBanner.title", mapOf("tier" to tier)), t("subscription.upgradeBanner.description", mapOf("tier" to tier))) {
+private fun LockedMessage() {
+    EmptyState(LockedFeature.note(LockedFeature.Tier.Basic, rememberTranslate()), null) {
         LucideIcon("Sparkles", 32.dp, tint = LocalContentColor.current)
     }
 }

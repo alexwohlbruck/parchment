@@ -18,7 +18,7 @@ struct ReviewsSection: View {
 
     /// The person's own review shows apart, so it leaves the list.
     private var reviews: [AttributedValue<Review>] {
-        place.reviews.filter { $0.value.id != model.ownReview?.signature && !BlocksStore.shared.isBlocked(AuthorKey.review($0)) }
+        place.reviews.filter { $0.value.id != model.ownReview?.signature && !BlocksStore.shared.isHidden(.review($0, placeId: place.id, placeName: nil)) }
     }
 
     var body: some View {

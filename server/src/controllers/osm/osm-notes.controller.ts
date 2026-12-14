@@ -11,7 +11,7 @@ import {
 } from '../../services/osm/osm-notes.service'
 import { adaptNoteFeature } from '../../lib/osm/osm-note'
 import { withoutBlockedNotes } from '../../lib/moderation/author-key'
-import { blockedAuthorKeys } from '../../services/moderation/moderation.service'
+import { blockedAuthorKeys, reportedContentKeys } from '../../services/moderation/moderation.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { logError } from '../../lib/logger'
 import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
@@ -43,7 +43,9 @@ app.use(getSession).get(
       const { bbox, limit = 100, closed = 7 } = query
       const features = await fetchOsmNotes(bbox, limit, closed)
       const notes = features.map((feature: any) => adaptNoteFeature(feature))
-      return user ? withoutBlockedNotes(notes, await blockedAuthorKeys(user.id)) : notes
+      if (!user) return notes
+      const [blocked, reported] = await Promise.all([blockedAuthorKeys(user.id), reportedContentKeys(user.id)])
+      return withoutBlockedNotes(notes, blocked, reported)
     } catch (error: any) {
       return status(...notesFailure(error, 'Failed to fetch notes'))
     }
@@ -58,7 +60,7 @@ app.use(getSession).get(
       tags: ['Notes'],
       summary: 'Fetch OSM notes in a bounding box',
       description:
-        'Public. When signed in, notes opened by OpenStreetMap users the caller blocked are left out, as are those users\' comments.',
+        'Public. When signed in, notes the caller reported or that a user they blocked opened are left out, as are blocked users\' comments.',
     },
   },
 )

@@ -13,8 +13,9 @@ import kotlinx.serialization.json.put
 @Serializable
 data class UserBlock(val id: String, val authorKey: String, val label: String, val createdAt: String = "")
 
+/** The caller's blocks, and what they reported as `contentKey`s. */
 @Serializable
-private data class Blocks(val blocks: List<UserBlock>)
+data class BlockList(val blocks: List<UserBlock>, val reported: List<String> = emptyList())
 
 @Serializable
 private data class OneBlock(val block: UserBlock)
@@ -38,7 +39,7 @@ class ModerationService(private val api: ApiClient) {
         api.send("POST", "moderation/reports", json.encodeToString(NewReport.serializer(), body), server)
     }
 
-    suspend fun blocks(server: String): List<UserBlock> = api.get<Blocks>("moderation/blocks", server).blocks
+    suspend fun blocks(server: String): BlockList = api.get<BlockList>("moderation/blocks", server)
 
     suspend fun block(server: String, authorKey: String, label: String): UserBlock =
         api.post<OneBlock>("moderation/blocks", buildJsonObject { put("authorKey", authorKey); put("label", label) }.toString(), server).block

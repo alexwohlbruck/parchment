@@ -2,7 +2,7 @@
 
 Last updated: **[Alex: date they take effect]**
 
-These terms are an agreement between you and **[Alex: legal name of the operator]** ("Parchment", "we") for the
+These terms are an agreement between you and Alex Wohlbruck ("Parchment", "we") for the
 hosted Parchment service: the website at `parchment.app` and `map.parchment.app`, the API at `api.parchment.app`, and
 the Parchment apps for iPhone, iPad, Mac, Apple Watch, Android and Wear OS. By creating an account or using the
 service, you agree to them and to our [privacy policy](/privacy).
@@ -17,16 +17,18 @@ organisation, you agree to these terms for it.
 Keep your devices, passkeys and recovery words safe: they're how you sign in and how your encrypted data is unlocked.
 We can't recover encrypted data if you lose all of them. Tell us if you think someone else is using your account.
 
-You can delete your account at any time in **Settings → Account → Delete account**.
+You can delete your account at any time in **Settings → Account → Delete account**, or see
+[Delete your account](/delete-account) for other ways.
 
 ## Plans and payments
 
-Parchment has a free plan and paid plans. Paid plans are sold on our website through Polar, our payment provider, and
-renew until you cancel. You can cancel from **Settings → Account → Billing** on the web, and keep access until the
-end of the period you paid for. **[Alex: refund policy.]** Prices and plan features may change; we'll tell you before a
-change affects a plan you pay for.
+Parchment has a free plan and paid plans. Paid plans renew until you cancel. You can cancel any time and keep access
+until the end of the period you paid for. Prices and plan features may change; we'll tell you before a change affects
+a plan you pay for.
 
-The iPhone, iPad, Mac and Apple Watch apps don't sell subscriptions.
+- **On the web**, plans are sold through Polar, our payment provider. Cancel from **Settings → Account → Billing**.
+  We give a full refund if you ask within 14 days of your first charge.
+- **Through the App Store or Google Play**, Apple's or Google's refund process applies.
 
 ## Directions and map data are guidance
 
@@ -59,8 +61,8 @@ Don't use Parchment to:
 - reverse-engineer the service to attack it or its users.
 
 You can **report** reviews, map notes, Ask answers and users from their menu, and **block** a user to hide their
-content from you. We review reports and may remove content, or suspend or close accounts that break these terms. We
-aim to act on reports of objectionable content within 24 hours **[Alex: confirm the moderation commitment]**.
+content from you. We review reports promptly and act on content that breaks these terms, which can mean removing it
+or suspending or closing the account.
 
 ## Ask
 
@@ -96,7 +98,7 @@ the 12 months before the claim and USD 50. Nothing in these terms limits liabili
 
 ## Governing law
 
-These terms are governed by the laws of **[Alex: state and country]**, and disputes go to the courts there, unless the
+These terms are governed by the laws of the State of New York, USA, and disputes go to the courts there, unless the
 law where you live gives you the right to bring them locally.
 
 ## Changes
@@ -106,4 +108,4 @@ Parchment after that, you accept the new terms.
 
 ## Contact
 
-**[Alex: support email]**
+Email [alexwohlbruck@gmail.com](mailto:alexwohlbruck@gmail.com).

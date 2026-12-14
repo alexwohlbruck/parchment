@@ -18,17 +18,25 @@ const LEGAL_ROUTES: RouteRecordRaw[] =
           name: AppRoute.PRIVACY,
           component: () => import('@/views/legal/LegalPage.vue'),
           props: { doc: 'privacy' },
-          meta: { hideUI: true },
+          meta: { auth: false, hideUI: true },
         },
         {
           path: '/terms',
           name: AppRoute.TERMS,
           component: () => import('@/views/legal/LegalPage.vue'),
           props: { doc: 'terms' },
-          meta: { hideUI: true },
+          meta: { auth: false, hideUI: true },
         },
       ]
     : []
+
+const DELETE_ACCOUNT_ROUTE: RouteRecordRaw = {
+  path: '/delete-account',
+  name: AppRoute.DELETE_ACCOUNT,
+  component: () => import('@/views/legal/LegalPage.vue'),
+  props: { doc: 'delete-account' },
+  meta: { auth: false, hideUI: true },
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -65,6 +73,7 @@ const router = createRouter({
       },
     },
     ...LEGAL_ROUTES,
+    DELETE_ACCOUNT_ROUTE,
     mapRoute,
     settingsRoute,
     {

@@ -46,10 +46,13 @@
 * Apple Watch and Wear OS: friends, private collections and recent places show on your watch even with your phone left behind. Your phone sends the keys by itself, and you can turn this off in Navigation settings.
 * Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
 * See which watch can read your private data in Sessions.
+* A page at map.parchment.app/delete-account explains how to delete your account in the app, on the web or by email, and what's kept.
 
 ### Changed
 
-* iPhone, iPad, Mac and Apple Watch: features your plan doesn't include now say which plan has them.
+* iPhone, iPad, Mac, Apple Watch and Android: features your plan doesn't include now say which plan has them.
+* Ask only uses AI providers that don't train on your questions or keep them.
+* Content you report disappears for you right away.
 * Timeline: trips your tracker couldn't classify read "Traveled" instead of "Walked".
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.

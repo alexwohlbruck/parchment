@@ -21,9 +21,9 @@ final class NotesStore {
 
     func unloadedTiles(in bbox: NoteTiles.Bbox) -> [String] { cache.unloadedTiles(in: bbox, at: .now) }
 
-    /// Leaves out notes a blocked mapper opened.
+    /// Leaves out notes a blocked mapper opened or the user reported.
     func notes(in bbox: NoteTiles.Bbox) -> [OsmNote] {
-        cache.notes(in: bbox).filter { !BlocksStore.shared.isBlocked(AuthorKey.note($0)) }
+        cache.notes(in: bbox).filter { !BlocksStore.shared.isHidden(.note($0)) }
     }
 
     func loaded(_ tiles: [String], notes: [OsmNote]) {

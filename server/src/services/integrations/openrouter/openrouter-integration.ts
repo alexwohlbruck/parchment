@@ -26,6 +26,9 @@ export const DEFAULT_OPENROUTER_MODEL = 'anthropic/claude-haiku-5.5'
 
 const REQUEST_TIMEOUT_MS = 60_000
 
+/** Route only to endpoints that neither train on nor retain prompts. */
+export const PRIVATE_PROVIDER_ROUTING = { data_collection: 'deny', zdr: true } as const
+
 /**
  * OpenRouter — one key that reaches most hosted models through an
  * OpenAI-compatible API. Configured system-wide by an admin, or by a user with
@@ -82,6 +85,7 @@ export class OpenRouterIntegration implements Integration<OpenRouterConfig> {
       },
       body: JSON.stringify({
         model: this.config.model,
+        provider: PRIVATE_PROVIDER_ROUTING,
         messages: this.config.model?.startsWith('anthropic/') ? withCacheBreakpoints(messages) : messages,
         ...(tools?.length ? { tools, tool_choice: toolChoice ?? 'auto' } : {}),
         ...(maxTokens ? { max_tokens: maxTokens } : {}),

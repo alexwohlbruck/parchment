@@ -4,7 +4,8 @@ import { db } from '../../db'
 import { contentReports, userBlocks } from '../../schema/moderation.schema'
 import { users } from '../../schema/users.schema'
 import { generateId } from '../../lib/id'
-import type { AuthorKey } from '../../lib/moderation/author-key'
+import { notifyAdminsOfReport } from './report-notifications.service'
+import { contentKey, type AuthorKey } from '../../lib/moderation/author-key'
 import type {
   ContentReport,
   ReportContentType,
@@ -35,6 +36,7 @@ export async function createReport(reporterId: string, report: NewReport): Promi
     details: report.details?.trim() || null,
     context: report.context ?? {},
   })
+  void notifyAdminsOfReport(report)
   return { id }
 }
 
@@ -129,7 +131,17 @@ export async function blockedAuthorKeys(userId: string): Promise<Set<AuthorKey>>
   return new Set(rows.map((r) => r.authorKey))
 }
 
-/** SQL condition: `handleColumn` is not a Parchment user `userId` has blocked. */
+/** Content the user reported, as `contentKey`s, so it stays hidden from them. */
+export async function reportedContentKeys(userId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ contentType: contentReports.contentType, contentId: contentReports.contentId })
+    .from(contentReports)
+    .where(eq(contentReports.reporterId, userId))
+  return new Set(rows.map((r) => contentKey(r.contentType, r.contentId)))
+}
+
+/** SQL condition: `handleColumn` is not a Parchment user `userId` has blocked or reported. */
 export function handleNotBlockedBy(userId: string, handleColumn: AnyPgColumn): SQL {
-  return sql`NOT EXISTS (SELECT 1 FROM ${userBlocks} WHERE ${userBlocks.userId} = ${userId} AND ${userBlocks.authorKey} = 'parchment:' || lower(${handleColumn}))`
+  return sql`NOT EXISTS (SELECT 1 FROM ${userBlocks} WHERE ${userBlocks.userId} = ${userId} AND ${userBlocks.authorKey} = 'parchment:' || lower(${handleColumn}))
+    AND NOT EXISTS (SELECT 1 FROM ${contentReports} WHERE ${contentReports.reporterId} = ${userId} AND ${contentReports.contentType} = 'user' AND lower(${contentReports.contentId}) = lower(${handleColumn}))`
 }

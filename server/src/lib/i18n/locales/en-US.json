@@ -504,6 +504,12 @@
       "body": "You've been invited to join Parchment Maps. Click the button below to get started.",
       "cta": "Get started",
       "fallback": "Or copy and paste this link into your browser:"
+    },
+    "contentReport": {
+      "subject": "New report on Parchment",
+      "heading": "New report",
+      "body": "Someone reported content on Parchment. Review it and act on anything that breaks the terms.",
+      "cta": "Open reports"
     }
   },
   "success": {

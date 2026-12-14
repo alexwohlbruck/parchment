@@ -14,6 +14,7 @@ const addBlock = mock(async (_userId: string, authorKey: string, label: string) 
   createdAt: new Date('2026-12-01T00:00:00Z'),
 }))
 const removeBlock = mock(async (_userId: string, _id: string) => true)
+const reportedContentKeys = mock(async (_userId: string) => new Set(['review:mangrove:r1']))
 
 mock.module('../../services/moderation/moderation.service', () => ({
   createReport,
@@ -22,6 +23,7 @@ mock.module('../../services/moderation/moderation.service', () => ({
   listBlocks,
   addBlock,
   removeBlock,
+  reportedContentKeys,
 }))
 mock.module('../../services/user/user.service', () => ({
   getUserHandle: async () => 'me@parchment.test',
@@ -78,6 +80,12 @@ describe('reports', () => {
 })
 
 describe('blocks', () => {
+  test('list includes what the caller reported', async () => {
+    const res = await req(app).get('/moderation/blocks')
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ blocks: [], reported: ['review:mangrove:r1'] })
+  })
+
   test('block an author by key', async () => {
     const res = await req(app).post('/moderation/blocks', { body: { authorKey: 'osm:7', label: 'mapper' } })
 

@@ -25,7 +25,7 @@ const { isSetupComplete } = storeToRefs(identityStore)
 
 const blocksStore = useBlocksStore()
 const visibleIncoming = computed(() =>
-  incomingInvitations.value.filter(inv => !blocksStore.isBlocked(userTarget(inv.fromHandle).authorKey)),
+  incomingInvitations.value.filter(inv => !blocksStore.isHidden(userTarget(inv.fromHandle))),
 )
 const hasIncoming = computed(() => visibleIncoming.value.length > 0)
 const hasOutgoing = computed(() => outgoingInvitations.value.length > 0)

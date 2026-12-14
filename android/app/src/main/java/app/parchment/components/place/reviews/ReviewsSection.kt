@@ -1,7 +1,6 @@
 package app.parchment.components.place.reviews
 
 import app.parchment.components.moderation.ContentActionsMenu
-import app.parchment.lib.moderation.AuthorKey
 import app.parchment.lib.moderation.ReportTarget
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
@@ -83,8 +82,10 @@ fun ReviewsSection(place: Place, openUrl: (String) -> Unit, onChanged: suspend (
 
     // The person's own review shows apart, so it leaves the list.
     val blocks by container.blocksStore.blocks.collectAsStateWithLifecycle()
+    val reported by container.blocksStore.reported.collectAsStateWithLifecycle()
     val reviews = place.reviews.orEmpty().filter {
-        (own == null || it.value.id != own.signature) && !container.blocksStore.isBlocked(AuthorKey.review(it), blocks)
+        (own == null || it.value.id != own.signature) &&
+            !container.blocksStore.isHidden(ReportTarget.review(it, place.id, null), blocks, reported)
     }
     val rating = place.ratings?.rating?.value
     val reviewCount = place.ratings?.reviewCount?.value ?: 0.0

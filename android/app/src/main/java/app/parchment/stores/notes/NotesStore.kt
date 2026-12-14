@@ -13,7 +13,7 @@ import kotlinx.serialization.json.Json
 class NotesStore(
     private val file: File,
     private val now: () -> Long = System::currentTimeMillis,
-    /** Notes a blocked mapper opened stay off the map. */
+    /** Notes a blocked mapper opened, or the user reported, stay off the map. */
     private val isHidden: (OsmNote) -> Boolean = { false },
 ) {
     private val json = Json { ignoreUnknownKeys = true }

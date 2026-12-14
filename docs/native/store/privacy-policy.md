@@ -4,8 +4,8 @@ Last updated: **[Alex: date it takes effect]**
 
 Parchment is a map app for the web, iPhone, iPad, Mac, Apple Watch, Android and Wear OS. This policy explains what
 the hosted Parchment service (`parchment.app`, `map.parchment.app` and `api.parchment.app`) collects, why, who else
-sees it, how long we keep it, and how you delete it. It is run by **[Alex: legal name of the operator, and postal
-address]** ("Parchment", "we").
+sees it, how long we keep it, and how you delete it. It is run by Alex Wohlbruck, an individual in New York, USA
+("Parchment", "we").
 
 If you point the app at a Parchment server someone else runs, that server's operator handles your data, and this
 policy doesn't cover it.
@@ -17,7 +17,7 @@ policy doesn't cover it.
 - Much of your private data is **end-to-end encrypted**: it is locked on your device, and our servers store only
   scrambled data we can't read.
 - Your **location history** goes from your phone to your own Dawarich server, not to us.
-- You can **delete your account** in the app, at any time. It happens right away.
+- You can **delete your account** in the app or on the web, at any time. It happens right away.
 
 ## What we collect
 
@@ -82,9 +82,10 @@ them.
 
 When you use Ask, your question, earlier messages in the conversation, the area of the map you're looking at, and
 the places and details it looks up (which can include your saved places and vehicles) are sent to
-[OpenRouter](https://openrouter.ai) and the AI model it routes to. We don't send your name, email or account id. We
-count how many questions you ask each month for your plan's allowance. **[Alex: confirm OpenRouter's data retention
-and training settings on the account, and whether requests should ask for zero data retention.]**
+[OpenRouter](https://openrouter.ai) and the AI model it routes to. We don't send your name, email or account id.
+Every request tells OpenRouter to use only AI providers that don't train on your prompts and don't keep them after
+answering. When Ask searches the web, your search goes to the search provider too. We count how many questions you ask
+each month for your plan's allowance.
 
 ### Reviews, map notes and edits
 
@@ -96,12 +97,13 @@ and training settings on the account, and whether requests should ask for zero d
 ### Reports and blocks
 
 If you report a review, note, Ask answer or user, we store the report, your reason, and a copy of what you reported
-so a moderator can review it. If you block someone, we store that so their content stays hidden from you.
+so a moderator can review it, and hide what you reported from you. If you block someone, we store that so their
+content stays hidden from you.
 
 ### Feedback
 
-Feedback you send, with your name, email and any screenshots you attach, goes to our feedback board,
-**[Alex: whether Quackback is self-hosted, and where]**. Screenshots are stored as files reachable by link.
+Feedback you send, with your name, email and any screenshots you attach, goes to our feedback board, which we run
+ourselves. Screenshots are stored as files reachable by link.
 
 ### Devices and notifications
 
@@ -113,13 +115,12 @@ the session that signed it in. If you allow notifications, we store the device's
 Our servers keep request logs to run the service and fix problems. Every request records the address, method, time
 taken and your app's version and device model. Search text and coordinates can appear in these logs. Requests that
 fail or are slow are also logged with your account id, IP address and the request details (passwords, codes and
-tokens are removed). **[Alex: whether logs go to Axiom in production, and how long they're kept.]**
+tokens are removed). Logs are stored with [Axiom](https://axiom.co) and kept for up to 30 days.
 
 ### Payments
 
 Subscriptions are sold on our website through [Polar](https://polar.sh), which processes your payment as merchant of
-record. We receive your plan and a customer id, never your card details. The iPhone, iPad, Mac and Apple Watch apps
-don't sell anything.
+record. We receive your plan and a customer id, never your card details. The apps don't sell anything.
 
 ## Who else receives data
 
@@ -130,15 +131,16 @@ of them receives your name or email unless noted.
 |---|---|---|
 | Map data providers: OpenStreetMap (Nominatim, Overpass), Foursquare, Geoapify, Transitland, OpenWeatherMap, OpenAQ, NASA FIRMS, LiteAPI, SerpApi | Search text, coordinates, place ids, route points, hotel dates | Search, place details, transit, weather, air quality, wildfires, hotel prices |
 | Google Maps Platform, when the server is configured with a Google key | Search text, coordinates, place ids | Search and place details. [Google's privacy policy](https://policies.google.com/privacy) applies |
-| Pelias **[Alex: self-hosted or a hosted provider?]** | Search text and coordinates | Address and place search |
-| MOTIS and Valhalla routing, through our Barrelman engine **[Alex: confirm all self-hosted]** | Route start, end and stops | Transit, walking, cycling and driving directions |
 | GraphHopper, Geoapify routing | Route start, end and stops | Directions |
 | OpenRouter and its AI model provider | See [Ask](#ask) | Ask |
 | Apple Push Notification service, Firebase Cloud Messaging | A device token and the notification text | Notifications. Notifications don't include names or places |
-| Our email provider **[Alex: name]** | Your email address and the message | Sign-in codes and invitations |
+| [Resend](https://resend.com) | Your email address and the message | Sign-in codes and invitations |
 | Polar | Your email and account id at checkout | Subscriptions |
-| **[Alex: Axiom, if enabled]** | Server logs (see above) | Keeping the service running |
+| Axiom | Server logs (see above) | Keeping the service running |
 | Feedback board | Your name, email and feedback | Feedback |
+
+Address search (Pelias), routing (MOTIS, Valhalla) and the map engine (Barrelman) run on our own servers, so the
+searches and routes they handle don't leave Parchment. Namecheap registers our domain and receives no user data.
 
 Your device also talks directly to some services, which see your IP address and what you're viewing:
 
@@ -162,14 +164,16 @@ service, in which case this policy continues to apply to your data.
 | Push tokens | Until a device hasn't opened the app for 60 days |
 | Sign-in codes | Until used or expired |
 | Ask conversation history (encrypted) | 30 days after last use by default, or what you choose |
-| Server logs | **[Alex: retention period]** |
+| Server logs | Up to 30 days |
 | Reports you filed | Kept after you delete your account, without your name |
-| Database backups | **[Alex: backup retention period]** |
+| Database backups | Up to 30 days |
+| Feedback posts | Until you ask us to remove them |
 
 ## Deleting your account
 
 Go to **Settings → Account → Delete account** in any Parchment app or on the web, confirm, and prove it's you with
-your passkey or an emailed code. Deletion happens immediately and can't be undone. We delete:
+your passkey or an emailed code. If you can't sign in, email us from your account's address. [Delete your
+account](/delete-account) explains each way. Deletion happens immediately and can't be undone. We delete:
 
 - your account, sessions, devices, push tokens, passkeys and encryption key backups;
 - your saved places, collections, routes, trips, canvases, layers, vehicles and preferences;
@@ -178,13 +182,15 @@ your passkey or an emailed code. Deletion happens immediately and can't be undon
 - your profile photo file;
 - your subscription's customer record at Polar, which cancels the subscription.
 
-We also revoke the OpenStreetMap access Parchment held for you. Some things live outside our servers and stay:
+We also revoke the OpenStreetMap access Parchment held for you. When you delete your account, we notify the other
+Parchment servers you were connected to so they remove you too. Some things stay:
 
 - reviews on Mangrove and edits and notes on OpenStreetMap, which are public under your accounts there;
 - copies held by friends on another Parchment server, only if we can't reach it for 6 days to tell it to remove you;
+- feedback posts, which you can have removed by emailing us;
 - data in your own Dawarich server;
 - payment records Polar must keep by law;
-- **[Alex: feedback posts, server logs and backups, until they expire]**.
+- server logs and backups, until they expire.
 
 You can also export your data first from **Settings → Account → Export**.
 
@@ -215,4 +221,4 @@ effect.
 
 ## Contact
 
-**[Alex: support email]**
+Email [alexwohlbruck@gmail.com](mailto:alexwohlbruck@gmail.com).

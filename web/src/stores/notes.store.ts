@@ -54,7 +54,7 @@ export const useNotesStore = defineStore('notes', () => {
   const loadedTiles = ref<Record<string, number>>(cache.loadedTiles)
   const blocksStore = useBlocksStore()
   /** Notes without those opened by blocked mappers, nor blocked mappers' comments. */
-  const visibleNotes = computed(() => withoutBlockedNotes(notes.value, blocksStore.blockedKeys))
+  const visibleNotes = computed(() => withoutBlockedNotes(notes.value, blocksStore.blockedKeys, blocksStore.reportedKeys))
   const selectedNote = computed(() => {
     if (selectedNoteId.value === null) return null
     return visibleNotes.value.find(note => note.id === selectedNoteId.value) ?? null

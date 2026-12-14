@@ -1,5 +1,6 @@
 package app.parchment.components.map.markers
 
+import app.parchment.lib.moderation.ReportTarget
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -60,6 +61,8 @@ fun NoteMarkers(state: MapCanvasState) {
     val navigator = LocalAppNavigator.current
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val cache by container.notesStore.cache.collectAsStateWithLifecycle()
+    val blocks by container.blocksStore.blocks.collectAsStateWithLifecycle()
+    val reported by container.blocksStore.reported.collectAsStateWithLifecycle()
     val visible = container.osmAccount.fixture != null || library.isLayerVisible(NOTES_LAYER)
     var bbox by remember { mutableStateOf<NoteTiles.Bbox?>(null) }
     LaunchedEffect(visible) {
@@ -80,7 +83,7 @@ fun NoteMarkers(state: MapCanvasState) {
     if (box.area > NoteTiles.MAX_AREA) return
     val colors = MaterialTheme.colorScheme
     val ring = (if (isSystemInDarkTheme()) Color(0xFF0C0C0C) else Color.White).toArgb()
-    val marks = cache.notesIn(box).map { note ->
+    val marks = cache.notesIn(box).filterNot { container.blocksStore.isHidden(ReportTarget.note(it), blocks, reported) }.map { note ->
         LiveMark(
             id = note.id.toString(),
             at = Coordinates(note.lat, note.lng),

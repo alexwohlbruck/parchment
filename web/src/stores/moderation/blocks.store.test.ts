@@ -53,4 +53,20 @@ describe('blocks store', () => {
     expect(api.delete).toHaveBeenCalledWith('/moderation/blocks/b1')
     expect(store.isBlocked('osm:7')).toBe(false)
   })
+
+  test('reported content is hidden from the start and as soon as a report is sent', async () => {
+    useAuthStore().me = { id: 'u1' } as never
+    vi.mocked(api.get).mockResolvedValue({ data: { blocks: [], reported: ['note:1'] } })
+    const store = useBlocksStore()
+    await store.ensureLoaded()
+    expect(store.isReported('note:1')).toBe(true)
+
+    vi.mocked(api.post).mockResolvedValueOnce({})
+    const target = { contentType: 'user', contentId: 'sam@parchment.app', context: {} } as const
+    await store.report(target, 'spam')
+
+    expect(api.post).toHaveBeenCalledWith('/moderation/reports', expect.objectContaining({ contentId: 'sam@parchment.app', reason: 'spam' }))
+    expect(store.isHidden(target)).toBe(true)
+    expect(store.isReported('note:1')).toBe(true)
+  })
 })

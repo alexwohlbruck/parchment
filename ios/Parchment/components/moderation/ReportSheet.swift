@@ -47,7 +47,7 @@ struct ReportSheet: View {
         Task {
             defer { sending = false }
             do {
-                try await ModerationService().report(target, reason: reason, details: details)
+                try await BlocksStore.shared.report(target, reason: reason, details: details)
                 BannerStore.shared.show(String(localized: "moderation.sent"))
                 dismiss()
             } catch {

@@ -113,6 +113,7 @@
 * Android: friends, devices, trackers and map notes now move with the map as you drag it, instead of sliding ahead of it.
 * iPhone: swiping up on a list in a sheet now raises the sheet a step at a time before the list scrolls, and a quick flick takes it to full.
 * iPad: the card sits as close to the bottom edge as to the side, and raising it no longer moves the map.
+* iPhone: a lowered sheet shows its page's whole title and search field instead of tucking the title under the buttons.
 * iPhone and iPad: the dashboard's tiles keep one text size instead of shrinking the longer names.
 
 ## [0.29.0] - 2026-12-11

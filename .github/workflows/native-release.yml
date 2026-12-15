@@ -18,9 +18,9 @@ on:
         type: boolean
         default: false
       platforms:
-        description: Which apps to build (apple is iOS and Mac; ios leaves out the Mac)
+        description: Which apps to build (apple is iOS and Mac)
         type: choice
-        options: [all, apple, ios, android]
+        options: [all, apple, ios, mac, android]
         default: all
 
 permissions:
@@ -126,23 +126,11 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
-      - name: Archive
-        working-directory: ios
-        run: |
-          xcodebuild archive \
-            -project Parchment.xcodeproj -scheme Parchment -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$ARCHIVE" \
-            -derivedDataPath build/DerivedData \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-
-      - name: Export and upload to TestFlight
+      - name: Write the export options
         working-directory: ios
         run: |
           destination=$([ "$UPLOAD" = true ] && echo upload || echo export)
+          mkdir -p build
           cat > build/ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -157,6 +145,25 @@ jobs:
           </dict>
           </plist>
           PLIST
+
+      - name: Archive
+        if: inputs.platforms != 'mac'
+        working-directory: ios
+        run: |
+          xcodebuild archive \
+            -project Parchment.xcodeproj -scheme Parchment -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE" \
+            -derivedDataPath build/DerivedData \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Export and upload to TestFlight
+        if: inputs.platforms != 'mac'
+        working-directory: ios
+        run: |
           xcodebuild -exportArchive \
             -archivePath "$ARCHIVE" \
             -exportOptionsPlist build/ExportOptions.plist \
@@ -205,7 +212,7 @@ jobs:
             scripts/changelog.sh latest --plain 4000 > "$RUNNER_TEMP/notes.txt" || true
           fi
           [ -s "$RUNNER_TEMP/notes.txt" ] || echo "Release $RELEASE_TAG" > "$RUNNER_TEMP/notes.txt"
-          platforms=$([ "${{ inputs.platforms }}" = ios ] && echo IOS || echo "IOS MAC_OS")
+          case "${{ inputs.platforms }}" in ios) platforms=IOS ;; mac) platforms=MAC_OS ;; *) platforms="IOS MAC_OS" ;; esac
           for platform in $platforms; do
             bun scripts/native/testflight-notes.ts \
               --bundle app.parchment \
@@ -226,7 +233,7 @@ jobs:
 
   android:
     name: Native Android to Play
-    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && inputs.platforms != 'apple' && inputs.platforms != 'ios'
+    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && !contains(fromJSON('["apple","ios","mac"]'), inputs.platforms)
     env:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
       PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && 'internal' || vars.NATIVE_PLAY_TRACK || 'internal' }}

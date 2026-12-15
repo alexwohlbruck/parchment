@@ -115,7 +115,7 @@ nonisolated enum LegStretches {
         if edge.cycleway == "lane" || edge.cycleLane == "dedicated" { return .lane }
         if ["path", "footway", "pedestrian", "track", "bridleway"].contains(road) { return .path }
         if ["residential", "living_street", "service", "unclassified"].contains(road) { return .quiet }
-        if road.wholeMatch(of: /^(tertiary|secondary|primary|trunk|motorway).*/) != nil { return .road }
+        if ["tertiary", "secondary", "primary", "trunk", "motorway"].contains(where: road.hasPrefix) { return .road }
         return .unknown
     }
 

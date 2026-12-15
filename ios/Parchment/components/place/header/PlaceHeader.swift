@@ -163,22 +163,32 @@ struct PlaceTitleRow<Leading: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if router.canGoBack {
-                Button { router.back() } label: {
-                    Image(systemName: "chevron.backward").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
+                if inPane {
+                    Button("general.back", systemImage: "chevron.backward") { router.back() }
+                        .labelStyle(.iconOnly)
+                        .glyphButton(width: PaneBar.itemSize, filled: true)
+                } else {
+                    Button { router.back() } label: {
+                        Image(systemName: "chevron.backward").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
+                    }
+                    .glassCircleButton()
+                    .padding(.vertical, -Self.overhang)
+                    .accessibilityLabel(Text("general.back"))
                 }
-                .glassCircleButton()
-                .padding(.vertical, -Self.overhang)
-                .accessibilityLabel(Text("general.back"))
             }
-            // The Mac's card header carries Close already; on iPhone Duo's cover it stands in the status column.
+            // On iPhone Duo's cover Close stands in the status column instead.
             if inPane {
-                Color.clear.frame(width: CloseButton.size, height: CloseButton.size - Self.overhang * 2).accessibilityHidden(true)
+                Button("general.close", systemImage: "xmark", role: .close) { router.home() }
+                    .labelStyle(.iconOnly)
+                    .help(Text("general.close"))
+                    .glyphButton(width: PaneBar.itemSize, filled: true)
             } else if column == nil {
                 CloseButton { router.home() }
                     .padding(.vertical, -Self.overhang)
             }
         }
         .padding(.top, Self.overhang)
+        .preference(key: PaneOwnsHeaderKey.self, value: inPane)
     }
 
     /// iPhone Duo's cover: the panel puts Close in the status column instead (`ColumnCloseButton`).

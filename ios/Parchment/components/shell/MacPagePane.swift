@@ -32,6 +32,8 @@ private struct PaneStack: View {
                 MapRouteView(route: route)
                     .modifier(PaneHeader(fallbackTitle: SidebarItem(route: route)?.title))
                     .containerBackground(.clear, for: .navigation)
+                    // The pane draws its own header; Catalyst's empty navigation bar would sit over it and take its clicks.
+                    .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: AppRoute.self) { _ in EmptyView() }
             }
             .id(route)
@@ -49,15 +51,19 @@ private struct PaneStack: View {
 private struct PaneHeader: ViewModifier {
     let fallbackTitle: LocalizedStringKey?
     @State private var hasSearch = false
+    @State private var ownsHeader = false
 
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaBar(edge: .top, spacing: 0) {
-                Color.clear.frame(height: PaneBar.rowHeight + (hasSearch ? PaneBar.searchHeight : 0))
+                if !ownsHeader { Color.clear.frame(height: PaneBar.rowHeight + (hasSearch ? PaneBar.searchHeight : 0)) }
             }
-            .overlayPreferenceValue(PaneBarKey.self, alignment: .top) { PaneBar(content: $0, fallbackTitle: fallbackTitle) }
+            .overlayPreferenceValue(PaneBarKey.self, alignment: .top) {
+                if !ownsHeader { PaneBar(content: $0, fallbackTitle: fallbackTitle) }
+            }
             .onPreferenceChange(PaneBarHasSearchKey.self) { hasSearch = $0 }
+            .onPreferenceChange(PaneOwnsHeaderKey.self) { ownsHeader = $0 }
     }
 }
 

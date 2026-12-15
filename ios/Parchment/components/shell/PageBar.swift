@@ -51,6 +51,16 @@ struct PaneBarKey: PreferenceKey {
     }
 }
 
+/// A page that draws its own title row with Back and Close, so the card reserves no header row above it.
+struct PaneOwnsHeaderKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+extension View {
+    func paneOwnsHeader() -> some View { preference(key: PaneOwnsHeaderKey.self, value: true) }
+}
+
 /// Whether the page has a search field, which sets the header's height before its contents are known.
 struct PaneBarHasSearchKey: PreferenceKey {
     static let defaultValue = false

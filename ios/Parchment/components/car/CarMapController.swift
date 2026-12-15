@@ -146,7 +146,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     // MARK: Frame rate
 
-    @objc private func powerOrHeatChanged() {
+    // Posted off the main thread; an isolated @objc target would trap before hopping.
+    @objc nonisolated private func powerOrHeatChanged() {
         DispatchQueue.main.async { [weak self] in self?.applyFrameCap() }
     }
 

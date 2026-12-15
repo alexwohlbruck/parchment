@@ -344,11 +344,12 @@ struct MapCanvas: UIViewRepresentable {
             mapView.landmarks = wanted.map(MLNLandmarkOptions.init(landmarks:))
         }
 
-        @objc func reduceMotionDidChange() {
-            applyObjects()
+        // System notifications can arrive off the main thread; an isolated @objc target traps before its body runs.
+        @objc nonisolated func reduceMotionDidChange() {
+            DispatchQueue.main.async { [weak self] in self?.applyObjects() }
         }
 
-        @objc func powerStateDidChange() {
+        @objc nonisolated func powerStateDidChange() {
             DispatchQueue.main.async { [weak self] in self?.applyFrameCap() }
         }
 

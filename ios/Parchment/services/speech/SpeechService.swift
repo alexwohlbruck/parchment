@@ -175,12 +175,17 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerD
         continuation?.resume()
     }
 
-    @objc private func interruption(_ note: Notification) {
+    // AVAudioSession posts interruptions on its own thread.
+    @objc nonisolated private func interruption(_ note: Notification) {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw)
         else { return }
-        interrupted = type == .began
-        if interrupted { stopCurrent() }
+        let began = type == .began
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            interrupted = began
+            if began { stopCurrent() }
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {

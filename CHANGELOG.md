@@ -75,6 +75,7 @@
 * iPhone, iPad and Mac: buttons share one style, with Close always a plain ✕ and only a screen's main action in your theme colour.
 * Android: sheets, pages and cards share one set of backgrounds, Close sits in the same place on every sheet, and secondary buttons and toggles look the same everywhere.
 * iPhone, iPad and Mac: sheets, lists and settings share one look. Sheets stay glass until you pull them to full height, rows are compact with matching icons, and the Layers sheet picks base maps like Maps does.
+* Mac: Settings looks like System Settings, with a narrow sidebar of single-line pages, compact rows and a window sized so nothing is cut off.
 
 ### Fixed
 
@@ -144,6 +145,8 @@
 * Street view's step buttons stay off the crease of a foldable opened flat.
 * iPhone Duo: closing it from tabletop onto the cover screen held sideways shows the side card, instead of a sheet that stayed up until the app was reopened.
 * Mac: buttons and ⋯ menus respond anywhere you click them, switches are no longer tiny checkboxes, pages open faster, and VoiceOver opens sidebar pages and library items again.
+* Dragging the compass turns the map both ways from north, not only counter-clockwise.
+* Mac: Ask's question field sits evenly inside its card, with matching rounded corners.
 
 ## [0.29.0] - 2026-12-11
 

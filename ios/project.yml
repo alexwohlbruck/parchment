@@ -98,6 +98,9 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         LSApplicationCategoryType: public.app-category.navigation
+        # Catalyst opts in by default; macOS then quits the app while it sits in the background.
+        NSSupportsAutomaticTermination: false
+        NSSupportsSuddenTermination: false
         # Only CryptoKit's standard algorithms; docs/native/store/export-compliance.md.
         ITSAppUsesNonExemptEncryption: false
         ParchmentPush: $(PARCHMENT_PUSH)

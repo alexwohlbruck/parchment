@@ -8,6 +8,8 @@
 
 ### Fixed
 
+* The show button on secret integration keys, like OpenRouter's, now reveals the key
+
 ## [0.30.1] - 2026-12-13
 
 ### Changed

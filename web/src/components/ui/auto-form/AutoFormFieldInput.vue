@@ -61,6 +61,11 @@ const inputType = computed(() => {
   return props.config?.inputProps?.type || 'text'
 })
 
+const inputAttrs = computed(() => {
+  const { type: _type, ...rest } = props.config?.inputProps ?? {}
+  return rest
+})
+
 function togglePasswordVisibility() {
   showPassword.value = !showPassword.value
 }
@@ -78,7 +83,7 @@ function togglePasswordVisibility() {
             <component
               :is="inputComponent"
               :type="inputType"
-              v-bind="{ ...slotProps.componentField, ...config?.inputProps }"
+              v-bind="{ ...slotProps.componentField, ...inputAttrs }"
               :disabled="disabled"
               :class="shouldBePasswordField ? 'pr-10' : ''"
             />

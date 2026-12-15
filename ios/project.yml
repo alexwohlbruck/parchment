@@ -177,6 +177,7 @@ targets:
           - MKDirectionsModeFerry
         CFBundleDocumentTypes:
           - CFBundleTypeName: MKDirectionsRequest
+            LSHandlerRank: Default
             LSItemContentTypes: [com.apple.maps.directionsrequest]
           # Map files open as a new canvas (MapFileOpener).
           - CFBundleTypeName: Map file

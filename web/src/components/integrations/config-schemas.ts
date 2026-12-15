@@ -74,7 +74,6 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
     fieldConfig: {
       apiKey: {
         label: 'API key',
-        inputProps: { type: 'password', autocomplete: 'new-password' },
       },
       model: {
         label: 'Model',

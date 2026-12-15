@@ -37,12 +37,7 @@ struct MapView: View {
             .ignoresSafeArea()
             .accessibilityIgnoresInvertColors()
             .overlay { MapAccessibilityLayer(results: mapResults, stops: guidanceRoute == nil ? tripStops : []).ignoresSafeArea() }
-            .overlay {
-                MapControls()
-                    .opacity(showsControls ? 1 : 0)
-                    .allowsHitTesting(showsControls)
-                    .animation(.smooth, value: showsControls)
-            }
+            .overlay { MapControlsLayer(visible: controlsVisible) }
             .overlay { OffscreenMarkerHint().ignoresSafeArea() }
             .overlay { ZStack { RegionFrame(); MapToolPlacingButton(); RouteBuilderPlacementButton(); CanvasToolbarOverlay(); CanvasPlacementButton(); VehiclePickPlacementButton() }.ignoresSafeArea() }
             .overlay { StreetImageryPeek() }
@@ -251,6 +246,18 @@ struct MapView: View {
         #endif
         return settings.objects3d
     }
+}
 
-    private var showsControls: Bool { controlsVisible && !map.isCoveredPastHalf }
+/// Reads the sheet's cover apart from `MapView`, whose body rebuilds every layer: the cover moves with each resize step.
+private struct MapControlsLayer: View {
+    @Environment(MapStore.self) private var map
+    var visible: Bool
+
+    var body: some View {
+        let shows = visible && !map.isCoveredPastHalf
+        MapControls()
+            .opacity(shows ? 1 : 0)
+            .allowsHitTesting(shows)
+            .animation(.smooth, value: shows)
+    }
 }

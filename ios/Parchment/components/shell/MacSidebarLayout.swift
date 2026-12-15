@@ -79,4 +79,7 @@ nonisolated enum MacSidebarMetrics {
     /// As Maps: just under the compact titlebar. Higher, the titlebar takes real clicks on the pane's header to drag
     /// the window (AXPress still works, so only a real click shows it).
     static let paneTop: CGFloat = 30
+    /// A field pinned to the pane's foot, as Ask's composer: one inset on the sides and bottom, corners concentric with the pane's.
+    static let footInset: CGFloat = 8
+    static let footRadius: CGFloat = paneRadius - footInset
 }

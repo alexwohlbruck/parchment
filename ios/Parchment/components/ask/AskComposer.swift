@@ -10,6 +10,8 @@ struct AskComposer: View {
     let send: () -> Void
     let stop: () -> Void
 
+    @Environment(\.isInPagePane) private var inPane
+
     private static let limit = 500
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -38,9 +40,9 @@ struct AskComposer: View {
             .padding(.bottom, 7)
         }
         .frame(minHeight: 44)
-        .controlGlass(in: .rect(cornerRadius: 22, style: .continuous))
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .controlGlass(in: .rect(cornerRadius: inPane ? MacSidebarMetrics.footRadius : 22, style: .continuous))
+        .padding(.horizontal, inPane ? MacSidebarMetrics.footInset : 16)
+        .padding(.bottom, inPane ? MacSidebarMetrics.footInset : 8)
     }
 
     private func submit() {

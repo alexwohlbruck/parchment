@@ -20,6 +20,7 @@ Captured on iOS 27.0 (iPhone 18 Pro and iPad Pro 13-inch):
 6. **Selection uses the button system.** A choice among a few options (base map, filters) is `ActionTile(prominent:)` or `.chipButton(selected:)`: accent-filled while selected. Appearance previews mark the selected one with an accent border, as Maps' Map Modes does. Toggles use the stock tint.
 7. **Section headers are stock** `Section("…")` headers in lists. Pages built from stacks rather than lists use `SectionHeader`. A plain list with headers uses `.sectionedList()` instead of `.listStyle(.plain)`: the Mac pins a plain list's header on a white bordered platter, so there its headers scroll with their rows, as Maps' sidebar sections do. iPhone and iPad keep the plain list's pinned headers.
 8. **Knockouts are not surfaces.** The ring around a badge or the hollow of a route node uses `Color.knockout`, and only at glyph size.
+9. **The Mac Settings window follows System Settings.** Its sidebar is a stock `.sidebar` list of single-line `Label`s at 32 pt, with the system selection and a compact account row. Its pages sit on the `.glass` surface, so the window's background shows behind grey platters; titles go in the toolbar, and a row's description becomes its tooltip.
 
 ## Components
 

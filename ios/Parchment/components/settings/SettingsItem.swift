@@ -21,11 +21,18 @@ struct SettingsItem: View {
     }
 
     var body: some View {
-        RowLabel(icon: RowIcon(systemImage: systemImage), subtitle: description) {
-            HStack(spacing: 6) {
-                title
-                if let syncKey { SyncScopeToggle(syncKey: syncKey) }
-            }
+        if AppPlatform.isMac {
+            // System Settings' rows: the title alone beside its control, the explanation on hover.
+            titleRow.help(description ?? Text(verbatim: ""))
+        } else {
+            RowLabel(icon: RowIcon(systemImage: systemImage), subtitle: description) { titleRow }
+        }
+    }
+
+    private var titleRow: some View {
+        HStack(spacing: 6) {
+            title
+            if let syncKey { SyncScopeToggle(syncKey: syncKey) }
         }
     }
 }

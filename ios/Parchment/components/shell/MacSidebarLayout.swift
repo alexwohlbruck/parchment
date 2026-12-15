@@ -30,8 +30,9 @@ struct MacSidebarLayout<Map: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
                 .overlay(alignment: .topLeading) {
                     if router.isContentOpen {
+                        // Below the toolbar, as Maps: the titlebar takes every click over it to drag the window.
                         MacPagePane()
-                            .ignoresSafeArea(edges: .vertical)
+                            .ignoresSafeArea(edges: .bottom)
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                 }

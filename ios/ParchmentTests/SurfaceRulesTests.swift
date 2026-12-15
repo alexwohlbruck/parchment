@@ -42,10 +42,19 @@ struct SurfaceRulesTests {
         #expect(offenders.isEmpty, "Apply groupedList() and platterRows() to every grouped List: \(offenders)")
     }
 
+    @Test func sectionedListsUseTheSharedStyle() throws {
+        let plain = /\.listStyle\(\.plain\)/
+        let header = /\}\s*header:|Section\("/
+        let offenders = try Self.sources()
+            .filter { !Self.isShared($0.path) && $0.text.contains(plain) && $0.text.contains(header) }
+            .map(\.path)
+        #expect(offenders.isEmpty, "Use sectionedList() for a plain List with section headers: \(offenders)")
+    }
+
     @Test func plainListsSitOnTheSurface() throws {
         let plain = /\.listStyle\(\.plain\)/
         let offenders = try Self.sources()
-            .filter { !Self.isShared($0.path) && $0.text.contains(plain) && !$0.text.contains(".bareRows()") }
+            .filter { !Self.isShared($0.path) && ($0.text.contains(plain) || $0.text.contains(".sectionedList()")) && !$0.text.contains(".bareRows()") }
             .map(\.path)
         #expect(offenders.isEmpty, "Apply bareRows() to every plain List's rows: \(offenders)")
     }

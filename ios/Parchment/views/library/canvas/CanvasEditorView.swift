@@ -103,7 +103,7 @@ struct CanvasEditorView: View {
             }
             .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
         .onChange(of: editor.freshId) { _, id in

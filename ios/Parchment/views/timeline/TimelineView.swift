@@ -80,7 +80,7 @@ struct TimelineView: View {
             }
             .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
         .animation(.smooth, value: store.entries.map(\.id))

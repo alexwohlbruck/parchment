@@ -58,9 +58,17 @@ extension View {
         listRowBackground(PlatterFill())
     }
 
-    /// Lets a plain list's rows sit straight on the page's surface, with no cell fill of their own.
+    /// A plain `List` with stock section headers. The Mac pins a plain list's header on a bordered platter, so there
+    /// headers scroll away with their rows, as Maps' sidebar sections do; iPhone and iPad keep the plain list.
+    func sectionedList() -> some View {
+        modifier(SectionedList())
+    }
+
+    /// Lets a plain list's rows sit straight on the page's surface, with no cell fill of their own. On the Mac it also drops
+    /// the full-width rules `sectionedList()`'s grouped sections draw around each header.
     func bareRows() -> some View {
         listRowBackground(Color.clear)
+            .listSectionSeparator(UIDevice.current.userInterfaceIdiom == .mac ? .hidden : .automatic)
     }
 
     /// Glass for a control on an opaque page, or the well on a page that is already glass.
@@ -104,6 +112,19 @@ private struct GroupedList: ViewModifier {
             .scrollContentBackground(.hidden)
             .background(surface.page)
             .environment(\.defaultMinListRowHeight, 44)
+    }
+}
+
+private struct SectionedList: ViewModifier {
+    func body(content: Content) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .mac {
+            content
+                .listStyle(.grouped)
+                .listSectionSpacing(.compact)
+                .scrollContentBackground(.hidden)
+        } else {
+            content.listStyle(.plain)
+        }
     }
 }
 

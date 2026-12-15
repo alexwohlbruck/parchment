@@ -32,7 +32,7 @@ struct AskThreadList: View {
             }
             .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
     }
 
     @ViewBuilder private var empty: some View {

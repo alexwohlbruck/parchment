@@ -39,7 +39,7 @@ struct SearchView: View {
             }
             .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .animation(.smooth, value: places.map(\.id))
         .scrollContentBackground(.hidden)
         .overlay { emptyState }

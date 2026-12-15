@@ -12,6 +12,7 @@ func usage() -> Never {
            mac-e2e <pid> menus                   the menu bar, with shortcuts
            mac-e2e <pid> frames <query>          press, then each frame's change for a second
            mac-e2e <pid> ping <query>            press, then how long the main thread takes to answer
+           mac-e2e <pid> resize [steps]          drag the map window's size at 60 Hz; step and frame times
            mac-e2e <pid> probe <query>           what UIKit's hit test reaches at the element's centre (-hit-probe)
            mac-e2e <pid> windows | close-extra | front
     Queries: [Scope>][!Scope>][AXRole:][~]name[@n]  e.g. Sidebar>AXButton:Directions, AXButton:~Discovery, #xmark
@@ -114,6 +115,9 @@ case "select":
         row = Element(ref: parent)
     }
     print("select \(row): \(row.set(kAXSelectedAttribute, kCFBooleanTrue).rawValue)")
+case "resize":
+    guard let report = ResizeRun(app: app, steps: args.count > 2 ? Int(args[2]) ?? 240 : 240).run() else { print("no map window"); exit(1) }
+    print(report.description)
 case "run":
     exit(Suite(app: app, filter: args.count > 2 ? args[2] : nil).run() ? 0 : 1)
 default:

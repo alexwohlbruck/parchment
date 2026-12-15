@@ -49,7 +49,7 @@ find "$APP/Contents/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.d
 codesign --force -s - --entitlements "$HERE/E2E.entitlements" "$APP"
 
 # The driver.
-swiftc -O "$HERE/AX.swift" "$HERE/Suite.swift" "$HERE/Frames.swift" "$HERE/main.swift" -o "$WORK/mac-e2e"
+swiftc -O "$HERE/AX.swift" "$HERE/Suite.swift" "$HERE/Frames.swift" "$HERE/Resize.swift" "$HERE/main.swift" -o "$WORK/mac-e2e"
 
 server_pid=""
 app_pid=""

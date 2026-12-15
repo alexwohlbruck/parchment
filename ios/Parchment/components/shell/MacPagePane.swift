@@ -97,7 +97,7 @@ private struct PaneHost<Root: View, Columns: ViewModifier>: UIViewControllerRepr
     func makeUIViewController(context: Context) -> UIHostingController<ModifiedContent<Root, Columns>> {
         let host = UIHostingController(rootView: root.modifier(columns))
         host.view.backgroundColor = .clear
-        // The pane already sits below the toolbar; the window's insets would pad its header twice.
+        // The pane places itself clear of the titlebar; the window's insets would pad its header twice.
         host.safeAreaRegions = []
         return host
     }

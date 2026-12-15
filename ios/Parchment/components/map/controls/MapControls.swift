@@ -67,6 +67,8 @@ struct MapControls: View {
             StreetViewControl().padding(.leading, map.floatingCardTrailing)
         }
         .padding(10)
+        // Level with the page pane, clear of the titlebar strip that takes real clicks.
+        .padding(.top, MacSidebarMetrics.paneTop - 10)
     }
 
     private var phone: some View {

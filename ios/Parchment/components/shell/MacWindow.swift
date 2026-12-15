@@ -40,7 +40,8 @@ private struct MacWindowConfigurator: UIViewRepresentable {
             scene.sizeRestrictions?.minimumSize = minimum
             // No toolbar of our own: Catalyst hosts the sidebar's toggle and search in the window's toolbar, as Maps.
             guard wantsToolbar, let titlebar = scene.titlebar else { return }
-            titlebar.toolbarStyle = .unified
+            // Compact, as Maps: a tall unified toolbar's strip swallows clicks on the page pane's header.
+            titlebar.toolbarStyle = .unifiedCompact
             titlebar.titleVisibility = .hidden
         }
     }

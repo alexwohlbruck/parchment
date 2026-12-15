@@ -30,9 +30,9 @@ struct MacSidebarLayout<Map: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
                 .overlay(alignment: .topLeading) {
                     if router.isContentOpen {
-                        // Below the toolbar, as Maps: the titlebar takes every click over it to drag the window.
                         MacPagePane()
-                            .ignoresSafeArea(edges: .bottom)
+                            .padding(.top, MacSidebarMetrics.paneTop - MacSidebarMetrics.paneInset)
+                            .ignoresSafeArea(edges: .vertical)
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                 }
@@ -76,4 +76,7 @@ nonisolated enum MacSidebarMetrics {
     static let paneWidth: CGFloat = 282
     static let paneRadius: CGFloat = 18
     static let paneInset: CGFloat = 8
+    /// As Maps: just under the compact titlebar. Higher, the titlebar takes real clicks on the pane's header to drag
+    /// the window (AXPress still works, so only a real click shows it).
+    static let paneTop: CGFloat = 30
 }

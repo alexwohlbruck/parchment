@@ -11,6 +11,11 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
     private let modifierDrag = UIPanGestureRecognizer()
     /// A right-button or two-finger-click drag.
     private let secondaryDrag = UIPanGestureRecognizer()
+    private let hover = UIHoverGestureRecognizer()
+    /// Where the pointer is. A scroll pan's own location moves with its translation, so it can't anchor the zoom.
+    private var pointer: CGPoint?
+    /// The anchor of the scroll in progress, held still until it ends as pinch holds its centroid.
+    private var scrollAnchor: CGPoint?
     private weak var mapView: MLNMapView?
     private weak var enginePan: UIPanGestureRecognizer?
     private var drag: (motion: PointerDrag.Motion, bearing: Double, pitch: Double)?
@@ -30,6 +35,8 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
             mapView.addGestureRecognizer(recognizer)
         }
         wheel.allowedScrollTypesMask = .discrete
+        hover.addTarget(self, action: #selector(hovered(_:)))
+        mapView.addGestureRecognizer(hover)
 
         for recognizer in [modifierDrag, secondaryDrag] {
             recognizer.addTarget(self, action: #selector(dragged(_:)))
@@ -68,12 +75,27 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
         trackpadZoom.allowedScrollTypesMask = pans ? [] : .continuous
     }
 
+    @objc private func hovered(_ recognizer: UIHoverGestureRecognizer) {
+        switch recognizer.state {
+        case .began, .changed: pointer = recognizer.location(in: mapView)
+        default: pointer = nil
+        }
+    }
+
     @objc private func wheeled(_ recognizer: UIPanGestureRecognizer) { zoom(recognizer, continuous: false) }
     @objc private func trackpadZoomed(_ recognizer: UIPanGestureRecognizer) { zoom(recognizer, continuous: true) }
 
     /// Zooms by how far the scroll moved, keeping the point under the pointer where it is.
     private func zoom(_ recognizer: UIPanGestureRecognizer, continuous: Bool) {
-        guard recognizer.state == .changed, let mapView else { return }
+        guard let mapView else { return }
+        switch recognizer.state {
+        case .began: scrollAnchor = pointer ?? recognizer.location(in: mapView)
+        case .changed: break
+        default:
+            scrollAnchor = nil
+            return
+        }
+        guard recognizer.state == .changed else { return }
         let dy = recognizer.translation(in: mapView).y
         recognizer.setTranslation(.zero, in: mapView)
         #if DEBUG
@@ -84,7 +106,7 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
                        mapView.maximumZoomLevel)
         guard zoom != mapView.zoomLevel else { return }
         map.isFollowingUser = false
-        let anchor = recognizer.location(in: mapView)
+        let anchor = scrollAnchor ?? pointer ?? recognizer.location(in: mapView)
         let drift = Self.zoom(mapView, to: zoom, keeping: anchor)
         #if DEBUG
         if LaunchOptions.scrollLog, let drift { NSLog("ParchmentScroll drift=%.1f,%.1f", drift.dx, drift.dy) }

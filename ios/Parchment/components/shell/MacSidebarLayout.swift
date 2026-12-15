@@ -75,4 +75,7 @@ nonisolated enum MacSidebarMetrics {
     static let paneWidth: CGFloat = 282
     static let paneRadius: CGFloat = 18
     static let paneInset: CGFloat = 8
+    /// A field pinned to the pane's foot, as Ask's composer: one inset on the sides and bottom, corners concentric with the pane's.
+    static let footInset: CGFloat = 8
+    static let footRadius: CGFloat = paneRadius - footInset
 }

@@ -116,7 +116,7 @@ struct PublicCanvasView: View {
             }
             .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .environment(\.defaultMinListRowHeight, 44)
     }
 

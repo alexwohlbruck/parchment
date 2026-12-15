@@ -1,6 +1,6 @@
 # Surfaces, lists and rows (Apple apps)
 
-One rule set for what every sheet, card, list and row in the iPhone, iPad, Duo and Mac apps is drawn on. It follows the HIG (Materials, Sheets, Lists and tables) and what Apple Maps does on iOS 27. Every rule lives once in `ios/Parchment/components/ui/`: `Surface.swift`, `InsetCard.swift` and `RowLabel.swift`. Screens use those and never pick a fill themselves. `SurfaceRulesTests` fails the build on an opaque system background, a `presentationBackground` or an unstyled grouped list outside `components/ui/`. Buttons are in [buttons.md](buttons.md).
+One rule set for what every sheet, card, list and row in the iPhone, iPad, Duo and Mac apps is drawn on. It follows the HIG (Materials, Sheets, Lists and tables) and what Apple Maps does on iOS 27. Every rule lives once in `ios/Parchment/components/ui/`: `Surface.swift`, `InsetCard.swift` and `RowLabel.swift`. Screens use those and never pick a fill themselves. `SurfaceRulesTests` fails the build on an opaque system background, a `presentationBackground`, an unstyled grouped list or a plain list with section headers outside `components/ui/`. Buttons are in [buttons.md](buttons.md).
 
 ## What Maps does
 
@@ -18,7 +18,7 @@ Captured on iOS 27.0 (iPhone 18 Pro and iPad Pro 13-inch):
 4. **One row.** Rows are `RowLabel` (icon, title, optional secondary line) inside the stock control that supplies the trailing accessory: `Toggle` for a switch, `NavigationLink` for a chevron, `Picker` or `LabeledContent` for a value, `RowCount` for a count. Rows are at least 44 pt tall, use the system list insets, and their separator starts at the title, not at the icon.
 5. **Icons are plain accent symbols** in `RowIcon`, a 32 pt column (scaled with Dynamic Type) at the body size, large symbol scale. Lucide icons the user or web chose use `RowIcon(lucide:)` in the same column and colour. A coloured tile (`RowIcon { ItemIcon(...) }`) appears only where the colour is the user's data, such as a collection's or a canvas's.
 6. **Selection uses the button system.** A choice among a few options (base map, filters) is `ActionTile(prominent:)` or `.chipButton(selected:)`: accent-filled while selected. Appearance previews mark the selected one with an accent border, as Maps' Map Modes does. Toggles use the stock tint.
-7. **Section headers are stock** `Section("…")` headers in lists. Pages built from stacks rather than lists use `SectionHeader`.
+7. **Section headers are stock** `Section("…")` headers in lists. Pages built from stacks rather than lists use `SectionHeader`. A plain list with headers uses `.sectionedList()` instead of `.listStyle(.plain)`: the Mac pins a plain list's header on a white bordered platter, so there its headers scroll with their rows, as Maps' sidebar sections do. iPhone and iPad keep the plain list's pinned headers.
 8. **Knockouts are not surfaces.** The ring around a badge or the hollow of a route node uses `Color.knockout`, and only at glyph size.
 
 ## Components
@@ -26,6 +26,7 @@ Captured on iOS 27.0 (iPhone 18 Pro and iPad Pro 13-inch):
 | Need | Use |
 |---|---|
 | A `Form` or grouped `List` | `.groupedList()` |
+| A plain `List` with section headers | `.sectionedList()`, with `.bareRows()` on its content |
 | A card, callout or well in page content | `.insetCard(cornerRadius:)` |
 | A one-line callout | `InlineNotice` |
 | A page's background | `surfaceBackground()`; `sheetDetents` applies it |

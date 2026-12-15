@@ -81,7 +81,7 @@ struct SearchSuggestionList: View {
             }
             .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)
         .scrollContentBackground(.hidden)

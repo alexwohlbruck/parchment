@@ -1,6 +1,7 @@
 import { DEFAULT_GROUP_TEMPLATES, DEFAULT_LAYER_TEMPLATES, resolveProxyUrls } from '../../../server/src/constants/default-layers'
 import { get, type Route } from '../router'
 import { sealBlob } from '../identity'
+import { askThreads } from '../fixtures/ask'
 import {
   bookmarks,
   canvases,
@@ -22,6 +23,7 @@ const byId = <T extends { id: string }>(items: T[], id: string) => items.find((i
 const BLOBS: Record<string, () => unknown> = {
   'recent-places': recentPlaces,
   'search-history': recentSearches,
+  'ask-threads': askThreads,
 }
 
 export const routes: Route[] = [

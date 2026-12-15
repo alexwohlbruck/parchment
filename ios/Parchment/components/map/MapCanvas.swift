@@ -235,9 +235,7 @@ struct MapCanvas: UIViewRepresentable {
         func jump(to camera: MapCamera) {
             guard let mapView else { return }
             let center = CLLocationCoordinate2D(latitude: camera.latitude, longitude: camera.longitude)
-            // The engine leaves the heading unchanged for a negative direction.
-            let direction = (camera.bearing.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-            mapView.setCenter(center, zoomLevel: camera.zoom, direction: direction, animated: false)
+            mapView.setCenter(center, zoomLevel: camera.zoom, direction: MapCamera.engineHeading(camera.bearing), animated: false)
             if camera.pitch != 0 { mapView.camera = mapView.camera.pitched(to: camera.pitch) }
         }
 
@@ -441,7 +439,7 @@ struct MapCanvas: UIViewRepresentable {
             liftCenter(frame.lift, at: frame.center)
             let camera = camera(at: frame.center, zoom: frame.zoom)
             camera.pitch = frame.pitch
-            camera.heading = frame.bearing
+            camera.heading = MapCamera.engineHeading(frame.bearing)
             if duration > 0 {
                 mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
             } else {
@@ -471,7 +469,7 @@ struct MapCanvas: UIViewRepresentable {
             let padding = UIEdgeInsets(top: top + 24, left: store.guidanceLeadingInset + 40, bottom: bottom + 24, right: 40)
             let camera = mapView.cameraThatFitsCoordinateBounds(box, edgePadding: padding)
             camera.pitch = pitch
-            camera.heading = bearing
+            camera.heading = MapCamera.engineHeading(bearing)
             mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
         }
 
@@ -639,7 +637,7 @@ struct MapCanvas: UIViewRepresentable {
         func orient(bearing: Double, pitch: Double) {
             guard let mapView else { return }
             let camera = mapView.camera.copy() as! MLNMapCamera
-            camera.heading = bearing
+            camera.heading = MapCamera.engineHeading(bearing)
             camera.pitch = min(max(pitch, 0), MapCamera.maxPitch)
             mapView.setCamera(camera, animated: false)
         }

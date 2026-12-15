@@ -45,7 +45,8 @@ struct AppView: View {
                     .sheet(isPresented: .constant(showsSheets && !layout.usesCard && !sheetLayout.usesCard)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
-                    .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
+                    // The Mac's layout reads nothing from the window's size, so a resize there leaves this view alone.
+                    .onGeometryChange(for: CGSize.self) { AppPlatform.isMac ? .zero : $0.size } action: { window = $0 }
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
                     .readsReservedRegions(hinge: $hinge, occlusions: $occlusions)
                     .onChange(of: ControlColumn.trailing(size: window, trailingInset: safeArea.trailing, occlusions: occlusions),

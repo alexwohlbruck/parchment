@@ -112,6 +112,12 @@ public final class ApiClient {
         try decode(await send("POST", path, headers: headers, body: try encoder.encode(body), server: server, timeout: timeout).data)
     }
 
+    /// The raw body of a POST, for a caller that decodes a large answer off the main thread.
+    public func postData(_ path: String, body: some Encodable, timeout: TimeInterval? = nil) async throws -> Data {
+        guard let data = try await send("POST", path, body: try encoder.encode(body), timeout: timeout).data else { throw ApiError.emptyResponse }
+        return data
+    }
+
     public func post<Response: Decodable>(_ path: String, server: URL? = nil) async throws -> Response {
         try decode(await send("POST", path, server: server).data)
     }

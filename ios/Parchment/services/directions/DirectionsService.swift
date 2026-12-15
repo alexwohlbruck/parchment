@@ -17,7 +17,12 @@ final class DirectionsService {
 
     /// `POST /directions/`: the planner's raw answer, which `TripResponse.tripsResponse` maps.
     func plan(_ body: TripRequestBody) async throws -> JSONValue {
-        try await api.post("/directions/", body: body, timeout: Self.planTimeout)
+        try await Self.decodePlan(api.postData("/directions/", body: body, timeout: Self.planTimeout))
+    }
+
+    /// A plan runs to megabytes, so it decodes off the main thread.
+    @concurrent private nonisolated static func decodePlan(_ data: Data) async throws -> JSONValue {
+        try JSONDecoder().decode(JSONValue.self, from: data)
     }
 
     /// `planFromSavedAreas`: trips planned on the device between the first and last stops, worded in the app's language;

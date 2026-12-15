@@ -127,7 +127,7 @@ struct MapCanvas: UIViewRepresentable {
         let settings: MapSettingsStore
         weak var mapView: MLNMapView?
         private var basemap: BasemapSelection?
-        private var styleJSON: String?
+        private var styleFacts = BasemapStyleFacts.none
         private var defaultFieldOfView: CGFloat?
         private var roofEdgeOpacity: Double?
         private var nearFarZ: MLNNearFarZ?
@@ -228,7 +228,7 @@ struct MapCanvas: UIViewRepresentable {
             basemap = selection
             styleHasDecks = decks
             isStyleLoaded = false
-            styleJSON = style
+            styleFacts = BasemapStyleFacts(styleJSON: style)
             mapView.styleJSON = style
         }
 
@@ -985,7 +985,7 @@ struct MapCanvas: UIViewRepresentable {
             groupVisibility = [:]
             buildingsRaised = nil
             saved2dBuilding = nil
-            mapView.terrainHazeColor = styleJSON.flatMap(SkyFog.color(style:)).map(UIColor.init(css:))
+            mapView.terrainHazeColor = styleFacts.fogColor.map(UIColor.init(css:))
             applyTerrain()
             applyDecks()
             updateCameraProjection()
@@ -1000,24 +1000,24 @@ struct MapCanvas: UIViewRepresentable {
                 if settings.startupLocation.locatesAtLaunch && store.launchCamera == nil { locate() }
             }
             dayNight.attach(to: style, globe: isGlobe)
-            selectedPlace.attach(to: style, styleJSON: styleJSON)
+            selectedPlace.attach(to: style, styleFacts: styleFacts)
             contextPin.attach(to: style)
             selectedPlace.show(store.selectedPlace)
-            searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            savedPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            recentPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            trips.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            routeLine.attach(to: style, styleJSON: styleJSON)
-            timeline.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            guidanceRoute.attach(to: style, styleJSON: styleJSON)
-            transitRoute.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
+            searchResults.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            savedPlaces.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            recentPlaces.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            trips.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            routeLine.attach(to: style, styleFacts: styleFacts)
+            timeline.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            guidanceRoute.attach(to: style, styleFacts: styleFacts)
+            transitRoute.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
             transitNetwork.attach(to: style, layers: basemap.flatMap { styles.portolanLayers(variant: $0.variant.key) }) { [weak mapView] in
                 mapView.map { let b = $0.visibleCoordinateBounds; return .init(w: b.sw.longitude, s: b.sw.latitude, e: b.ne.longitude, n: b.ne.latitude) }
             }
             transitVehicles.attach(to: style)
-            mapTools.attach(to: style, styleJSON: styleJSON)
-            routeBuilder.attach(to: style, styleJSON: styleJSON)
-            layerPreview.attach(to: style, styleJSON: styleJSON)
+            mapTools.attach(to: style, styleFacts: styleFacts)
+            routeBuilder.attach(to: style, styleFacts: styleFacts)
+            layerPreview.attach(to: style, styleFacts: styleFacts)
             routeInsights.attach(to: style)
             streetView.attach(to: mapView)
             friendMarkers.attach(to: mapView)

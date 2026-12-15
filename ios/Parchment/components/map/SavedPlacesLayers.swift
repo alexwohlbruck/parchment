@@ -25,16 +25,16 @@ final class SavedPlacesLayers {
     private static let halo = (light: "#FFFFFF", dark: "#0D0D0D", width: 1.5, blur: 0.4)
 
     private weak var style: MLNStyle?
-    private var styleJSON: String?
+    private var look: BasemapPoiLook?
     private var dark = false
     private var places: [SavedPlaces.Place] = []
     private var markers: [Bookmark] = []
     private var glyphs: Set<String> = []
     private var badgeNames: Set<String> = []
 
-    func attach(to style: MLNStyle, styleJSON: String?, dark: Bool) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts, dark: Bool) {
         self.style = style
-        self.styleJSON = styleJSON
+        look = styleFacts.poiLook
         self.dark = dark
         glyphs = []
         badgeNames = []
@@ -213,7 +213,7 @@ final class SavedPlacesLayers {
 
     private func labelLayer(_ source: MLNSource) -> MLNSymbolStyleLayer {
         let layer = SearchResultsLayers.poiLabelLayer(identifier: Self.labelsId, source: source,
-                                                      look: BasemapPoiLook.resolve(styleJSON: styleJSON), dark: dark)
+                                                      look: look, dark: dark)
         layer.symbolSortKey = NSExpression(forKeyPath: "sortKey")
         return layer
     }

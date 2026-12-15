@@ -18,10 +18,10 @@ final class TimelineLayers {
     private var dark = false
     private var drawing: TimelineDrawing?
 
-    func attach(to style: MLNStyle, styleJSON: String?, dark: Bool) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts, dark: Bool) {
         self.style = style
         self.dark = dark
-        anchor = SelectedPlaceLayers.slotAnchors(styleJSON)["middle"]
+        anchor = styleFacts.slots["middle"]
         draw()
     }
 

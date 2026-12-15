@@ -21,9 +21,9 @@ final class SelectedPlaceLayers {
     private var accent: UIColor = .systemBlue
 
     /// A new style has none of these layers; add them again over it.
-    func attach(to style: MLNStyle, styleJSON: String?) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts) {
         self.style = style
-        anchors = Self.slotAnchors(styleJSON)
+        anchors = styleFacts.slots
         draw()
     }
 
@@ -110,14 +110,6 @@ final class SelectedPlaceLayers {
         } else {
             style.addLayer(layer)
         }
-    }
-
-    static func slotAnchors(_ styleJSON: String?) -> [String: String] {
-        guard let data = styleJSON?.data(using: .utf8),
-              let style = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let slots = (style["metadata"] as? [String: Any])?["parchment:slots"] as? [String: Any]
-        else { return [:] }
-        return slots.compactMapValues { $0 as? String }
     }
 }
 

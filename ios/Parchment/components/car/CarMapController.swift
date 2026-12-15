@@ -18,7 +18,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private let guidance = GuidanceStore.shared
 
     private var dark: Bool
-    private var styleJSON: String?
+    private var styleFacts = BasemapStyleFacts.none
     private var follow = FollowCamera(zoom: 16, pitch: 0, bearing: 0)
     private var followSynced = false
     private var marker: NavigationMarkerAnnotation?
@@ -100,15 +100,15 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         variant.basemap = ImageryStack.drawnBasemap(settings.basemap, stack: imagery, hasStyle: styles.hasStyle(variant))
         let selection = BasemapSelection(variant: variant, server: ServerStore.shared.selected, projection: .mercator, imagery: imagery)
         guard let style = styles.style(for: selection, decks: false) else { return }
-        styleJSON = style
+        styleFacts = BasemapStyleFacts(styleJSON: style)
         mapView.styleJSON = style
     }
 
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
-        guidanceRoute.attach(to: style, styleJSON: styleJSON)
+        guidanceRoute.attach(to: style, styleFacts: styleFacts)
         if role == .main {
-            preview.attach(to: style, styleJSON: styleJSON)
-            savedPlaces.attach(to: style, styleJSON: styleJSON, dark: dark)
+            preview.attach(to: style, styleFacts: styleFacts)
+            savedPlaces.attach(to: style, styleFacts: styleFacts, dark: dark)
             savedPlaces.show(places: SavedPlacesStore().places, markers: [])
         }
         applyDeclutter(style)

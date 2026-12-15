@@ -41,6 +41,7 @@ struct ParchmentApp: App {
         WindowGroup(id: SettingsWindow.id) {
             SettingsWindow().windowScope(WindowRegistry.shared.settingsScope).toggleStyle(.switch)
         }
+            .defaultSize(SettingsWindow.defaultSize)
             .handlesExternalEvents(matching: [])
         #endif
     }

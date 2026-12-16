@@ -28,7 +28,7 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
             let window = CGSize(width: proxy.size.width + safe.leading + safe.trailing, height: proxy.size.height + safe.top + safe.bottom)
             let width = GuidanceDash.contentWidth(window: window.width, safeLeading: safe.leading)
             let columnTrailing = GuidanceDash.columnWidth(window: window.width) - safe.leading
-            let roomy = GuidanceDash.isRoomy(height: window.height)
+            let roomy = GuidanceDash.isRoomy(height: window.height) && !AppPlatform.isMac
             ZStack(alignment: .topLeading) {
                 Color.clear
                 banner

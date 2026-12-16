@@ -185,9 +185,9 @@ struct GuidanceView: View {
 
     private var isDash: Bool { layout == .wide }
 
-    /// The window, safe area included: roomy windows get the dash's larger sizes.
+    /// The window, safe area included: roomy windows get the dash's larger, arm's-length sizes. A Mac is read up close.
     private var isRoomyDash: Bool {
-        isDash && GuidanceDash.isRoomy(height: size.height + safeArea.top + safeArea.bottom)
+        isDash && !AppPlatform.isMac && GuidanceDash.isRoomy(height: size.height + safeArea.top + safeArea.bottom)
     }
 
     /// The dash column's trailing edge from the window's leading edge, which guidance cameras frame beside.

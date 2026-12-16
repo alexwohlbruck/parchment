@@ -30,7 +30,7 @@ struct MacSidebarLayout<Map: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
                 .toolbar { MacMapToolbar() }
                 .overlay(alignment: .topLeading) {
-                    if router.isContentOpen {
+                    if router.isContentOpen, !isGuiding {
                         MacPagePane()
                             .padding(.top, MacSidebarMetrics.paneTop - MacSidebarMetrics.paneInset)
                             .ignoresSafeArea(edges: .vertical)
@@ -54,11 +54,15 @@ struct MacSidebarLayout<Map: View>: View {
     private var cover: CGFloat {
         // In street view's inset the map is clear of the sidebar already.
         if streetView.isOpen && !streetView.mapLarge { return 0 }
-        return mapSafeLeading + (router.isContentOpen ? MacSidebarMetrics.paneWidth + MacSidebarMetrics.paneInset * 2 : 0)
+        return mapSafeLeading + (router.isContentOpen && !isGuiding ? MacSidebarMetrics.paneWidth + MacSidebarMetrics.paneInset * 2 : 0)
     }
 
+    /// Guidance takes the window's leading column for its own, so the sidebar and the page fold away until it ends.
+    private var isGuiding: Bool { router.route.container == .immersive }
+
     private var visibility: Binding<NavigationSplitViewVisibility> {
-        Binding(get: { sidebarVisible ? .all : .detailOnly }, set: { sidebarVisible = $0 != .detailOnly })
+        Binding(get: { sidebarVisible && !isGuiding ? .all : .detailOnly },
+                set: { if !isGuiding { sidebarVisible = $0 != .detailOnly } })
     }
 }
 

@@ -51,10 +51,10 @@ struct GuidanceMapButtons: View {
     private func button(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font((large ? Font.title2 : .title3).weight(.medium))
+                .font((large ? Font.title2 : AppPlatform.isMac ? .body : .title3).weight(.medium))
                 .contentTransition(.symbolEffect(.replace))
         }
-        .glassCircleButton(size: large ? 64 : 48)
+        .glassCircleButton(size: large ? 64 : AppPlatform.isMac ? MapControlMetrics.size : 48)
         .accessibilityLabel(Text(label))
     }
 }

@@ -102,4 +102,10 @@ describe('resolveAskAccess when Ask is turned off', () => {
     enabled = false
     expect(await resolveAskAccess('u1')).toEqual({ allowed: false, reason: 'turned-off' })
   })
+
+  test('says no key exists before that it is off, so the app hides Ask entirely', async () => {
+    records = []
+    enabled = false
+    expect(await resolveAskAccess('u1')).toEqual({ allowed: false, reason: 'not-configured' })
+  })
 })

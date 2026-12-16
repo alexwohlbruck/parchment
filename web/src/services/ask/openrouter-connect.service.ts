@@ -3,7 +3,6 @@ import router from '@/router'
 import { AppRoute } from '@/router/app-route'
 import { authorizeUrl, codeChallenge, randomToken } from '@/lib/ask/openrouter-pkce'
 import { useIntegrationService } from '@/services/integrations/integrations.service'
-import { useAskStore } from '@/stores/ask.store'
 import {
   IntegrationCapabilityId,
   IntegrationId,
@@ -24,7 +23,6 @@ const pending = useSessionStorage<PendingConnect | null>('openrouter-connect', n
 
 export function useOpenRouterConnect() {
   const integrationService = useIntegrationService()
-  const askStore = useAskStore()
 
   async function start(returnTo: string) {
     const verifier = randomToken()
@@ -61,7 +59,6 @@ export function useOpenRouterConnect() {
       'server-key',
       IntegrationScope.USER,
     )
-    askStore.access = null
     return request.returnTo
   }
 

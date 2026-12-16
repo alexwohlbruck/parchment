@@ -1,23 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { CheckIcon, CopyIcon, LinkIcon, MessageCircleQuestionIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { SettingsSection, SettingsItem } from '@/components/settings'
-import { AppRoute } from '@/router/app-route'
 import { useServerUrl } from '@/lib/api'
 import { useClipboard } from '@/composables/useClipboard'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
+import { useAskSettingsService } from '@/services/ask/ask-settings.service'
 import { PermissionId } from '@/types/auth.types'
 
 const { t } = useI18n()
-const router = useRouter()
 const serverUrl = useServerUrl()
 const { copy, copied } = useClipboard()
 const authService = useAuthService()
 const askPreferences = useAskPreferencesStore()
+const askSettings = useAskSettingsService()
 
 const connectorUrl = computed(() => new URL('/mcp', serverUrl.value).toString())
 const hasAsk = computed(() => authService.hasPermission(PermissionId.PREMIUM_ASK))
@@ -57,7 +56,7 @@ const askOn = computed(() => askPreferences.preferences.enabled)
       :description="t('settings.connections.assistants.askOff.description')"
       :icon="MessageCircleQuestionIcon"
     >
-      <Button variant="outline" size="sm" @click="router.push({ name: AppRoute.ASK_SETTINGS })">
+      <Button variant="outline" size="sm" @click="askSettings.update({ enabled: true })">
         {{ t('settings.connections.assistants.askOff.action') }}
       </Button>
     </SettingsItem>

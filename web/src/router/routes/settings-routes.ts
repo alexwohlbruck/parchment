@@ -3,6 +3,8 @@ import type { RouteRecordRaw } from 'vue-router'
 import Map from '@/views/Map.vue'
 
 import { AppRoute } from '@/router/app-route'
+import { useAskService } from '@/services/ask/ask.service'
+import { isAskConfigured } from '@/lib/ask/ask-access'
 
 // Dev-only. `import.meta.env.DEV` is statically replaced, so production builds
 // drop this route and everything it reaches (`@/dev/gpx-simulator`, the
@@ -16,6 +18,11 @@ const DEV_ROUTES: RouteRecordRaw[] = import.meta.env.DEV
       },
     ]
   : []
+
+async function requireAskConfigured() {
+  const access = await useAskService().loadAccess().catch(() => null)
+  return isAskConfigured(access) || { name: AppRoute.SETTINGS }
+}
 
 function keepDefaultView(to, from) {
   if (from.matched.length) {
@@ -64,6 +71,7 @@ export const settingsRoute: RouteRecordRaw = {
       path: '/settings/ask',
       name: AppRoute.ASK_SETTINGS,
       component: () => import('@/views/settings/pages/AskPage.vue'),
+      beforeEnter: requireAskConfigured,
     },
     {
       path: '/settings/connections',

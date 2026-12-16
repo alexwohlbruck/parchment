@@ -36,7 +36,7 @@ struct IntegrationCatalogView: View {
     }
 
     var body: some View {
-        List {
+        GroupedList {
             if !degradedNames.isEmpty {
                 Section { degradedBanner }
             }

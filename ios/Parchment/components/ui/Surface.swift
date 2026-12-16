@@ -49,7 +49,7 @@ extension View {
     /// A `List` or `Form` in the one grouped style: inset sections on the page's surface. Its rows take their
     /// platter from `platterRows()`.
     func groupedList() -> some View {
-        modifier(GroupedList())
+        modifier(GroupedListStyle())
     }
 
     /// Gives every row inside a grouped list the surface's platter. Goes on the list's content, since a row background
@@ -79,6 +79,17 @@ struct GroupedForm<Content: View>: View {
     }
 }
 
+/// A `List` in the same grouped style, for pages of records rather than controls.
+struct GroupedList<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        List { content.platterRows() }
+            .listStyle(.insetGrouped)
+            .groupedList()
+    }
+}
+
 /// A grouped list's cell background.
 struct PlatterFill: View {
     @Environment(\.surface) private var surface
@@ -96,7 +107,7 @@ private struct SurfaceBackground: ViewModifier {
     }
 }
 
-private struct GroupedList: ViewModifier {
+private struct GroupedListStyle: ViewModifier {
     @Environment(\.surface) private var surface
 
     func body(content: Content) -> some View {

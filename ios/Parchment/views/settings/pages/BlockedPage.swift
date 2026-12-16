@@ -6,7 +6,7 @@ struct BlockedPage: View {
     private let blocks = BlocksStore.shared
 
     var body: some View {
-        List {
+        GroupedList {
             if blocks.blocks.isEmpty {
                 Text("settings.account.blocked.empty").foregroundStyle(.secondary)
             }

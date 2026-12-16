@@ -4,6 +4,7 @@
 
 ### Changed
 
+* Ask settings only appear when Ask is set up on your server or with your own key.
 * The 3D map no longer draws power lines or the overhead wires above light rail and streetcar tracks.
 
 ### Fixed

@@ -3,7 +3,11 @@ import SwiftUI
 
 /// `WeatherControl.vue`: the temperature at the map's centre, with the air quality under it, on a glass chip.
 struct WeatherControl: View {
+    /// In the Mac window's toolbar, which draws its own glass and sizes the item.
+    var inToolbar = false
     @State private var details: Shown?
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
 
     private let store = WeatherStore.shared
     private let settings = MapSettingsStore.shared
@@ -13,7 +17,7 @@ struct WeatherControl: View {
         // A ZStack, unlike a Group, stays in the hierarchy without a reading, so the sheet can present from it.
         ZStack {
             if settings.weatherControl == .always, !store.loading, let weather = store.weather {
-                chip(weather).padding(.bottom, 8).transition(.opacity)
+                if inToolbar { toolbarItem(weather) } else { chip(weather).padding(.bottom, 8).transition(.opacity) }
             }
         }
         .animation(.smooth, value: store.weather == nil || store.loading)
@@ -60,6 +64,41 @@ struct WeatherControl: View {
         .hoverEffect(.highlight)
         .help(Text(verbatim: label(weather)))
         .accessibilityLabel(Text(verbatim: label(weather)))
+    }
+
+    /// The Mac toolbar draws a button's symbol in one colour and drops a custom label, so the full-colour symbol and the
+    /// temperature are drawn to an image first, as the account button draws its photo. The air quality stays in the tooltip.
+    private func toolbarItem(_ weather: WeatherData) -> some View {
+        Button { details = Shown(weather: weather) } label: {
+            if let image = toolbarImage(weather) {
+                Image(uiImage: image)
+            } else {
+                Text(verbatim: WeatherUnits.degrees(weather.temperature, imperial: imperial))
+            }
+        }
+        .tint(nil)
+        .help(Text(verbatim: label(weather)))
+        .accessibilityLabel(Text(verbatim: label(weather)))
+    }
+
+    private func toolbarImage(_ weather: WeatherData) -> UIImage? {
+        let content = HStack(spacing: 5) {
+            Image(systemName: symbol(weather))
+                .symbolRenderingMode(.multicolor)
+                .font(.system(size: 16, weight: .medium))
+            Text(verbatim: WeatherUnits.degrees(weather.temperature, imperial: imperial))
+                .font(.system(size: 15, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+        }
+        .environment(\.colorScheme, colorScheme)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = displayScale
+        return renderer.uiImage?.withRenderingMode(.alwaysOriginal)
+    }
+
+    private func symbol(_ weather: WeatherData) -> String {
+        WeatherGlyph.of(condition: weather.condition, description: weather.conditionDescription, icon: weather.conditionIcon).symbol
     }
 
     /// The web's tooltip: "overcast clouds, 8°F • Air quality: Good".

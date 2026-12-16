@@ -43,8 +43,9 @@ struct MapControls: View {
         .padding(.bottom, (layout == .tabletop ? map.floatingBottomCover : 0) + (column?.bottom ?? 0) + FloatingSheetMetrics.margin)
     }
 
-    /// Maps on Mac: the rest of the controls are in the window's toolbar (`MacMapToolbar`). Weather at the top leading
-    /// corner beside the sidebar and any open page, map info under it at the bottom; sync and the compass trailing.
+    /// Maps on Mac: the rest of the controls, weather among them, are in the window's toolbar (`MacMapToolbar`). The
+    /// battery saver at the top leading corner beside the sidebar and any open page, map info under it at the bottom;
+    /// sync and the compass trailing.
     private var mac: some View {
         ZStack {
             VStack(alignment: .trailing, spacing: 10) {
@@ -53,9 +54,10 @@ struct MapControls: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             VStack(alignment: .leading, spacing: 10) {
-                topLeading
+                BatterySaverControl()
+                    .animation(.smooth, value: PowerStore.shared.saving)
                 Spacer(minLength: 0)
-                MapControlButton(label: t("map.controls.mapInfo"), systemImage: "info") { AboutStore.shared.isOpen = true }
+                MapControlButton(label: t("map.controls.mapInfo"), systemImage: "info", size: 28) { AboutStore.shared.isOpen = true }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .padding(.leading, map.leadingCover)
@@ -63,6 +65,7 @@ struct MapControls: View {
         }
         .padding(10)
         .padding(.top, MacSidebarMetrics.paneTop - 10)
+        .refreshesWeather()
     }
 
     private var phone: some View {

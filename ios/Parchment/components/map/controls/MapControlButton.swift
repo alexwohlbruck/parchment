@@ -10,17 +10,18 @@ struct MapControlButton: View {
     var isOn: Bool?
     /// Inside a `MapControlGroup`, which draws the glass around its buttons.
     var grouped = false
+    var size = MapControlMetrics.size
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .scaledFont(MapControlMetrics.glyph, weight: .medium, relativeTo: .body, cap: .xxxLarge)
+                .scaledFont(MapControlMetrics.glyph * size / MapControlMetrics.size, weight: .medium, relativeTo: .body, cap: .xxxLarge)
                 .modifier(ToggleTint(isOn: isOn))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(minWidth: 28, minHeight: 28)
         }
-        .modifier(ControlGlass(grouped: grouped))
+        .modifier(ControlGlass(grouped: grouped, size: size))
         .help(Text(verbatim: label))
         .accessibilityLabel(label)
         .accessibilityInputLabels([label] + inputLabels)
@@ -34,16 +35,17 @@ struct MapControlButton: View {
 
 private struct ControlGlass: ViewModifier {
     var grouped: Bool
+    var size: CGFloat
 
     func body(content: Content) -> some View {
         if grouped {
             content
                 .buttonStyle(.plain)
-                .frame(width: MapControlMetrics.size, height: MapControlMetrics.size)
+                .frame(width: size, height: size)
                 .contentShape(.rect)
                 .hoverEffect(.highlight)
         } else {
-            content.glassCircleButton(size: MapControlMetrics.size)
+            content.glassCircleButton(size: size)
         }
     }
 }

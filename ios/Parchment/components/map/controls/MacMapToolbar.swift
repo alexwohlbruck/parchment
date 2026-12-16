@@ -1,7 +1,7 @@
 import ParchmentKit
 import SwiftUI
 
-/// Maps on Mac: the map's controls live in the window's toolbar, where the titlebar takes clicks anyway, with zoom paired as
+/// Maps on Mac: the map's controls and the weather live in the window's toolbar, where the titlebar takes clicks anyway, with zoom paired as
 /// the floating column pairs it, and what the map shows paired after it. Catalyst draws a tinted toolbar button filled,
 /// so each group clears the app's accent with `.tint(nil)`.
 struct MacMapToolbar: ToolbarContent {
@@ -14,6 +14,11 @@ struct MacMapToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         @Bindable var map = map
+        // Added once there's a reading: an item that starts empty keeps its empty size in Catalyst's toolbar.
+        if settings.weatherControl == .always, WeatherStore.shared.weather != nil {
+            ToolbarItem(placement: .topBarLeading) { WeatherControl(inToolbar: true) }
+        }
+
         ToolbarItem(placement: .topBarTrailing) {
             Button(t("map.controls.locate"), systemImage: map.isFollowingUser ? "location.fill" : "location") { map.locate() }
                 .tint(nil)

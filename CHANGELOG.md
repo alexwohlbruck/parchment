@@ -2,8 +2,11 @@
 
 ### Added
 
+* Pick any OpenRouter model for Ask from a searchable list, with the tested ones pinned on top.
+
 ### Changed
 
+* Ask now runs on Meta's Muse Ember 1.1, which finds businesses and their details more reliably at about the same speed.
 * The 3D map no longer draws power lines or the overhead wires above light rail and streetcar tracks.
 
 ### Fixed

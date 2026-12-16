@@ -50,7 +50,7 @@
 
 ### Changed
 
-* Mac: map controls and your account live in the window's toolbar, as in a desktop app.
+* Mac: map controls and your account live in the window's toolbar as paired buttons, and stay there while a page is open.
 * iPhone, iPad, Mac, Apple Watch and Android: features your plan doesn't include now say which plan has them.
 * Ask only uses AI providers that don't train on your questions or keep them.
 * Content you report disappears for you right away.

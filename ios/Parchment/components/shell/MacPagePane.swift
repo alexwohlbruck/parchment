@@ -32,8 +32,6 @@ private struct PaneStack: View {
                 MapRouteView(route: route)
                     .modifier(PaneHeader(fallbackTitle: SidebarItem(route: route)?.title))
                     .containerBackground(.clear, for: .navigation)
-                    // The pane draws its own header; Catalyst's empty navigation bar would sit over it and take its clicks.
-                    .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: AppRoute.self) { _ in EmptyView() }
             }
             .id(route)

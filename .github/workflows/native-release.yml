@@ -35,9 +35,9 @@ jobs:
   ios:
     name: Native iOS and Mac to TestFlight
     if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && inputs.platforms != 'android'
-    runs-on: macos-26
+    runs-on: xcode-27
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       ASC_KEY_ID: ${{ secrets.APPLE_API_KEY }}
       ASC_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER }}
       ASC_KEY_PATH: ${{ github.workspace }}/../asc/AuthKey.p8

@@ -5,6 +5,8 @@ import SwiftUI
 /// (`RecoveryWordsHint.vue`) badges the button and leads the menu.
 struct AccountMenu: View {
     var size: CGFloat = 40
+    /// A toolbar takes its menu's label as an image at the image's own size, so the avatar is drawn to `size` first.
+    var inToolbar = false
 
     @State private var confirmingSignOut = false
     @State private var showingWords = false
@@ -84,7 +86,8 @@ struct AccountMenu: View {
     @ViewBuilder
     private func avatar(size: CGFloat) -> some View {
         if let me = auth.me {
-            Avatar(image: auth.picture, initials: me.initials, size: size)
+            let avatar = Avatar(image: auth.picture, initials: me.initials, size: size)
+            if inToolbar, let image = avatar.rendered() { Image(uiImage: image) } else { avatar }
         } else {
             Image(systemName: "person.crop.circle.fill")
                 .resizable()

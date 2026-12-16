@@ -43,31 +43,18 @@ struct MapControls: View {
         .padding(.bottom, (layout == .tabletop ? map.floatingBottomCover : 0) + (column?.bottom ?? 0) + FloatingSheetMetrics.margin)
     }
 
-    /// Maps on Mac down the top trailing edge: your account, map modes over location in one capsule, zoom, 3D and the
-    /// compass; weather at the bottom trailing corner and Look Around at the bottom leading one, beside the sidebar.
+    /// Maps on Mac: the rest of the controls are in the window's toolbar (`MacMapToolbar`). Sync and the compass at
+    /// the top trailing corner, weather and map info at the bottom.
     private var mac: some View {
         VStack(alignment: .trailing, spacing: 10) {
-            HStack(spacing: 8) {
-                SyncStatusChip(height: MapControlMetrics.size)
-                AccountMenu(size: MapControlMetrics.size)
-            }
-            MapControlGroup {
-                LayerControl(grouped: true)
-                LocateControl(grouped: true)
-            }
-            if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
-            PitchControl()
+            SyncStatusChip(height: MapControlMetrics.size)
             CompassControl()
             Spacer(minLength: 0)
             MapControlButton(label: t("map.controls.mapInfo"), systemImage: "info") { AboutStore.shared.isOpen = true }
             topLeading
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .overlay(alignment: .bottomLeading) {
-            StreetViewControl().padding(.leading, map.floatingCardTrailing)
-        }
         .padding(10)
-        // Level with the page pane, clear of the titlebar strip that takes real clicks.
         .padding(.top, MacSidebarMetrics.paneTop - 10)
     }
 

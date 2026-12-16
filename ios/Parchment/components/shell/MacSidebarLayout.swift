@@ -28,6 +28,7 @@ struct MacSidebarLayout<Map: View>: View {
                 .environment(\.sidebarCover, mapSafeLeading)
                 .ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
+                .overlay(alignment: .top) { titlebarBand }
                 .overlay(alignment: .topLeading) {
                     if router.isContentOpen {
                         MacPagePane()
@@ -47,6 +48,16 @@ struct MacSidebarLayout<Map: View>: View {
             mapStore.leadingCover = cover
             mapStore.floatingCardTrailing = cover
         }
+    }
+
+    /// As Maps: the titlebar is a blurred band over the map, so the strip that drags the window looks like a bar.
+    private var titlebarBand: some View {
+        Rectangle()
+            .fill(.bar)
+            .frame(height: MacSidebarMetrics.titlebarHeight)
+            .overlay(alignment: .bottom) { Divider() }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 
     /// How far the sidebar and the pane reach over the map from its leading edge.
@@ -76,9 +87,9 @@ nonisolated enum MacSidebarMetrics {
     static let paneWidth: CGFloat = 282
     static let paneRadius: CGFloat = 18
     static let paneInset: CGFloat = 8
-    /// As Maps: just under the compact titlebar. Higher, the titlebar takes real clicks on the pane's header to drag
-    /// the window (AXPress still works, so only a real click shows it).
-    static let paneTop: CGFloat = 30
+    /// The compact titlebar. Real clicks there drag the window, even on views drawn under it.
+    static let titlebarHeight: CGFloat = 38
+    static let paneTop: CGFloat = titlebarHeight + paneInset
     /// A field pinned to the pane's foot, as Ask's composer: one inset on the sides and bottom, corners concentric with the pane's.
     static let footInset: CGFloat = 8
     static let footRadius: CGFloat = paneRadius - footInset

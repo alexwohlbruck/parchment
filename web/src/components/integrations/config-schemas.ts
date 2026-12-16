@@ -13,7 +13,8 @@ import {
 const toPickerOption = (model: LanguageModelOption) => ({
   value: model.id,
   label: model.name,
-  detail: [model.provider, model.inputPrice ? `$${model.inputPrice}/M` : 'Free'].filter(Boolean).join(' · '),
+  detail: model.inputPrice ? `$${model.inputPrice}/M` : 'Free',
+  group: model.provider,
 })
 
 export interface SchemaConfig {
@@ -96,7 +97,7 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
           ],
           load: async () => (await listOpenRouterModels()).map(toPickerOption),
           pinnedHeading: 'Recommended',
-          optionsHeading: 'All models',
+          ungroupedHeading: 'Other',
           searchPlaceholder: 'Search models',
           customLabel: id => `Use ${id}`,
           emptyLabel: 'No models match',

@@ -34,7 +34,7 @@ export interface ConfigItem {
     pinned: PickerOption[]
     load?: () => Promise<PickerOption[]>
     pinnedHeading: string
-    optionsHeading: string
+    ungroupedHeading: string
     searchPlaceholder?: string
     customLabel: (value: string) => string
     emptyLabel?: string

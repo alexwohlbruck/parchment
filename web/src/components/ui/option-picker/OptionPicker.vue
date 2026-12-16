@@ -14,6 +14,7 @@ export interface PickerOption {
   value: string
   label: string
   detail?: string
+  group?: string
   removable?: boolean
 }
 

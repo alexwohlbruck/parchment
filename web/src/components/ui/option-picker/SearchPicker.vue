@@ -22,7 +22,7 @@ const props = defineProps<{
   placeholder?: string
   searchPlaceholder?: string
   pinnedHeading: string
-  optionsHeading: string
+  ungroupedHeading: string
   customLabel: (value: string) => string
   loading?: boolean
   disabled?: boolean
@@ -34,13 +34,16 @@ const open = ref(false)
 const query = ref('')
 
 const byValue = computed(() => new Map(props.options.map(option => [option.value, option])))
-const pinned = computed(() => props.pinned.map(option => ({ ...byValue.value.get(option.value), ...option })))
+const pinned = computed(() => props.pinned.map((option) => {
+  const loaded = byValue.value.get(option.value)
+  return { ...option, detail: [loaded?.group, loaded?.detail].filter(Boolean).join(' · ') }
+}))
 const pinnedValues = computed(() => new Set(props.pinned.map(option => option.value)))
 const rest = computed(() => props.options.filter(option => !pinnedValues.value.has(option.value)))
 
 const matches = (option: PickerOption) => {
   const q = query.value.trim().toLowerCase()
-  return !q || [option.label, option.value, option.detail].some(text => text?.toLowerCase().includes(q))
+  return !q || [option.label, option.value, option.group].some(text => text?.toLowerCase().includes(q))
 }
 
 const current = computed(() =>
@@ -52,7 +55,17 @@ const shownPinned = computed(() => {
   const list = current.value && !pinnedValues.value.has(current.value.value) ? [...pinned.value, current.value] : pinned.value
   return list.filter(matches)
 })
-const shownRest = computed(() => rest.value.filter(option => option.value !== props.modelValue && matches(option)))
+const shownGroups = computed(() => {
+  const groups = new Map<string, PickerOption[]>()
+  for (const option of rest.value) {
+    if (option.value === props.modelValue || !matches(option)) continue
+    const heading = option.group ?? props.ungroupedHeading
+    groups.set(heading, [...(groups.get(heading) ?? []), option])
+  }
+  return [...groups].sort(([a], [b]) =>
+    a === props.ungroupedHeading ? 1 : b === props.ungroupedHeading ? -1 : a.localeCompare(b, undefined, { sensitivity: 'base' }),
+  )
+})
 const custom = computed(() => {
   const q = query.value.trim()
   return q.includes('/') && !q.includes(' ') && q !== props.modelValue && !byValue.value.has(q) ? q : ''
@@ -113,12 +126,12 @@ function select(value: unknown) {
             {{ customLabel(custom) }}
           </ComboboxItem>
         </ComboboxGroup>
-        <ComboboxGroup v-if="shownRest.length || loading" :heading="optionsHeading">
-          <div v-if="loading" class="flex justify-center py-3">
-            <Spinner class="size-4" />
-          </div>
+        <div v-if="loading" class="flex justify-center py-3">
+          <Spinner class="size-4" />
+        </div>
+        <ComboboxGroup v-for="[heading, group] in shownGroups" :key="heading" :heading="heading">
           <ComboboxItem
-            v-for="option in shownRest"
+            v-for="option in group"
             :key="option.value"
             :value="option.value"
             class="pl-8"

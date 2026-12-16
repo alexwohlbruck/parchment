@@ -2,6 +2,7 @@ import { distance } from '@turf/turf'
 import type { Place } from '../../types/place.types'
 import { sameAddress } from './address-match'
 import { splitStreet } from './business-tags'
+import { streetParts } from './address-unit'
 import type { SiteBusiness } from './schema-org'
 import { siteCasing, titleCase } from './site-name'
 
@@ -28,10 +29,11 @@ export function geocodedAddress(address: SiteBusiness['address'], match: Place):
   const found = match.address?.value
   const street = found?.street1 ?? match.name?.value
   if (!street || !splitStreet(street)['addr:housenumber']) return address
-  const unit = address?.street?.split(',').slice(1).map((part) => part.trim()).filter(Boolean) ?? []
+  const line = address?.street?.trim() ?? ''
+  const unit = line.slice(streetParts(line).street.length)
   return {
     ...address,
-    street: [siteCasing(street, address?.street ?? ''), ...unit].join(', '),
+    street: siteCasing(street, line) + unit,
     // The site's own city: New York's geocoder says "New York" where OSM writes "Brooklyn".
     locality: address?.locality ? titleCase(address.locality) : found?.locality,
     region: found?.region ?? address?.region,

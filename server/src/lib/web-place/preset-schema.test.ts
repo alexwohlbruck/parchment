@@ -68,6 +68,23 @@ describe('checkClaims', () => {
     expect(tags).toEqual({})
     expect(rejected.map(({ key }) => key).sort()).toEqual(['capacity', 'cuisine', 'delivery', 'michelin_stars', 'takeaway'])
   })
+
+  test('keeps a listed field to the values the schema documents', () => {
+    const dentist = presetFieldSpecs('amenity/dentist')
+    const text = 'General and cosmetic dentistry.'
+    const claim = (value: string) => ({ 'healthcare:speciality': { value, quote: text } })
+    expect(checkClaims(claim('general'), dentist, text).tags).toEqual({ 'healthcare:speciality': 'general' })
+    expect(checkClaims(claim('cosmetic'), dentist, text).tags).toEqual({})
+  })
+
+  test('takes a number only where the quote says it whole, and the words its cue needs', () => {
+    const floor = { key: 'addr:floor', type: 'number', label: 'floor', cue: /\bfloor\b/ }
+    const text = 'Suite 650, on the 6th floor. Suite 6.'
+    const claim = (quote: string) => checkClaims({ 'addr:floor': { value: '6', quote } }, [floor], text).tags
+    expect(claim('on the 6th floor')).toEqual({ 'addr:floor': '6' })
+    expect(claim('Suite 650')).toEqual({})
+    expect(claim('Suite 6')).toEqual({})
+  })
 })
 
 test('takes only hours the OSM parser reads without guessing', () => {

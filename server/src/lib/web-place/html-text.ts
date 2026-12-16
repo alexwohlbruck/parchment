@@ -1,5 +1,5 @@
 import { declaredNames } from './schema-org'
-import { hostOf } from './listing-site'
+import { facebookPage, hostOf, instagramProfile } from './listing-site'
 
 const MAX_TEXT = 12_000
 
@@ -155,4 +155,17 @@ export function siteLinks(html: string, base: string): { url: string; label: str
     } catch {}
   }
   return [...links].map(([url, label]) => ({ url, label }))
+}
+
+const PROFILES = { 'contact:facebook': facebookPage, 'contact:instagram': instagramProfile }
+
+/** The business's own social profiles its page links to, when it links just one on each network. */
+export function socialProfiles(html: string): Record<string, string> {
+  const hrefs = [...html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["']/gi)].map(([, href]) => href)
+  return Object.fromEntries(
+    Object.entries(PROFILES).flatMap(([key, profile]) => {
+      const found = new Set(hrefs.map(profile).filter(Boolean))
+      return found.size === 1 ? [[key, [...found][0]!]] : []
+    }),
+  )
 }

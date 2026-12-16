@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { contactLinks, pageText, siteNames } from './html-text'
+import { contactLinks, pageText, siteNames, socialProfiles } from './html-text'
 import { nameMatch, sameName, typedName } from './name-match'
 import { facebookPage, instagramProfile, isListingSite } from './listing-site'
 
@@ -64,6 +64,12 @@ describe('pageText', () => {
     const html = `<meta property="og:description" content="641 Followers" /><meta content="Homestretch Bar on Instagram: &quot;214 Kings Highway&quot;" name="description" />`
     expect(pageText(html)).toBe('Homestretch Bar on Instagram: "214 Kings Highway"\n641 Followers')
   })
+})
+
+test('socialProfiles takes the one profile a site links on each network', () => {
+  const html = `<a href="https://www.instagram.com/joecoffee/">IG</a><a href="https://www.facebook.com/sharer/sharer.php?u=x">Share</a>
+    <a href="https://www.facebook.com/joecoffee">FB</a><a href="https://www.facebook.com/otherplace">FB</a>`
+  expect(socialProfiles(html)).toEqual({ 'contact:instagram': 'https://www.instagram.com/joecoffee' })
 })
 
 describe('contactLinks', () => {

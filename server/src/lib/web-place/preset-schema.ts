@@ -1,5 +1,6 @@
 import oh from 'opening_hours'
 import { getPresetById, getPresetFields, listPresets, type FieldDefinition } from '../osm/osm-presets'
+import { documentedValues } from '../osm/taginfo'
 
 export const BUSINESS_KEYS = new Set(['amenity', 'shop', 'craft', 'office', 'tourism', 'leisure', 'healthcare', 'club'])
 
@@ -36,6 +37,8 @@ export interface FieldSpec {
   options?: string[]
   /** What each option reads as, for finding it in a quote. */
   optionLabels?: Record<string, string>
+  /** Words the quote has to contain besides the value. */
+  cue?: RegExp
 }
 
 const READ_TYPES = new Set(['check', 'defaultCheck', 'combo', 'semiCombo', 'multiCombo', 'radio', 'number', 'text'])
@@ -102,6 +105,10 @@ export function checkClaims(claims: Record<string, Claim | null>, specs: FieldSp
       reject('quote is not on the page')
       continue
     }
+    if (spec.cue && !spec.cue.test(quote)) {
+      reject(`the quote doesn't say it`)
+      continue
+    }
     const tags = fieldTags(spec, value, quote)
     if (!tags) {
       reject(spec.options?.some((option) => value.split(';').includes(option)) ? `the quote doesn't say "${value}"` : `"${value}" is not a value the schema allows`)
@@ -112,9 +119,12 @@ export function checkClaims(claims: Record<string, Claim | null>, specs: FieldSp
   return result
 }
 
+/** Keys whose documented values are only the common ones: OSM uses hundreds of cuisines. */
+const OPEN_LISTS = new Set(['cuisine'])
+
 function fieldTags(spec: FieldSpec, value: string, quote: string): Record<string, string> | null {
   const values = value.split(';').map((part) => part.trim()).filter(Boolean)
-  const known = (part: string) => !!spec.options?.includes(part)
+  const known = (part: string) => !!spec.options?.includes(part) || documentedValues(spec.key).includes(part)
   // A list field names things, so each one has to be named in the quote, whether or not the schema lists it.
   const named = (part: string) =>
     [part.replace(/_/g, ' '), spec.optionLabels?.[part], known(part) ? part.replace(/_shop$/, '') : undefined].some(
@@ -131,13 +141,18 @@ function fieldTags(spec: FieldSpec, value: string, quote: string): Record<string
       if (!values.every((part) => /^[a-z0-9_]+$/.test(part) && named(part))) return null
       return Object.fromEntries(values.map((part) => [`${spec.key}${part}`, 'yes']))
     case 'semiCombo':
-      if (!values.every((part) => /^[a-z0-9_:-]+$/.test(part) && named(part))) return null
+      if (!values.every((part) => /^[a-z0-9_:-]+$/.test(part) && named(part) && (!spec.options || OPEN_LISTS.has(spec.key) || known(part)))) return null
       return { [spec.key]: values.join(';') }
     case 'number':
-      return /^\d+(?:\.\d+)?$/.test(value) && quote.includes(value) ? { [spec.key]: value } : null
+      return /^\d+(?:\.\d+)?$/.test(value) && hasNumber(quote, value) ? { [spec.key]: value } : null
     default:
       return named(value) ? { [spec.key]: value } : null
   }
+}
+
+/** "6" in "6th floor" or "floor 6.", but not in "650". */
+function hasNumber(text: string, number: string): boolean {
+  return new RegExp(`(?<![\\d.])${number.replace('.', '\\.')}(?:st|nd|rd|th)?(?!\\.?\\d)`).test(text)
 }
 
 /** True for clean OSM syntax the parser reads without guessing, with no rule running two ranges into each other. */

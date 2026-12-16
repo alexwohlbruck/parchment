@@ -196,7 +196,7 @@ export class OverpassAdapter {
           street && houseNumber
             ? `${houseNumber} ${street}`
             : street || undefined,
-        street2: undefined,
+        street2: tags['addr:unit'] ? `#${tags['addr:unit'].replace(/^#/, '')}` : undefined,
         neighborhood: tags['addr:suburb'] || undefined,
         locality:
           city || tags['addr:town'] || tags['addr:village'] || undefined,

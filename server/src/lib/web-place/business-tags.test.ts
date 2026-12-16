@@ -64,3 +64,49 @@ test('credits a business without a website to its Instagram profile', () => {
   expect(tags['contact:instagram']).toBe('https://www.instagram.com/homestretchbar')
   expect(tags.website).toBeUndefined()
 })
+
+describe('an office in a tower', () => {
+  const dentist = {
+    name: 'Dentistry of Uptown Charlotte',
+    types: ['Dentist'],
+    address: { street: '112 S Tryon St STE 650', locality: 'Charlotte', region: 'NC', postalCode: '28284', country: 'US' },
+  }
+
+  test('keeps the suite, and puts it on the floor its number names when the building is that tall', () => {
+    const tags = businessTags({ ...dentist, storeys: 18 }, 'https://dentist.example/')
+    expect(tags).toMatchObject({ 'addr:housenumber': '112', 'addr:street': 'S Tryon St', 'addr:unit': '650', level: '5' })
+  })
+
+  test('leaves the floor out when nothing bounds the guess', () => {
+    expect(businessTags(dentist, 'https://dentist.example/').level).toBeUndefined()
+    expect(businessTags({ ...dentist, storeys: 2 }, 'https://dentist.example/').level).toBeUndefined()
+  })
+
+  test('takes a floor the address states over the suite number', () => {
+    const address = { ...dentist.address, street: '112 S Tryon St, 4th Floor, Suite 650' }
+    expect(businessTags({ ...dentist, address }, 'https://dentist.example/')).toMatchObject({ 'addr:floor': '4', level: '3' })
+  })
+})
+
+describe('matching how the business is already mapped', () => {
+  test('takes the spelling and tags its other locations agree on', () => {
+    const tags = businessTags(
+      { name: 'Joe Coffee', types: ['CafeOrCoffeeShop'], canonical: { name: 'Joe Coffee Company', amenity: 'cafe', cuisine: 'coffee_shop' } },
+      'https://joe.example/',
+    )
+    expect(tags).toMatchObject({ name: 'Joe Coffee Company', amenity: 'cafe', cuisine: 'coffee_shop' })
+  })
+
+  test('recategorises the place as its other locations are mapped', () => {
+    const tags = businessTags({ name: 'Joe', types: ['Restaurant'], canonical: { amenity: 'cafe' } }, 'https://joe.example/')
+    expect(tags.amenity).toBe('cafe')
+  })
+
+  test('fills a chain in from the Name Suggestion Index', () => {
+    const tags = businessTags(
+      { name: 'STARBUCKS', types: ['CafeOrCoffeeShop'], address: { street: '1 Main St', country: 'US' } },
+      'https://starbucks.example/',
+    )
+    expect(tags).toMatchObject({ name: 'Starbucks', brand: 'Starbucks', 'brand:wikidata': 'Q37158', amenity: 'cafe' })
+  })
+})

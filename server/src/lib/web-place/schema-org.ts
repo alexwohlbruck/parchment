@@ -26,6 +26,10 @@ export interface SiteBusiness {
   branch?: string
   /** Its pages say it hasn't opened yet. */
   opensSoon?: boolean
+  /** Tags its other mapped locations agree on, which this one should match. */
+  canonical?: Record<string, string>
+  /** Storeys of the mapped building it is in, which bound the floor a suite number implies. */
+  storeys?: number
 }
 
 type Json = Record<string, any>

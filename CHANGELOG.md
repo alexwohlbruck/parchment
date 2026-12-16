@@ -4,6 +4,7 @@
 
 ### Changed
 
+* Businesses Ask finds online keep their suite and floor, match how the chain or its other locations are mapped, and pick up their social profiles.
 * The 3D map no longer draws power lines or the overhead wires above light rail and streetcar tracks.
 
 ### Fixed

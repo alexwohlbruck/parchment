@@ -1,16 +1,17 @@
-import { closestNamesake } from '../../lib/web-place/namesake'
+import { closestNamesake, sharedTags } from '../../lib/web-place/namesake'
 import { addressMatch, geocodedAddress } from '../../lib/web-place/address-geocode'
 import { userAddress } from '../../lib/web-place/user-address'
+import { buildingAround, mappedStoreys, streetParts, suiteFloor } from '../../lib/web-place/address-unit'
+import { fetchWikidataClaims } from '../integrations/wikidata/wikidata.service'
+import { containingAreas } from '../place/arrival-points.service'
 import { siteName } from '../../lib/web-place/site-name'
-import axios from 'axios'
-import sharp from 'sharp'
 import { createHash } from 'node:crypto'
 import { distance } from '@turf/turf'
 import { SOURCE } from '../../constants/sources'
 import { MemoCache } from '../../lib/memo-cache'
 import { matchTags } from '../../lib/osm/osm-presets'
 import { type SiteBusiness } from '../../lib/web-place/schema-org'
-import { addressLine, businessTags, hasCategory, notYetOpenTags } from '../../lib/web-place/business-tags'
+import { addressLine, businessTags, categoryTags, notYetOpenTags } from '../../lib/web-place/business-tags'
 import { typedName } from '../../lib/web-place/name-match'
 import { hostOf, isListingSite, socialPage } from '../../lib/web-place/listing-site'
 import { OverpassAdapter } from '../integrations/overpass/overpass-adapter'
@@ -24,12 +25,16 @@ import type { LanguageModelCapability } from '../../types/language-model.types'
 import type { Place, PlaceDraft, WebPlaceLookup } from '../../types/place.types'
 import type { LatLng } from '../../types/ask.types'
 import { SITE_TOKENS, readSite } from './site-reader.service'
+import { BUSINESS_KEYS } from '../../lib/web-place/preset-schema'
 
 /** How far from where the user is looking a namesake still counts as the place they mean. */
 const MAX_DISTANCE_KM = 60
 
 /** A mapped place this close with the same name is the one the site describes. */
 const SAME_PLACE_M = 300
+
+/** How far away the business's other locations are looked for, to map this one like them. */
+const SAME_BUSINESS_M = 50_000
 
 /** How far from the geocoded point an element with the same address can be. */
 const SAME_ADDRESS_M = 60
@@ -134,13 +139,16 @@ async function lookUpSite(
   draft(business, url, center)
 
   options.progress?.('map', business.name)
-  const mapped = await mappedNamesake(business.name, center, options)
+  const namesakes = await namesakesNear(business.name, center, SAME_BUSINESS_M, options)
+  const mapped = closestNamesake(namesakes, business.name, center, SAME_PLACE_M)
   if (mapped) {
     options.draft?.(mapped)
     return { status: 'mapped', place: mapped }
   }
 
-  const vacant = await vacantAddress(business, center)
+  const [vacant, storeys] = await Promise.all([vacantAddress(business, center), suiteStoreys(business, center)])
+  const canonical = sharedTags(namesakes, business.name, url)
+  business = { ...business, ...(storeys && { storeys }), ...(canonical && { canonical }) }
   const place = webPlace(business, socialPage(url) ?? siteRoot(url), center, options.language, vacant)
   await webPlaces.get(place.externalIds[SOURCE.WEB], async () => place)
   options.draft?.(place)
@@ -193,7 +201,6 @@ async function areaName({ lat, lng }: LatLng): Promise<string | undefined> {
 
 const ADDRESS_FROM = { image: 'from a photo on its website', you: 'the address you gave' } as const
 
-/** The site's own description of the business: its JSON-LD, else what the model reads off its pages. */
 /** A place for the business as read so far, placed only once its address is. */
 function draftPlace(business: SiteBusiness, url: string, center: LatLng | undefined, options: WebPlaceOptions): PlaceDraft {
   const { geometry, ...place } = webPlace(business, socialPage(url) ?? siteRoot(url), center ?? options.near, options.language)
@@ -208,6 +215,25 @@ async function geocodeAddress(business: SiteBusiness, near: LatLng): Promise<{ c
     const { results } = await forwardGeocode(line, lat, lng, (found) => !!addressMatch(found, business))
     const match = addressMatch(results, business)
     return match && { center: match.geometry.value.center, match }
+  } catch {
+    return undefined
+  }
+}
+
+/** Wikidata's "number of floors above ground". */
+const FLOORS_ABOVE_GROUND = 'P1101'
+
+/** The storeys of the building at the address, looked up only when a suite number is all that says the floor. */
+async function suiteStoreys(business: SiteBusiness, center: LatLng): Promise<number | undefined> {
+  const { unit, floor } = streetParts(business.address?.street ?? '')
+  if (floor || business.tags?.['addr:floor'] || !suiteFloor(unit)) return undefined
+  try {
+    const building = buildingAround(await containingAreas(center.lat, center.lng))
+    if (!building) return undefined
+    const mapped = mappedStoreys(building)
+    if (mapped || !building.wikidata) return mapped
+    const claims = await fetchWikidataClaims(building.wikidata, [FLOORS_ABOVE_GROUND])
+    return Number(claims?.[FLOORS_ABOVE_GROUND]?.[0]?.mainsnak?.datavalue?.value?.amount) || undefined
   } catch {
     return undefined
   }
@@ -247,13 +273,16 @@ function formerName(tags: Record<string, string>): string | undefined {
 
 /** A mapped place nearby with the same name, so the site describes something OSM already has. */
 export async function mappedNamesake(name: string, center: LatLng, options: WebPlaceOptions): Promise<Place | undefined> {
-  const results = await lookupPlacesByNameAndLocation(name, center, {
-    radius: SAME_PLACE_M,
+  return closestNamesake(await namesakesNear(name, center, SAME_PLACE_M, options), name, center, SAME_PLACE_M)
+}
+
+function namesakesNear(name: string, center: LatLng, radius: number, options: WebPlaceOptions): Promise<Place[]> {
+  return lookupPlacesByNameAndLocation(name, center, {
+    radius,
     onlySources: [SOURCE.OSM],
     language: options.language,
     signal: options.signal,
   })
-  return closestNamesake(results, name, center, SAME_PLACE_M)
 }
 
 function siteRoot(url: string): string {
@@ -287,7 +316,7 @@ export function webPlace(
     tags: vacant ? replacementTags(vacant.tags, osmTags) : osmTags,
     ...(business.opensSoon && { opensSoon: true }),
     ...(vacant && { replaces: { type: vacant.type, id: vacant.id, formerName: formerName(vacant.tags) } }),
-    presetId: business.preset ?? (hasCategory(business) ? (matchTags(tags, 'point')?.preset.id ?? null) : null),
+    presetId: presetOf(business, tags),
   }
   return {
     ...place,
@@ -296,6 +325,14 @@ export function webPlace(
     sources: [{ id: SOURCE.WEB, name: site, url: website }],
     unmapped: { ...unmapped, noteText: unmappedNoteText(business.name, site, unmapped, translate(language ?? DEFAULT_LANGUAGE)) },
   }
+}
+
+/** The preset the site's reading picked, unless the chain or its other locations put it in another category. */
+function presetOf(business: SiteBusiness, tags: Record<string, string>): string | null {
+  const category = categoryTags(business)
+  const kept = category && Object.entries(category).every(([key, value]) => tags[key] === value)
+  if (kept && business.preset) return business.preset
+  return Object.keys(tags).some((key) => BUSINESS_KEYS.has(key)) ? (matchTags(tags, 'point')?.preset.id ?? null) : null
 }
 
 /** Credits every field the OSM adapter filled to another source. */

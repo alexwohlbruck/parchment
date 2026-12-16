@@ -81,6 +81,7 @@
 
 ### Fixed
 
+* iPhone, iPad, Mac and Android: canvases you create offline are kept and sync when you reconnect, as on the web.
 * Mac: turn-by-turn guidance no longer stacks on the sidebar and route page; they fold away until you end it, and its map buttons are Mac-sized.
 * You can now add a unit or suite number when editing a place's address, and it shows on the place card.
 * Mac: section headers like Today and This week in Ask history, search and Timeline are plain text that scrolls with the list, without a white bar behind them.

@@ -28,6 +28,9 @@ export interface ConfigItem {
   /** Hide `FormLabel`. */
   hideLabel?: boolean
   inputProps?: InputHTMLAttributes
+  /** Choices a `suggest` field offers before its custom value. */
+  suggestions?: { value: string; label: string }[]
+  customPlaceholder?: string
 }
 
 // Define a type to unwrap an array

@@ -27,6 +27,7 @@
     "copy": "Copiar",
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
+    "custom": "Personalizado",
     "hour": "Hora",
     "minute": "Minuto",
     "pagination": {

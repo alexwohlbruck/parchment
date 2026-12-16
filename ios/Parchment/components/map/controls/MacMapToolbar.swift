@@ -98,8 +98,11 @@ final class MacMapToolbar: NSObject, NSToolbarDelegate, UIPopoverPresentationCon
         var ids: [NSToolbarItem.Identifier] = [.sidebar, .primarySidebarTrackingSeparatorItemIdentifier]
         if state.weather != nil { ids.append(.weather) }
         ids += [.flexibleSpace, .locate, .space, .pitch]
-        if state.showsZoom { ids += [.space, .zoom] }
-        ids += [.space, state.streetViewAvailable ? .streetViewAndLayers : .layers, .space, .account]
+        // Adjacent items share one glass capsule; a space starts the next.
+        if state.showsZoom { ids += [.space, .zoomOut, .zoomIn] }
+        ids.append(.space)
+        if state.streetViewAvailable { ids.append(.streetView) }
+        ids += [.layers, .space, .account]
         return ids
     }
 
@@ -133,20 +136,11 @@ final class MacMapToolbar: NSObject, NSToolbarDelegate, UIPopoverPresentationCon
 
     private func makeItem(_ id: NSToolbarItem.Identifier) -> NSToolbarItem? {
         switch id {
-        case .sidebar, .locate, .pitch, .layers, .weather:
+        case .sidebar, .weather, .locate, .pitch, .zoomOut, .zoomIn, .streetView, .layers:
             let item = NSToolbarItem(itemIdentifier: id)
             item.target = self
             item.action = #selector(press(_:))
             return item
-        case .zoom:
-            return NSToolbarItemGroup(itemIdentifier: id, images: [symbol("minus"), symbol("plus")], selectionMode: .momentary,
-                                      labels: [t("map.controls.zoomOut"), t("map.controls.zoomIn")], target: self,
-                                      action: #selector(zoom(_:)))
-        case .streetViewAndLayers:
-            return NSToolbarItemGroup(itemIdentifier: id, images: [symbol("binoculars"), symbol("square.3.layers.3d")],
-                                      selectionMode: .momentary,
-                                      labels: [t("settings.mapSettings.controls.streetView"), t("layers.title")], target: self,
-                                      action: #selector(streetViewOrLayers(_:)))
         case .account:
             let item = NSMenuToolbarItem(itemIdentifier: id)
             item.showsIndicator = false
@@ -171,14 +165,17 @@ final class MacMapToolbar: NSObject, NSToolbarDelegate, UIPopoverPresentationCon
         case .pitch:
             set(item, image: symbol(state.flat ? "view.3d" : "view.2d"),
                 label: t(state.flat ? "map.controls.tilt3d" : "map.controls.flatten"))
+        case .zoomOut:
+            set(item, image: symbol("minus"), label: t("map.controls.zoomOut"))
+        case .zoomIn:
+            set(item, image: symbol("plus"), label: t("map.controls.zoomIn"))
+        case .streetView:
+            set(item, image: symbol(state.streetViewOn ? "binoculars.fill" : "binoculars"), label: t("settings.mapSettings.controls.streetView"))
         case .layers:
             set(item, image: symbol("square.3.layers.3d"), label: t("layers.title"))
-        case .streetViewAndLayers:
-            (item as? NSToolbarItemGroup)?.subitems.first?.image = symbol(state.streetViewOn ? "binoculars.fill" : "binoculars")
         case .weather:
             guard let weather = state.weather else { return }
-            set(item, image: weatherImage(weather), label: WeatherControl.tooltip(weather, imperial: state.imperial))
-            item.title = WeatherUnits.degrees(weather.temperature, imperial: state.imperial)
+            set(item, image: weatherImage(weather, imperial: state.imperial), label: WeatherControl.tooltip(weather, imperial: state.imperial))
         case .account:
             item.image = avatarImage(reminderDue: state.reminderDue)
             item.label = t("settings.account.title")
@@ -200,10 +197,17 @@ final class MacMapToolbar: NSObject, NSToolbarDelegate, UIPopoverPresentationCon
 
     // MARK: Drawn items
 
-    /// The condition in full colour, as Weather and Maps draw it; a toolbar tints a symbol image in one colour.
-    private func weatherImage(_ weather: WeatherData) -> UIImage? {
+    /// The condition in full colour beside the temperature in bold, as Weather and Maps draw it; a toolbar draws a symbol
+    /// in one colour and its title in the regular weight.
+    private func weatherImage(_ weather: WeatherData, imperial: Bool) -> UIImage? {
         let glyph = WeatherGlyph.of(condition: weather.condition, description: weather.conditionDescription, icon: weather.conditionIcon)
-        return render(Image(systemName: glyph.symbol).symbolRenderingMode(.multicolor).font(.system(size: 17, weight: .medium)))
+        return render(HStack(spacing: 4) {
+            Image(systemName: glyph.symbol).symbolRenderingMode(.multicolor).font(.system(size: 15, weight: .medium))
+            Text(verbatim: WeatherUnits.degrees(weather.temperature, imperial: imperial))
+                .font(.system(size: 15, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+        })
     }
 
     private func avatarImage(reminderDue: Bool) -> UIImage? {
@@ -237,22 +241,14 @@ final class MacMapToolbar: NSObject, NSToolbarDelegate, UIPopoverPresentationCon
         case .sidebar: scope.commands.requestCardToggle()
         case .locate: map.locate()
         case .pitch: map.tilt(to: map.pitch < 1 ? PitchControl.tilted : 0)
+        case .zoomOut: map.zoom(by: -1)
+        case .zoomIn: map.zoom(by: 1)
+        case .streetView:
+            let layers = LayersStore.shared
+            layers.setGroupVisible(StreetViewStore.groupId, !StreetViewStore.coverageVisible(layers))
         case .layers: map.isLayerSelectorOpen = true
         case .weather: presentWeather(from: item)
         default: break
-        }
-    }
-
-    @objc private func zoom(_ group: NSToolbarItemGroup) {
-        scope.map.zoom(by: group.selectedIndex == 0 ? -1 : 1)
-    }
-
-    @objc private func streetViewOrLayers(_ group: NSToolbarItemGroup) {
-        if group.selectedIndex == 0 {
-            let layers = LayersStore.shared
-            layers.setGroupVisible(StreetViewStore.groupId, !StreetViewStore.coverageVisible(layers))
-        } else {
-            scope.map.isLayerSelectorOpen = true
         }
     }
 
@@ -274,8 +270,7 @@ final class MacMapToolbar: NSObject, NSToolbarDelegate, UIPopoverPresentationCon
     }
 
     private func presentLayers() {
-        // A segment anchors the popover to the layers button itself rather than the middle of its pair.
-        guard let item = (items[.streetViewAndLayers] as? NSToolbarItemGroup)?.subitems.last ?? items[.layers] else { return }
+        guard let item = items[.layers] else { return }
         let host = popover(LayerSelector(), from: item, size: CGSize(width: 400, height: 640))
         layerSelector = host
     }
@@ -313,9 +308,10 @@ private extension NSToolbarItem.Identifier {
     static let weather = Self("weather")
     static let locate = Self("locate")
     static let pitch = Self("pitch")
-    static let zoom = Self("zoom")
+    static let zoomOut = Self("zoomOut")
+    static let zoomIn = Self("zoomIn")
+    static let streetView = Self("streetView")
     static let layers = Self("layers")
-    static let streetViewAndLayers = Self("streetViewAndLayers")
     static let account = Self("account")
 }
 #endif

@@ -94,15 +94,49 @@ private struct PaneHost<Root: View, Columns: ViewModifier>: UIViewControllerRepr
     var root: Root
     var columns: Columns
 
-    func makeUIViewController(context: Context) -> UIHostingController<ModifiedContent<Root, Columns>> {
-        let host = UIHostingController(rootView: root.modifier(columns))
+    func makeUIViewController(context: Context) -> PaneHostController<ModifiedContent<Root, Columns>> {
+        let host = PaneHostController(rootView: root.modifier(columns))
         host.view.backgroundColor = .clear
         // The pane places itself clear of the titlebar; the window's insets would pad its header twice.
         host.safeAreaRegions = []
         return host
     }
 
-    func updateUIViewController(_ host: UIHostingController<ModifiedContent<Root, Columns>>, context: Context) {
+    func updateUIViewController(_ host: PaneHostController<ModifiedContent<Root, Columns>>, context: Context) {
         host.rootView = root.modifier(columns)
+    }
+
+    static func dismantleUIViewController(_ host: PaneHostController<ModifiedContent<Root, Columns>>, coordinator: ()) {
+        host.clearWindowTitle()
+    }
+}
+
+/// Puts the page's title on the window, for the Window menu and Mission Control, as a SwiftUI-managed toolbar would. The
+/// window owns its toolbar (`MacMapToolbar`), so the page's navigation title is read from its hidden navigation item.
+private final class PaneHostController<Content: View>: UIHostingController<Content> {
+    private weak var watched: UINavigationItem?
+    private var observation: NSKeyValueObservation?
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let root = view.window?.rootViewController, let item = navigationStacks(in: root).last?.topViewController?.navigationItem,
+              item !== watched else { return }
+        watched = item
+        observation = item.observe(\.title, options: [.initial, .new]) { [weak self] item, _ in
+            let title = item.title ?? ""
+            MainActor.assumeIsolated { self?.view.window?.windowScene?.title = title }
+        }
+    }
+
+    func clearWindowTitle() {
+        observation = nil
+        view.window?.windowScene?.title = ""
+    }
+
+    /// SwiftUI attaches the pane's `NavigationStack` to the window's split view rather than to this controller; it is
+    /// the last stack there, after the sidebar's and the map's.
+    private func navigationStacks(in controller: UIViewController) -> [UINavigationController] {
+        let own = (controller as? UINavigationController).map { [$0] } ?? []
+        return own + controller.children.flatMap(navigationStacks)
     }
 }

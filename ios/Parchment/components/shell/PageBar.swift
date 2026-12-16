@@ -180,7 +180,7 @@ struct PaneBar: View {
             .frame(height: Self.rowHeight)
 
             if let search = content.search {
-                PaneSearchField(text: search.text, prompt: search.prompt)
+                SystemSearchField(text: search.text, prompt: search.prompt)
                     .frame(height: Self.searchHeight - 4)
                     .padding(.bottom, 4)
             }
@@ -194,42 +194,6 @@ struct PaneBar: View {
             title
         } else if let fallbackTitle {
             Text(fallbackTitle)
-        }
-    }
-}
-
-/// The system search field, as Maps' cards have it.
-private struct PaneSearchField: UIViewRepresentable {
-    @Binding var text: String
-    let prompt: String
-
-    func makeUIView(context: Context) -> UISearchTextField {
-        let field = UISearchTextField()
-        field.returnKeyType = .search
-        field.delegate = context.coordinator
-        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
-        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        return field
-    }
-
-    func updateUIView(_ field: UISearchTextField, context: Context) {
-        context.coordinator.text = $text
-        if field.text != text { field.text = text }
-        field.placeholder = prompt
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
-
-    final class Coordinator: NSObject, UITextFieldDelegate {
-        var text: Binding<String>
-
-        init(text: Binding<String>) { self.text = text }
-
-        @objc func changed(_ field: UISearchTextField) { text.wrappedValue = field.text ?? "" }
-
-        func textFieldShouldReturn(_ field: UITextField) -> Bool {
-            field.resignFirstResponder()
-            return true
         }
     }
 }

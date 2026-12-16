@@ -10,7 +10,7 @@ struct MacSidebar: View {
     /// The open results' search, which the field keeps showing as Maps does.
     @State private var shownQuery: String?
     @State private var suggestions = SearchSuggestionsModel()
-    @FocusState private var searchFocused: Bool
+    @State private var searchFocused = false
 
     private let recents = RecentsStore.shared
     private static let recentsShown = 10
@@ -23,9 +23,13 @@ struct MacSidebar: View {
                 SearchSuggestionList(model: suggestions, onOpen: endSearch)
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("general.search"))
-        .searchFocused($searchFocused)
-        .onSubmit(of: .search, commit)
+        // In the column, not a navigation bar drawer: the window owns its toolbar, so the column's bar would sit empty above it.
+        .safeAreaBar(edge: .top, spacing: 0) {
+            SystemSearchField(text: $query, prompt: String(localized: "general.search"), isFocused: $searchFocused, onSubmit: commit)
+                .frame(height: 32)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+        }
         .onChange(of: query) { _, query in suggestions.update(query) }
         .onChange(of: searchFocused || isTyping, initial: true) { _, searching in commands.isSearchActive = searching }
         .onChange(of: router.contentStack.last, initial: true) { _, route in showQuery(of: route) }

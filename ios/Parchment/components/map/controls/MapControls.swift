@@ -43,17 +43,24 @@ struct MapControls: View {
         .padding(.bottom, (layout == .tabletop ? map.floatingBottomCover : 0) + (column?.bottom ?? 0) + FloatingSheetMetrics.margin)
     }
 
-    /// Maps on Mac: the rest of the controls are in the window's toolbar (`MacMapToolbar`). Sync and the compass at
-    /// the top trailing corner, weather and map info at the bottom.
+    /// Maps on Mac: the rest of the controls are in the window's toolbar (`MacMapToolbar`). Weather at the top leading
+    /// corner beside the sidebar and any open page, map info under it at the bottom; sync and the compass trailing.
     private var mac: some View {
-        VStack(alignment: .trailing, spacing: 10) {
-            SyncStatusChip(height: MapControlMetrics.size)
-            CompassControl()
-            Spacer(minLength: 0)
-            MapControlButton(label: t("map.controls.mapInfo"), systemImage: "info") { AboutStore.shared.isOpen = true }
-            topLeading
+        ZStack {
+            VStack(alignment: .trailing, spacing: 10) {
+                SyncStatusChip(height: MapControlMetrics.size)
+                CompassControl()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            VStack(alignment: .leading, spacing: 10) {
+                topLeading
+                Spacer(minLength: 0)
+                MapControlButton(label: t("map.controls.mapInfo"), systemImage: "info") { AboutStore.shared.isOpen = true }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(.leading, map.leadingCover)
+            .animation(.smooth(duration: 0.25), value: map.leadingCover)
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(10)
         .padding(.top, MacSidebarMetrics.paneTop - 10)
     }

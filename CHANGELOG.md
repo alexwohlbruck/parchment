@@ -51,6 +51,7 @@
 ### Changed
 
 * Mac: map controls and your account live in the window's toolbar as paired buttons, and stay there while a page is open.
+* The weather on the map is a glass chip with a full-colour icon. On Mac it sits at the top left, with map info at the bottom left.
 * iPhone, iPad, Mac, Apple Watch and Android: features your plan doesn't include now say which plan has them.
 * Ask only uses AI providers that don't train on your questions or keep them.
 * Content you report disappears for you right away.

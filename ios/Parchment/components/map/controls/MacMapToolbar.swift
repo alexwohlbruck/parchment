@@ -1,8 +1,8 @@
 import ParchmentKit
 import SwiftUI
 
-/// Maps on Mac: the map's controls live in the window's toolbar, where the titlebar takes clicks anyway, paired as the
-/// floating column pairs them: camera, zoom, then what the map shows. Catalyst draws a tinted toolbar button filled,
+/// Maps on Mac: the map's controls live in the window's toolbar, where the titlebar takes clicks anyway, with zoom paired as
+/// the floating column pairs it, and what the map shows paired after it. Catalyst draws a tinted toolbar button filled,
 /// so each group clears the app's accent with `.tint(nil)`.
 struct MacMapToolbar: ToolbarContent {
     @Environment(MapStore.self) private var map
@@ -15,14 +15,18 @@ struct MacMapToolbar: ToolbarContent {
     var body: some ToolbarContent {
         @Bindable var map = map
         ToolbarItem(placement: .topBarTrailing) {
-            ControlGroup {
-                Button(t("map.controls.locate"), systemImage: map.isFollowingUser ? "location.fill" : "location") { map.locate() }
-                let flat = map.pitch < 1
-                Button(flat ? "map.controls.tilt3d" : "map.controls.flatten", systemImage: flat ? "view.3d" : "view.2d") {
-                    map.tilt(to: flat ? PitchControl.tilted : 0)
-                }
-                .help(Text(flat ? "map.controls.tilt3d" : "map.controls.flatten"))
+            Button(t("map.controls.locate"), systemImage: map.isFollowingUser ? "location.fill" : "location") { map.locate() }
+                .tint(nil)
+        }
+
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+        ToolbarItem(placement: .topBarTrailing) {
+            let flat = map.pitch < 1
+            Button(flat ? "map.controls.tilt3d" : "map.controls.flatten", systemImage: flat ? "view.3d" : "view.2d") {
+                map.tilt(to: flat ? PitchControl.tilted : 0)
             }
+            .help(Text(flat ? "map.controls.tilt3d" : "map.controls.flatten"))
             .tint(nil)
         }
 

@@ -4267,11 +4267,11 @@
       },
       "location": {
         "title": "Ubicación",
-        "startupLocation": "Ubicación al iniciar",
+        "startupLocation": "Abrir el mapa en",
         "startupLocationDescription": "Elige qué ubicación se muestra cuando el mapa se carga por primera vez",
         "startup": {
-          "locateMe": "Mi ubicación actual",
-          "lastVisited": "Última ubicación visitada",
+          "locateMe": "Tu ubicación",
+          "lastVisited": "Donde lo dejaste",
           "urlParams": "Desde la URL"
         },
         "locateFlySpeed": "Velocidad de animación de ubicación",

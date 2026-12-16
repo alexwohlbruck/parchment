@@ -10,16 +10,14 @@ struct BehaviorPage: View {
 
     var body: some View {
         SettingsForm(section: section) {
-            SettingsSection("settings.behavior.language.title", id: "language") {
+            SettingsSection(id: "language") {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 } label: {
                     LabeledContent {
                         Text(verbatim: AppLanguage.current.name)
                     } label: {
-                        SettingsItem(title: "palette.commands.updateLanguage.name",
-                                     description: "palette.commands.updateLanguage.description",
-                                     systemImage: "character.bubble")
+                        SettingsItem(title: "settings.behavior.language.title", systemImage: "character.bubble")
                     }
                 }
                 .tint(.primary)
@@ -30,8 +28,7 @@ struct BehaviorPage: View {
                     Text("palette.commands.mapProjection.arguments.projection.values.globe").tag(MapProjection.globe)
                     Text("palette.commands.mapProjection.arguments.projection.values.mercator").tag(MapProjection.mercator)
                 } label: {
-                    SettingsItem(title: "palette.commands.mapProjection.name",
-                                 description: "palette.commands.mapProjection.description", systemImage: "globe", syncKey: "app.map.projection")
+                    SettingsItem(title: "palette.commands.mapProjection.name", systemImage: "globe", syncKey: "app.map.projection")
                 }
                 Toggle(isOn: $map.northUpSnap) {
                     SettingsItem(title: "settings.mapSettings.rotation.northUpSnap",
@@ -64,7 +61,6 @@ struct BehaviorPage: View {
                     Text("settings.mapSettings.location.startup.locateMe").tag(StartupLocation.locateMe)
                 } label: {
                     SettingsItem(title: "settings.mapSettings.location.startupLocation",
-                                 description: "settings.mapSettings.location.startupLocationDescription",
                                  systemImage: "location", syncKey: "app.map.startupLocation")
                 }
                 Picker(selection: $map.locateFlySpeed) {

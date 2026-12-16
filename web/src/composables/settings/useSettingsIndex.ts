@@ -3,6 +3,9 @@ import { useI18n } from 'vue-i18n'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import { useIntegrationsStore } from '@/stores/integrations.store'
+import { useAskStore } from '@/stores/ask.store'
+import { useAskService } from '@/services/ask/ask.service'
+import { isAskConfigured } from '@/lib/ask/ask-access'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import {
   settingsIndex,
@@ -36,6 +39,8 @@ export function useSettingsIndex() {
   const authService = useAuthService()
   const subscriptionService = useSubscriptionService()
   const integrationStore = useIntegrationsStore()
+  const askStore = useAskStore()
+  useAskService().loadAccess().catch(() => null)
 
   const tr = (key: string | undefined): string | undefined => {
     if (!key) return undefined
@@ -46,6 +51,7 @@ export function useSettingsIndex() {
   // hide all of its sections from both the sub-nav and the search.
   const allowedPages = computed<SettingsPageDef[]>(() => {
     return settingsIndex.filter(page => {
+      if (page.pageId === 'ask' && !isAskConfigured(askStore.access)) return false
       return !page.permissions || authService.hasPermission(page.permissions)
     })
   })

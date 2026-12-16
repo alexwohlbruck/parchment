@@ -187,7 +187,7 @@ struct Suite {
             .press("Map › Zoom out", "AXButton:Zoom out", expect: "AXButton:Zoom out"),
             .press("Map › 3D", "AXButton:~in 3D", expect: "AXButton:~in 2D"),
             .press("Map › 2D", "AXButton:~in 2D", expect: "AXButton:~in 3D"),
-            .press("Map › Layers", "#square.3.layers.3d", expect: "AXRadioButton:Map", feedback: Suite.pageBudget),
+            .press("Map › Layers", "!Sidebar>AXButton:Layers", expect: "AXRadioButton:Map", feedback: Suite.pageBudget),
             .audit("Layer selector"),
             .flipAll("Layer selector", in: "AXWindow:"),
             .press("Layer selector › Hybrid", "AXButton:~Hybrid", expect: "AXButton:~Hybrid", feedback: Suite.styleBudget),
@@ -231,7 +231,7 @@ struct Suite {
             .audit("Settings › Users & Roles"),
             Step(name: "Settings › Reports", action: .press(Query("AXButton:~Reports")), expect: Query("AXWindow:Reports"), opensWindow: true),
             .audit("Settings › Reports"),
-            Step(name: "Settings › Developer", action: .press(Query("AXButton:~Developer,")), expect: Query("AXWindow:Developer"), opensWindow: true),
+            Step(name: "Settings › Developer", action: .press(Query("AXButton:Developer")), expect: Query("AXWindow:Developer"), opensWindow: true),
             .audit("Settings › Developer"),
             .closeWindow("Settings › Close window"),
 

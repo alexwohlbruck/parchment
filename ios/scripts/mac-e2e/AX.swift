@@ -123,12 +123,13 @@ struct App {
     var windows: [Element] { root.attr(kAXWindowsAttribute).map { ($0 as [AXUIElement]).map(Element.init) } ?? [] }
     var mainWindow: Element? { windows.first { $0.subrole == "AXStandardWindow" } ?? windows.first }
 
-    /// The map window: the one with the sidebar. Settings and opened pages have windows of their own.
+    /// The map window: the one whose toolbar has the Show/Hide sidebar toggle. Settings has a sidebar list of its own,
+    /// so the list alone would pick it, and closing "the other window" would close the map.
     var mapWindow: Element? {
         windows.first { window in
             var found = false
             window.walk(maxDepth: 6) { element, _ in
-                if element.label == "Sidebar" { found = true }
+                if ["Show sidebar", "Hide sidebar"].contains(element.label) { found = true }
                 return !found
             }
             return found

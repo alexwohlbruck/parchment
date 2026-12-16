@@ -20,6 +20,8 @@ struct MacSidebarLayout<Map: View>: View {
     var body: some View {
         NavigationSplitView(columnVisibility: visibility) {
             MacSidebar()
+                // The window's toolbar has the toggle (`MacMapToolbar`).
+                .toolbar(removing: .sidebarToggle)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { liveWidth = $0 }
                 // Outermost: a modifier after it, `onGeometryChange` included, hides the width from the split view.
                 .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
@@ -28,7 +30,6 @@ struct MacSidebarLayout<Map: View>: View {
                 .environment(\.sidebarCover, mapSafeLeading)
                 .ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
-                .toolbar { MacMapToolbar() }
                 .overlay(alignment: .topLeading) {
                     if router.isContentOpen, !isGuiding {
                         MacPagePane()

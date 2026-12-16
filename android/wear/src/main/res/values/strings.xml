@@ -2378,6 +2378,7 @@
     <string name="map__contextMenu__viewIn">View in</string>
     <string name="map__controls__compassNorth">N</string>
     <string name="map__controls__flatten">Show in 2D</string>
+    <string name="map__controls__hideSidebar">Hide sidebar</string>
     <string name="map__controls__locate">Show my location</string>
     <string name="map__controls__mapInfo">Map info</string>
     <string name="map__controls__panEast">Move east</string>
@@ -2387,6 +2388,7 @@
     <string name="map__controls__resetNorth">Reset to north</string>
     <string name="map__controls__show2d">2D</string>
     <string name="map__controls__show3d">3D</string>
+    <string name="map__controls__showSidebar">Show sidebar</string>
     <string name="map__controls__swapViews">Swap views</string>
     <string name="map__controls__tilt3d">Show in 3D</string>
     <string name="map__controls__zoomIn">Zoom in</string>

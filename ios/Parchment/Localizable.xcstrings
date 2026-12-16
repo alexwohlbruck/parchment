@@ -40427,6 +40427,23 @@
         }
       }
     },
+    "map.controls.hideSidebar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide sidebar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar barra lateral"
+          }
+        }
+      }
+    },
     "map.controls.locate": {
       "extractionState": "manual",
       "localizations": {
@@ -40576,6 +40593,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "3D"
+          }
+        }
+      }
+    },
+    "map.controls.showSidebar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show sidebar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar barra lateral"
           }
         }
       }

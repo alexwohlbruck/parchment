@@ -344,7 +344,7 @@ private struct MacMapWindow: ViewModifier {
     func body(content: Content) -> some View {
         if AppPlatform.isMac {
             content
-                .macWindow(minimum: CGSize(width: 800, height: 600), toolbar: true)
+                .macWindow(minimum: CGSize(width: 800, height: 600), toolbarFor: scope)
                 .onChange(of: settings.isSettingsOpen, initial: true) { openSettings() }
                 // A launch into Settings asks before this window has registered; it opens once the window is active.
                 .onChange(of: isActive) { openSettings() }

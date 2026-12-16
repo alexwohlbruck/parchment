@@ -647,6 +647,8 @@
       "mapInfo": "Información del mapa",
       "swapViews": "Intercambiar vistas",
       "locate": "Mostrar mi ubicación",
+      "showSidebar": "Mostrar barra lateral",
+      "hideSidebar": "Ocultar barra lateral",
       "panNorth": "Mover al norte",
       "panSouth": "Mover al sur",
       "panEast": "Mover al este",

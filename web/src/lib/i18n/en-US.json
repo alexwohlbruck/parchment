@@ -647,6 +647,8 @@
       "mapInfo": "Map info",
       "swapViews": "Swap views",
       "locate": "Show my location",
+      "showSidebar": "Show sidebar",
+      "hideSidebar": "Hide sidebar",
       "panNorth": "Move north",
       "panSouth": "Move south",
       "panEast": "Move east",

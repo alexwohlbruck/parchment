@@ -5,8 +5,6 @@ import SwiftUI
 /// (`RecoveryWordsHint.vue`) badges the button and leads the menu.
 struct AccountMenu: View {
     var size: CGFloat = 40
-    /// A toolbar takes its menu's label as an image at the image's own size, so the avatar is drawn to `size` first.
-    var inToolbar = false
 
     @State private var confirmingSignOut = false
     @State private var showingWords = false
@@ -18,40 +16,21 @@ struct AccountMenu: View {
 
     var body: some View {
         Menu {
-            if identity.isReminderDue {
+            let sections = AccountMenuItems.sections(router: router, onRecoveryWords: { showingWords = true },
+                                                     onFeedback: { showingFeedback = true }, onSignOut: { confirmingSignOut = true })
+            ForEach(sections.indices, id: \.self) { index in
                 Section {
-                    Button("settings.identity.recoveryKey.hint.title", systemImage: "key.fill") { showingWords = true }
-                    Button("settings.identity.recoveryKey.hint.later", systemImage: "clock") { identity.snoozeReminder() }
-                }
-            }
-            if let me = auth.me {
-                Section {
-                    Button { router.push(.settings) } label: {
-                        Text(verbatim: me.name)
-                        Text(verbatim: me.email)
-                        if let avatar = Avatar(image: auth.picture, initials: me.initials, size: 32).rendered() {
-                            Image(uiImage: avatar)
+                    ForEach(sections[index]) { item in
+                        Button(role: item.destructive ? .destructive : nil, action: item.action) {
+                            Text(verbatim: item.title)
+                            if let subtitle = item.subtitle { Text(verbatim: subtitle) }
+                            if let image = item.image {
+                                Image(uiImage: image)
+                            } else if let systemImage = item.systemImage {
+                                Image(systemName: systemImage)
+                            }
                         }
                     }
-                }
-            }
-
-            Button("settings.title", systemImage: "gear") { router.push(.settings) }
-            if IntegrationsStore.shared.isFeedbackActive {
-                Button("feedback.title", systemImage: "exclamationmark.bubble") { showingFeedback = true }
-            }
-
-            Section {
-                Button { AboutStore.shared.isOpen = true } label: {
-                    Text("about.title")
-                    Text(verbatim: "v\(AppInfo.version)")
-                    Image(systemName: "info.circle")
-                }
-            }
-
-            Section {
-                Button("palette.commands.signOut.name", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    confirmingSignOut = true
                 }
             }
         } label: {
@@ -86,8 +65,7 @@ struct AccountMenu: View {
     @ViewBuilder
     private func avatar(size: CGFloat) -> some View {
         if let me = auth.me {
-            let avatar = Avatar(image: auth.picture, initials: me.initials, size: size)
-            if inToolbar, let image = avatar.rendered() { Image(uiImage: image) } else { avatar }
+            Avatar(image: auth.picture, initials: me.initials, size: size)
         } else {
             Image(systemName: "person.crop.circle.fill")
                 .resizable()

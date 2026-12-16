@@ -2378,6 +2378,7 @@
     <string name="map__contextMenu__viewIn">Ver en</string>
     <string name="map__controls__compassNorth">N</string>
     <string name="map__controls__flatten">Ver en 2D</string>
+    <string name="map__controls__hideSidebar">Ocultar barra lateral</string>
     <string name="map__controls__locate">Mostrar mi ubicación</string>
     <string name="map__controls__mapInfo">Información del mapa</string>
     <string name="map__controls__panEast">Mover al este</string>
@@ -2387,6 +2388,7 @@
     <string name="map__controls__resetNorth">Orientar al norte</string>
     <string name="map__controls__show2d">2D</string>
     <string name="map__controls__show3d">3D</string>
+    <string name="map__controls__showSidebar">Mostrar barra lateral</string>
     <string name="map__controls__swapViews">Intercambiar vistas</string>
     <string name="map__controls__tilt3d">Ver en 3D</string>
     <string name="map__controls__zoomIn">Acercar</string>

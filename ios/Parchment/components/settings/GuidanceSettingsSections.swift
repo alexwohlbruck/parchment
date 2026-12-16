@@ -100,8 +100,10 @@ struct GuidanceSettingsSections: View {
                 SettingsItem(title: "guidance.settings.adaptiveSpeech", description: "guidance.settings.adaptiveSpeechDescription",
                              systemImage: "hare")
             }
-            Button("guidance.settings.speechPreview", systemImage: "play.circle") {
+            Button {
                 GuidanceVoiceController.shared.preview(t("guidance.settings.speechSample"))
+            } label: {
+                RowLabel("guidance.settings.speechPreview", systemImage: "play.circle")
             }
         }
         .task { voices = await SpeechCatalogService.shared.voices(language: language) }
@@ -112,7 +114,7 @@ struct GuidanceSettingsSections: View {
 private extension PuckMode {
     var symbol: String {
         switch self {
-        case .driving: "car.fill"
+        case .driving: "car"
         case .cycling: "bicycle"
         case .walking: "figure.walk"
         }

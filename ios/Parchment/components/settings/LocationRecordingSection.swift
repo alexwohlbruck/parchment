@@ -4,7 +4,6 @@ import SwiftUI
 /// Settings → Behavior → Location history (18d), laid out as iOS's Significant Locations: a switch with its status,
 /// the detail and pause rows while on, what's waiting to upload, and the privacy promise as the footer.
 struct LocationRecordingSection: View {
-    @Environment(Router.self) private var router
     private let store = LocationRecordingStore.shared
     private let sharing = LocationSharingStore.shared
     @State private var confirmingDelete = false
@@ -28,7 +27,9 @@ struct LocationRecordingSection: View {
             .disabled(!store.hasTracker || store.isTurningOn)
 
             if !store.hasTracker {
-                Button("timeline.noIntegration.configure") { router.push(.integrations(capability: "locationHistory")) }
+                NavigationLink(value: AppRoute.integrations(capability: "locationHistory")) {
+                    SettingsItem(title: "timeline.noIntegration.title", systemImage: "link")
+                }
             } else if needsSettings {
                 Button("backgroundLocation.settings.open") { store.openSettings() }
             }
@@ -44,7 +45,7 @@ struct LocationRecordingSection: View {
 
                 if store.settings.isPaused(at: .now) {
                     Button { store.resume() } label: {
-                        SettingsItem(title: "locationRecording.resume", systemImage: "play.fill")
+                        SettingsItem(title: "locationRecording.resume", systemImage: "play")
                     }
                     .tint(.primary)
                 } else {
@@ -53,7 +54,7 @@ struct LocationRecordingSection: View {
                         Button("locationRecording.pauseFor.tomorrow") { store.pause(until: Self.tomorrowMorning) }
                         Button("locationRecording.pauseFor.untilResumed") { store.pause(until: nil) }
                     } label: {
-                        SettingsItem(title: "locationRecording.pause", systemImage: "pause.fill")
+                        SettingsItem(title: "locationRecording.pause", systemImage: "pause")
                     }
                     .tint(.primary)
                 }
@@ -80,7 +81,7 @@ struct LocationRecordingSection: View {
                     LabeledContent {
                         Text(backgroundState)
                     } label: {
-                        SettingsItem(title: "backgroundLocation.title", systemImage: "location.fill")
+                        SettingsItem(title: "backgroundLocation.title", systemImage: "location")
                         if let usedBy { Text(verbatim: usedBy) }
                     }
                 }

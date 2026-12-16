@@ -4,8 +4,6 @@ import SwiftUI
 /// The user's passkeys, with add and delete, as `PasskeyList.vue` on the web.
 struct PasskeyList: View {
     @Environment(Router.self) private var router
-    private enum LoadState { case loading, loaded, failed }
-
     @State private var passkeys: [Passkey] = []
     @State private var loadState = LoadState.loading
     @State private var adding = false
@@ -21,24 +19,27 @@ struct PasskeyList: View {
     private var canAdd: Bool { PasskeyDomain.relyingParty(for: ServerStore.shared.selected) != nil }
 
     var body: some View {
-        List {
+        GroupedList {
             Section {
                 if !passkeys.isEmpty {
                     ForEach(passkeys) { passkey in
                         row(for: passkey)
                     }
+                } else if loadState == .loaded {
+                    Label("settings.auth.passkeys.empty", systemImage: "person.badge.key")
+                        .foregroundStyle(.secondary)
                 } else {
-                    placeholder
+                    LoadStateRow(state: loadState, retry: load)
                 }
             }
 
             if canAdd {
                 Section {
                     Button(action: add) {
-                        HStack {
-                            Label("settings.auth.passkeys.addPasskey", systemImage: "plus")
-                            Spacer()
+                        LabeledContent {
                             if adding { ProgressView() }
+                        } label: {
+                            RowLabel("settings.auth.passkeys.addPasskey", systemImage: "plus")
                         }
                     }
                     .disabled(adding)
@@ -61,34 +62,11 @@ struct PasskeyList: View {
         .alert("settings.auth.passkeys.addErrorFallback", isPresented: $addFailed) {}
     }
 
-    @ViewBuilder
-    private var placeholder: some View {
-        switch loadState {
-        case .loading:
-            ProgressView().frame(maxWidth: .infinity)
-        case .failed:
-            HStack {
-                Label("auth.server.status.unreachable", systemImage: "wifi.exclamationmark")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("offline.sync.retryAction") { Task { await load() } }
-            }
-        case .loaded:
-            Label("settings.auth.passkeys.empty", systemImage: "person.badge.key")
-                .foregroundStyle(.secondary)
-        }
-    }
-
     private func row(for passkey: Passkey) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: passkey.name)
-                Text(details(for: passkey))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
+        LabeledContent {
             recovery(for: passkey)
+        } label: {
+            RowLabel(verbatim: passkey.name, subtitle: Text(details(for: passkey)), icon: RowIcon(systemImage: "person.badge.key"))
         }
         .swipeActions {
             Button(role: .destructive) {

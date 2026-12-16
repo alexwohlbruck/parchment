@@ -1,6 +1,7 @@
 import type { Component, InputHTMLAttributes } from 'vue'
 import type { ZodAny, z } from 'zod'
 import type { INPUT_COMPONENTS } from './constant'
+import type { PickerOption } from '@/components/ui/option-picker'
 
 export interface FieldProps {
   fieldName: string
@@ -28,10 +29,16 @@ export interface ConfigItem {
   /** Hide `FormLabel`. */
   hideLabel?: boolean
   inputProps?: InputHTMLAttributes
-  /** Choices a `suggest` field offers before its custom value; the first stands for an empty one. */
-  suggestions?: { value: string; label: string }[]
-  addLabel?: string
-  customPlaceholder?: string
+  /** Choices of a `suggest` field; the first pinned one stands for an empty value. */
+  picker?: {
+    pinned: PickerOption[]
+    load?: () => Promise<PickerOption[]>
+    pinnedHeading: string
+    optionsHeading: string
+    searchPlaceholder?: string
+    customLabel: (value: string) => string
+    emptyLabel?: string
+  }
 }
 
 // Define a type to unwrap an array

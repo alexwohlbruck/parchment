@@ -13,6 +13,7 @@ import {
 export interface PickerOption {
   value: string
   label: string
+  detail?: string
   removable?: boolean
 }
 

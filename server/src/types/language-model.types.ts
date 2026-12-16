@@ -1,6 +1,15 @@
 export const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high'] as const
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number]
 
+/** A hosted model Ask can run on. Prices are USD per million tokens. */
+export interface LanguageModelOption {
+  id: string
+  name: string
+  provider?: string
+  inputPrice: number
+  outputPrice: number
+}
+
 /** OpenAI-compatible chat shapes, which OpenRouter and most hosted models accept. */
 
 export interface ChatToolCall {

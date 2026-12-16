@@ -11,6 +11,7 @@ import {
   IntegrationId,
 } from '@/types/integrations.types'
 import { api } from '@/lib/api'
+import type { LanguageModelOption } from '@server/types/language-model.types'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useNotesStore } from '@/stores/notes.store'
@@ -31,6 +32,20 @@ function hasMapLayerCapability(
 ) {
   const caps = integration?.capabilities || []
   return caps.some(c => c.id === IntegrationCapabilityId.MAP_LAYER)
+}
+
+let openRouterModels: Promise<LanguageModelOption[]> | null = null
+
+/** Tool-capable OpenRouter models, fetched once per session. */
+export function listOpenRouterModels(): Promise<LanguageModelOption[]> {
+  openRouterModels ??= api
+    .get<LanguageModelOption[]>('/integrations/openrouter/models')
+    .then(response => response.data)
+    .catch((error) => {
+      openRouterModels = null
+      throw error
+    })
+  return openRouterModels
 }
 
 export function useIntegrationService() {

@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { REASONING_EFFORTS } from '@server/types/language-model.types'
+import { REASONING_EFFORTS, type LanguageModelOption } from '@server/types/language-model.types'
+import { listOpenRouterModels } from '@/services/integrations/integrations.service'
 import type { IntegrationDefinition } from '@/types/integrations.types'
 import {
   DependencyType,
@@ -8,6 +9,12 @@ import {
 } from '@/components/ui/auto-form/interface'
 
 // TODO: i18n translate error messages
+
+const toPickerOption = (model: LanguageModelOption) => ({
+  value: model.id,
+  label: model.name,
+  detail: [model.provider, model.inputPrice ? `$${model.inputPrice}/M` : 'Free'].filter(Boolean).join(' · '),
+})
 
 export interface SchemaConfig {
   fieldConfig?: Config<any>
@@ -79,16 +86,21 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
       model: {
         label: 'Model',
         component: 'suggest',
-        description: 'Other models need tool support on OpenRouter',
         inputProps: { placeholder: 'Muse Ember 1.1' },
-        suggestions: [
-          { value: 'meta/muse-ember-1.1', label: 'Muse Ember 1.1' },
-          { value: 'anthropic/claude-haiku-5.5', label: 'Claude Haiku 5.5' },
-          { value: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol' },
-          { value: 'anthropic/claude-sonnet-5.5', label: 'Claude Sonnet 5.5' },
-        ],
-        addLabel: 'Use another model…',
-        customPlaceholder: 'OpenRouter model id, like qwen/qwen4-35b-a3b',
+        picker: {
+          pinned: [
+            { value: 'meta/muse-ember-1.1', label: 'Muse Ember 1.1' },
+            { value: 'anthropic/claude-haiku-5.5', label: 'Claude Haiku 5.5' },
+            { value: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol' },
+            { value: 'anthropic/claude-sonnet-5.5', label: 'Claude Sonnet 5.5' },
+          ],
+          load: async () => (await listOpenRouterModels()).map(toPickerOption),
+          pinnedHeading: 'Recommended',
+          optionsHeading: 'All models',
+          searchPlaceholder: 'Search models',
+          customLabel: id => `Use ${id}`,
+          emptyLabel: 'No models match',
+        },
       },
       reasoningEffort: {
         label: 'Thinking',

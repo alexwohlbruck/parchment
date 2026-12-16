@@ -1,27 +1,28 @@
 <script setup lang="ts">
+import { onMounted, ref, shallowRef } from 'vue'
 import AutoFormLabel from './AutoFormLabel.vue'
 import { beautifyObjectName } from './utils'
 import type { FieldProps } from './interface'
 import { FormControl, FormDescription, FormField, FormItem, FormMessage } from '@/components/ui/form'
-import { OptionPicker, type PickerOption } from '@/components/ui/option-picker'
-import { useAppService } from '@/services/app.service'
+import { SearchPicker, type PickerOption } from '@/components/ui/option-picker'
 
 const props = defineProps<FieldProps>()
-const appService = useAppService()
 
-function options(value: unknown): PickerOption[] {
-  const suggestions = props.config?.suggestions ?? []
-  if (typeof value !== 'string' || !value || suggestions.some(s => s.value === value)) return suggestions
-  return [...suggestions, { value, label: value, removable: true }]
-}
+const options = shallowRef<PickerOption[]>([])
+const loading = ref(false)
 
-async function addCustom(change: (value: string) => void) {
-  const value = await appService.prompt({
-    title: props.config?.addLabel,
-    inputProps: { placeholder: props.config?.customPlaceholder },
-  })
-  if (value?.trim()) change(value.trim())
-}
+onMounted(async () => {
+  const load = props.config?.picker?.load
+  if (!load) return
+  loading.value = true
+  try {
+    options.value = await load()
+  } catch {
+    options.value = []
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
@@ -31,16 +32,22 @@ async function addCustom(change: (value: string) => void) {
         {{ config?.label || beautifyObjectName(label ?? fieldName) }}
       </AutoFormLabel>
       <FormControl>
-        <OptionPicker
-          :options="options(value)"
-          :model-value="value || config?.suggestions?.[0]?.value"
-          :placeholder="config?.inputProps?.placeholder"
-          :add-label="config?.addLabel ?? $t('general.custom')"
+        <SearchPicker
+          v-if="config?.picker"
+          :pinned="config.picker.pinned"
+          :options="options"
+          :loading="loading"
+          :model-value="value || config.picker.pinned[0]?.value"
+          :placeholder="config.inputProps?.placeholder"
+          :search-placeholder="config.picker.searchPlaceholder"
+          :pinned-heading="config.picker.pinnedHeading"
+          :options-heading="config.picker.optionsHeading"
+          :custom-label="config.picker.customLabel"
           :disabled="disabled"
           @update:model-value="handleChange"
-          @add="addCustom(handleChange)"
-          @remove="handleChange('')"
-        />
+        >
+          <template #empty>{{ config.picker.emptyLabel }}</template>
+        </SearchPicker>
       </FormControl>
       <FormDescription v-if="config?.description">
         {{ config.description }}

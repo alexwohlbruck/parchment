@@ -15,6 +15,7 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useNotesStore } from '@/stores/notes.store'
 import { useAuthStore } from '@/stores/auth.store'
+import { useAskService } from '@/services/ask/ask.service'
 import { saveBlob, decryptBlobEnvelope } from '@/services/identity/personal-blob.service'
 import { clearIntegrationDegraded } from '@/lib/integrations/integration-health'
 
@@ -24,13 +25,10 @@ export const INTEGRATION_CONFIG_BLOB_PREFIX = 'integration-config:'
 export const integrationConfigBlobType = (integrationId: string) =>
   `${INTEGRATION_CONFIG_BLOB_PREFIX}${integrationId}`
 
-function hasMapLayerCapability(
-  integration?:
-    | IntegrationRecord
-    | { capabilities?: { id: IntegrationCapabilityId; active: boolean }[] },
-) {
-  const caps = integration?.capabilities || []
-  return caps.some(c => c.id === IntegrationCapabilityId.MAP_LAYER)
+type WithCapabilities = { capabilities?: { id: IntegrationCapabilityId; active: boolean }[] }
+
+function hasCapability(integration: WithCapabilities | undefined, id: IntegrationCapabilityId) {
+  return !!integration?.capabilities?.some(c => c.id === id)
 }
 
 export function useIntegrationService() {
@@ -47,10 +45,15 @@ export function useIntegrationService() {
       const justUpdated = configs.find(
         i => i.integrationId === integrationId,
       )
-      if (!integrationId || hasMapLayerCapability(justUpdated)) {
+      if (!integrationId || hasCapability(justUpdated, IntegrationCapabilityId.MAP_LAYER)) {
         await layersStore.loadLayers()
       }
     } catch (e) {}
+  }
+
+  async function refreshAskIfNeeded(integration: WithCapabilities | undefined) {
+    if (!hasCapability(integration, IntegrationCapabilityId.LANGUAGE_MODEL)) return
+    await useAskService().loadAccess({ fresh: true }).catch(() => null)
   }
 
   function clearNotesCacheIfNeeded(integrationId?: string) {
@@ -107,6 +110,7 @@ export function useIntegrationService() {
       await fetchConfiguredIntegrations()
       await fetchAvailableIntegrations()
       await refreshLayersIfNeeded(integrationId)
+      await refreshAskIfNeeded(created)
       clearIntegrationDegraded(integrationId)
       return created
     }
@@ -126,6 +130,7 @@ export function useIntegrationService() {
     await fetchConfiguredIntegrations()
     await fetchAvailableIntegrations()
     await refreshLayersIfNeeded(integrationId)
+    await refreshAskIfNeeded(store.configurations.find(i => i.id === response.data?.id))
     clearIntegrationDegraded(integrationId)
     return response.data
   }
@@ -164,6 +169,7 @@ export function useIntegrationService() {
       }
       await fetchConfiguredIntegrations()
       await refreshLayersIfNeeded(existing.integrationId)
+      await refreshAskIfNeeded(existing)
       clearNotesCacheIfNeeded(existing.integrationId)
       clearIntegrationDegraded(existing.integrationId)
       return existing
@@ -175,6 +181,7 @@ export function useIntegrationService() {
     const configsAfterUpdate = store.configurations
     const updated = configsAfterUpdate.find(i => i.id === id)
     await refreshLayersIfNeeded(updated?.integrationId)
+    await refreshAskIfNeeded(updated)
     clearNotesCacheIfNeeded(updated?.integrationId)
     if (updated) clearIntegrationDegraded(updated.integrationId)
     return response.data
@@ -192,6 +199,7 @@ export function useIntegrationService() {
     await fetchConfiguredIntegrations()
     await fetchAvailableIntegrations()
     await refreshLayersIfNeeded(deleted?.integrationId)
+    await refreshAskIfNeeded(deleted)
     clearNotesCacheIfNeeded(deleted?.integrationId)
     isLoading.value = false
 

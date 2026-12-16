@@ -28,8 +28,9 @@ export interface ConfigItem {
   /** Hide `FormLabel`. */
   hideLabel?: boolean
   inputProps?: InputHTMLAttributes
-  /** Choices a `suggest` field offers before its custom value. */
+  /** Choices a `suggest` field offers before its custom value; the first stands for an empty one. */
   suggestions?: { value: string; label: string }[]
+  addLabel?: string
   customPlaceholder?: string
 }
 

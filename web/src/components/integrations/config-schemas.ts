@@ -79,7 +79,7 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
       model: {
         label: 'Model',
         component: 'suggest',
-        description: 'Custom models need tool support on OpenRouter',
+        description: 'Other models need tool support on OpenRouter',
         inputProps: { placeholder: 'Muse Ember 1.1' },
         suggestions: [
           { value: 'meta/muse-ember-1.1', label: 'Muse Ember 1.1' },
@@ -87,6 +87,7 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
           { value: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol' },
           { value: 'anthropic/claude-sonnet-5.5', label: 'Claude Sonnet 5.5' },
         ],
+        addLabel: 'Use another model…',
         customPlaceholder: 'OpenRouter model id, like qwen/qwen4-35b-a3b',
       },
       reasoningEffort: {

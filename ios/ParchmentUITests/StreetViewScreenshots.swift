@@ -8,8 +8,10 @@ nonisolated final class StreetViewScreenshots: XCTestCase {
 
     @MainActor private func launch(_ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-parchment-selected-server", env["SERVER"] ?? "http://localhost:5000", "-session-token", "preview"] + extra
-            + (env["EXTRA_ARGS"]?.split(separator: " ").map(String.init) ?? []) + (env["SHADOWS"].map { ["-map-shadows", $0] } ?? [])
+        let server: [String] = ["-parchment-selected-server", env["SERVER"] ?? "http://localhost:5000", "-session-token", "preview"]
+        let extraArgs: [String] = env["EXTRA_ARGS"]?.split(separator: " ").map(String.init) ?? []
+        let shadows: [String] = env["SHADOWS"].map { ["-map-shadows", $0] } ?? []
+        app.launchArguments = server + extra + extraArgs + shadows
         app.launch()
         return app
     }

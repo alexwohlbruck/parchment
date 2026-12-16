@@ -257,8 +257,8 @@ struct Suite {
             results.append(result)
             print(line(result))
             fflush(stdout)
-            if app.hideIfFrontmost() {
-                print("ABORT \(step.name) brought the app to the front; it was hidden again")
+            if app.yieldIfFrontmost() {
+                print("ABORT \(step.name) brought the app to the front; focus was returned")
                 return false
             }
             usleep(250_000)

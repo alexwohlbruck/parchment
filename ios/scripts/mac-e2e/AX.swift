@@ -203,33 +203,45 @@ struct App {
 
 extension App {
 
-    /// Hides the app the moment it comes forward, every 50 ms until the process exits, and reports which step did it.
+    /// Hands focus back the moment the app takes it, every 50 ms until the process exits, and reports which step did
+    /// it. Hiding would be simpler, but a hidden app drops its toolbar from the accessibility tree.
     func guardBackground(step: @escaping @Sendable () -> String) {
         let pid = pid
         let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInteractive))
         timer.schedule(deadline: .now(), repeating: .milliseconds(50))
         timer.setEventHandler {
-            guard App.frontmostPID() == pid else { return }
-            NSRunningApplication(processIdentifier: pid)?.hide()
-            FileHandle.standardError.write(Data("WARNING the app came to the front during \(step()); hidden\n".utf8))
+            guard App.frontmostPID() == pid else { App.previous = App.frontmostPID() ?? App.previous; return }
+            App.yieldFocus()
+            FileHandle.standardError.write(Data("WARNING the app came to the front during \(step()); focus returned\n".utf8))
         }
         timer.resume()
         Self.guards.append(timer)
     }
 
-    nonisolated(unsafe) private static var guards: [DispatchSourceTimer] = []
+    /// The app that had focus before ours took it.
+    nonisolated(unsafe) private static var previous: pid_t?
 
-    /// The owner of the frontmost normal window, read live from the window server: `NSWorkspace` only refreshes while
-    /// a run loop spins.
-    static func frontmostPID() -> pid_t? {
-        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        return windows.first { ($0[kCGWindowLayer as String] as? Int) == 0 }?[kCGWindowOwnerPID as String] as? pid_t
+    private static func yieldFocus() {
+        guard let previous, let app = NSRunningApplication(processIdentifier: previous) else { return }
+        app.activate(options: [])
     }
 
-    /// The suite must never take the screen: when the app comes forward anyway, it is hidden again at once.
-    func hideIfFrontmost() -> Bool {
+    nonisolated(unsafe) private static var guards: [DispatchSourceTimer] = []
+
+    /// The app that has keyboard focus, read live through accessibility: `NSWorkspace` only refreshes while a run loop
+    /// spins, and the topmost window is ours whenever nothing covers it, active or not.
+    static func frontmostPID() -> pid_t? {
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateSystemWide(), kAXFocusedApplicationAttribute as CFString, &focused) == .success,
+              let focused else { return nil }
+        var pid: pid_t = 0
+        return AXUIElementGetPid(focused as! AXUIElement, &pid) == .success ? pid : nil
+    }
+
+    /// The suite must never take the screen: when the app comes forward anyway, focus goes straight back.
+    func yieldIfFrontmost() -> Bool {
         guard App.frontmostPID() == pid else { return false }
-        NSRunningApplication(processIdentifier: pid)?.hide()
+        App.yieldFocus()
         return true
     }
 

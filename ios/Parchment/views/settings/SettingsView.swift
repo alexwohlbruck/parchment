@@ -24,7 +24,7 @@ struct SettingsView: View {
     private var stack: some View {
         @Bindable var router = router
         return NavigationStack(path: $router.settingsPath) {
-            GroupedForm { rootContent }
+            GroupedForm { rootContent(sidebar: false) }
                 .modifier(RootChrome(query: $query, dismiss: dismiss))
                 .navigationDestination(for: AppRoute.self) { route in
                     SettingsRouteView(route: route)
@@ -36,9 +36,8 @@ struct SettingsView: View {
     /// stay shown, and Close is the detail's last bar item, at the modal's top-trailing corner.
     private var split: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            List(selection: selection) { rootContent }
-                .listStyle(.insetGrouped)
-                .groupedList()
+            List(selection: selection) { rootContent(sidebar: true) }
+                .sidebarListStyle()
                 .modifier(RootChrome(query: $query, dismiss: dismiss, closes: false))
                 .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -54,10 +53,11 @@ struct SettingsView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
+    /// The sidebar names each page on one line, as System Settings does; the phone's list adds what's inside.
     @ViewBuilder
-    private var rootContent: some View {
+    private func rootContent(sidebar: Bool) -> some View {
         if query.trimmingCharacters(in: .whitespaces).isEmpty {
-            pages
+            pages(sidebar: sidebar)
         } else {
             results
         }
@@ -74,9 +74,9 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var pages: some View {
+    private func pages(sidebar: Bool) -> some View {
         Section {
-            NavigationLink(value: AppRoute.account()) { profile }
+            NavigationLink(value: AppRoute.account()) { profile(avatarSize: sidebar ? 40 : 48) }
         }
 
         let groups = SettingsIndex.groups(granted: auth.permissions)
@@ -84,7 +84,7 @@ struct SettingsView: View {
             Section {
                 ForEach(group.pages.filter { $0.route != .account() }, id: \.route) { page in
                     NavigationLink(value: page.route) {
-                        SettingsPageRow(title: Text(LocalizedStringKey(page.titleKey)), subtitle: subtitle(of: page),
+                        SettingsPageRow(title: Text(LocalizedStringKey(page.titleKey)), subtitle: sidebar ? nil : subtitle(of: page),
                                         systemImage: page.systemImage)
                     }
                 }
@@ -137,10 +137,10 @@ struct SettingsView: View {
     }
 
     /// Shows a placeholder until the profile loads.
-    private var profile: some View {
+    private func profile(avatarSize: CGFloat) -> some View {
         let me = auth.me
-        return HStack(spacing: 14) {
-            Avatar(image: auth.picture, initials: me?.initials ?? "", size: 48)
+        return HStack(spacing: 12) {
+            Avatar(image: auth.picture, initials: me?.initials ?? "", size: avatarSize)
             VStack(alignment: .leading, spacing: 2) {
                 (me.map { Text(verbatim: $0.name) } ?? Text.skeleton(words: 2))
                     .font(.headline)
@@ -153,6 +153,18 @@ struct SettingsView: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(me.map { Text(verbatim: "\($0.name), \($0.email)") } ?? Text("settings.account.title"))
+    }
+}
+
+private extension View {
+    /// The Mac's sidebar, as System Settings; iPad keeps its inset groups, as iPadOS Settings.
+    @ViewBuilder
+    func sidebarListStyle() -> some View {
+        if AppPlatform.isMac {
+            listStyle(.sidebar)
+        } else {
+            listStyle(.insetGrouped).groupedList()
+        }
     }
 }
 

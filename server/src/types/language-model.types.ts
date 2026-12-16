@@ -1,3 +1,6 @@
+export const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high'] as const
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number]
+
 /** OpenAI-compatible chat shapes, which OpenRouter and most hosted models accept. */
 
 export interface ChatToolCall {

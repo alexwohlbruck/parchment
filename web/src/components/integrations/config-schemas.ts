@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { REASONING_EFFORTS } from '@server/types/language-model.types'
 import type { IntegrationDefinition } from '@/types/integrations.types'
 import {
   DependencyType,
@@ -78,7 +79,11 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
       model: {
         label: 'Model',
         description: 'Any OpenRouter model id that supports tools',
-        inputProps: { placeholder: 'anthropic/claude-haiku-5.5' },
+        inputProps: { placeholder: 'meta/muse-ember-1.1' },
+      },
+      reasoningEffort: {
+        label: 'Thinking',
+        description: 'Less thinking answers faster. Minimal by default',
       },
     },
   },
@@ -205,6 +210,7 @@ export const configSchemas: Record<
   openrouterSchema: z.object({
     apiKey: z.string().min(1, 'API key is required'),
     model: z.string().optional(),
+    reasoningEffort: z.enum(REASONING_EFFORTS).optional(),
   }),
 
   quackbackSchema: z.object({

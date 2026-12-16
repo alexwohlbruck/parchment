@@ -80,6 +80,7 @@
 
 ### Fixed
 
+* You can now add a unit or suite number when editing a place's address, and it shows on the place card.
 * Mac: section headers like Today and This week in Ask history, search and Timeline are plain text that scrolls with the list, without a white bar behind them.
 * iPhone Duo: Lookout's title shows in full on the open screen, with Add friend in the More menu.
 * iPhone and iPad: in Directions, the all-modes button shows the quickest time instead of an empty bar.

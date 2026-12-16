@@ -5557,6 +5557,7 @@
     "rawValue": "value",
     "address": {
       "housenumber": "No.",
+      "unit": "Unit",
       "street": "Street",
       "city": "City",
       "postcode": "Postcode",

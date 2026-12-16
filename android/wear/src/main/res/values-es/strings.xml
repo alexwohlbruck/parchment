@@ -3340,6 +3340,7 @@
     <string name="quickEdit__address__postcode">Código postal</string>
     <string name="quickEdit__address__searchPlaceholder">Buscar una dirección</string>
     <string name="quickEdit__address__street">Calle</string>
+    <string name="quickEdit__address__unit">Unidad</string>
     <string name="quickEdit__address__usePin">Usar la dirección del marcador</string>
     <string name="quickEdit__allTags">Todas las etiquetas</string>
     <string name="quickEdit__brand__addsTags">Completa {count} dato | Completa {count} dato | Completa {count} datos</string>

@@ -56781,6 +56781,23 @@
         }
       }
     },
+    "quickEdit.address.unit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidad"
+          }
+        }
+      }
+    },
     "quickEdit.address.usePin": {
       "extractionState": "manual",
       "localizations": {

@@ -42,11 +42,11 @@ export async function resolveAskAccess(
   userId: string,
   now = new Date(),
 ): Promise<AskModelAccess> {
-  if (!(await getAskPreferences(userId)).enabled) return { allowed: false, reason: 'turned-off' }
   const own = configuredModel(userId)
-  if (own) return { allowed: true, model: own, keySource: 'own' }
-
   const system = configuredModel(null) ?? modelFromEnv()
+  if (!own && !system) return { allowed: false, reason: 'not-configured' }
+  if (!(await getAskPreferences(userId)).enabled) return { allowed: false, reason: 'turned-off' }
+  if (own) return { allowed: true, model: own, keySource: 'own' }
   if (!system) return { allowed: false, reason: 'not-configured' }
 
   const limit = questionAllowance(await getPermissions(userId), process.env)

@@ -75,6 +75,7 @@
 * iPhone, iPad and Mac: buttons share one style, with Close always a plain ✕ and only a screen's main action in your theme colour.
 * Android: sheets, pages and cards share one set of backgrounds, Close sits in the same place on every sheet, and secondary buttons and toggles look the same everywhere.
 * iPhone, iPad and Mac: sheets, lists and settings share one look. Sheets stay glass until you pull them to full height, rows are compact with matching icons, and the Layers sheet picks base maps like Maps does.
+* Mac: Settings has a System Settings-style sidebar. On every Apple device, signed-in devices and passkeys show icons, and settings rows line up.
 
 ### Fixed
 

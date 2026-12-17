@@ -69,17 +69,21 @@ import app.parchment.lib.i18n.t
 import app.parchment.lib.quickedit.FieldGroups
 import app.parchment.lib.quickedit.FieldWidget
 import app.parchment.lib.quickedit.TagEdits
+import app.parchment.lib.quickedit.TagUpgrades
 import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.osmExpandValue
 import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
 import app.parchment.types.BrandChoice
+import app.parchment.types.Coordinates
 import app.parchment.types.DuplicateCandidate
 import app.parchment.types.EditablePreset
 import app.parchment.types.FieldDefinition
+import app.parchment.types.NsiBrand
 import app.parchment.types.PresetSearchResults
 import app.parchment.types.PresetSummary
 import app.parchment.types.TagChange
+import app.parchment.types.TagUpgrade
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 
@@ -209,14 +213,35 @@ private val SECTION_ICONS = mapOf(
 fun QuickEditForm(
     preset: EditablePreset?,
     tags: Map<String, String>,
+    point: Coordinates?,
     sandbox: String?,
     submitLabel: String,
     submitting: Boolean,
     set: TagWriter,
+    brandApplied: (NsiBrand) -> Unit = {},
     submit: (String) -> Unit,
 ) {
+    val service = LocalAppContainer.current.quickEditService
     val sections = FieldGroups.group(preset?.fields.orEmpty(), tags)
+    var latestUpgrade by remember { mutableStateOf<TagUpgrade?>(null) }
+    var ignoredUpgrades by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(tags) {
+        if (tags.isEmpty()) return@LaunchedEffect run { latestUpgrade = null }
+        delay(400)
+        runCatching { service.tagUpgrades(tags) }.getOrNull()?.let { latestUpgrade = it }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TagUpgrades.shown(latestUpgrade, ignoredUpgrades)?.let { upgrade ->
+            TagUpgradeCard(
+                upgrade,
+                apply = {
+                    upgrade.changes.forEach { set(it.key, it.to) }
+                    upgrade.brand?.let(brandApplied)
+                },
+                decline = { upgrade.brand?.wikidata?.let { set("not:brand:wikidata", TagUpgrades.declining(it, tags)) } },
+                ignore = { ignoredUpgrades = ignoredUpgrades + TagUpgrades.signature(upgrade) },
+            )
+        }
         sections.firstOrNull { it.id == FieldGroups.SectionId.Basics }?.let { basics ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { basics.fields.forEach { TagField(it, tags, set) } }
         }
@@ -226,7 +251,7 @@ fun QuickEditForm(
                 if (section.id == FieldGroups.SectionId.Features) {
                     FeatureChips(section.fields, tags, set)
                 } else {
-                    section.fields.forEach { TagField(it, tags, set) }
+                    section.fields.forEach { TagField(it, tags, set, point) }
                 }
             }
         }
@@ -260,7 +285,7 @@ fun FormSection(id: String, title: String, icon: String, preview: String, filled
 
 /** `TagFieldRow.vue`: one schema field with the control its type calls for. */
 @Composable
-fun TagField(field: FieldDefinition, tags: Map<String, String>, set: TagWriter) {
+fun TagField(field: FieldDefinition, tags: Map<String, String>, set: TagWriter, point: Coordinates? = null) {
     val widget = FieldWidget.of(field)
     val key = FieldWidget.activeKey(field, tags)
     val value = tags[key].orEmpty()
@@ -270,10 +295,7 @@ fun TagField(field: FieldDefinition, tags: Map<String, String>, set: TagWriter) 
         FieldWidget.MultiPrefix -> MultiField(field, FieldWidget.prefixValues(field, tags)) { values ->
             FieldWidget.prefixWrites(field, tags, values).forEach { (k, v) -> set(k, v) }
         }
-        FieldWidget.Address -> FieldWidget.addressKeys.forEach { addressKey ->
-            TagTextField(t("quickEdit.${addressKey.replace("addr:", "address.")}"), null, tags[addressKey].orEmpty(),
-                if (addressKey == "addr:postcode") KeyboardType.Ascii else KeyboardType.Text) { set(addressKey, it) }
-        }
+        FieldWidget.Address -> AddressField(tags, point, set)
         FieldWidget.Hours -> TagTextField(field.label, t("quickEdit.hours.rawPlaceholder"), value, KeyboardType.Ascii) { set(key, it) }
         FieldWidget.Textarea -> TagTextField(field.label, field.placeholder, value, KeyboardType.Text, lines = 2) { set(key, it) }
         else -> TagTextField(field.label, field.placeholder, value, keyboardOf(widget)) { set(key, it) }
@@ -491,7 +513,7 @@ fun ClosedForm(name: String, tags: Map<String, String>, closedTags: Map<String, 
 
 /** `TagDiff.vue`'s row: removed values struck through, then what replaces them. */
 @Composable
-private fun TagChangeRow(change: TagChange) {
+fun TagChangeRow(change: TagChange) {
     val style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("${change.key}:", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -13,6 +13,7 @@ struct QuickEditNewView: View {
     @State private var draft: [String: String] = [:]
     @State private var duplicates: [DuplicateCandidate] = []
     @State private var brandLogo: URL?
+    @State private var upgrades = TagUpgradeCheck()
     @State private var submitting = false
     @Environment(\.openURL) private var openURL
 
@@ -55,8 +56,10 @@ struct QuickEditNewView: View {
                 }
                 if let preset {
                     if !duplicates.isEmpty { DuplicateList(candidates: duplicates, edit: editInstead) }
-                    QuickEditForm(preset: preset, tags: tags, sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitAdd",
-                                  submitting: submitting, set: { tags[$0] = $1 }) { comment in
+                    QuickEditForm(preset: preset, tags: tags, point: point, upgrades: upgrades,
+                                  sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitAdd",
+                                  submitting: submitting, set: { tags[$0] = $1 },
+                                  brandApplied: { brandLogo = $0.logoUrl.flatMap(URL.init(string:)) }) { comment in
                         Task { await submit(comment.nilIfEmpty ?? t("quickEdit.defaultAddComment", ["name": tags["name"]?.nilIfEmpty ?? preset.name])) }
                     }
                 } else {
@@ -71,6 +74,7 @@ struct QuickEditNewView: View {
             .platterRows()
         }
         .listStyle(.insetGrouped)
+        .task(id: tags) { await upgrades.check(tags) }
         .groupedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)

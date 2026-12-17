@@ -77,7 +77,7 @@ struct ArrivalPanel: View {
                     }
                     .actionButton(.primary)
                 } else if hasNextLeg {
-                    Button(action: onContinue) label: { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
+                    Button(action: onContinue) { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
                         .actionButton(.primary)
                 }
                 Button(action: onDone) { Text("guidance.arrival.done").frame(maxWidth: .infinity) }

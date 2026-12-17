@@ -68,6 +68,7 @@ enum class PermissionId(val id: String) {
     ROLES_WRITE("roles:write"),
     ROLES_DELETE("roles:delete"),
     PERMISSIONS_READ("permissions:read"),
+    MODERATION_MANAGE("moderation:manage"),
     INTEGRATIONS_READ_USER("integrations:read:user"),
     INTEGRATIONS_WRITE_USER("integrations:write:user"),
     INTEGRATIONS_READ_SYSTEM("integrations:read:system"),

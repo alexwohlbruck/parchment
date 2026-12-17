@@ -28,7 +28,9 @@ enum class ReportContentType(val wire: String) {
     @SerialName("review") Review("review"),
     @SerialName("note") Note("note"),
     @SerialName("ask-answer") AskAnswer("ask-answer"),
-    @SerialName("user") User("user"),
+    @SerialName("user") User("user");
+
+    val labelKey: String get() = "settings.reports.types." + if (this == AskAnswer) "askAnswer" else wire
 }
 
 @Serializable

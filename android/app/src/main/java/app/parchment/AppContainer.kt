@@ -443,7 +443,8 @@ class AppContainer(context: Context) {
     val friendLocationsStore = FriendLocationsStore(scope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial)
         .also { locations -> friendsStore.afterKeySync = locations::fetch }
     val vehiclesStore = VehiclesStore(VehiclesService(api))
-    val blocksStore = BlocksStore(ModerationService(api))
+    val moderationService = ModerationService(api)
+    val blocksStore = BlocksStore(moderationService)
     val locationSharingStore = LocationSharingStore(
         context.applicationContext, scope, accountScope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial,
         onError = { historyStore.error(errorMessage(it, context.resources)) },

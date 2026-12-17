@@ -94,6 +94,7 @@ object RoutePath {
         is Route.Connections -> "/settings/connections" + hash(route.section)
         is Route.Integrations -> "/settings/integrations" + queryString("capability" to route.capability, "integration" to route.focus)
         Route.SystemIntegrations -> "/settings/system-integrations"
+        Route.Reports -> "/settings/reports"
         Route.Developer -> "/settings/developer"
         is Route.Note -> path("note", route.id)
         is Route.NoteCreate -> "/note/create" + queryString(
@@ -232,6 +233,7 @@ object RoutePath {
             at("permissions", null) -> Route.PermissionDetail(s[1])
             at("integrations") -> Route.Integrations(query["capability"], query["integration"])
             at("system-integrations") -> Route.SystemIntegrations
+            at("reports") -> Route.Reports
             at("developer") && includeDeveloper -> Route.Developer
             else -> null
         }

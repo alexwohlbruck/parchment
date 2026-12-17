@@ -74,6 +74,10 @@ private val settingsPages = listOfNotNull(
         "users", R.string.settings__users__title, R.drawable.ic_contacts, Route.Users, admin = true,
         permissions = PermissionRule(any = listOf(PermissionId.USERS_READ, PermissionId.ROLES_READ, PermissionId.PERMISSIONS_READ)),
     ),
+    SettingsEntry(
+        "reports", R.string.settings__reports__title, R.drawable.ic_flag, Route.Reports, admin = true,
+        permissions = PermissionRule(all = listOf(PermissionId.MODERATION_MANAGE)),
+    ),
     if (BuildConfig.DEBUG) SettingsEntry("developer", R.string.settings__developer__title, R.drawable.ic_code, Route.Developer, admin = true) else null,
 )
 

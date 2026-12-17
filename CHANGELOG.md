@@ -2,6 +2,14 @@
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.30.2] - 2026-12-17
+
+### Added
+
 * Pick any OpenRouter model for Ask from a searchable list, with the tested ones pinned on top.
 
 ### Changed

@@ -53,6 +53,7 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 ### Fixed
 
 * Android Auto: the Start button shows on every car screen.
+* Android: Library and Navigation tiles on the home sheet have their colored icons back.
 * Android Auto: moving or zooming the map no longer closes Parchment.
 * iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
 * Android: pulling up the guidance card no longer shifts the map while you navigate.

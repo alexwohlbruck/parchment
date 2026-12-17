@@ -70,7 +70,7 @@ nonisolated enum SettingsSearch {
     static let shippedSections: Set<String> = [
         "account.user", "account.identity", "account.security", "account.sessions", "account.passkeys",
         "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.location-sharing",
-        "behavior.home-screen",
+        "behavior.home-screen", "behavior.floor-numbering",
         "navigation.modes", "navigation.trip-preference", "navigation.routing", "navigation.routing-walking", "navigation.routing-biking",
         "navigation.routing-transit", "navigation.routing-driving", "navigation.guidance", "navigation.voice", "navigation.location-marker",
         "navigation.vehicles",
@@ -78,7 +78,7 @@ nonisolated enum SettingsSearch {
         "connections.assistants", "connections.access-tokens", "connections.developers",
         "appearance.app-theme", "appearance.configuration", "appearance.controls", "appearance.style",
         "integrations.integrations", "system-integrations.system-integrations",
-        "users.users", "users.roles", "users.permissions",
+        "users.users", "users.roles", "users.permissions", "reports.reports",
     ]
 
     /// Rows of shipped sections that the app leaves out.

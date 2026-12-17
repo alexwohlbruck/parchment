@@ -5,6 +5,7 @@ import SwiftUI
 /// line on the map, fitted.
 struct PublicRouteView: View {
     @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     private enum Phase { case loading, loaded(SavedRoute), gone }
@@ -50,11 +51,21 @@ struct PublicRouteView: View {
                 ItemIcon(look: RouteModes.icon(shared.mode), size: .sm, variant: .ghost)
                 Text(verbatim: title(shared)).font(.headline)
             }
-            RouteStatsCard(stats: RouteEnvelope.stats(shared))
-            if let gpxFile {
-                ShareLink(item: gpxFile) { Label("library.routeDetail.gpx", systemImage: "square.and.arrow.up") }
-                    .actionButton()
+            RouteStatsCard(stats: RouteEnvelope.stats(shared), insights: RouteEnvelope.body(shared).flatMap { body in
+                body.geometry.count > 1
+                    ? RouteInsightsView(geometry: body.geometry, elevation: body.elevation, segments: body.segments, mode: shared.mode) : nil
+            })
+            HStack(spacing: 8) {
+                if let directions = RouteDetailView.directions(shared) {
+                    Button { router.push(directions) } label: {
+                        ActionLabel(title: "library.publicRoute.directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill", prominent: true)
+                    }
+                }
+                if let gpxFile {
+                    ShareLink(item: gpxFile) { ActionLabel(title: "library.routeDetail.gpx", systemImage: "arrow.down.doc") }
+                }
             }
+            .buttonStyle(.borderless)
         }
     }
 

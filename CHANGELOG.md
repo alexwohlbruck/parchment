@@ -47,6 +47,8 @@
 * Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
 * See which watch can read your private data in Sessions.
 * A page at map.parchment.app/delete-account explains how to delete your account in the app, on the web or by email, and what's kept.
+* iPhone, iPad, Mac and Android: when editing a place for OpenStreetMap, search for its address or use the pin's address instead of typing each part.
+* iPhone, iPad, Mac and Android: editing a place for OpenStreetMap suggests updates for out-of-date tags and the standard details for chains, to apply or dismiss.
 
 ### Changed
 

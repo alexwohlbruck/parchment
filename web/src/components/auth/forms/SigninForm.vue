@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ResponseError } from '@/lib/network-errors'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import * as z from 'zod'
@@ -15,15 +15,9 @@ import { DEFAULT_SERVER_URL } from '@/lib/app-info'
 const { t } = useI18n()
 
 import { Input } from '@/components/ui/input'
-import { FingerprintIcon, PlusIcon, TrashIcon } from 'lucide-vue-next'
+import { FingerprintIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { OptionPicker } from '@/components/ui/option-picker'
 
 import {
   FormField,
@@ -47,6 +41,14 @@ const selectedServer = useServerUrl()
 const savedServers = useStorage<string[]>('parchment-servers', [
   DEFAULT_SERVER_URL,
 ])
+
+const serverOptions = computed(() =>
+  savedServers.value.map(server => ({
+    value: server,
+    label: getDisplayName(server),
+    removable: server !== DEFAULT_SERVER_URL,
+  })),
+)
 
 onMounted(async () => {
   try {
@@ -220,74 +222,14 @@ function getDisplayName(serverUrl: string): string {
             v-bind="componentField"
             :value="selectedServer"
           />
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" class="w-full justify-between">
-                <span class="truncate">{{
-                  getDisplayName(selectedServer)
-                }}</span>
-                <svg
-                  class="size-4 opacity-50 shrink-0"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              class="w-[var(--radix-dropdown-menu-trigger-width)]"
-            >
-              <DropdownMenuItem
-                v-for="server in savedServers"
-                :key="server"
-                class="pl-8 pr-2"
-                @click="handleServerSelection(server)"
-              >
-                <span class="absolute left-2 flex items-center justify-center">
-                  <svg
-                    v-if="selectedServer === server"
-                    class="size-4"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </span>
-                <span class="flex-1 truncate">{{
-                  getDisplayName(server)
-                }}</span>
-                <Button
-                  v-if="server !== DEFAULT_SERVER_URL"
-                  variant="ghost"
-                  size="sm"
-                  class="size-6 p-0 ml-2 opacity-0 group-hover:opacity-100"
-                  @click.stop="deleteServer(server)"
-                >
-                  <TrashIcon class="size-3" />
-                </Button>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                class="gap-2"
-                @click="handleServerSelection('add-custom')"
-              >
-                <PlusIcon class="size-4" />
-                <span>{{ t('auth.server.addCustom') }}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <OptionPicker
+            :options="serverOptions"
+            :model-value="selectedServer"
+            :add-label="t('auth.server.addCustom')"
+            @update:model-value="handleServerSelection"
+            @add="handleServerSelection('add-custom')"
+            @remove="deleteServer"
+          />
         </FormControl>
         <FormMessage />
       </FormItem>

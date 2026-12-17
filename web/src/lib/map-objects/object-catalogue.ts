@@ -15,7 +15,6 @@ import { SPORT_MODELS, SPORT_OBJECTS } from '@/lib/map-objects/kinds/sports'
 import { GOLF_MODELS, GOLF_OBJECTS } from '@/lib/map-objects/kinds/golf'
 import { FOREST_OBJECTS } from '@/lib/map-objects/kinds/forest'
 import { LINE_MODELS, LINE_OBJECTS } from '@/lib/map-objects/kinds/lines'
-import { POWER_MODELS } from '@/lib/map-objects/kinds/power'
 import { AREA_MODELS, AREA_OBJECTS } from '@/lib/map-objects/kinds/areas'
 import { SOLAR_MODELS, SOLAR_OBJECTS } from '@/lib/map-objects/kinds/solar'
 import { FIXTURE_MODELS, FIXTURE_OBJECTS } from '@/lib/map-objects/kinds/fixtures'
@@ -62,4 +61,4 @@ export const OBJECT_MODEL_PACK = `/models/${pack.file}`
 export const OBJECT_SOLID: Record<string, boolean> = models
 
 /** The models a catalogue entry names, for the tests to check against. */
-export const CATALOGUE_MODELS = { ...TREE_MODELS, ...FURNITURE_MODELS, ...SPORT_MODELS, ...GOLF_MODELS, ...LINE_MODELS, ...POWER_MODELS, ...AREA_MODELS, ...SOLAR_MODELS, ...FIXTURE_MODELS }
+export const CATALOGUE_MODELS = { ...TREE_MODELS, ...FURNITURE_MODELS, ...SPORT_MODELS, ...GOLF_MODELS, ...LINE_MODELS, ...AREA_MODELS, ...SOLAR_MODELS, ...FIXTURE_MODELS }

@@ -399,6 +399,10 @@
               "maplibre": {
                 "name": "MapLibre GL",
                 "description": "Parchment's own map style, with shadows and 3D trees"
+              },
+              "immersive": {
+                "name": "ImmersiveMap",
+                "description": "Experimental WebGPU map, without Parchment's overlays"
               }
             }
           }

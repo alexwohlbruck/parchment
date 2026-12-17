@@ -1,7 +1,7 @@
 {
   "name": "parchment",
   "private": true,
-  "version": "0.30.1",
+  "version": "0.30.2",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -28,6 +28,7 @@
   "dependencies": {
     "3d-tiles-renderer": "0.5.4",
     "@alexwohlbruck/vaul-vue": "^0.4.5",
+    "@artembobkin/immersive-map": "0.8.0",
     "@fontsource/geist-mono": "^5.2.8",
     "@fontsource/geist-sans": "^5.2.5",
     "@fontsource/im-fell-english": "^5.3.0",

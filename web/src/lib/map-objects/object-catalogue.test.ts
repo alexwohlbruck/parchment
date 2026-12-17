@@ -14,7 +14,6 @@ import { TREE_FAMILIES, TREE_MODELS } from '@/lib/map-objects/kinds/trees'
 import { FURNITURE_MODELS } from '@/lib/map-objects/kinds/furniture'
 import { SPORT_MODELS } from '@/lib/map-objects/kinds/sports'
 import { HUNG_MODELS, LINE_MODELS } from '@/lib/map-objects/kinds/lines'
-import { CONDUCTORS, POWER_MODELS } from '@/lib/map-objects/kinds/power'
 import { AREA_MODELS } from '@/lib/map-objects/kinds/areas'
 import { SOLAR_MODELS } from '@/lib/map-objects/kinds/solar'
 import { GOLF_MODELS } from '@/lib/map-objects/kinds/golf'
@@ -24,7 +23,7 @@ import { FAR_SUFFIX, nearOf } from './object-models'
 import { FRONT_FACE } from './object-layer'
 import { MODELS, load } from '@/test/fixtures/map-objects/models'
 
-const ALL = Object.keys({ ...TREE_MODELS, ...FURNITURE_MODELS, ...SPORT_MODELS, ...GOLF_MODELS, ...LINE_MODELS, ...POWER_MODELS, ...AREA_MODELS, ...SOLAR_MODELS })
+const ALL = Object.keys({ ...TREE_MODELS, ...FURNITURE_MODELS, ...SPORT_MODELS, ...GOLF_MODELS, ...LINE_MODELS, ...AREA_MODELS, ...SOLAR_MODELS })
 
 /** The roles a crown is made of. */
 const CANOPY = new Set(['foliage', 'needles', 'frond', 'shrub', 'twigs', 'blossom'])
@@ -225,7 +224,7 @@ describe('models', () => {
   test.each(ALL)('%s is a unit tall, based at the origin', name => {
     const model = load(name)
     // glTF is Y-up; the layer swaps to Z-up on the way into the shader.
-    if ([...HUNG_MODELS, ...CONDUCTORS, ...Object.keys(SOLAR_MODELS)].includes(name)) {
+    if ([...HUNG_MODELS, ...Object.keys(SOLAR_MODELS)].includes(name)) {
       expect(model.min[1]).toBeGreaterThan(0)
       expect(model.max[1]).toBeLessThanOrEqual(1.0001)
     } else {

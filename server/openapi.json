@@ -19809,6 +19809,192 @@
         }
       }
     },
+    "/integrations/openrouter/models": {
+      "get": {
+        "responses": {
+          "200": {
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "inputPrice": {
+                  "description": "USD per million input tokens",
+                  "type": "number"
+                },
+                "outputPrice": {
+                  "description": "USD per million output tokens",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "inputPrice",
+                "outputPrice"
+              ]
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "provider": {
+                        "type": "string"
+                      },
+                      "inputPrice": {
+                        "description": "USD per million input tokens",
+                        "type": "number"
+                      },
+                      "outputPrice": {
+                        "description": "USD per million output tokens",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "inputPrice",
+                      "outputPrice"
+                    ]
+                  }
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "provider": {
+                        "type": "string"
+                      },
+                      "inputPrice": {
+                        "description": "USD per million input tokens",
+                        "type": "number"
+                      },
+                      "outputPrice": {
+                        "description": "USD per million output tokens",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "inputPrice",
+                      "outputPrice"
+                    ]
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "provider": {
+                        "type": "string"
+                      },
+                      "inputPrice": {
+                        "description": "USD per million input tokens",
+                        "type": "number"
+                      },
+                      "outputPrice": {
+                        "description": "USD per million output tokens",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "inputPrice",
+                      "outputPrice"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getIntegrationsOpenrouterModels",
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "List OpenRouter models that can call tools",
+        "description": "Newest first, without free, batch or retired variants. Cached for a day."
+      }
+    },
     "/integrations/{id}": {
       "get": {
         "parameters": [
@@ -28523,6 +28709,10 @@
                             {
                               "const": "maplibre",
                               "type": "string"
+                            },
+                            {
+                              "const": "immersive",
+                              "type": "string"
                             }
                           ]
                         }
@@ -28692,6 +28882,10 @@
                           {
                             "const": "maplibre",
                             "type": "string"
+                          },
+                          {
+                            "const": "immersive",
+                            "type": "string"
                           }
                         ]
                       }
@@ -28848,6 +29042,10 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
                         }
                       ]
                     }
@@ -28965,6 +29163,10 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29081,6 +29283,10 @@
                         },
                         {
                           "const": "maplibre",
+                          "type": "string"
+                        },
+                        {
+                          "const": "immersive",
                           "type": "string"
                         }
                       ]
@@ -29226,6 +29432,10 @@
                           },
                           {
                             "const": "maplibre",
+                            "type": "string"
+                          },
+                          {
+                            "const": "immersive",
                             "type": "string"
                           }
                         ]
@@ -29384,6 +29594,10 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29499,6 +29713,10 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29613,6 +29831,10 @@
                         },
                         {
                           "const": "maplibre",
+                          "type": "string"
+                        },
+                        {
+                          "const": "immersive",
                           "type": "string"
                         }
                       ]
@@ -30845,6 +31067,10 @@
                                 },
                                 {
                                   "const": "maplibre",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "immersive",
                                   "type": "string"
                                 }
                               ]

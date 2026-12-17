@@ -395,7 +395,7 @@ class AppContainer(context: Context) {
     val themeStore = ThemeStore(storage)
     val mapStore = MapStore(storage)
     val appStore = AppStore(storage)
-    val aboutStore = AboutStore(context.assets)
+    val aboutStore = AboutStore(context.assets, app.parchment.services.about.GitHubReleasesService(http))
     val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     private val sessionCache = StoredSessionCache(storage)

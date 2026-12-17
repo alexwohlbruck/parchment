@@ -6,15 +6,15 @@
 # server. A circular import that evaluates out of order only fails once Rollup
 # has merged the modules into chunks, and that is how the embed (the globe on
 # parchment.app) went blank on 2026-12-17.
+# No path filter: this is a required check on main, and a required check
+# that never runs (a PR that does not touch web/) blocks the merge forever.
 name: Bundle smoke
 
 on:
   pull_request:
     branches: [main, dev]
-    paths: ['web/**', 'server/src/types/**', 'server/src/lib/**', 'server/src/schema/**', '.github/workflows/bundle-smoke.yml']
   push:
     branches: [main, dev]
-    paths: ['web/**', 'server/src/types/**', 'server/src/lib/**', 'server/src/schema/**', '.github/workflows/bundle-smoke.yml']
   workflow_dispatch:
 
 concurrency:

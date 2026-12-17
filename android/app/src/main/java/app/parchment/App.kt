@@ -13,7 +13,6 @@ import app.parchment.components.shell.LocalScreenLayout
 import app.parchment.components.shell.rememberScreenLayout
 import android.util.Log
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -50,6 +49,7 @@ import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.geo.GriddedCity
 import app.parchment.lib.guidance.withGuidanceFixtures
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.camera.rotationSnapBearing
 import app.parchment.stores.MapSettings
 import app.parchment.stores.StartupLocation
@@ -78,18 +78,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import app.parchment.components.shell.rememberDarkTheme
 
 /** Signed out, the sign-in screen stands in for the shell, except for a public link, which opens over the map. */
 @Composable
 fun App(launch: LaunchOptions) {
     val container = LocalAppContainer.current
-    val colorScheme by container.themeStore.colorScheme.collectAsStateWithLifecycle()
     val accent by container.themeStore.accent.collectAsStateWithLifecycle()
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
     val needsOnboarding by container.authStore.needsOnboarding.collectAsStateWithLifecycle()
     val onboardedHere by container.onboardingStore.finishedHere.collectAsStateWithLifecycle()
 
-    val dark = colorScheme.isDark(isSystemInDarkTheme())
+    val dark = rememberDarkTheme(container)
 
     ParchmentTheme(darkTheme = dark, accent = accent) {
         if (launch.itemIconGallery) {
@@ -181,8 +181,10 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     StartupLocate(mapCanvasState) { launch.camera == null && mapStore.settings.value.startup == StartupLocation.LocateMe }
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
-    val terrain3d = terrain3d(launch.terrain)
-    val objects3d = settings.objects3d && !launch.objectsOff
+    // Battery saver holds 3D off without touching the user's own settings.
+    val saving by container.powerStore.saving.collectAsStateWithLifecycle()
+    val terrain3d = terrain3d(launch.terrain) && !saving
+    val objects3d = settings.objects3d && !launch.objectsOff && !saving
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val imagery = remember(settings.satelliteImagery, library, permissions) {
         resolveImageryStack(launch.imagery ?: settings.satelliteImagery, availableImagery(library.layers, canPickPhotorealistic(permissions)))
@@ -217,11 +219,11 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     CompositionLocalProvider(LocalStreetView provides streetView, LocalScreenLayout provides rememberScreenLayout(launch.posture, launch.shell)) {
     Box(Modifier.fillMaxSize()) {
         MapCanvas(
-            mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d && !launch.overlays.buildingsOff,
+            mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d && !launch.overlays.buildingsOff && !saving,
             visibility, dayNight, globeSky, Modifier.fillMaxSize().streetFrame { streetView.mapToInset() },
             runtimeLayers = source?.runtimeLayers ?: RuntimeLayers(),
             seasons = settings.seasons,
-            shadows = settings.shadowMode,
+            shadows = if (saving) ShadowMode.Off else settings.shadowMode,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
             frameStats = launch.frameStats,
         )

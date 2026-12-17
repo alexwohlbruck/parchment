@@ -1,9 +1,8 @@
 package app.parchment.lib.guidance
 
-// From the web's lib/guidance/power-budget.ts: how hard navigation may work the display.
+import app.parchment.lib.power.PowerSaver
 
-/** Battery saver level: `Normal` trims the map's extras, `Extreme` keeps only what's needed to get there. */
-enum class PowerSaver { Off, Normal, Extreme }
+// From the web's lib/guidance/power-budget.ts: how hard navigation may work the display.
 
 data class NavPowerBudget(
     /** Shortest interval between drawn frames; 0 leaves it to the display. */

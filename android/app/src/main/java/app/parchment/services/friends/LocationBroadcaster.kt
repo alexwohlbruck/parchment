@@ -2,7 +2,6 @@ package app.parchment.services.friends
 
 import android.content.Context
 import android.location.Location
-import android.os.PowerManager
 import app.parchment.lib.friends.FriendLocation
 import app.parchment.lib.friends.LocationData
 import app.parchment.lib.geo.distanceMeters
@@ -22,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import app.parchment.ParchmentApp
 
 /** How precise and how often the sharing fixes are: on screen, moving in the background, or still (no GPS). */
 enum class SharingTier { Foreground, Moving, Still }
@@ -213,7 +213,7 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
     }
 
     private fun retier() {
-        val saving = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+        val saving = (context.applicationContext as ParchmentApp).container.powerStore.saving.value
         _tier.value = when {
             visible -> SharingTier.Foreground
             still || saving -> SharingTier.Still

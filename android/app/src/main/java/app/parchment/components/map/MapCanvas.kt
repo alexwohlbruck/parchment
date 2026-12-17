@@ -113,7 +113,6 @@ import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.LocalAppContainer
 import app.parchment.lib.mapglobe.GlobeSkySettings
-import app.parchment.components.ui.rememberPowerSaveMode
 import app.parchment.components.ui.rememberReduceMotion
 import app.parchment.lib.mapobjects.LandmarkSettings
 import app.parchment.lib.mapobjects.landmarkSettings
@@ -859,7 +858,7 @@ fun MapCanvas(
     val mapView = remember { MapInputView(context).apply { onCreate(null) } }
     val settler = remember { Handler(Looper.getMainLooper()) }
     val frameCap = remember(mapView) { FrameCap(mapView, lowEnd = context.isLowEndDevice()) }
-    val powerSave = rememberPowerSaveMode()
+    val powerSave by LocalAppContainer.current.powerStore.saving.collectAsStateWithLifecycle()
     val thermal = rememberThermalTier()
     val carConnected by LocalAppContainer.current.carConnected.collectAsStateWithLifecycle()
     val mapSettings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()

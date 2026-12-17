@@ -443,7 +443,8 @@ private struct ResetVerifyStep: View {
                         usePasskey: "settings.identity.recoveryKey.reset.usePasskey",
                         emailInstead: "settings.identity.recoveryKey.reset.emailInstead",
                         action: "settings.identity.recoveryKey.reset.eraseAction",
-                        failed: String(localized: "settings.identity.recoveryKey.reset.failedFallback")),
+                        failed: String(localized: "settings.identity.recoveryKey.reset.failedFallback"),
+                        verifyFailed: String(localized: "settings.identity.recoveryKey.reset.verifyFailed")),
             begin: { try await reset.stepUp(email: $0) },
             submit: { try await reset.erase(code: $0, passkey: $1) },
             done: erased)

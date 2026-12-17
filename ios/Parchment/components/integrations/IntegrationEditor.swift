@@ -15,6 +15,8 @@ struct IntegrationEditor: View {
     @State private var confirmingDisconnect = false
     @State private var dependents: [IntegrationDependent] = []
     @State private var browser: BrowserPage?
+    @State private var models: [LanguageModelOption] = []
+    @State private var loadingModels = false
 
     private let service = SettingsBackends.integrations
     private var integration: IntegrationDefinition { entry.integration }
@@ -114,7 +116,7 @@ struct IntegrationEditor: View {
 
     @ViewBuilder
     private func fieldRow(_ field: IntegrationField, form: IntegrationForm) -> some View {
-        let binding = Binding(get: { form.values[field.key] ?? "" }, set: { self.form?.set(field.key, $0) })
+        let binding = Binding(get: { form.values[field.key] ?? field.defaultValue ?? "" }, set: { self.form?.set(field.key, $0) })
         let label = Text(verbatim: t(field.copyKey + ".label"))
         let prompt = Text(field.required ? "settings.integrations.validation.required" : "general.optional")
         let description = Localized.string(field.copyKey + ".description")
@@ -145,6 +147,17 @@ struct IntegrationEditor: View {
                         .foregroundStyle(.secondary)
                     }
                 } label: { label }
+            case .model:
+                NavigationLink {
+                    ModelPickerView(selection: binding, models: models, loading: loadingModels)
+                        .task { await loadModels() }
+                } label: {
+                    LabeledContent {
+                        let current = ModelPicker.current(binding.wrappedValue, models: models)
+                        Text(verbatim: current?.name ?? ModelPicker.recommended[0].name)
+                            .foregroundStyle(current == nil ? .tertiary : .secondary)
+                    } label: { label }
+                }
             case .text, .url:
                 LabeledContent {
                     TextField(text: binding, prompt: prompt) { label }
@@ -176,6 +189,13 @@ struct IntegrationEditor: View {
                 if let url = URL(string: "https://www.openstreetmap.org/\(path)") { browser = BrowserPage(url: url) }
             }
         }
+    }
+
+    private func loadModels() async {
+        guard models.isEmpty, !loadingModels else { return }
+        loadingModels = true
+        models = (try? await service.openRouterModels()) ?? []
+        loadingModels = false
     }
 
     private var disconnectMessage: String {

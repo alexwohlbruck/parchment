@@ -11,6 +11,15 @@ struct StepUpVerifyStep: View {
         var emailInstead: LocalizedStringKey
         var action: LocalizedStringKey
         var failed: String
+        var verifyFailed: String
+        var statusMessage: (Int) -> String? = { _ in nil }
+
+        func message(for error: Error) -> String {
+            let api = error as? ApiError
+            if let status = api?.statusCode, let message = statusMessage(status) { return message }
+            if api?.statusCode == 403 { return verifyFailed }
+            return api?.message ?? failed
+        }
     }
 
     let copy: Copy
@@ -89,7 +98,7 @@ struct StepUpVerifyStep: View {
             } catch PasskeyError.cancelled {
                 await start()
             } catch {
-                self.error = (error as? LocalizedError)?.errorDescription ?? copy.failed
+                self.error = copy.message(for: error)
                 await start()
             }
         }
@@ -104,7 +113,7 @@ struct StepUpVerifyStep: View {
                 try await submit(code, passkey)
                 done()
             } catch {
-                self.error = (error as? LocalizedError)?.errorDescription ?? copy.failed
+                self.error = copy.message(for: error)
             }
         }
     }

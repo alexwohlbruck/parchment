@@ -44,6 +44,7 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 * iPhone and Android: approve apps that ask to use your Parchment account.
 * iPhone and Android: send feedback with screenshots from the account menu.
 * iPhone and Android: filter guidance voices by region and gender.
+* iPhone and Android: pick Ask's model from a searchable list, and choose how much it thinks, in the OpenRouter integration.
 
 ### Changed
 
@@ -53,6 +54,7 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 
 * iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
 * Android: pulling up the guidance card no longer shifts the map while you navigate.
+* iPhone: a map note you report or whose author you block leaves the map right away, and a wrong code when deleting your account says so.
 * Android: the compass and map info buttons match the other map buttons in light and dark.
 * iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.
 * Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.

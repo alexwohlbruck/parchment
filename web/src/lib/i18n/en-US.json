@@ -4614,7 +4614,23 @@
         },
         "model": {
           "label": "Model",
-          "description": "Any OpenRouter model id that supports tools"
+          "recommended": "Recommended",
+          "other": "Other",
+          "search": "Search models",
+          "custom": "Use {id}",
+          "empty": "No models match",
+          "free": "Free",
+          "price": "${price}/M"
+        },
+        "reasoningEffort": {
+          "label": "Thinking",
+          "description": "Less thinking answers faster",
+          "values": {
+            "minimal": "Minimal",
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High"
+          }
         },
         "whitelabelUrl": {
           "label": "White-label site",

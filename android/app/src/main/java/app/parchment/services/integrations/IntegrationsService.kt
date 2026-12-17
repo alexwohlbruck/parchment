@@ -2,6 +2,7 @@ package app.parchment.services.integrations
 
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.api.segment
+import app.parchment.lib.integrations.LanguageModelOption
 import app.parchment.lib.layers.ConfiguredIntegration
 import app.parchment.lib.layers.IntegrationCapability
 import app.parchment.types.IntegrationDefinition
@@ -23,6 +24,7 @@ interface IntegrationsService {
     suspend fun delete(id: String)
     suspend fun dependents(id: String): List<IntegrationDependent>
     suspend fun test(integrationId: String, config: Map<String, String>): IntegrationTestResult
+    suspend fun openRouterModels(): List<LanguageModelOption>
 }
 
 @Serializable
@@ -59,6 +61,8 @@ class LiveIntegrationsService(private val api: ApiClient) : IntegrationsService 
 
     override suspend fun test(integrationId: String, config: Map<String, String>): IntegrationTestResult =
         api.post("integrations/test", json.encodeToString(Test.serializer(), Test(integrationId, config)))
+
+    override suspend fun openRouterModels(): List<LanguageModelOption> = api.get("integrations/openrouter/models")
 
     private companion object {
         val json = Json { explicitNulls = false }

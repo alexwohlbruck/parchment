@@ -119,17 +119,16 @@ fun placeRow(carContext: CarContext, session: CarMainSession, place: CarPlace, d
         .build()
 }
 
-/** Pan, zoom in, zoom out, and Recenter when the map isn't following. */
-fun mapActions(carContext: CarContext, session: CarMainSession): ActionStrip {
-    val t = session.container.strings
+fun mapActions(carContext: CarContext, session: CarMainSession): ActionStrip =
+    mapActions(carContext, session.map.isFollowing, session.map::recenter, session.map::zoom)
+
+/** Pan, zoom in, zoom out, and Recenter when the map isn't following; the map strip takes icons only. */
+fun mapActions(context: android.content.Context, following: Boolean, recenter: () -> Unit, zoom: (Double) -> Unit): ActionStrip {
     val strip = ActionStrip.Builder().addAction(Action.PAN)
-    if (!session.map.isFollowing) {
-        strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_my_location)).setTitle(t.t("guidance.camera.resume"))
-            .setOnClickListener { session.map.recenter() }.build())
-    }
-    strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_add)).setOnClickListener { session.map.zoom(1.0) }.build())
-    strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_remove)).setOnClickListener { session.map.zoom(-1.0) }.build())
+    if (!following) strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_my_location)).setOnClickListener { recenter() }.build())
+    strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_add)).setOnClickListener { zoom(1.0) }.build())
+    strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_remove)).setOnClickListener { zoom(-1.0) }.build())
     return strip.build()
 }
 
-fun carIcon(carContext: CarContext, drawable: Int): CarIcon = CarIcon.Builder(IconCompat.createWithResource(carContext, drawable)).build()
+fun carIcon(context: android.content.Context, drawable: Int): CarIcon = CarIcon.Builder(IconCompat.createWithResource(context, drawable)).build()

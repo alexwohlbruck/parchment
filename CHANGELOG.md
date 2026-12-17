@@ -47,6 +47,9 @@
 * Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
 * See which watch can read your private data in Sessions.
 * A page at map.parchment.app/delete-account explains how to delete your account in the app, on the web or by email, and what's kept.
+* iPhone, iPad, Mac and Android: choose whether the ground floor is 0 or 1 in Settings → Behavior. Floors on place details follow it and sync with the web.
+* Android: moderators can resolve, dismiss and reopen reports in Settings → Reports.
+* iPhone, iPad and Mac: change the map style or the app's language from the command palette.
 
 ### Changed
 

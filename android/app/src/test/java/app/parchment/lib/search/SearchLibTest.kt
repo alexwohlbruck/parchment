@@ -245,7 +245,7 @@ class SearchLibTest {
     @Test fun `empty query offers every common category in order`() {
         val chips = emptySuggestions().single().items
         assertEquals(71, chips.size)
-        assertEquals(listOf("amenity/restaurant", "amenity/cafe"), chips.take(2).map { (it.target as SuggestionTarget.Category).id })
+        assertEquals(listOf("amenity/restaurant", "group/coffee_shop"), chips.take(2).map { (it.target as SuggestionTarget.Category).id })
     }
 
     @Test fun `a category chip names itself from the store, then the common label, then its own title`() {

@@ -54,6 +54,14 @@ class DevicesTest {
     }
 
     @Test
+    fun theFriendListNamesTheDeviceSharingTheLocation() {
+        val pad = view("pad", primary = true)
+        assertNull(Devices.sharedFrom(listOf(pad), loaded = false))
+        assertEquals(SharedFrom.Primary(pad), Devices.sharedFrom(listOf(view("this", current = true), pad), loaded = true))
+        assertEquals(SharedFrom.Nowhere, Devices.sharedFrom(listOf(view("this", current = true)), loaded = true))
+    }
+
+    @Test
     fun namesAndKinds() {
         assertEquals("iphone", Devices.kindKey("ios", "phone"))
         assertEquals("ipad", Devices.kindKey("ios", "tablet"))

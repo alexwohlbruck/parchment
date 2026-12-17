@@ -395,7 +395,8 @@ class AppContainer(context: Context) {
     val themeStore = ThemeStore(storage)
     val mapStore = MapStore(storage)
     val appStore = AppStore(storage)
-    val aboutStore = AboutStore(context.assets)
+    val shadeTuner = app.parchment.stores.developer.ShadeTunerStore()
+    val aboutStore = AboutStore(context.assets, app.parchment.services.about.GitHubReleasesService(http))
     val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     private val sessionCache = StoredSessionCache(storage)
@@ -510,7 +511,8 @@ class AppContainer(context: Context) {
     var feedbackPortal = false
     val feedbackSubmitted = MutableStateFlow<app.parchment.components.feedback.FeedbackSubmitted?>(null)
     val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
-    val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
+    val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService,
+        app.parchment.services.subscription.SubscriptionService(api))
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update, integrationsStore::settle)
     val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"), isHidden = { blocksStore.isHidden(ReportTarget.note(it)) })
     val centrePinStore = CentrePinStore()

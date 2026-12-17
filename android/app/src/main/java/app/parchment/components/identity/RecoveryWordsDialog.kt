@@ -62,11 +62,15 @@ import app.parchment.lib.identity.RecoveryWords
 import app.parchment.services.identity.KeysAlreadyRegisteredException
 import app.parchment.types.Passkey
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class RecoveryWordsMode { Setup, Import, View }
 
-private enum class Step { Words, Check, PasskeyOffer, Choose, TypeWords }
+private enum class Step { Words, Check, PasskeyOffer, Choose, TypeWords, Complete }
+
+/** How long the completion holds before the dialog closes, as `useDialogCompletion`. */
+private const val COMPLETE_HOLD_MS = 1_500L
 
 /** The web's `RecoveryWordsDialog`: setting up, restoring, or viewing the words, as a full-screen dialog of steps. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,7 +94,12 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
         if (store.state.value.slotIds.isNotEmpty() && step == Step.TypeWords) step = Step.Choose
     }
     val close = {
-        if (mode == RecoveryWordsMode.Setup) store.cancelSetup()
+        if (mode == RecoveryWordsMode.Setup && step != Step.Complete) store.cancelSetup()
+        onDismiss()
+    }
+    LaunchedEffect(step) {
+        if (step != Step.Complete) return@LaunchedEffect
+        delay(COMPLETE_HOLD_MS)
         onDismiss()
     }
     var pairing by remember { mutableStateOf(false) }
@@ -134,18 +143,38 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
                             onContinue = { step = Step.PasskeyOffer },
                             snackbar = snackbar,
                         )
-                        Step.PasskeyOffer -> PasskeyOfferStep(onFinish = onDismiss)
-                        Step.Choose -> ChooseStep(onWords = { step = Step.TypeWords }, onPair = { pairing = true }, onDone = onDismiss)
+                        Step.PasskeyOffer -> PasskeyOfferStep(onFinish = { step = Step.Complete })
+                        Step.Choose -> ChooseStep(onWords = { step = Step.TypeWords }, onPair = { pairing = true }, onDone = { step = Step.Complete })
                         Step.TypeWords -> TypeWordsStep(
                             canUsePasskey = state.slotIds.isNotEmpty(),
                             onPasskey = { step = Step.Choose },
                             onPair = { pairing = true },
                             onLost = { resetting = true },
-                            onDone = onDismiss,
+                            onDone = { step = Step.Complete },
                         )
+                        Step.Complete -> CompleteStep(restored = mode == RecoveryWordsMode.Import, handle = state.handle)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompleteStep(restored: Boolean, handle: String?) {
+    Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
+        Text(
+            t(if (restored) "settings.identity.recoveryKey.import.completeTitle" else "settings.identity.recoveryKey.complete.title"),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            t(if (restored) "settings.identity.recoveryKey.import.completeMessage" else "settings.identity.recoveryKey.complete.message"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        handle?.let {
+            Text(t("settings.identity.recoveryKey.complete.federationId", mapOf("handle" to it)), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
     }
 }

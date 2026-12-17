@@ -47,6 +47,10 @@
 * Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
 * See which watch can read your private data in Sessions.
 * A page at map.parchment.app/delete-account explains how to delete your account in the app, on the web or by email, and what's kept.
+* iPhone, iPad, Mac and Android: the friend list says which of your devices shares your location, or that none does.
+* iPhone, iPad, Mac and Android: setting up or restoring your recovery words ends by confirming it worked, with your Federation ID.
+* iPhone, iPad, Mac and Android: the account menu has Docs, API docs, what's new in the latest release and your OpenStreetMap contribution count, plus Shortcuts with a keyboard attached.
+* iPhone, iPad, Mac and Android: subscribers finish setup by connecting their apps, with the free map services already switched on.
 
 ### Changed
 
@@ -78,6 +82,7 @@
 * Android: sheets, pages and cards share one set of backgrounds, Close sits in the same place on every sheet, and secondary buttons and toggles look the same everywhere.
 * iPhone, iPad and Mac: sheets, lists and settings share one look. Sheets stay glass until you pull them to full height, rows are compact with matching icons, and the Layers sheet picks base maps like Maps does.
 * Mac: Settings looks like System Settings, with a narrow sidebar of single-line pages, compact rows and a window sized so nothing is cut off.
+* iPhone, iPad, Mac and Android: a transfer whose walking time is a guess says it's estimated, as on the web.
 
 ### Fixed
 

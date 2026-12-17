@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import Observation
 import ParchmentKit
 import SwiftUI
 
@@ -1063,14 +1064,32 @@ struct MapCanvas: UIViewRepresentable {
                 return
             }
             let center = mapView.centerCoordinate
-            let shadow = BuildingShade.castShadow(Self.now, lat: center.latitude, lng: center.longitude)
             let flavor = basemap.variant.flavor
+            var overrides: [String: JSONValue] = [:]
+            var heldSun: (azimuth: Double, altitude: Double)?
+            var tunedIntensity: Double?
+            #if DEBUG
+            let tuner = withObservationTracking {
+                (ShadeTuner.shared.overrides, ShadeTuner.shared.heldSun, ShadeTuner.shared.intensityOverride)
+            } onChange: { [weak self] in
+                Task { @MainActor in self?.applyShading() }
+            }
+            (overrides, heldSun, tunedIntensity) = tuner
+            #endif
+            let shadow = BuildingShade.castShadow(Self.now, lat: center.latitude, lng: center.longitude, sun: heldSun)
             let minZoom = (style.layer(withIdentifier: buildings.layer) as? MLNFillExtrusionStyleLayer).map { Double($0.minimumZoomLevel) }
             guard let options = controls.options(flavor: flavor, mapStyle: basemap.variant.mapStyle, minZoom: minZoom,
                                                  scale: Double(mapView.traitCollection.displayScale), opacity: 1,
-                                                 mode: layers.shadows, shadow: shadow),
-                  let intensity = controls.styleLightIntensity(flavor)
+                                                 mode: layers.shadows, shadow: shadow, overrides: overrides),
+                  let styleIntensity = controls.styleLightIntensity(flavor)
             else { return }
+            let intensity = tunedIntensity ?? styleIntensity
+            #if DEBUG
+            if let tuning = controls.tuning(flavor: flavor, mapStyle: basemap.variant.mapStyle) {
+                let sun = SunPosition.position(Self.now, lat: center.latitude, lng: center.longitude)
+                ShadeTuner.shared.record(tuning: tuning, intensity: styleIntensity, sun: (sun.azimuth, sun.altitude))
+            }
+            #endif
             mapView.shading = MLNShadingOptions(json: options)
             let light = BuildingShade.shadeLight(offset: shadow.offset, altitude: shadow.altitude, intensity: intensity)
             let styleLight = MLNLight()

@@ -25,6 +25,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
@@ -52,8 +53,25 @@ class OsmAccountService(private val api: ApiClient, private val selectedServer: 
     fun displayName(records: List<ConfiguredIntegration>): String? =
         fixture?.displayName ?: IntegrationsStore.osmDisplayName(records)?.takeIf { it.isNotEmpty() }
 
-    fun avatarUrl(records: List<ConfiguredIntegration>): String? = records.firstOrNull { it.integrationId == IntegrationsStore.OSM_ACCOUNT }
-        ?.config?.get("osmProfileImageUrl")?.jsonPrimitive?.contentOrNull
+    fun avatarUrl(records: List<ConfiguredIntegration>): String? = osmConfig(records)?.get("osmProfileImageUrl")?.jsonPrimitive?.contentOrNull
+
+    /** The account's edit count, as the server last read it from OpenStreetMap (`osmChangesetCount`). */
+    fun changesetCount(records: List<ConfiguredIntegration>): Long? =
+        osmConfig(records)?.get("osmChangesetCount")?.jsonPrimitive?.doubleOrNull?.toLong()
+
+    /** `GET /integrations/osm/profile` has the server re-read the account; [refreshList] then picks it up. */
+    suspend fun refreshProfile(records: List<ConfiguredIntegration>, refreshList: suspend (String) -> Unit) {
+        if (osmConfig(records) == null && fixture == null) return
+        runCatching { api.get<kotlinx.serialization.json.JsonElement>("integrations/osm/profile") }
+        refreshList(selectedServer())
+    }
+
+    private fun osmConfig(records: List<ConfiguredIntegration>) = records.firstOrNull { it.integrationId == IntegrationsStore.OSM_ACCOUNT }?.config
+
+    companion object {
+        /** The account's public profile, which the web's account menu links to. */
+        fun profileUrl(displayName: String) = "https://www.openstreetmap.org/user/" + java.net.URLEncoder.encode(displayName, Charsets.UTF_8).replace("+", "%20")
+    }
 
     /** Only the hosted server's callback lands on a web origin the app claims. */
     val isConnectOffered: Boolean get() = selectedServer().trimEnd('/') == ServerPreset.Production.url

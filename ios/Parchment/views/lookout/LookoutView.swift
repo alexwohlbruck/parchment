@@ -159,7 +159,12 @@ struct LookoutView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         BackgroundSharingLine()
                         Label {
-                            Text("friends.e2ee.title").fontWeight(.medium) + Text(verbatim: "\n") + Text("friends.e2ee.description")
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("friends.e2ee.title").fontWeight(.medium) + Text(verbatim: "\n") + Text("friends.e2ee.description")
+                                if let sharedFrom = Devices.sharedFrom(DevicesStore.shared.devices, loaded: DevicesStore.shared.loaded) {
+                                    Text(verbatim: sharedFrom)
+                                }
+                            }
                         } icon: {
                             Image(systemName: "lock.shield")
                         }

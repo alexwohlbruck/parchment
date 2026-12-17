@@ -253,12 +253,14 @@ final class MacMapToolbar: NSObject, NSToolbarDelegate, UIPopoverPresentationCon
     }
 
     private func accountMenu() -> [UIMenuElement] {
-        AccountMenuItems.menuElements(AccountMenuItems.sections(
-            router: scope.router,
-            onRecoveryWords: { [weak self] in self?.presentSheet(RecoveryWordsSheet(mode: .view)) },
-            onFeedback: { [weak self] in self?.presentSheet(FeedbackSheet()) },
-            onSignOut: { [weak self] in self?.scope.commands.confirmingSignOut = true }
-        ))
+        Task { await AccountMenuItems.refresh() }
+        return AccountMenuItems.menuElements(AccountMenuItems.sections(router: scope.router, actions: AccountMenuActions(
+            recoveryWords: { [weak self] in self?.presentSheet(RecoveryWordsSheet(mode: .view)) },
+            feedback: { [weak self] in self?.presentSheet(FeedbackSheet()) },
+            shortcuts: { [weak self] in self?.presentSheet(HotkeysSheet()) },
+            open: { UIApplication.shared.open($0) },
+            signOut: { [weak self] in self?.scope.commands.confirmingSignOut = true }
+        )))
     }
 
     // MARK: Presentation

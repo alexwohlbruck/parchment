@@ -7,6 +7,11 @@ import androidx.compose.ui.platform.LocalDensity
 import app.parchment.lib.map.BuildingShading
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.buildingShading
+import app.parchment.lib.map.shadingTuning
+import app.parchment.lib.map.lighting.sunPosition
+import app.parchment.LocalAppContainer
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.lib.map.lighting.castShadow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -30,7 +35,9 @@ private const val SUN_TICK_MS = 60_000L
 @Composable
 internal fun BuildingShadeEffect(state: MapCanvasState, buildings3d: Boolean, shadows: ShadowMode, now: () -> Long) {
     val screenScale = LocalDensity.current.density.toDouble()
-    LaunchedEffect(state.loadedStyle, buildings3d, shadows, screenScale) {
+    val tuner = LocalAppContainer.current.shadeTuner
+    val overrides by tuner.overrides.collectAsStateWithLifecycle()
+    LaunchedEffect(state.loadedStyle, buildings3d, shadows, screenScale, overrides) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val map = state.map ?: return@LaunchedEffect
         val source = loaded.source
@@ -42,13 +49,16 @@ internal fun BuildingShadeEffect(state: MapCanvasState, buildings3d: Boolean, sh
         fun apply() {
             if (!loaded.style.isFullyLoaded) return
             val center = map.cameraPosition.target ?: return
+            val sun = sunPosition(now(), center.latitude, center.longitude)
             val shading = buildingShading(
                 source.controls, source.flavor, source.mapStyle, shadows,
-                castShadow(now(), center.latitude, center.longitude),
+                castShadow(now(), center.latitude, center.longitude, overrides.sun ?: sun),
                 minZoom = layer.minZoom.toDouble(),
                 screenScale = screenScale,
                 opacity = (layer.fillExtrusionOpacity.value as? Number)?.toDouble() ?: 1.0,
+                overrides = overrides,
             ) ?: return
+            tuner.record(shadingTuning(source.controls, source.flavor, source.mapStyle), source.controls.shading[source.flavor]?.styleLightIntensity, sun)
             map.setShading(shading.toEngine())
             loaded.style.light?.apply {
                 anchor = Property.ANCHOR_MAP
@@ -73,6 +83,11 @@ private fun List<Double>.floats() = FloatArray(size) { this[it].toFloat() }
 
 private fun BuildingShading.toEngine() = ShadingOptions().also { o ->
     val t = tuning
+    if (!enabled) o.enabled = false
+    if (!groundEffects) {
+        o.sunShadows = false
+        o.groundOcclusion = false
+    }
     minZoom?.let { o.minZoom = it }
     o.heightScale = heightScale.toFloat()
     o.visibility = visibility.toFloat()

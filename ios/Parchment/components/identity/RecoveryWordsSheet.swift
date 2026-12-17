@@ -29,7 +29,7 @@ struct RecoveryWordsSheet: View {
     @State private var pairing = false
     @State private var wasReset = false
 
-    private enum Step: Hashable { case passkeyOffer, words, resetVerify }
+    private enum Step: Hashable { case passkeyOffer, words, resetVerify, complete }
 
     private let identity = IdentityStore.shared
 
@@ -46,6 +46,7 @@ struct RecoveryWordsSheet: View {
                         wasReset = true
                         path = []
                     }
+                    case .complete: CompleteStep(restored: mode == .restore && !wasReset)
                     }
                 }
                 .toolbar {
@@ -75,9 +76,15 @@ struct RecoveryWordsSheet: View {
         }
     }
 
+    /// Holds the completion a moment, as `useDialogCompletion`, then closes.
     private func finish() {
+        guard !finished else { return }
         finished = true
-        dismiss()
+        path.append(.complete)
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            dismiss()
+        }
     }
 }
 
@@ -389,6 +396,34 @@ private struct ViewWordsStep: View {
             checking = false
             self.passed = false
         }
+    }
+}
+
+// MARK: complete
+
+private struct CompleteStep: View {
+    let restored: Bool
+
+    private let identity = IdentityStore.shared
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text(restored ? "settings.identity.recoveryKey.import.completeTitle" : "settings.identity.recoveryKey.complete.title")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+        } description: {
+            VStack(spacing: 8) {
+                Text(restored ? "settings.identity.recoveryKey.import.completeMessage" : "settings.identity.recoveryKey.complete.message")
+                if let handle = identity.handle {
+                    Text(verbatim: t("settings.identity.recoveryKey.complete.federationId", ["handle": handle]))
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .navigationBarBackButtonHidden()
     }
 }
 

@@ -48,7 +48,8 @@ enum SettingsIndex {
         ]
         #if DEBUG
         pages.append(SettingsPageDef(id: "developer", route: .developer, titleKey: "settings.developer.title", systemImage: "chevron.left.forwardslash.chevron.right",
-                                     admin: true, sectionKeys: ["settings.developer.gpxSimulator.title", "settings.developer.info.title"]))
+                                     admin: true, sectionKeys: ["settings.developer.gpxSimulator.title", "settings.developer.buildingShading.title",
+                                                   "settings.developer.batteryRun.title", "settings.developer.info.title"]))
         #endif
         return pages
     }()

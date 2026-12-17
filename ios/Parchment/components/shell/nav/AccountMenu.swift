@@ -9,6 +9,8 @@ struct AccountMenu: View {
     @State private var confirmingSignOut = false
     @State private var showingWords = false
     @State private var showingFeedback = false
+    @State private var showingHotkeys = false
+    @State private var browser: BrowserPage?
 
     private let auth = AuthStore.shared
     private let identity = IdentityStore.shared
@@ -16,21 +18,14 @@ struct AccountMenu: View {
 
     var body: some View {
         Menu {
-            let sections = AccountMenuItems.sections(router: router, onRecoveryWords: { showingWords = true },
-                                                     onFeedback: { showingFeedback = true }, onSignOut: { confirmingSignOut = true })
-            ForEach(sections.indices, id: \.self) { index in
-                Section {
-                    ForEach(sections[index]) { item in
-                        Button(role: item.destructive ? .destructive : nil, action: item.action) {
-                            Text(verbatim: item.title)
-                            if let subtitle = item.subtitle { Text(verbatim: subtitle) }
-                            if let image = item.image {
-                                Image(uiImage: image)
-                            } else if let systemImage = item.systemImage {
-                                Image(systemName: systemImage)
-                            }
-                        }
-                    }
+            let sections = AccountMenuItems.sections(router: router, actions: AccountMenuActions(
+                recoveryWords: { showingWords = true }, feedback: { showingFeedback = true }, shortcuts: { showingHotkeys = true },
+                open: { browser = BrowserPage(url: $0) }, signOut: { confirmingSignOut = true }))
+            ForEach(sections) { section in
+                if let title = section.title {
+                    Section(title) { rows(section.items) }
+                } else {
+                    Section { rows(section.items) }
                 }
             }
         } label: {
@@ -48,6 +43,23 @@ struct AccountMenu: View {
         .signOutConfirmation(isPresented: $confirmingSignOut)
         .sheet(isPresented: $showingWords) { RecoveryWordsSheet(mode: .view) }
         .sheet(isPresented: $showingFeedback) { FeedbackSheet() }
+        .sheet(isPresented: $showingHotkeys) { HotkeysSheet() }
+        .fullScreenCover(item: $browser) { SafariView(url: $0.url).ignoresSafeArea() }
+        .task { await AccountMenuItems.refresh() }
+    }
+
+    private func rows(_ items: [AccountMenuItem]) -> some View {
+        ForEach(items) { item in
+            Button(role: item.destructive ? .destructive : nil, action: item.action) {
+                Text(verbatim: item.title)
+                if let subtitle = item.subtitle { Text(verbatim: subtitle) }
+                if let image = item.image {
+                    Image(uiImage: image)
+                } else if let systemImage = item.systemImage {
+                    Image(systemName: systemImage)
+                }
+            }
+        }
     }
 
     /// Sits on the circle's edge at 45°, ringed in the sheet's background so it reads as a badge, not a stray dot.

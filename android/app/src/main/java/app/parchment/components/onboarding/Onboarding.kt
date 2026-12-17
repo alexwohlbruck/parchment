@@ -79,7 +79,10 @@ fun OnboardingScreen() {
     val snackbar = remember { SnackbarHostState() }
     val index = steps.indexOf(current).coerceAtLeast(0)
 
-    LaunchedEffect(identity.status, me?.id) { store.restore() }
+    LaunchedEffect(identity.status, me?.id) {
+        store.loadIntegrationsOffer()
+        store.restore()
+    }
     BackHandler(enabled = index > 0) { store.back() }
 
     PageScaffold(
@@ -138,6 +141,7 @@ fun OnboardingScreen() {
                     )
                 }
                 OnboardingStep.OpenStreetMap -> OpenStreetMapStep(snackbar)
+                OnboardingStep.Integrations -> IntegrationsSetupStep()
             }
         }
     }

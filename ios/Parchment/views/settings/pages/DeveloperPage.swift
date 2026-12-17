@@ -21,6 +21,9 @@ struct DeveloperPage: View {
                 .disabled(!settings.simulateNavigation)
             }
 
+            BuildingShadeSection()
+            BatteryRunSection()
+
             SettingsSection("settings.developer.info.title", id: "dev-info") {
                 SettingsItem(title: "settings.developer.info.modeTitle", description: "settings.developer.info.modeDescription",
                              systemImage: "hammer")

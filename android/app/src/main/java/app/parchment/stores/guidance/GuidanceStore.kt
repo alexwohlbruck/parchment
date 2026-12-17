@@ -219,7 +219,8 @@ class GuidanceStore(
     private var announcer: Announcer? = null
     private var turnAroundWatch: TurnAroundWatch? = null
     private val cadence = GpsCadence()
-    private var fixIntervalMs = PRECISE_INTERVAL_MS.toLong()
+    var fixIntervalMs = PRECISE_INTERVAL_MS.toLong()
+        private set
     private var ticker: Job? = null
     private var endTimer: Job? = null
     private var locationOffTimer: Job? = null

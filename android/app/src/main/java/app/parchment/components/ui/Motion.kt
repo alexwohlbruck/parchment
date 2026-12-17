@@ -37,8 +37,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.parchment.LocalAppContainer
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.lib.power.PowerSaver
 
 /**
@@ -79,10 +77,13 @@ fun rememberSharedAxisX(): SharedAxisX {
 @Composable
 fun rememberReduceMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
-    val saver by LocalAppContainer.current.powerStore.saver.collectAsStateWithLifecycle()
+    val saver = LocalPowerSaver.current
     val systemOff = remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     return systemOff || saver == PowerSaver.Extreme
 }
+
+/** The battery saver level in effect, provided beside the app container. */
+val LocalPowerSaver = compositionLocalOf { PowerSaver.Off }
 
 /** The layout shared elements move within; null where there's none, such as a dialog. */
 @OptIn(ExperimentalSharedTransitionApi::class)

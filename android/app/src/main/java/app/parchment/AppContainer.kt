@@ -10,7 +10,12 @@ import app.parchment.services.map.OfflineAreaNamer
 import app.parchment.stores.weather.WeatherStore
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.components.ui.LocalPowerSaver
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -917,4 +922,10 @@ class AppContainer(context: Context) {
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {
     error("AppContainer is provided by MainActivity")
+}
+
+@Composable
+fun ProvideAppContainer(container: AppContainer, content: @Composable () -> Unit) {
+    val saver by container.powerStore.saver.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalAppContainer provides container, LocalPowerSaver provides saver, content = content)
 }

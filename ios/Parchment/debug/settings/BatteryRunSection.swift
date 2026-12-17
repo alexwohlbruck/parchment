@@ -4,23 +4,24 @@ import SwiftUI
 /// `BatteryRunSection.vue`: record battery drain through a navigation run and copy the result.
 struct BatteryRunSection: View {
     private let run = BatteryRun.shared
-    private let power = PowerStore.shared
+    @Bindable private var power = PowerStore.shared
     @State private var copied = false
 
     var body: some View {
         SettingsSection("settings.developer.batteryRun.title", id: "battery-run") {
-            LabeledContent {
-                Text(verbatim: power.saving ? "On" : "Off")
+            Picker(selection: $power.choice) {
+                ForEach(PowerSaver.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) }
             } label: {
                 SettingsItem(title: Text(verbatim: "Battery saver"),
-                             description: Text(verbatim: "Follows the system's Low Power Mode."), systemImage: "leaf")
+                             description: Text(verbatim: "Navigation's side of battery saver: normal caps the frame rate, extreme also turns 3D off."),
+                             systemImage: "leaf")
             }
             SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
                 LabeledContent {
                     Button(run.isRunning ? "Stop" : "Start", systemImage: run.isRunning ? "stop.fill" : "play.fill") {
                         run.isRunning ? run.stop() : run.start()
                     }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                 } label: {
                     SettingsItem(title: Text(verbatim: "Record"), description: Text(verbatim: progress(now: context.date)),
                                  systemImage: "battery.50percent")

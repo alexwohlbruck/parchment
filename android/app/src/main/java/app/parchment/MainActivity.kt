@@ -13,7 +13,6 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
 import app.parchment.lib.guidance.SimulationScript
 import app.parchment.lib.guidance.pipOnLeave
@@ -92,7 +91,7 @@ class MainActivity : ComponentActivity() {
         holdFirstFrameUntil { container.storage.isLoaded }
         LaunchTiming.mark("activity created")
         setContent {
-            CompositionLocalProvider(LocalAppContainer provides container) {
+            ProvideAppContainer(container) {
                 App(launch)
             }
         }

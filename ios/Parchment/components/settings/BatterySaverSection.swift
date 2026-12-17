@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `BehaviorPage.vue`'s battery saver: the level, and turning it on by itself as the battery runs down.
@@ -11,7 +12,7 @@ struct BatterySaverSection: View {
         SettingsSection("settings.behavior.batterySaver.title", id: BatterySaverControl.section) {
             Picker(selection: $power.choice) {
                 ForEach(PowerSaver.allCases, id: \.self) { saver in
-                    Text(LocalizedStringKey("settings.behavior.batterySaver.values.\(saver.rawValue)")).tag(saver)
+                    Text(verbatim: t("settings.behavior.batterySaver.values.\(saver.rawValue)")).tag(saver)
                 }
             } label: {
                 SettingsItem(title: "settings.behavior.batterySaver.level",

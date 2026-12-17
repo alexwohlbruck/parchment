@@ -25,10 +25,10 @@ import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
 import app.parchment.components.ui.copyText
-import app.parchment.components.ui.rememberPowerSaveMode
 import app.parchment.dev.battery.BatteryReport
 import app.parchment.dev.battery.BatteryRun
 import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.power.PowerSaver
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -39,7 +39,8 @@ fun BatteryRunSection() {
     val context = LocalContext.current
     val guidance = LocalAppContainer.current.guidanceStore
     val run by BatteryRun.state.collectAsStateWithLifecycle()
-    val saving = rememberPowerSaveMode()
+    val power = LocalAppContainer.current.powerStore
+    val choice by power.choice.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -57,8 +58,10 @@ fun BatteryRunSection() {
         title = t("settings.developer.batteryRun.title"),
         footer = t("settings.developer.batteryRun.description"),
         rows = listOfNotNull(
-            SettingsRow("Battery saver", "Follows the system's battery saver.", leading = { SettingsIcon(painterResource(R.drawable.ic_eco)) },
-                trailing = { Text(if (saving) "On" else "Off") }),
+            SettingsRow("Battery saver", "Navigation's side of battery saver: normal caps the frame rate, extreme also turns 3D off.",
+                leading = { SettingsIcon(painterResource(R.drawable.ic_eco)) },
+                trailing = { Text(choice.id) },
+                onClick = { power.setChoice(PowerSaver.entries[(choice.ordinal + 1) % PowerSaver.entries.size]) }),
             SettingsRow(
                 "Record",
                 "${BatteryReport.stopwatch(elapsed / 1000.0)} of ${BatteryReport.stopwatch(BatteryReport.RUN_DURATION_MS / 1000.0)}$level",

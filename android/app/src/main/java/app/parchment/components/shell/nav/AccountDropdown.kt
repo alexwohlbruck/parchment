@@ -88,13 +88,12 @@ fun AccountDropdown(
             val user = me
             val groups = if (user != null) 6 else 5
             var index = 0
-            fun shape() = MenuDefaults.groupShape(index++, groups)
             fun go(action: () -> Unit) {
                 expanded = false
                 action()
             }
             if (user != null) {
-                DropdownMenuGroup(shapes = shape()) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index++, groups)) {
                     AccountSummary(user, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
                     val contributions = container.osmAccount.changesetCount(records)
                     val osmName = container.osmAccount.displayName(records)
@@ -109,7 +108,7 @@ fun AccountDropdown(
                 }
                 Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             }
-            DropdownMenuGroup(shapes = shape()) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index++, groups)) {
                 if (hasHardwareKeyboard(configuration)) {
                     DropdownMenuItem(
                         onClick = { go { (context as? Activity)?.requestShowKeyboardShortcuts() } },
@@ -122,7 +121,7 @@ fun AccountDropdown(
                 LinkItem(t("profileMenu.apiDocs"), R.drawable.ic_code) { go { openInAppBrowser(context, AboutStore.API_DOCS_URL) } }
             }
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = shape()) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index++, groups)) {
                 DropdownMenuItem(
                     onClick = { go(onOpenSettings) },
                     text = { Text(stringResource(R.string.settings__title)) },
@@ -139,7 +138,7 @@ fun AccountDropdown(
                 }
             }
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = shape()) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index++, groups)) {
                 DropdownMenuItem(
                     onClick = { go { about.open.value = true } },
                     text = { Text(stringResource(R.string.about__title)) },
@@ -149,7 +148,7 @@ fun AccountDropdown(
                 )
             }
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = shape()) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index++, groups)) {
                 Text(
                     t("profileMenu.whatsNew"),
                     style = MaterialTheme.typography.labelMedium,
@@ -161,7 +160,7 @@ fun AccountDropdown(
                 }
             }
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = shape()) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index++, groups)) {
                 val error = MaterialTheme.colorScheme.error
                 DropdownMenuItem(
                     onClick = { go { confirmSignOut = true } },
@@ -178,12 +177,12 @@ fun AccountDropdown(
     if (feedback) FeedbackDialog(onDismiss = { feedback = false })
 }
 
-/** A page that opens in the in-app browser, marked as leaving the menu. */
+/** A page that opens in the in-app browser. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LinkItem(label: String, icon: Int, onClick: () -> Unit) = DropdownMenuItem(
     onClick = onClick,
     text = { Text(label) },
     shape = MenuDefaults.standaloneItemShape,
     leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
-    trailingIcon = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(18.dp)) },
 )

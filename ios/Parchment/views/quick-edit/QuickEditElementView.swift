@@ -20,6 +20,7 @@ struct QuickEditElementView: View {
     @State private var mode = Mode.form
     @State private var submitting = false
     @State private var brandLogo: URL?
+    @State private var upgrades = TagUpgradeCheck()
     @Environment(\.openURL) private var openURL
 
     private let account = OsmAccountService.shared
@@ -28,6 +29,7 @@ struct QuickEditElementView: View {
 
     private var route: AppRoute { .quickEditElement(type: type, id: id, place: place) }
     private var displayName: String { tags["name"]?.nilIfEmpty ?? preset?.name ?? "\(type.rawValue)/\(id)" }
+    private var formPoint: Coordinates? { pin.owner == route ? pin.point : origin }
     private var origin: Coordinates? { element.flatMap { e in e.lat.flatMap { lat in e.lon.map { Coordinates(lat: lat, lng: $0) } } } }
 
     var body: some View {
@@ -88,8 +90,9 @@ struct QuickEditElementView: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    QuickEditForm(preset: preset, tags: tags, sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitEdit",
-                                  submitting: submitting, set: set) { comment in
+                    QuickEditForm(preset: preset, tags: tags, point: formPoint, upgrades: upgrades,
+                                  sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitEdit",
+                                  submitting: submitting, set: set, brandApplied: { brandLogo = $0.logoUrl.flatMap(URL.init(string:)) }) { comment in
                         Task { await submit(tags, comment: comment.nilIfEmpty ?? t("quickEdit.defaultEditComment", ["name": displayName])) }
                     }
                 }
@@ -97,6 +100,7 @@ struct QuickEditElementView: View {
             .platterRows()
         }
         .listStyle(.insetGrouped)
+        .task(id: tags) { await upgrades.check(tags) }
         .groupedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)

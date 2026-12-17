@@ -131,7 +131,7 @@ fun QuickEditNew(route: Route.QuickEditNew) {
                     navigator.replace(Route.QuickEditElement(type, id))
                 }
             }
-            QuickEditForm(current, tags, config?.sandboxHost, t("quickEdit.submitAdd"), submitting, { k, v -> tags = if (v == null) tags - k else tags + (k to v) }) { comment ->
+            QuickEditForm(current, tags, point, config?.sandboxHost, t("quickEdit.submitAdd"), submitting, { k, v -> tags = if (v == null) tags - k else tags + (k to v) }, { brandLogo = it.logoUrl }) { comment ->
                 val at = point ?: return@QuickEditForm
                 submitting = true
                 scope.launch {

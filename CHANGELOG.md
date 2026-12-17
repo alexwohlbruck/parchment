@@ -51,6 +51,8 @@
 * iPhone, iPad, Mac and Android: setting up or restoring your recovery words ends by confirming it worked, with your Federation ID.
 * iPhone, iPad, Mac and Android: the account menu has Docs, API docs, what's new in the latest release and your OpenStreetMap contribution count, plus Shortcuts with a keyboard attached.
 * iPhone, iPad, Mac and Android: subscribers finish setup by connecting their apps, with the free map services already switched on.
+* iPhone, iPad, Mac and Android: when editing a place for OpenStreetMap, search for its address or use the pin's address instead of typing each part.
+* iPhone, iPad, Mac and Android: editing a place for OpenStreetMap suggests updates for out-of-date tags and the standard details for chains, to apply or dismiss.
 
 ### Changed
 

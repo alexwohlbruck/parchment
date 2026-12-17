@@ -32,10 +32,21 @@ final class PlaceService {
 
     /// The place at a point (`reverseGeocode`): a dropped pin's or a dragged stop's.
     func reverseGeocode(_ point: Coordinates) async throws -> Place? {
-        let response: ReverseGeocodeResponse = try await api.get("/geocoding/reverse", query: [
+        let response: GeocodeResponse = try await api.get("/geocoding/reverse", query: [
             "lat": String(format: "%.6f", point.lat), "lng": String(format: "%.6f", point.lng), "limit": "1",
         ])
         return response.results.first
+    }
+
+    /// Addresses matching `query`, nearest `near` first (`forwardGeocode`).
+    func forwardGeocode(_ query: String, near: Coordinates?, limit: Int) async throws -> [Place] {
+        var params = ["query": query, "limit": String(limit)]
+        if let near {
+            params["lat"] = String(format: "%.6f", near.lat)
+            params["lng"] = String(format: "%.6f", near.lng)
+        }
+        let response: GeocodeResponse = try await api.get("/geocoding/forward", query: params)
+        return response.results
     }
 
     /// A tap on a basemap POI: show what the tile knows, then open its route. Tapping the open place does nothing.
@@ -298,6 +309,6 @@ extension PlaceService: AccountScoped {
     }
 }
 
-private nonisolated struct ReverseGeocodeResponse: Decodable {
+private nonisolated struct GeocodeResponse: Decodable {
     var results: [Place] = []
 }

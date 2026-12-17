@@ -218,7 +218,7 @@ fun QuickEditElement(route: Route.QuickEditElement) {
                             } else {
                                 Notice("Info", t("quickEdit.geometryNotice"))
                             }
-                            QuickEditForm(preset, tags, config?.sandboxHost, t("quickEdit.submitEdit"), submitting, { k, v -> tags = if (v == null) tags - k else tags + (k to v) }) { comment ->
+                            QuickEditForm(preset, tags, pin?.takeIf { it.owner == route }?.point ?: origin, config?.sandboxHost, t("quickEdit.submitEdit"), submitting, { k, v -> tags = if (v == null) tags - k else tags + (k to v) }, { brandLogo = it.logoUrl }) { comment ->
                                 submit(tags, comment.ifEmpty { translate("quickEdit.defaultEditComment", mapOf("name" to name)) })
                             }
                         }

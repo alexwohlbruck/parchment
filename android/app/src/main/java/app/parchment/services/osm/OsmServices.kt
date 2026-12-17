@@ -18,6 +18,7 @@ import app.parchment.types.Place
 import app.parchment.types.PresetSearchResults
 import app.parchment.types.SubmitEditInput
 import app.parchment.types.SubmitEditResult
+import app.parchment.types.TagUpgrade
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -141,10 +142,16 @@ class QuickEditService(private val api: ApiClient, private val account: OsmAccou
         return runCatching { places.fetch(mapOf("source" to placeId.substring(0, slash), "id" to placeId.substring(slash + 1))) }.getOrNull()
     }
 
+    /** `POST /osm/tags/upgrades`: deprecated tags replaced, implied tags added, and a chain's tags when the name matches one. */
+    suspend fun tagUpgrades(tags: Map<String, String>): TagUpgrade =
+        api.post("osm/tags/upgrades", json.encodeToString(UpgradeBody.serializer(), UpgradeBody(tags)))
+
     suspend fun submit(input: SubmitEditInput): SubmitEditResult {
         account.fixture?.let { return it.submitted(input) }
         return api.post("osm/edits", json.encodeToString(SubmitEditInput.serializer(), input))
     }
+
+    @Serializable private data class UpgradeBody(val tags: Map<String, String>)
 
     @Serializable private data class Results(val results: List<DuplicateCandidate> = emptyList())
 

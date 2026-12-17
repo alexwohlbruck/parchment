@@ -47,6 +47,8 @@ struct GuidanceSummary: View {
 /// The sheet once arrived (`ArrivalPanel.vue`): a flag tile, where and when, Continue to the next leg, and Done.
 struct ArrivalPanel: View {
     let store: GuidanceStore
+    let hasNextLeg: Bool
+    let onContinue: () -> Void
     let onDone: () -> Void
 
     @Environment(\.locale) private var locale
@@ -74,8 +76,8 @@ struct ArrivalPanel: View {
                         Text(t("guidance.free.keepGoing.\(mode.rawValue)")).frame(maxWidth: .infinity)
                     }
                     .actionButton(.primary)
-                } else if store.nextLeg != nil {
-                    Button { store.continueToNextLeg() } label: { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
+                } else if hasNextLeg {
+                    Button(action: onContinue) label: { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
                         .actionButton(.primary)
                 }
                 Button(action: onDone) { Text("guidance.arrival.done").frame(maxWidth: .infinity) }

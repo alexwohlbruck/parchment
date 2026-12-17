@@ -39,7 +39,7 @@ struct GuidanceView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
         .sheet(isPresented: .constant(store.isActive && router.route == .guidance && !isDash)) {
-            GuidanceSheet(store: store, camera: camera, panels: panels, onEnd: end)
+            GuidanceSheet(store: store, camera: camera, panels: panels, hasNextLeg: hasNextLeg, onContinue: continueTrip, onEnd: end)
         }
         .onChange(of: dashLeadingInset, initial: true) { _, inset in
             map.guidanceLeadingInset = inset
@@ -179,7 +179,7 @@ struct GuidanceView: View {
         } road: {
             roadStack
         } sheet: {
-            GuidanceSheet(store: store, camera: camera, panels: panels, onEnd: end)
+            GuidanceSheet(store: store, camera: camera, panels: panels, hasNextLeg: hasNextLeg, onContinue: continueTrip, onEnd: end)
         }
     }
 
@@ -466,6 +466,17 @@ struct GuidanceView: View {
         RoutePreviewStore.shared.open(trip: session.trip, legIndex: session.legIndex)
         store.stop()
         router.push(.routePreview)
+    }
+
+    private var hasNextLeg: Bool { store.nextLeg != nil || directions.onwardLeg != nil }
+
+    /// On to the next leg of this trip, or else to choosing how to reach the next stop, leaving now.
+    private func continueTrip() {
+        if store.nextLeg != nil { return store.continueToNextLeg() }
+        guard let onward = directions.onwardLeg else { return }
+        store.stop()
+        directions.leaveNow(onward.leg)
+        router.replace(with: .directions())
     }
 
     private func end() {

@@ -139,16 +139,6 @@ struct TripDetailView: View {
 
     // MARK: Onward leg (14d)
 
-    /// The leg after the active one while it waits for the rider to say when they leave, and where it goes.
-    private var onwardLeg: (leg: Int, place: String)? {
-        let legs = store.legs
-        let next = legs.activeLeg + 1
-        guard legs.isActive, next < legs.plans.count, legs.plans[next].status == .waiting else { return nil }
-        let stops = store.filledStops
-        guard next + 1 < stops.count else { return nil }
-        return (next, Waypoints.label(stops[next + 1]))
-    }
-
     private func onwardCard(_ onward: (leg: Int, place: String)) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "arrow.turn.down.right")
@@ -449,7 +439,7 @@ struct TripDetailView: View {
                 premium: auth.hasPermission(.only(.premiumNavigation)),
                 live: liveContext(trip)
             ))
-            if let onward = onwardLeg { onwardCard(onward) }
+            if let onward = store.onwardLeg { onwardCard(onward) }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)

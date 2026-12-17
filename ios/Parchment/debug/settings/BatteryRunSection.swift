@@ -15,7 +15,7 @@ struct BatteryRunSection: View {
                 SettingsItem(title: Text(verbatim: "Battery saver"),
                              description: Text(verbatim: "Follows the system's Low Power Mode."), systemImage: "leaf")
             }
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
                 LabeledContent {
                     Button(run.isRunning ? "Stop" : "Start", systemImage: run.isRunning ? "stop.fill" : "play.fill") {
                         run.isRunning ? run.stop() : run.start()

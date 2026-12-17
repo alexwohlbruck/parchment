@@ -38,6 +38,11 @@ class WaypointTimeTest {
         assertEquals("13:40", hhmm(roundUpToFive(at("13:37").plusSeconds(12))))
     }
 
+    @Test fun `opens on a saved time's exact minute, else the suggestion`() {
+        assertEquals("10:23", hhmm(draftStart(at("10:23").plusSeconds(40), at("10:30"))))
+        assertEquals("10:30", hhmm(draftStart(null, at("10:30"))))
+    }
+
     @Test fun `leaves a time that already lands on five alone`() {
         assertEquals("13:35", hhmm(roundUpToFive(at("13:35"))))
     }

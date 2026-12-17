@@ -34,7 +34,7 @@ struct StopTimeSheet: View {
         self.onApply = onApply
         let baseline = WaypointTime.roundUpToFive(window.earliest ?? WaypointTime.roundUpToFive(arrivesAt ?? .now))
         _mode = State(initialValue: constraint?.mode ?? (role == .destination ? .arriveBy : .departAfter))
-        _date = State(initialValue: WaypointTime.roundUpToFive(constraint?.date ?? baseline))
+        _date = State(initialValue: WaypointTime.draftStart(saved: constraint?.date, baseline: baseline))
         _timed = State(initialValue: constraint == nil || constraint?.time != nil)
         _dwell = State(initialValue: constraint?.dwellTime)
     }

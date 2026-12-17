@@ -14,6 +14,7 @@ import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import app.parchment.R
 import app.parchment.lib.car.CarPlace
 import app.parchment.lib.car.CarRouteChoice
 import app.parchment.lib.car.carRouteChoices
@@ -72,7 +73,9 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
             message != null -> list.setSingleList(ItemList.Builder().addItem(Row.Builder().setTitle(message!!).build()).build())
             loaded == null -> list.setLoading(true)
             else -> {
-                header.addEndHeaderAction(Action.Builder().setTitle(t.t("guidance.start")).setFlags(Action.FLAG_PRIMARY)
+                // With an icon: some hosts, Android Automotive's among them, drop a header action that has only a title.
+                header.addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_navigation)).setTitle(t.t("guidance.start"))
+                    .setFlags(Action.FLAG_PRIMARY)
                     .setOnClickListener { start(loaded[selected]) }.build())
                 val metric = container.appStore.unitSystem.value == UnitSystem.Metric
                 val items = ItemList.Builder().setOnSelectedListener { index ->

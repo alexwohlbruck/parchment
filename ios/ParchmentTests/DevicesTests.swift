@@ -43,6 +43,12 @@ struct DevicesTests {
         #expect(Devices.offer(devices: [view("this", current: true, primary: true)], sharing: true, now: now) == nil)
     }
 
+    @Test func theFriendListNamesTheDeviceSharingTheLocation() {
+        #expect(Devices.sharedFrom([view("pad", primary: true)], loaded: false) == nil)
+        #expect(Devices.sharedFrom([view("this", current: true), view("pad", primary: true)], loaded: true) == "Shared from pad")
+        #expect(Devices.sharedFrom([view("this", current: true)], loaded: true) == "Your location isn't being shared from any device")
+    }
+
     @Test func kindNamesAppleDevicesByProduct() {
         #expect(Devices.kindKey(platform: .ios, formFactor: .phone) == "iphone")
         #expect(Devices.kindKey(platform: .ios, formFactor: .tablet) == "ipad")

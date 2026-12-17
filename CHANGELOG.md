@@ -47,6 +47,7 @@
 * Apple Watch and Wear OS: share your arrival with friends from the trip page. Your phone sends them where you're headed and when you'll arrive, then tells them when you're there.
 * See which watch can read your private data in Sessions.
 * A page at map.parchment.app/delete-account explains how to delete your account in the app, on the web or by email, and what's kept.
+* iPhone, iPad, Mac and Android: the friend list says which of your devices shares your location, or that none does.
 
 ### Changed
 

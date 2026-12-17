@@ -9,9 +9,13 @@ struct AccountMenu: View {
     @State private var confirmingSignOut = false
     @State private var showingWords = false
     @State private var showingFeedback = false
+    @State private var showingHotkeys = false
+    @State private var browser: BrowserPage?
 
     private let auth = AuthStore.shared
     private let identity = IdentityStore.shared
+    private let about = AboutStore.shared
+    private let osm = OsmAccountService.shared
     @Environment(Router.self) private var router
 
     var body: some View {
@@ -31,6 +35,22 @@ struct AccountMenu: View {
                             Image(uiImage: avatar)
                         }
                     }
+                    if let count = osm.changesetCount, let profile = osm.profileURL {
+                        Button { browser = BrowserPage(url: profile) } label: {
+                            Text(verbatim: t("profileMenu.osmContributions", ["count": count.formatted()]))
+                            Image(systemName: "map")
+                        }
+                    }
+                }
+            }
+
+            Section {
+                if CommandStore.shared.hasKeyboard {
+                    Button("profileMenu.shortcuts", systemImage: "keyboard") { showingHotkeys = true }
+                }
+                Button("profileMenu.docs", systemImage: "doc.text") { browser = BrowserPage(url: AboutStore.docsURL) }
+                Button("profileMenu.apiDocs", systemImage: "chevron.left.forwardslash.chevron.right") {
+                    browser = BrowserPage(url: AboutStore.apiDocsURL)
                 }
             }
 
@@ -44,6 +64,15 @@ struct AccountMenu: View {
                     Text("about.title")
                     Text(verbatim: "v\(AppInfo.version)")
                     Image(systemName: "info.circle")
+                }
+            }
+
+            Section("profileMenu.whatsNew") {
+                Button {
+                    browser = BrowserPage(url: about.latestRelease?.url ?? GitHubReleasesService.releasesURL)
+                } label: {
+                    if let release = about.latestRelease { Text(verbatim: release.title) } else { Text("profileMenu.fullChangelog") }
+                    Image(systemName: "calendar")
                 }
             }
 
@@ -67,6 +96,12 @@ struct AccountMenu: View {
         .signOutConfirmation(isPresented: $confirmingSignOut)
         .sheet(isPresented: $showingWords) { RecoveryWordsSheet(mode: .view) }
         .sheet(isPresented: $showingFeedback) { FeedbackSheet() }
+        .sheet(isPresented: $showingHotkeys) { HotkeysSheet() }
+        .fullScreenCover(item: $browser) { SafariView(url: $0.url).ignoresSafeArea() }
+        .task {
+            await about.loadLatestRelease()
+            await osm.refreshProfile()
+        }
     }
 
     /// Sits on the circle's edge at 45°, ringed in the sheet's background so it reads as a badge, not a stray dot.

@@ -49,6 +49,7 @@
 * A page at map.parchment.app/delete-account explains how to delete your account in the app, on the web or by email, and what's kept.
 * iPhone, iPad, Mac and Android: the friend list says which of your devices shares your location, or that none does.
 * iPhone, iPad, Mac and Android: setting up or restoring your recovery words ends by confirming it worked, with your Federation ID.
+* iPhone, iPad, Mac and Android: the account menu has Docs, API docs, what's new in the latest release and your OpenStreetMap contribution count, plus Shortcuts with a keyboard attached.
 
 ### Changed
 

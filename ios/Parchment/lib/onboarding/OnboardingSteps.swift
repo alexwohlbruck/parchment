@@ -62,13 +62,10 @@ nonisolated enum OnboardingIntegrations {
 
     static func isFree(_ id: String) -> Bool { defaultConfigs[id] != nil }
 
-    /// The free integrations the user hasn't configured, each with every capability on.
-    static func toConfigure(_ available: [IntegrationDefinition], configured: [ConfiguredIntegration]) -> [IntegrationCreate] {
+    /// The free integrations the user hasn't configured; each is set up with every capability on.
+    static func toConfigure(_ available: [IntegrationDefinition], configured: [ConfiguredIntegration]) -> [IntegrationDefinition] {
         let have = Set(configured.map(\.integrationId))
-        return available.filter { isFree($0.id) && !have.contains($0.id) }.map { integration in
-            IntegrationCreate(integrationId: integration.id, config: defaultConfigs[integration.id] ?? [:],
-                              capabilities: integration.capabilities.map { .init(id: $0, active: true) })
-        }
+        return available.filter { isFree($0.id) && !have.contains($0.id) }
     }
 
     /// `subscriptions/config` and the session's subscription: the step shows to subscribers where billing is on.

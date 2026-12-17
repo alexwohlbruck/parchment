@@ -32,8 +32,10 @@ struct IntegrationsSetupStep: View {
     private func configureFree() async {
         let service = SettingsBackends.integrations
         if let available = try? await service.available(), let configured = try? await service.configured() {
-            for request in OnboardingIntegrations.toConfigure(available, configured: configured) {
-                _ = try? await service.create(request)
+            for integration in OnboardingIntegrations.toConfigure(available, configured: configured) {
+                _ = try? await service.create(IntegrationCreate(
+                    integrationId: integration.id, config: OnboardingIntegrations.defaultConfigs[integration.id] ?? [:],
+                    capabilities: integration.capabilities.map { .init(id: $0, active: true) }))
             }
         }
         prepared = true

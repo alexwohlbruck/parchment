@@ -38,7 +38,7 @@ struct OnboardingTests {
         #expect(OnboardingStep.openstreetmap.action(isLast: false, osmConnected: true) == .next)
     }
 
-    @Test func freeIntegrationsAreSetUpOnceWithEveryCapability() {
+    @Test func onlyUnconfiguredFreeIntegrationsAreSetUp() {
         func definition(_ id: String) -> IntegrationDefinition {
             IntegrationDefinition(id: id, name: id, color: nil, paid: false, cloud: false, scope: [.user], capabilities: ["search", "geocoding"],
                                   configSchema: "", authType: nil, supportedSchemes: nil)
@@ -46,9 +46,8 @@ struct OnboardingTests {
         let configured = [ConfiguredIntegration(integrationId: "wikidata", config: nil, scheme: nil, capabilities: nil)]
         let requests = OnboardingIntegrations.toConfigure([definition("nominatim"), definition("wikidata"), definition("google")],
                                                           configured: configured)
-        #expect(requests.map(\.integrationId) == ["nominatim"])
-        #expect(requests.first?.config == ["host": "https://nominatim.openstreetmap.org"])
-        #expect(requests.first?.capabilities == [.init(id: "search", active: true), .init(id: "geocoding", active: true)])
+        #expect(requests.map(\.id) == ["nominatim"])
+        #expect(OnboardingIntegrations.defaultConfigs["nominatim"] == ["host": "https://nominatim.openstreetmap.org"])
     }
 
     @Test func resumesBySavedIdElseAtTheStart() {

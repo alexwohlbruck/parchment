@@ -23,12 +23,17 @@ struct ReportsPage: View {
             }
             ForEach(reports) { report in
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: "\(t(report.typeKey)) · \(t(report.reasonKey))").font(.subheadline.weight(.semibold))
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(verbatim: "\(t(report.typeKey)) · \(t(report.reasonKey))").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        if let date = ISODate.parse(report.createdAt) {
+                            Text(date, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                     if let text = report.context.text { Text(verbatim: text).font(.callout) }
                     if let details = report.details { Text(verbatim: details).font(.footnote).foregroundStyle(.secondary) }
-                    Text(verbatim: report.reporterEmail.map { t("settings.reports.reportedBy", ["email": $0]) }
-                        ?? t("settings.reports.deletedReporter"))
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: meta(report)).font(.caption).foregroundStyle(.secondary)
                 }
                 .swipeActions {
                     if report.status == "open" {
@@ -42,6 +47,12 @@ struct ReportsPage: View {
         }
         .navigationTitle("settings.reports.title")
         .task(id: status) { await load() }
+    }
+
+    private func meta(_ report: ContentReport) -> String {
+        let author = (report.context.authorName ?? report.authorKey).map { t("settings.reports.author", ["author": $0]) }
+        let reporter = report.reporterEmail.map { t("settings.reports.reportedBy", ["email": $0]) } ?? t("settings.reports.deletedReporter")
+        return [author, report.context.placeName, reporter].compactMap(\.self).joined(separator: " · ")
     }
 
     private func load() async {

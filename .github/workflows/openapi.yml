@@ -67,9 +67,12 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "This branch changes the API surface. Run \`bun run openapi\` in \`server/\` and commit \`server/openapi.json\` to keep the diff reviewable — otherwise it will be regenerated automatically once this merges." >> "$GITHUB_STEP_SUMMARY"
 
+  # Commits to dev only. main requires the "Production bundles start" check
+  # (ruleset), which a bot push cannot pass, and main gets the spec anyway
+  # when dev is merged into it for a release.
   spec:
     name: Regenerate spec
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     permissions:
       contents: write

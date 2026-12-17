@@ -95,7 +95,13 @@ data class EditablePreset(
 }
 
 @Serializable
-data class NsiBrand(val id: String, val name: String, val tags: Map<String, String> = emptyMap(), val logoUrl: String? = null)
+data class NsiBrand(
+    val id: String,
+    val name: String,
+    val tags: Map<String, String> = emptyMap(),
+    val wikidata: String? = null,
+    val logoUrl: String? = null,
+)
 
 @Serializable
 data class BrandChoice(val brand: NsiBrand, val preset: PresetSummary)
@@ -154,4 +160,9 @@ data class SubmitEditResult(val changesetId: Long, val osmType: String, val osmI
 @Serializable
 data class OsmEdit(val tags: Map<String, String> = emptyMap())
 
-data class TagChange(val key: String, val from: String?, val to: String?)
+@Serializable
+data class TagChange(val key: String, val from: String? = null, val to: String? = null)
+
+/** Suggested updates to a feature's tags, and the chain they come from. */
+@Serializable
+data class TagUpgrade(val changes: List<TagChange> = emptyList(), val brand: NsiBrand? = null)

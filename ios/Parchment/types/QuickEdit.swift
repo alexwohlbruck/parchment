@@ -71,6 +71,7 @@ nonisolated struct NsiBrand: Codable, Hashable, Sendable {
     var id: String
     var name: String
     var tags: [String: String]
+    var wikidata: String?
     var logoUrl: String?
 }
 
@@ -147,8 +148,14 @@ nonisolated struct OsmEdit: Codable, Sendable {
     var tags: [String: String]
 }
 
-nonisolated struct TagChange: Hashable, Sendable {
+nonisolated struct TagChange: Codable, Hashable, Sendable {
     var key: String
     var from: String?
     var to: String?
+}
+
+/// Suggested updates to a feature's tags, and the chain they come from (`TagUpgrade`).
+nonisolated struct TagUpgrade: Codable, Hashable, Sendable {
+    var changes: [TagChange]
+    var brand: NsiBrand?
 }

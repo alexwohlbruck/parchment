@@ -23,6 +23,9 @@ class StationGuidanceTest {
         assertEquals("In-station" to listOf("2 min 30 s"), writer.transferParts(transfer))
         val out = StationTransfer("out_of_system", surfaces = true, reentryFree = false, seconds = 300.0, source = "estimated")
         assertEquals(listOf("≈ 5 min", "via street", "pay again to re-enter"), writer.transferParts(out).second)
+        assertEquals(false, transfer.isEstimate)
+        assertEquals(true, out.isEstimate)
+        assertEquals(true, out.copy(source = "straight_line").isEstimate)
     }
 
     @Test

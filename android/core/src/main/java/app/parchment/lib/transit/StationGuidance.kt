@@ -50,7 +50,10 @@ data class StationTransfer(
     val seconds: Double? = null,
     val source: String? = null,
     val walk: StationWalk? = null,
-)
+) {
+    /** `isGuessed`: the time comes from a distance, not a path through the station. */
+    val isEstimate get() = source == "estimated" || source == "straight_line"
+}
 
 data class BoardingPosition(
     val section: String,
@@ -261,9 +264,8 @@ class StationGuidanceWriter(private val t: Translate) {
     /** `transferSummary`: the change's kind word and its parts after it. */
     fun transferParts(transfer: StationTransfer): Pair<String, List<String>> {
         val kind = TRANSFER_KINDS[transfer.kind] ?: "inStation"
-        val guessed = transfer.source == "estimated" || transfer.source == "straight_line"
         val parts = buildList {
-            if (kind != "crossPlatform") transfer.seconds?.let { add((if (guessed) "≈ " else "") + short(it)) }
+            if (kind != "crossPlatform") transfer.seconds?.let { add((if (transfer.isEstimate) "≈ " else "") + short(it)) }
             if (transfer.surfaces == true) add(t("directions.station.viaStreet"))
             if (kind == "reenter") {
                 add(t(when (transfer.reentryFree) { true -> "directions.station.reentryFree"; false -> "directions.station.reentryPaid"; null -> "directions.station.reentryUnknown" }))

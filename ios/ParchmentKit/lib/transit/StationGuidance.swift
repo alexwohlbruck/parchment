@@ -231,13 +231,17 @@ public nonisolated enum StationGuidance {
         return toward.map { t("directions.station.signs.platform", ["line": line, "toward": $0]) } ?? t("directions.station.signs.line", ["line": line])
     }
 
+    /// `isGuessed`: the time comes from a distance, not a path through the station.
+    public static func isEstimate(_ transfer: Transfer) -> Bool {
+        transfer.source == "estimated" || transfer.source == "straight_line"
+    }
+
     /// `transferSummary`: the change's kind word and its parts after it.
     public static func transferParts(_ transfer: Transfer) -> (kind: String, parts: [String]) {
         let kinds = ["same_platform": "crossPlatform", "in_station": "inStation", "in_system_passage": "passageway", "out_of_system": "reenter"]
         let kind = kinds[transfer.class] ?? "inStation"
-        let guessed = transfer.source == "estimated" || transfer.source == "straight_line"
         var parts: [String] = []
-        if kind != "crossPlatform", let seconds = transfer.seconds { parts.append((guessed ? "≈ " : "") + DurationFormat.short(seconds)) }
+        if kind != "crossPlatform", let seconds = transfer.seconds { parts.append((isEstimate(transfer) ? "≈ " : "") + DurationFormat.short(seconds)) }
         if transfer.surfaces == true { parts.append(t("directions.station.viaStreet")) }
         if kind == "reenter" {
             parts.append(t(transfer.reentryFree == true ? "directions.station.reentryFree"

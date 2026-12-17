@@ -22,6 +22,10 @@ on:
         type: choice
         options: [all, apple, ios, android]
         default: all
+      hold_for_review:
+        description: Leave the Play upload unsent, to submit it with a pending Console declaration
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -339,6 +343,7 @@ jobs:
           releaseName: ${{ env.RELEASE_TAG }} (native)
           whatsNewDirectory: play-release-notes
           status: completed
+          changesNotSentForReview: ${{ inputs.hold_for_review == true }}
 
       # The watch app shares the phone's listing on its own form-factor track.
       - name: Upload the Wear OS app to Google Play
@@ -353,6 +358,7 @@ jobs:
           releaseName: ${{ env.RELEASE_TAG }} (Wear OS)
           whatsNewDirectory: play-release-notes
           status: completed
+          changesNotSentForReview: ${{ inputs.hold_for_review == true }}
 
       - name: Remove the key
         if: always()

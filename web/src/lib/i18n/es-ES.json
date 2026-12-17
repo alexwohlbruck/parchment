@@ -4570,7 +4570,23 @@
         },
         "model": {
           "label": "Modelo",
-          "description": "Cualquier ID de modelo de OpenRouter que admita herramientas"
+          "recommended": "Recomendados",
+          "other": "Otros",
+          "search": "Buscar modelos",
+          "custom": "Usar {id}",
+          "empty": "Ningún modelo coincide",
+          "free": "Gratis",
+          "price": "{price} $/M"
+        },
+        "reasoningEffort": {
+          "label": "Razonamiento",
+          "description": "Con menos razonamiento responde más rápido",
+          "values": {
+            "minimal": "Mínimo",
+            "low": "Bajo",
+            "medium": "Medio",
+            "high": "Alto"
+          }
         },
         "whitelabelUrl": {
           "label": "Sitio de marca blanca",

@@ -146,4 +146,20 @@ public nonisolated enum Phrases {
             return prompt.pedestrians ? translate("guidance.voice.watchPedestrians", ["action": spoken]) : spoken
         }
     }
+
+    private static let turnKinds: Set<ManeuverKind> = [.left, .right, .slightLeft, .slightRight, .sharpLeft, .sharpRight, .uturn, .keepLeft, .keepRight]
+
+    /// The prompt at a maneuver minus what the warning before it already said: the bare turn ("Turn left") in place of
+    /// the sentence heard, or nil for nothing. `own` is the prompt without the maneuver chained after it.
+    public static func unrepeated(_ text: String, own: String, said: String?, kind: ManeuverKind,
+                                  translate: Translator = appTranslate) -> String? {
+        guard let said, said.lowercased().contains(InstructionText.inline(own).lowercased()), text.hasPrefix(own) else { return text }
+        let rest = String(text.dropFirst(own.count))
+        if turnKinds.contains(kind) {
+            let bare = translate("guidance.voice.maneuvers.\(kind.rawValue)", [:])
+            if bare != own { return bare + rest }
+        }
+        // A chained maneuver can't be said without the one before it.
+        return rest.isEmpty ? nil : text
+    }
 }

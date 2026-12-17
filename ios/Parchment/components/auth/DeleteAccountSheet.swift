@@ -15,7 +15,9 @@ struct DeleteAccountSheet: View {
                             usePasskey: "settings.account.deleteAccount.usePasskey",
                             emailInstead: "settings.account.deleteAccount.emailInstead",
                             action: "settings.account.deleteAccount.confirmAction",
-                            failed: String(localized: "settings.account.deleteAccount.failed")),
+                            failed: String(localized: "settings.account.deleteAccount.failed"),
+                            verifyFailed: String(localized: "settings.account.deleteAccount.verifyFailed"),
+                            statusMessage: { $0 == 409 ? String(localized: "settings.account.deleteAccount.lastAdmin") : nil }),
                 begin: { try await auth.deletionStepUp(email: $0) },
                 submit: { try await auth.deleteAccount(code: $0, passkey: $1) },
                 done: { dismiss() })

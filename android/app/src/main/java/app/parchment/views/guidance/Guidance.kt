@@ -304,6 +304,7 @@ fun Guidance(route: Route) {
                     steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
                     distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
                     text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
+                    maxHeight = room.coerceAtLeast(160.dp),
                     onBack = { panel = Panel.Menu },
                 )
                 else -> Column(Modifier.heightIn(max = room.coerceAtLeast(160.dp)).verticalScroll(rememberScrollState())) {

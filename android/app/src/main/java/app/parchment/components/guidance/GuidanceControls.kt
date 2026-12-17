@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +35,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.parchment.components.directions.ManeuverIcon
@@ -207,19 +210,21 @@ internal fun <T> Choice(title: String, options: List<T>, selected: T, label: (T)
 
 /** The upcoming steps (`GuidanceSteps`), each with its arrow, text and distance. */
 @Composable
-fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, text: (NavStep) -> String, onBack: () -> Unit) {
+fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, text: (NavStep) -> String, maxHeight: Dp, onBack: () -> Unit) {
     val t = rememberTranslate()
-    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(bottom = 16.dp)) {
         GuidancePanelHeader(t("guidance.menu.steps"), onBack)
-        steps.forEach { step ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                ManeuverIcon(step.kind, Modifier.size(24.dp), exit = step.instruction.exitNumber)
-                Text(text(step), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(distance(step), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(steps) { step ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    ManeuverIcon(step.kind, Modifier.size(24.dp), exit = step.instruction.exitNumber)
+                    Text(text(step), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(distance(step), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

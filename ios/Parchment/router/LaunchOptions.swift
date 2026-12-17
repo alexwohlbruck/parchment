@@ -72,8 +72,8 @@ enum LaunchOptions {
     static func expandValue(_ name: String) -> String? {
         expand?.split(separator: ",").first { $0.hasPrefix("\(name):") }.map { String($0.dropFirst(name.count + 1)) }
     }
-    /// Shows the battery saver leaf as if Low Power Mode were on, which the simulator can't switch (25).
-    static var powerSaver: Bool { UserDefaults.standard.bool(forKey: "power-saver") }
+    /// Acts as if Low Power Mode were on, which the simulator can't switch (25). `-power-saver extreme` sets the level.
+    static var lowPowerMode: Bool { UserDefaults.standard.bool(forKey: "low-power-mode") }
     /// Opens the weather details once the first reading arrives (25).
     static var weatherDetails: Bool { UserDefaults.standard.bool(forKey: "weather-details") }
     /// Logs the engine's frame times and draw calls once a second under `ParchmentFrames`.

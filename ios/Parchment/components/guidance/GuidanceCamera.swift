@@ -18,7 +18,7 @@ final class GuidanceCamera {
 
     var state: CameraState { gesture.state }
 
-    var budget: NavPowerBudget { NavPowerBudget.of(ProcessInfo.processInfo.isLowPowerModeEnabled ? .extreme : .off) }
+    var budget: NavPowerBudget { NavPowerBudget.of(PowerStore.shared.saver) }
 
     var effectiveMode: CameraMode { budget.cameraMode(mode) }
 

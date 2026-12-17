@@ -19,6 +19,8 @@ class AdminAccessTest {
         assertTrue(AdminAccess.allows(Route.SystemIntegrations, setOf("integrations:write:system")))
         assertFalse(AdminAccess.allows(Route.Integrations(), setOf("integrations:read:system")))
         assertTrue(AdminAccess.allows(Route.Connections(), emptySet()))
+        assertFalse(AdminAccess.allows(Route.Reports, setOf("users:read")))
+        assertTrue(AdminAccess.allows(Route.Reports, setOf("moderation:manage")))
     }
 
     @Test

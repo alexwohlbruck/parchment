@@ -16,10 +16,12 @@ nonisolated struct ContentReport: Decodable, Identifiable, Equatable, Sendable {
     var id: String
     var reporterEmail: String?
     var contentType: String
+    var authorKey: String?
     var reason: String
     var details: String?
     var context: Context
     var status: String
+    var createdAt: String
 
     var typeKey: String { "settings.reports.types.\(contentType == "ask-answer" ? "askAnswer" : contentType)" }
     var reasonKey: String { "moderation.reasons.\(reason == "false-info" ? "falseInfo" : reason)" }

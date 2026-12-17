@@ -44,7 +44,7 @@ fun RoutesPanel(routes: AlternativeRoutes, onBack: () -> Unit) {
     }
     val choices = routes.choices
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        GuidancePanelHeader(t("guidance.menu.routes"), onBack)
+        GuidancePanelHeader(t("guidance.alternatives.title"), onBack)
         when {
             routes.loading && choices == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)

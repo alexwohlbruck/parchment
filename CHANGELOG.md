@@ -53,6 +53,9 @@
 * iPhone, iPad, Mac and Android: subscribers finish setup by connecting their apps, with the free map services already switched on.
 * iPhone, iPad, Mac and Android: when editing a place for OpenStreetMap, search for its address or use the pin's address instead of typing each part.
 * iPhone, iPad, Mac and Android: editing a place for OpenStreetMap suggests updates for out-of-date tags and the standard details for chains, to apply or dismiss.
+* iPhone, iPad, Mac and Android: choose whether the ground floor is 0 or 1 in Settings → Behavior. Floors on place details follow it and sync with the web.
+* Android: moderators can resolve, dismiss and reopen reports in Settings → Reports.
+* iPhone, iPad and Mac: change the map style or the app's language from the command palette.
 
 ### Changed
 

@@ -11,10 +11,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
 import app.parchment.components.place.details.DetailHandlers
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.i18n.rememberTranslate
@@ -28,7 +31,8 @@ import app.parchment.lib.place.TagValueRow
 @Composable
 fun OsmTagsWidget(tags: Map<String, String>, metric: Boolean, handlers: DetailHandlers, modifier: Modifier = Modifier) {
     val t = rememberTranslate()
-    val groups = remember(tags, t, metric) { OsmTagFormatter(t, metric).groups(tags) }
+    val floors by LocalAppContainer.current.appStore.floorNumbering.collectAsStateWithLifecycle()
+    val groups = remember(tags, t, metric, floors) { OsmTagFormatter(t, metric, floors).groups(tags) }
     if (groups.isEmpty()) return
     Column(modifier.fillMaxWidth()) {
         groups.forEachIndexed { i, group ->

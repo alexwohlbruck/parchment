@@ -163,6 +163,7 @@ sealed interface Route {
     /** [capability] preselects a capability filter; [focus] seeds the search with one integration (`?integration=`). */
     data class Integrations(val capability: String? = null, val focus: String? = null) : Route { override val name = AppRoute.INTEGRATIONS }
     data object SystemIntegrations : Route { override val name = AppRoute.SYSTEM_INTEGRATIONS }
+    data object Reports : Route { override val name = AppRoute.REPORTS }
     data object Developer : Route { override val name = AppRoute.DEVELOPER }
 
     data class Note(val id: String) : Route { override val name = AppRoute.NOTE }
@@ -199,7 +200,7 @@ val Route.container: RouteContainer
         Route.Settings, is Route.Account, Route.Passkeys, Route.Sessions, is Route.Behavior, is Route.Appearance, Route.SatelliteImagery, Route.Users,
         is Route.UserDetail, Route.Roles, is Route.RoleDetail, Route.Permissions, is Route.PermissionDetail,
         is Route.NavigationSettings, is Route.AskSettings, is Route.Connections, is Route.Integrations,
-        Route.SystemIntegrations, Route.Developer -> RouteContainer.SettingsDialog
+        Route.SystemIntegrations, Route.Reports, Route.Developer -> RouteContainer.SettingsDialog
         else -> RouteContainer.ContentSheet
     }
 

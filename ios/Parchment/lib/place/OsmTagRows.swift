@@ -18,8 +18,9 @@ nonisolated enum OsmTagRows {
         var rows: [Row]
     }
 
-    static func groups(_ tags: [(key: String, value: String)], metric: Bool, locale: Locale = .current) -> [Group] {
-        OsmTagDisplay.group(tags).map { display($0, metric: metric, locale: locale) }
+    static func groups(_ tags: [(key: String, value: String)], metric: Bool, floors: FloorNumbering = .zeroBased,
+                       locale: Locale = .current) -> [Group] {
+        OsmTagDisplay.group(tags).map { display($0, metric: metric, floors: floors, locale: locale) }
     }
 
     /// The localized label, else the English one, else the key title-cased.
@@ -34,10 +35,11 @@ nonisolated enum OsmTagRows {
     }
 
     /// A group with a value of its own, or several sub-tags, nests its sub-tags; a lone sub-tag is one row.
-    static func display(_ group: OsmTagDisplay.TagGroup, metric: Bool, locale: Locale = .current) -> Group {
+    static func display(_ group: OsmTagDisplay.TagGroup, metric: Bool, floors: FloorNumbering = .zeroBased,
+                        locale: Locale = .current) -> Group {
         let rootLabel = label(group.rootKey)
         func row(_ key: String, _ label: String, _ value: String, nested: Bool = false) -> Row {
-            let formatted = format(key: key, value: value, metric: metric, locale: locale)
+            let formatted = format(key: key, value: value, metric: metric, floors: floors, locale: locale)
             return Row(id: key, label: label, text: formatted.text, rawValue: value, link: formatted.link, nested: nested)
         }
 
@@ -50,9 +52,11 @@ nonisolated enum OsmTagRows {
         return Group(id: group.rootKey, rows: [row(group.rootKey, rootLabel, rootValue)] + nested)
     }
 
-    /// `formatValue`. `level` stays zero-based: the apps have no floor-numbering setting.
-    static func format(key: String, value: String, metric: Bool, locale: Locale = .current) -> (text: String, link: URL?) {
+    /// `formatValue`.
+    static func format(key: String, value: String, metric: Bool, floors: FloorNumbering = .zeroBased,
+                       locale: Locale = .current) -> (text: String, link: URL?) {
         if let link = SafeHref.url(value) { return (value, link) }
+        if key == "level", let floor = floors.level(value) { return (floor, nil) }
         if OsmTagDisplay.lengthKeys.contains(key), let metres = OsmTagDisplay.metres(value) {
             return (elevation(metres, metric: metric), nil)
         }

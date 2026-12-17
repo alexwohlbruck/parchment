@@ -37,6 +37,12 @@ enum CommandCatalog {
             choice("mapProjection", systemImage: "globe", argument: "projection",
                    values: ["globe", "mercator"].map { ($0, t("palette.commands.mapProjection.arguments.projection.values.\($0)")) },
                    selected: { map.projection.rawValue }) { map.projection = MapProjection(rawValue: $0) ?? map.projection },
+            choice("mapStyle", systemImage: "map", argument: "style", values: BasemapStyleService.shared.styleNames().map { ($0.id, $0.name) },
+                   selected: { map.mapStyle }) { map.mapStyle = $0 },
+            PaletteCommand(id: "updateLanguage", name: t("palette.commands.updateLanguage.name"),
+                           description: t("palette.commands.updateLanguage.description"),
+                           keywords: t("palette.commands.updateLanguage.keywords"), systemImage: "character.bubble",
+                           run: { _ in openAppSettings() }),
             toggle("toggle3dBuildings", systemImage: "building.2") { map.buildings3d.toggle() },
             toggle("toggle3dTerrain", systemImage: "mountain.2") { map.terrain3d.toggle() },
             toggle("toggle3dObjects", systemImage: "tree") { map.objects3d.toggle() },
@@ -109,6 +115,11 @@ enum CommandCatalog {
     ]
 
     private static var layout: LayoutMode { MapStore.shared.layout }
+
+    /// The app's language is chosen in its page in Settings.
+    private static func openAppSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
 
     private static func shownState(_ shown: Bool) -> String {
         t("palette.toggleState.\(shown ? "shown" : "hidden")")

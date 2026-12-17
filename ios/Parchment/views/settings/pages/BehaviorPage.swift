@@ -82,6 +82,16 @@ struct BehaviorPage: View {
 
             LocationSharingSection()
 
+            SettingsSection("settings.behavior.floorNumbering.title", id: "floor-numbering") {
+                Picker(selection: $app.floorNumbering) {
+                    Text("settings.behavior.floorNumbering.zeroBased").tag(FloorNumbering.zeroBased)
+                    Text("settings.behavior.floorNumbering.oneBased").tag(FloorNumbering.oneBased)
+                } label: {
+                    SettingsItem(title: "settings.behavior.floorNumbering.system", systemImage: "square.3.layers.3d",
+                                 syncKey: "app.general.floorNumbering")
+                }
+            }
+
             SettingsSection("settings.behavior.units.title", id: "units") {
                 Picker(selection: $app.unitSystem) {
                     Text("settings.behavior.units.metric").tag(UnitSystem.metric)

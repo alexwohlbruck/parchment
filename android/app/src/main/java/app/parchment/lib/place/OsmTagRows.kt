@@ -14,7 +14,12 @@ data class TagValueRow(val id: String, val label: String, val text: String, val 
 /** One group of rows, under a [caption] when the root has no value of its own. */
 data class TagGroupDisplay(val id: String, val caption: String?, val rows: List<TagValueRow>)
 
-class OsmTagFormatter(private val t: Translate, private val metric: Boolean, private val locale: Locale = Locale.getDefault()) {
+class OsmTagFormatter(
+    private val t: Translate,
+    private val metric: Boolean,
+    private val floors: FloorNumbering = FloorNumbering.ZeroBased,
+    private val locale: Locale = Locale.getDefault(),
+) {
     /** The translated label, else the English one, else the key title-cased. */
     fun label(key: String): String {
         val i18nKey = "place.osmTags.labels.${osmKeyToI18nKey(key)}"
@@ -23,9 +28,9 @@ class OsmTagFormatter(private val t: Translate, private val metric: Boolean, pri
 
     private fun knownLabel(key: String): String? = if (getOsmTagLabel(key) != formatWord(key)) label(key) else null
 
-    /** Floors stay zero-based until the apps have a floor-numbering setting. */
     fun value(key: String, value: String): Pair<String, String?> {
         safeHref(value)?.let { return value to it }
+        if (key == "level") floors.level(value)?.let { return it to null }
         if (key in LENGTH_KEYS) METRES_RE.find(value.trim())?.let { return formatElevation(it.groupValues[1].toDouble(), metric) to null }
         if (key in DATE_KEYS) formatOsmDate(value, locale)?.let { return it to null }
         if (';' in value) return value.split(';').map { formatWord(it.trim()) }.filter { it.isNotEmpty() }.joinToString(", ") to null

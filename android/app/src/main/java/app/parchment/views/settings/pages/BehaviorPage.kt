@@ -24,12 +24,13 @@ import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.Route
 import app.parchment.router.SettingsPreview
+import app.parchment.lib.place.FloorNumbering
 import app.parchment.stores.HomeSheetStart
 import app.parchment.stores.StartupLocation
 import app.parchment.stores.UnitSystem
 
 /** Sections in page order, for landing on one from search. */
-private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "location-sharing", "units", "home-screen")
+private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "location-sharing", "floor-numbering", "units", "home-screen")
 
 
 @Composable
@@ -40,6 +41,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
     val settings by mapStore.settings.collectAsStateWithLifecycle()
     val units by appStore.unitSystem.collectAsStateWithLifecycle()
     val sheetStart by appStore.homeSheetStart.collectAsStateWithLifecycle()
+    val floors by appStore.floorNumbering.collectAsStateWithLifecycle()
     val target = route.section
     val preview = LocalLaunchOptions.current.settingsPreview
 
@@ -117,6 +119,21 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
         }
         item { LocationRecordingSection(flash = target == "location-history", onConnect = onIntegrations) }
         item { NotifyOnLookSection(title = stringResource(R.string.settings__behavior__locationSharing__title)) }
+        item {
+            SettingsSection(
+                title = stringResource(R.string.settings__behavior__floorNumbering__title),
+                flash = target == "floor-numbering",
+                rows = listOf(
+                    menuRow(
+                        R.string.settings__behavior__floorNumbering__system, R.drawable.ic_layers,
+                        options = FloorNumbering.entries.map { it.id to it.label() },
+                        selected = floors.id,
+                        onSelect = { id -> FloorNumbering.from(id)?.let(appStore::setFloorNumbering) },
+                        syncPath = "app.general.floorNumbering",
+                    ),
+                ),
+            )
+        }
         item {
             SettingsSection(
                 title = stringResource(R.string.settings__behavior__units__title),
@@ -199,5 +216,13 @@ private fun HomeSheetStart.label() = stringResource(
     when (this) {
         HomeSheetStart.Search -> R.string.settings__behavior__homeScreen__search
         HomeSheetStart.Library -> R.string.settings__behavior__homeScreen__library
+    },
+)
+
+@Composable
+private fun FloorNumbering.label() = stringResource(
+    when (this) {
+        FloorNumbering.ZeroBased -> R.string.settings__behavior__floorNumbering__zeroBased
+        FloorNumbering.OneBased -> R.string.settings__behavior__floorNumbering__oneBased
     },
 )

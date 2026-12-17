@@ -65,8 +65,11 @@ class SearchService(
         recents: List<RecentPlaceEntry>,
         limit: Int = LocalSearch.LIMIT,
     ): List<AutocompleteResult> {
-        LocalSearch.parseWhat3words(query)?.let { words ->
-            what3words?.invoke(words)?.let { return listOf(LocalSearch.what3wordsResult(words, it)) }
+        val dotted = LocalSearch.parseWhat3words(query)
+        (dotted ?: LocalSearch.parseSpacedWhat3words(query))?.let { words ->
+            what3words?.invoke(words)
+                ?.takeIf { dotted != null || LocalSearch.isNearMap(it, center) }
+                ?.let { return listOf(LocalSearch.what3wordsResult(words, it)) }
         }
         val results = LocalSearch.autocomplete(query, saved, recents, center, limit)
         if (results.firstOrNull()?.id?.startsWith("coords/") == true) return results

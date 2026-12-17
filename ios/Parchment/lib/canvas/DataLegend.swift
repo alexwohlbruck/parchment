@@ -12,12 +12,6 @@ nonisolated enum DataLegend: Equatable {
     case value(property: String, items: [Item])
     case heatmap(stops: [String])
 
-    /// Whether the layer is coloured or sized by a property, or a heatmap: the ones a legend explains.
-    static func explains(_ layer: CanvasLayer) -> Bool {
-        let style = layer.style ?? [:]
-        return layer.render == "heatmap" || (style["colorBy"] ?? .null) != .null || (style["sizeBy"] ?? .null) != .null
-    }
-
     static func of(_ layer: CanvasLayer, color resolve: (String) -> String = { $0 }, locale: Locale = .current) -> DataLegend {
         let style = layer.style ?? [:]
         if layer.render == "heatmap" {

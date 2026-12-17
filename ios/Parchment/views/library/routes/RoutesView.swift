@@ -85,6 +85,8 @@ struct RoutesView: View {
                     } actions: {
                         Button("library.routeImport.draw") { router.push(.routeBuilder) }
                             .actionButton(.primary)
+                        Button("library.routeImport.action", systemImage: "square.and.arrow.down") { picking = true }
+                            .buttonStyle(.borderless)
                     }
                 }
             } else if !query.isEmpty {

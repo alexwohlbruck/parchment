@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
@@ -23,6 +24,7 @@ fun EmptyState(
     description: String?,
     modifier: Modifier = Modifier,
     action: Pair<String, () -> Unit>? = null,
+    secondaryAction: Pair<String, () -> Unit>? = null,
     icon: @Composable () -> Unit,
 ) {
     Column(
@@ -38,5 +40,6 @@ fun EmptyState(
         action?.let { (label, onClick) ->
             FilledTonalButton(onClick = onClick, modifier = Modifier.padding(top = 8.dp)) { Text(label) }
         }
+        secondaryAction?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
     }
 }

@@ -212,7 +212,7 @@ struct WatchSearchTests {
         #expect(results.map(\.id) == ["near", "far"])
         #expect(results[0].detail == t(coffee.labelKey))
         let request = try #require(try JSONSerialization.jsonObject(with: sent.body) as? [String: Any])
-        #expect(request["presetId"] as? String == "amenity/cafe")
+        #expect(request["presetId"] as? String == "group/coffee_shop")
         #expect((request["bounds"] as? [String: Double])?["north"] == here.lat + 0.03)
     }
 

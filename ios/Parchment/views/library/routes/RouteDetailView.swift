@@ -121,7 +121,7 @@ struct RouteDetailView: View {
     /// Maps' action row: equal glass tiles with Directions leading.
     private func actionsRow(_ saved: SavedRoute) -> some View {
         HStack(spacing: 8) {
-            if let directions = directions(saved) {
+            if let directions = Self.directions(saved) {
                 Button { router.push(directions) } label: {
                     ActionLabel(title: "directions.title", systemImage: "arrow.triangle.turn.up.right.diamond.fill", prominent: true)
                 }
@@ -156,7 +156,7 @@ struct RouteDetailView: View {
     }
 
     /// From the first to the last waypoint in the route's mode: Directions holds two stops until 14d.
-    private func directions(_ saved: SavedRoute) -> AppRoute? {
+    static func directions(_ saved: SavedRoute) -> AppRoute? {
         guard let body = RouteEnvelope.body(saved), let first = body.waypoints.first, let last = body.waypoints.last,
               body.waypoints.count > 1
         else { return nil }

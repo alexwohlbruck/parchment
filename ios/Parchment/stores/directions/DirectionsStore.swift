@@ -312,6 +312,15 @@ final class DirectionsStore {
         legs.leaveNow(leg)
     }
 
+    /// The leg after the active one while it waits for the rider to say when they leave, and where it goes.
+    var onwardLeg: (leg: Int, place: String)? {
+        let next = legs.activeLeg + 1
+        guard legs.isActive, next < legs.plans.count, legs.plans[next].status == .waiting else { return nil }
+        let stops = filledStops
+        guard next + 1 < stops.count else { return nil }
+        return (next, Waypoints.label(stops[next + 1]))
+    }
+
     /// Drops the stops and trips, and with them the line and markers.
     func clearTrip() {
         planTask?.cancel()

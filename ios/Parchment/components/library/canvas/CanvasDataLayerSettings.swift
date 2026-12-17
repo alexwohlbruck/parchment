@@ -49,8 +49,13 @@ struct CanvasDataLayerSettings: View {
                 if layer.render == "heatmap" {
                     Picker("canvases.dataSettings.ramp", selection: Binding(get: { style["heatmapRamp"]?.stringValue ?? "default" },
                                                                           set: { setting("heatmapRamp", .string($0)) })) {
-                        ForEach(ColorRamps.heatmap.map(\.id), id: \.self) { ramp in
-                            Text(t("canvases.dataSettings.ramps.\(ramp)")).tag(ramp)
+                        ForEach(ColorRamps.heatmap, id: \.id) { ramp in
+                            Label {
+                                Text(t("canvases.dataSettings.ramps.\(ramp.id)"))
+                            } icon: {
+                                Image(uiImage: Self.rampImage(ramp.stops))
+                            }
+                            .tag(ramp.id)
                         }
                     }
                 } else {
@@ -163,7 +168,7 @@ struct CanvasDataLayerSettings: View {
                 Label {
                     Text(t("canvases.dataSettings.ramps.\(item.id)"))
                 } icon: {
-                    Image(uiImage: Self.rampImage(item))
+                    Image(uiImage: Self.rampImage(ValueRamps.sample(item, 7)))
                 }
                 .tag(item.id)
             }
@@ -259,12 +264,12 @@ struct CanvasDataLayerSettings: View {
 
     private static func color(_ css: String) -> Color { Color(uiColor: UIColor(css: CSSColor(css) ?? CSSColor("#888888")!)) }
 
-    private static func rampImage(_ ramp: ValueRamps.Ramp) -> UIImage {
-        let colors = ValueRamps.sample(ramp, 7)
+    private static func rampImage(_ colors: [String]) -> UIImage {
+        let width = 42 / CGFloat(max(colors.count, 1))
         return UIGraphicsImageRenderer(size: CGSize(width: 42, height: 12)).image { _ in
             for (index, color) in colors.enumerated() {
                 UIColor(css: CSSColor(color)!).setFill()
-                UIRectFill(CGRect(x: CGFloat(index) * 6, y: 0, width: 6, height: 12))
+                UIRectFill(CGRect(x: CGFloat(index) * width, y: 0, width: width, height: 12))
             }
         }.withRenderingMode(.alwaysOriginal)
     }

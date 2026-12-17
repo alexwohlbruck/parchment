@@ -34,12 +34,12 @@ public nonisolated struct WatchCategory: Hashable, Sendable, Identifiable {
 
     public static let quick: [WatchCategory] = [
         .init(id: "amenity/restaurant", labelKey: "palette.commands.search.commonCategories.restaurants", symbol: "fork.knife"),
-        .init(id: "amenity/cafe", labelKey: "palette.commands.search.commonCategories.coffee", symbol: "cup.and.saucer.fill"),
+        .init(id: "group/coffee_shop", labelKey: "palette.commands.search.commonCategories.coffee", symbol: "cup.and.saucer.fill"),
         .init(id: "amenity/fuel", labelKey: "palette.commands.search.commonCategories.gas", symbol: "fuelpump.fill"),
-        .init(id: "shop/supermarket", labelKey: "palette.commands.search.commonCategories.groceries", symbol: "cart.fill"),
+        .init(id: "group/groceries", labelKey: "palette.commands.search.commonCategories.groceries", symbol: "cart.fill"),
         .init(id: "amenity/fast_food", labelKey: "palette.commands.search.commonCategories.fastFood", symbol: "takeoutbag.and.cup.and.straw.fill"),
         .init(id: "amenity/parking", labelKey: "palette.commands.search.commonCategories.parking", symbol: "parkingsign"),
-        .init(id: "amenity/pharmacy", labelKey: "palette.commands.search.commonCategories.pharmacy", symbol: "cross.case.fill"),
+        .init(id: "group/pharmacies", labelKey: "palette.commands.search.commonCategories.pharmacy", symbol: "cross.case.fill"),
         .init(id: "tourism/hotel", labelKey: "palette.commands.search.commonCategories.hotels", symbol: "bed.double.fill"),
         .init(id: WatchCategory.trailsId, labelKey: "search.categories.trails", symbol: "figure.hiking"),
     ]

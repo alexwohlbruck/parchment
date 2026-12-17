@@ -212,6 +212,16 @@ fun Guidance(route: Route) {
 
     fun end() = store.end()
 
+    val directionsState by container.directionsStore.state.collectAsStateWithLifecycle()
+    /** On to the next leg of this trip, or else to choosing how to reach the next stop, leaving now. */
+    fun continueTrip() {
+        if (state.nextLeg != null) return store.startNextLeg()
+        val onward = directionsState.onwardLeg ?: return
+        store.stop()
+        container.directionsStore.leaveNow(onward)
+        navigator.replace(Route.Directions())
+    }
+
     val travelMode = state.travelMode
     val alternatives = rememberAlternativeRoutes(store, canvas, container.rerouteService)
     val sound = prefs.soundMode(travelMode)
@@ -254,8 +264,8 @@ fun Guidance(route: Route) {
                 arrived -> ArrivalPanel(
                     destination = state.destinationLabel,
                     arrivedAt = formatClock(Instant.now(), use24Hour),
-                    hasNext = state.nextLeg != null,
-                    onContinue = store::startNextLeg,
+                    hasNext = state.nextLeg != null || directionsState.onwardLeg != null,
+                    onContinue = ::continueTrip,
                     onDone = ::end,
                     keepGoing = state.keepGoing?.let { t("guidance.free.keepGoing.${it.id}") },
                     onKeepGoing = { state.keepGoing?.let(store::startRoam) },

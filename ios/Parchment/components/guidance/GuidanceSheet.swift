@@ -8,6 +8,8 @@ struct GuidanceSheet: View {
     let store: GuidanceStore
     let camera: GuidanceCamera
     @Bindable var panels: GuidancePanels
+    let hasNextLeg: Bool
+    let onContinue: () -> Void
     let onEnd: () -> Void
 
     @Bindable private var settings = GuidanceSettingsStore.shared
@@ -19,7 +21,7 @@ struct GuidanceSheet: View {
                 Section {
                     Group {
                         if store.status == .arrived {
-                            ArrivalPanel(store: store, onDone: onEnd)
+                            ArrivalPanel(store: store, hasNextLeg: hasNextLeg, onContinue: onContinue, onDone: onEnd)
                         } else if store.roam != nil {
                             FreeRoamSummary(store: store, onWhereTo: { panels.open(.destination) }, onEnd: onEnd)
                         } else {

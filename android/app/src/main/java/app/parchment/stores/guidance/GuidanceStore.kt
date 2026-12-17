@@ -1,8 +1,10 @@
 package app.parchment.stores.guidance
 
+import app.parchment.lib.directions.maneuverKind
 import app.parchment.lib.directions.HeadingSources
 import app.parchment.lib.directions.travellerHeading
 import app.parchment.lib.guidance.Announcement
+import app.parchment.lib.guidance.AnnouncementPhase
 import app.parchment.lib.guidance.Announcer
 import app.parchment.lib.guidance.CadenceInput
 import app.parchment.lib.guidance.CompassReading
@@ -33,6 +35,7 @@ import app.parchment.lib.guidance.stageEvent
 import app.parchment.lib.guidance.transitAnnouncement
 import app.parchment.lib.guidance.transitSegmentInput
 import app.parchment.lib.guidance.announcementText
+import app.parchment.lib.guidance.unrepeated
 import app.parchment.lib.guidance.spokenRoadNumbers
 import app.parchment.lib.guidance.buildNavRoute
 import app.parchment.lib.guidance.cardinal
@@ -483,6 +486,7 @@ class GuidanceStore(
         headingHome = endsAtHome(end, home())
         arrivalSide = destinationSide(route, end)
         val regionName = if (_state.value.richGuidance) { code: String -> countryName(code, device.locale) } else null
+        warned.clear()
         announcer = Announcer(route, end, speechSeconds = { announcement, available ->
             val text = speechText(announcement)
             val moving = (_state.value.progress?.puck?.speed ?: 0.0) > 0.5
@@ -713,6 +717,7 @@ class GuidanceStore(
         placeRides(route, next)
         engine?.setRoute(route)
         announcer?.setRoute(route)
+        warned.clear()
         cadence.reset()
         applyInterval(PRECISE_INTERVAL_MS.toLong())
         settledHandoffs = mutableSetOf()
@@ -742,13 +747,27 @@ class GuidanceStore(
             return
         }
         if (!isSpoken(sound, announcement)) return
-        val text = speechText(announcement)
+        val text = maneuverSpeech(announcement) ?: return
         val urgent = isUrgent(announcement)
         val speech = preferences.speech.value
         val speed = _state.value.progress?.puck?.speed ?: 0.0
         val delivery = speechDelivery(text, speech.rate, speechWindow(announcement, route.steps, s, speed, prefs.adaptiveSpeech))
         device.speak(text, SpeechOptions(device.locale, speech.voice(device.locale), delivery.rate, urgent, delivery.maxAgeMs.toLong(), preferences.deviceVoices.value[device.locale]))
         if (urgent && device.isForeground) device.haptic()
+    }
+
+    /** The warning last spoken for each upcoming maneuver, so the prompt at it doesn't say it again. */
+    private val warned = mutableMapOf<Int, String>()
+
+    private fun maneuverSpeech(announcement: Announcement): String? {
+        val text = speechText(announcement)
+        if (announcement !is Announcement.Maneuver) return text
+        if (announcement.phase != AnnouncementPhase.Now) {
+            warned[announcement.step.index] = text
+            return text
+        }
+        val own = if (announcement.then != null) speechText(announcement.copy(then = null)) else text
+        return unrepeated(text, own, warned[announcement.step.index], announcement.step.instruction.maneuverKind(), t)
     }
 
     /** Rich words for premium travellers where the route has more to say; else the standard phrasing, with lanes. */

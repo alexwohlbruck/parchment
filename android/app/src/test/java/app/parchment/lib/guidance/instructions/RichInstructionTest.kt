@@ -19,7 +19,6 @@ import app.parchment.lib.directions.RouteEdgeSegment
 import app.parchment.lib.directions.RouteHazard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -269,9 +268,20 @@ class RichInstructionTest {
     }
 
     @Test fun `a turn onto a street says nothing of crossing the one it leaves`() {
-        val route = walk(listOf(edge(612.0, 625.0) { copy(roadClass = "footway", crossing = "traffic_signals") }))
+        val route = walk(listOf(edge(612.0, 625.0) { copy(roadClass = "footway", crossing = "marked") }))
         assertEquals("Turn right onto Trade Street", voiceText(step(route), t))
         assertNull(bannerCue(step(route), t))
+    }
+
+    @Test fun `turning at a light without crossing first is before it`() {
+        val route = walk(listOf(edge(612.0, 625.0) { copy(roadClass = "footway", crossing = "traffic_signals") }))
+        assertEquals("Turn right before the light onto Trade Street", voiceText(step(route), t))
+        assertEquals("Gira a la derecha antes del semáforo hacia Trade Street", voiceText(step(route), tEs))
+        assertEquals("Before the light", bannerCue(step(route), t))
+    }
+
+    @Test fun `a light at the corner with no crosswalk on the way is before it`() {
+        assertEquals("Turn right before the light onto Trade Street", voiceText(step(walk(hazards = lights(598.0))), t))
     }
 
     @Test fun `a turn onto a path says which street it then crosses, and the banner keeps the turn`() {
@@ -282,7 +292,7 @@ class RichInstructionTest {
     }
 
     /** North on Tryon, across Trade at the corner, then right onto Trade. */
-    private fun acrossFirst(hazards: List<Pair<String, Double>> = emptyList()): NavRoute {
+    private fun acrossFirst(hazards: List<Pair<String, Double>> = emptyList(), crossing: String = "traffic_signals", island: Boolean? = null): NavRoute {
         val line = polyline(0.0 to 600.0, 0.0 to 15.0, 90.0 to 400.0)
         return buildNavRoute(
             listOf(
@@ -296,23 +306,30 @@ class RichInstructionTest {
                         instruction("destination", line.last()),
                     ),
                     hazards = hazards.map { (kind, s) -> RouteHazard(kind, "low", s, coordinate = line[0]) },
-                    edgeSegments = listOf(edge(600.0, 615.0) { copy(roadClass = "footway", crossing = "traffic_signals", crossingName = "Trade Street") }),
+                    edgeSegments = listOf(edge(600.0, 615.0) { copy(roadClass = "footway", crossing = crossing, crossingName = "Trade Street", crossingIsland = island) }),
                 ),
             ),
         )
     }
 
     @Test fun `crossing the street turned onto first, then turning onto it`() {
-        val route = acrossFirst()
+        val route = acrossFirst(crossing = "marked")
         assertEquals("Cross Trade Street, then turn right onto it", voiceText(step(route), t))
         assertEquals("Cruza Trade Street y luego gira a la derecha por esa calle", voiceText(step(route), tEs))
-        assertEquals("Trade Street", bannerTitle(step(route), t))
     }
 
-    @Test fun `a light the walker crosses at is not also their landmark`() {
-        val instruction = step(acrossFirst(lights(605.0)))
-        assertNotNull(instruction.crossing)
-        assertNull(instruction.anchor)
+    @Test fun `crossing at the light first, then turning, is after it`() {
+        val route = acrossFirst(lights(605.0))
+        assertEquals("Turn right after the light onto Trade Street", voiceText(step(route), t))
+        assertEquals("Gira a la derecha después del semáforo hacia Trade Street", voiceText(step(route), tEs))
+        assertEquals("Trade Street", bannerTitle(step(route), t))
+        assertEquals("After the light", bannerCue(step(route), t))
+    }
+
+    @Test fun `a signalled crossing with its own instructions keeps them`() {
+        val route = acrossFirst(island = true)
+        assertEquals("Cross Trade Street to the median, then wait for the next light, then turn right onto it", voiceText(step(route), t))
+        assertNull(step(route).anchor)
     }
 
     @Test fun `a turn onto a road through a signalled junction stays a turn`() {

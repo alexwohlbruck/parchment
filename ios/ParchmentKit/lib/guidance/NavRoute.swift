@@ -169,7 +169,11 @@ public nonisolated struct NavStep: Equatable, Sendable {
     public var ramp: RampShape?
     /// The approach lanes the planner tagged for this step.
     public var lanePlan: LanePlan?
+    /// At a signalled corner on foot: turned before crossing the street ahead, or after it.
+    public var lightSide: LightSide?
 }
+
+public nonisolated enum LightSide: String, Sendable { case before, after }
 
 public nonisolated struct NavSegment: Equatable, Sendable {
     public var index: Int

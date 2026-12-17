@@ -195,28 +195,14 @@ private fun Stat(icon: String, value: String) {
 private fun Actions(saved: SavedRoute, body: RouteBody?) {
     val container = LocalAppContainer.current
     val store = container.routesStore
-    val navigator = LocalAppNavigator.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val name = store.displayName(saved)
-    val waypoints = body?.waypoints.orEmpty()
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Button(
-            onClick = {
-                val ends = listOf(waypoints.first(), waypoints.last()).map { DirectionsUrlWaypoint(it.lat, it.lng, it.name) }
-                val query = serializeDirectionsQuery(DirectionsUrlState(ends, mode = routeDirectionsMode(saved.mode)))
-                navigator.navigate(Route.Directions(query))
-            },
-            enabled = waypoints.size >= 2,
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        ) {
-            LucideIcon("Navigation", 18.dp, tint = LocalContentColor.current)
-            Spacer(Modifier.width(8.dp))
-            Text(t("directions.title"))
-        }
+        DirectionsButton(saved, body, t("directions.title"))
         if (!saved.isPrivate) {
             val copied = t("library.routeDetail.linkCopied")
             FilledTonalButton(
@@ -235,6 +221,26 @@ private fun Actions(saved: SavedRoute, body: RouteBody?) {
             }
         }
         GpxButton(name, saved, body)
+    }
+}
+
+/** Directions from the route's first to its last stop, in its mode. */
+@Composable
+internal fun DirectionsButton(saved: SavedRoute, body: RouteBody?, label: String) {
+    val navigator = LocalAppNavigator.current
+    val waypoints = body?.waypoints.orEmpty()
+    Button(
+        onClick = {
+            val ends = listOf(waypoints.first(), waypoints.last()).map { DirectionsUrlWaypoint(it.lat, it.lng, it.name) }
+            val query = serializeDirectionsQuery(DirectionsUrlState(ends, mode = routeDirectionsMode(saved.mode)))
+            navigator.navigate(Route.Directions(query))
+        },
+        enabled = waypoints.size >= 2,
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+    ) {
+        LucideIcon("Navigation", 18.dp, tint = LocalContentColor.current)
+        Spacer(Modifier.width(8.dp))
+        Text(label)
     }
 }
 

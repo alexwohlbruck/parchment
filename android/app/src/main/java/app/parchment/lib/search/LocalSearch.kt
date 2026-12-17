@@ -49,6 +49,18 @@ object LocalSearch {
         return words.map { if (it in DOTS) '.' else it }.joinToString("").lowercase()
     }
 
+    private val SPACED_WHAT3WORDS = Regex("""^(\p{L}+)\s+(\p{L}+)\s+(\p{L}+)$""")
+
+    /** Plain words are often an ordinary search, so a spaced address counts only this close to the map. */
+    const val SPACED_WORDS_RADIUS_METERS = 100_000.0
+
+    /** `parseSpacedWhat3words`: three plain words ("Normal ground faster") as a dotted address. */
+    fun parseSpacedWhat3words(query: String): String? =
+        SPACED_WHAT3WORDS.find(query.trim())?.groupValues?.drop(1)?.joinToString(".")?.lowercase()
+
+    fun isNearMap(point: Coordinates, center: Coordinates): Boolean =
+        haversineMeters(point.lat, point.lng, center.lat, center.lng) <= SPACED_WORDS_RADIUS_METERS
+
     fun what3wordsResult(words: String, at: Coordinates) = AutocompleteResult(
         id = coordinatePlaceId(at.lat, at.lng), type = "place", title = "///$words", description = "what3words",
         icon = "MapPin", iconPack = "lucide", lat = at.lat, lng = at.lng,

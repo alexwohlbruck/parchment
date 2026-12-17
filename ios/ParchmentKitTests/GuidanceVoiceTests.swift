@@ -308,3 +308,30 @@ struct TurnCalloutTests {
         #expect(abs(callout.at - step.startDistance) < 0.005)
     }
 }
+
+struct UnrepeatedPromptTests {
+    private func say(_ text: String, _ said: String?, own: String? = nil, kind: ManeuverKind = .left) -> String? {
+        Phrases.unrepeated(text, own: own ?? text, said: said, kind: kind, translate: en)
+    }
+
+    @Test func aTurnAlreadyAnnouncedIsOnlyCued() {
+        #expect(say("Turn left onto Lincoln Place", "In 110 feet, turn left onto Lincoln Place") == "Turn left")
+        #expect(say("At the light, turn left onto Lincoln Place", "At the light, turn left onto Lincoln Place") == "Turn left")
+    }
+
+    @Test func saysNothingWhereEvenTheCueWasSaid() {
+        #expect(say("Turn left", "In 110 feet, turn left") == nil)
+        #expect(say("Cross at the light", "Cross at the light", kind: .straight) == nil)
+    }
+
+    @Test func keepsTheManeuverChainedAfterIt() {
+        let text = "Turn left onto Lincoln Place, then turn right onto Rogers Avenue"
+        #expect(say(text, "In 110 feet, turn left onto Lincoln Place", own: "Turn left onto Lincoln Place")
+            == "Turn left, then turn right onto Rogers Avenue")
+    }
+
+    @Test func anythingNewIsSaidInFull() {
+        #expect(say("Turn left onto Lincoln Place", nil) == "Turn left onto Lincoln Place")
+        #expect(say("Turn left onto Lincoln Place", "In 110 feet, turn left onto Sterling Place") == "Turn left onto Lincoln Place")
+    }
+}

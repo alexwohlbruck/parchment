@@ -153,3 +153,22 @@ private fun maneuverText(prompt: Announcement.Maneuver, metric: Boolean, t: Tran
     val spoken = prompt.then?.let { chained(action, maneuverPhrase(it.instruction, t), t) } ?: action
     return if (prompt.pedestrians) t("guidance.voice.watchPedestrians", mapOf("action" to spoken)) else spoken
 }
+
+private val TURN_KINDS = setOf(
+    ManeuverKind.Left, ManeuverKind.Right, ManeuverKind.SlightLeft, ManeuverKind.SlightRight, ManeuverKind.SharpLeft,
+    ManeuverKind.SharpRight, ManeuverKind.UTurn, ManeuverKind.KeepLeft, ManeuverKind.KeepRight,
+)
+
+/**
+ * The prompt at a maneuver minus what the warning before it already said: the bare turn ("Turn left") in place of the
+ * sentence heard, or null for nothing. [own] is the prompt without the maneuver chained after it.
+ */
+fun unrepeated(text: String, own: String, said: String?, kind: ManeuverKind, t: Translate): String? {
+    if (said == null || !said.lowercase().contains(inline(own).lowercase())) return text
+    if (!text.startsWith(own)) return text
+    val rest = text.substring(own.length)
+    val bare = if (kind in TURN_KINDS) t("guidance.voice.maneuvers.${kind.id}") else null
+    if (bare != null && bare != own) return bare + rest
+    // A chained maneuver can't be said without the one before it.
+    return if (rest.isNotEmpty()) text else null
+}

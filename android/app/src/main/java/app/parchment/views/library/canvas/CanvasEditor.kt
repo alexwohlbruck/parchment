@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.library.canvas.editor.CanvasPlacement
+import app.parchment.components.shell.LocalLayoutMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.library.canvas.CanvasDialog
@@ -108,7 +109,6 @@ import app.parchment.lib.canvas.canvasContentBounds
 import app.parchment.lib.canvas.canvasLayerForMapLayer
 import app.parchment.lib.canvas.canvasStack
 import app.parchment.lib.canvas.datastyle.dataLegend
-import app.parchment.lib.canvas.datastyle.needsLegend
 import app.parchment.lib.canvas.datastyle.visibleDataLayers
 import app.parchment.lib.canvas.dissolveGroup
 import app.parchment.lib.canvas.inspectFeature
@@ -215,7 +215,8 @@ private fun Editor(id: String) {
             error = { container.historyStore.error(strings.t(it)) },
         )) { view }
     }
-    var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, true)) }
+    val compact = !LocalLayoutMode.current.wide
+    var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, compact)) }
     LaunchedEffect(Unit) { runCatching { container.routingEnginesStore.refresh() } }
     tools.canRoute = engines.isNotEmpty()
 
@@ -355,7 +356,7 @@ private fun Editor(id: String) {
         }
     }
 
-    val legends = visibleDataLayers(body).filter(::needsLegend).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
+    val legends = visibleDataLayers(body).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
     DisposableEffect(id) {
         onDispose { map.mapOverlay = null }
     }

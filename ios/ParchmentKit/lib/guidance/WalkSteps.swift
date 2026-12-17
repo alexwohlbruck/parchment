@@ -36,6 +36,7 @@ public nonisolated enum WalkSteps {
     private static let crossings: Set<String> = ["marked", "unmarked", "traffic_signals", "uncontrolled"]
     private static let fixed: Set<ManeuverKind> = [.arrive, .board, .roundabout]
     private static let forks: Set<ManeuverKind> = [.keepLeft, .keepRight]
+    private static let cornerTurns: Set<ManeuverKind> = [.left, .right, .sharpLeft, .sharpRight]
 
     /// A path tagged as crossing something nameless and unsignalled is most likely passing a driveway.
     private static func isCrossing(_ e: NavEdge) -> Bool {
@@ -204,6 +205,7 @@ public nonisolated enum WalkSteps {
                 way.diagonal = c.edges.contains { $0.crossingDiagonal == true }
                 return way
             }
+            let lightSide: LightSide? = signals && cornerTurns.contains(kind) ? (crossedFirst ? .after : .before) : nil
             let special = marksPath(line, a) || marksPath(line, end)
             i = j + 1
             let ghKind = last.instruction.kind
@@ -228,6 +230,7 @@ public nonisolated enum WalkSteps {
             merged.instruction.distance = steps[start...j].reduce(0) { $0 + $1.instruction.distance }
             merged.instruction.text = unchanged ? last.instruction.text : ""
             if let crossing { merged.crossing = crossing }
+            if let lightSide { merged.lightSide = lightSide }
             out.append(merged)
         }
         return out.enumerated().map { index, step in

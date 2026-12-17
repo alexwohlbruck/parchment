@@ -83,9 +83,13 @@ data class NavStep(
     val crossing: StepCrossing? = null,
     val station: StationVisit? = null,
     val ramp: StepRamp? = null,
+    /** At a signalled corner on foot: turned before crossing the street ahead, or after it. */
+    val lightSide: LightSide? = null,
 ) {
     val kind: ManeuverKind get() = maneuverKind(instruction.type, instruction.modifier)
 }
+
+enum class LightSide { Before, After }
 
 data class NavSegment(
     val index: Int,

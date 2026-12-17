@@ -11,6 +11,7 @@ import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.RoadLabel
 import app.parchment.lib.guidance.RoadSide
+import app.parchment.lib.guidance.StepCrossing
 import app.parchment.lib.guidance.TURN_HAZARD_METERS
 import app.parchment.lib.guidance.VerticalVia
 import app.parchment.lib.guidance.angleDelta
@@ -250,24 +251,32 @@ fun richInstruction(route: NavRoute, step: NavStep, context: InstructionContext)
         onFoot && crossing == null && target !is RoadLabel.Named && action !is Action.Crosswalk -> nameAhead(route, step.startDistance)
         else -> null
     }
-    val anchor = landmarkAnchor(route, step, context.from, context.speed, mode)
+    val landmark = landmarkAnchor(route, step, context.from, context.speed, mode)
     val saysLight = action is Action.Crosswalk && action.signals
+    var anchor = landmark?.takeUnless { saysLight && it.kind == AnchorKind.TrafficSignals }
+    var said = crossing
+    if (landmark?.corner == true && crossing?.first == true) {
+        // A plain crosswalk is the light's "after"; one with an island or a button keeps its own words.
+        if (crossing.isPlain()) said = null else anchor = null
+    }
     return RichInstruction(
         action = action,
         maneuver = maneuver,
         target = target,
         toward = step.instruction.destination?.ifEmpty { null },
-        anchor = anchor?.takeUnless { saysLight && it.kind == AnchorKind.TrafficSignals },
+        anchor = anchor,
         lanes = context.lanes?.let(::laneAdvice),
         park = park,
         plaza = plaza,
-        crossing = crossing,
+        crossing = said,
         leadsTo = leadsTo,
         arrival = arrival,
         bikeLane = if (cycling) farBikeLane(route, step) else null,
         dismount = dismount,
     )
 }
+
+private fun StepCrossing.isPlain() = !unmarked && !island && !button && !diagonal && then == null && at == null
 
 /** How the route sets off: the heading, and the road it follows. */
 fun departure(route: NavRoute, step: NavStep?): RichInstruction {

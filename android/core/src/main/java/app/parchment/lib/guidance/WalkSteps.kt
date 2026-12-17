@@ -36,6 +36,7 @@ private val PATHS = setOf("footway", "path", "pedestrian", "cycleway")
 private val CROSSINGS = setOf("marked", "unmarked", "traffic_signals", "uncontrolled")
 private val FIXED = setOf(ManeuverKind.Arrive, ManeuverKind.Board, ManeuverKind.Roundabout)
 private val FORKS = setOf(ManeuverKind.KeepLeft, ManeuverKind.KeepRight)
+private val CORNER_TURNS = setOf(ManeuverKind.Left, ManeuverKind.Right, ManeuverKind.SharpLeft, ManeuverKind.SharpRight)
 
 private fun crossingTag(e: NavEdge) = e.crossing?.lowercase()
 
@@ -211,6 +212,7 @@ fun walkingSteps(steps: List<NavStep>, line: WalkLine): List<NavStep> {
         } else {
             null
         }
+        val lightSide = if (signals && kind in CORNER_TURNS) (if (crossedFirst) LightSide.After else LightSide.Before) else null
         val special = marksPath(line, a) || marksPath(line, end)
         i = j + 1
         val ghKind = last.kind
@@ -236,6 +238,7 @@ fun walkingSteps(steps: List<NavStep>, line: WalkLine): List<NavStep> {
                     text = if (unchanged) last.instruction.text else "",
                 ),
                 crossing = crossing ?: last.crossing,
+                lightSide = lightSide ?: last.lightSide,
             ),
         )
     }

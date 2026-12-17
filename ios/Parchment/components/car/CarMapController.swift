@@ -158,7 +158,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
             mapView.renderQuality = .battery
             return
         }
-        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let lowPower = PowerStore.shared.saving
         let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
         let fps = FrameCap.carFps(gesture: gesturing, guiding: guidance.session != nil, lowPower: lowPower, thermal: thermal,
                                   heavy3d: settings.terrain3d)

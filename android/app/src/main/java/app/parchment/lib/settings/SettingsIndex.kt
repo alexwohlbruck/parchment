@@ -61,7 +61,7 @@ data class SettingsSearchEntry(
 /** Sections the app renders, as `page.section`. Each later feature adds its own. */
 val SHIPPED_SECTIONS = setOf(
     "account.user", "account.identity", "account.security", "account.sessions", "account.passkeys",
-    "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.location-sharing",
+    "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.battery-saver", "behavior.location-sharing",
     "behavior.home-screen", "behavior.floor-numbering",
     "navigation.modes", "navigation.trip-preference", "navigation.routing", "navigation.routing-walking", "navigation.routing-biking",
     "navigation.routing-transit", "navigation.routing-driving", "navigation.guidance", "navigation.voice", "navigation.location-marker",

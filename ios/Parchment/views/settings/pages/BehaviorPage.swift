@@ -101,6 +101,8 @@ struct BehaviorPage: View {
                 }
             }
 
+            BatterySaverSection()
+
             SettingsSection("settings.behavior.homeScreen.title", id: "home-screen") {
                 Picker(selection: $app.homeSheetStart) {
                     Text("settings.behavior.homeScreen.search").tag(HomeSheetStart.search)

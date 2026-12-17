@@ -27,6 +27,7 @@ import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.mapstyle.MapProjection
+import app.parchment.lib.power.PowerSaver
 import app.parchment.lib.shortcuts.ShortcutAction
 import app.parchment.lib.streetview.ControlVisibility
 import app.parchment.router.AppNavigator
@@ -84,6 +85,7 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
         val mapStore = container.mapStore
         val themeStore = container.themeStore
         val appStore = container.appStore
+        val powerStore = container.powerStore
         fun settings() = mapStore.settings.value
         fun shown(on: Boolean) = t("palette.toggleState.${if (on) "shown" else "hidden"}")
         fun optional(key: String) = t(key).takeIf { it != key }
@@ -186,6 +188,12 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
                     UnitSystem.entries.map { ArgumentOption(it.id, t("settings.behavior.units.${it.id}")) }
                 },
             ) { id -> UnitSystem.from(id)?.let(appStore::setUnitSystem) },
+            command(
+                CommandId.BATTERY_SAVER, R.drawable.ic_eco,
+                argument = argument(CommandId.BATTERY_SAVER, "level", selected = { powerStore.choice.value.id }) {
+                    PowerSaver.entries.map { ArgumentOption(it.id, t("settings.behavior.batterySaver.values.${it.id}")) }
+                },
+            ) { id -> PowerSaver.from(id)?.let(powerStore::setChoice) },
             command(CommandId.SIGN_OUT, R.drawable.ic_logout) { onSignOut() }.takeIf { signedIn },
         ).sortedBy { CommandId.ORDER.indexOf(it.id) }
     }

@@ -103,6 +103,7 @@ struct MapCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: CanvasMapView, context: Context) {
         context.coordinator.selectedPlace.setAccent(accent)
+        context.coordinator.setPowerSaving(PowerStore.shared.saver)
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects, seasons: seasons)
         context.coordinator.load(basemap)
@@ -337,7 +338,7 @@ struct MapCanvas: UIViewRepresentable {
             let style = mapView.style
             let wanted = Landmarks.options(controls: styles.landmarkControls(), hasSource: { style?.source(withIdentifier: $0) != nil },
                                            objects: objects, mapStyle: basemap.variant.mapStyle,
-                                           reducesMotion: UIAccessibility.isReduceMotionEnabled)
+                                           reducesMotion: UIAccessibility.isReduceMotionEnabled || PowerStore.shared.reducesMotion)
             guard wanted != landmarksApplied || (wanted == nil) != (mapView.landmarks == nil) else { return }
             landmarksApplied = wanted
             mapView.landmarks = wanted.map(MLNLandmarkOptions.init(landmarks:))
@@ -352,9 +353,18 @@ struct MapCanvas: UIViewRepresentable {
             DispatchQueue.main.async { [weak self] in self?.applyFrameCap() }
         }
 
+        private var powerSaver = PowerStore.shared.saver
+
+        func setPowerSaving(_ saver: PowerSaver) {
+            guard saver != powerSaver else { return }
+            powerSaver = saver
+            applyFrameCap()
+            applyObjects()
+        }
+
         func applyFrameCap() {
             guard let mapView else { return }
-            let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            let lowPower = PowerStore.shared.saving
             let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
             let memory = ProcessInfo.processInfo.physicalMemory
             let lowEnd = RenderTier.isOlderDevice(memory: memory, model: Self.deviceModel)

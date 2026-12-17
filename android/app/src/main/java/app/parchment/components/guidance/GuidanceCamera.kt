@@ -1,6 +1,5 @@
 package app.parchment.components.guidance
 
-import android.os.PowerManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -9,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -24,7 +22,6 @@ import app.parchment.lib.guidance.holdBearing
 import app.parchment.lib.guidance.FramingSpeed
 import app.parchment.lib.guidance.GuidanceCameraState
 import app.parchment.lib.guidance.NavPowerBudget
-import app.parchment.lib.guidance.PowerSaver
 import app.parchment.lib.guidance.Spring
 import app.parchment.lib.guidance.drawnPoint
 import app.parchment.lib.guidance.drawnVehicle
@@ -40,6 +37,7 @@ import app.parchment.lib.guidance.stepSpring
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.stores.guidance.GuidanceStore
 import kotlinx.coroutines.flow.drop
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private const val ZOOM_SMOOTH_SEC = 1.2
 private const val PITCH_SMOOTH_SEC = 1.0
@@ -47,11 +45,11 @@ private const val BEARING_SMOOTH_SEC = 0.5
 private const val OVERVIEW_FIT_MS = 900
 private const val ARRIVAL_FLY_MS = 1500
 
-/** What Low Power Mode / Battery Saver lets navigation spend on drawing. */
+/** What the battery saver in force lets navigation spend on drawing. */
 @Composable
 fun rememberPowerBudget(): NavPowerBudget {
-    val power = LocalContext.current.getSystemService(PowerManager::class.java)
-    return remember(power?.isPowerSaveMode) { navPowerBudget(if (power?.isPowerSaveMode == true) PowerSaver.Normal else PowerSaver.Off) }
+    val saver by LocalAppContainer.current.powerStore.saver.collectAsStateWithLifecycle()
+    return remember(saver) { navPowerBudget(saver) }
 }
 
 /** Where the unobstructed map sits on screen, in pixels, and the density for the framing's dp-based maths. */

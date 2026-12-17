@@ -235,9 +235,10 @@ class CarMapSurface(
         val power = carContext.getSystemService(PowerManager::class.java)
         val thermal = thermalTierOf(power.currentThermalStatus)
         val terrain = container.mapStore.settings.value.terrain3d
-        mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, power.isPowerSaveMode, thermal, heavy3d = terrain))
+        val saving = container.powerStore.saving.value
+        mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = terrain))
         map?.setRenderQuality(
-            when (carRenderQuality(power.isPowerSaveMode, thermal)) {
+            when (carRenderQuality(saving, thermal)) {
                 RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
                 else -> MapLibreMap.RENDER_QUALITY_BALANCED
             },

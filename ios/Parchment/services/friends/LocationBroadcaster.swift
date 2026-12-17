@@ -130,7 +130,7 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
     private func applyTier() {
         guard isRunning else { return }
         let background = UIApplication.shared.applicationState == .background
-        let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let saving = PowerStore.shared.saving
         if !background {
             manager.desiredAccuracy = kCLLocationAccuracyBest
             manager.distanceFilter = FriendLocation.minBroadcastDistance

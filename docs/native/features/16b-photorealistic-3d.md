@@ -23,7 +23,7 @@ Premium users can put Google's Photorealistic 3D Tiles at the top of the satelli
 | What | Waits for | Why |
 |---|---|---|
 | "New source…" in the editor (`settings.mapSettings.style.imagery.create`, the layer editor with `?imagery=1`) | The layer editor ([13f](13f-layers-canvases.md)) | It opens the custom layer editor |
-| Battery saver's roads-only mode (`roadsOnly`, `usePowerStore().saver === 'extreme'`) | Battery saver | Until it lands, roads-only is always false |
+| Battery saver's roads-only mode (`roadsOnly`, `usePowerStore().saver === 'extreme'`) | A native roads-only style | The levels shipped (25), but extreme still draws the full basemap |
 
 ## Behaviour
 

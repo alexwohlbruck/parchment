@@ -93,6 +93,7 @@ struct AppView: View {
             if LaunchOptions.about != nil { AboutStore.shared.isOpen = true }
             #endif
             ThemeStore.shared.apply()
+            UIView.setAnimationsEnabled(!PowerStore.shared.reducesMotion)
             CanvasMapAppearance.restore()
             BannerWindow.install()
         }
@@ -115,6 +116,13 @@ struct AppView: View {
         }
         .onChange(of: showsMap, initial: true) { _, map in
             if !map { LaunchCover.lift() }
+        }
+        .transaction { [still = PowerStore.shared.reducesMotion] transaction in
+            if still { transaction.disablesAnimations = true }
+        }
+        .onChange(of: PowerStore.shared.saver) { _, saver in
+            ThemeStore.shared.apply()
+            UIView.setAnimationsEnabled(saver != .extreme)
         }
     }
 

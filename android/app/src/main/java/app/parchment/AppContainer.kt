@@ -194,6 +194,7 @@ import app.parchment.stores.MapTimeStore
 import app.parchment.stores.NoticeAction
 import app.parchment.stores.PreferenceStorage
 import app.parchment.stores.ServerStore
+import app.parchment.stores.PowerStore
 import app.parchment.stores.ThemeStore
 import app.parchment.stores.ask.AskHistoryStore
 import app.parchment.stores.ask.AskStore
@@ -393,6 +394,7 @@ class AppContainer(context: Context) {
     val offlinePacks = OfflinePackService(context.applicationContext, scope, online = { !connectivity.isOffline })
 
     val themeStore = ThemeStore(storage)
+    val powerStore = PowerStore(context, storage)
     val mapStore = MapStore(storage)
     val appStore = AppStore(storage)
     val shadeTuner = app.parchment.stores.developer.ShadeTunerStore()

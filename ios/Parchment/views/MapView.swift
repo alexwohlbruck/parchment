@@ -168,8 +168,8 @@ struct MapView: View {
             labels: settings.labelGroups.merging(["poi": settings.poiLabels && !search.showsOnMap && collections.openCollectionId == nil]) { $1 },
             basemapGroups: LayerGroups.defaultBasemapGroups.merging(layers.library.basemapGroups) { $1 },
             indoor: settings.indoorMaps,
-            buildings3d: settings.buildings3d,
-            shadows: settings.shadows,
+            buildings3d: buildings3d,
+            shadows: PowerStore.shared.saving ? .off : settings.shadows,
             overlays: Dictionary(basemap.overlays.map { ($0.id, $0.visible && $0.id != LayerPreviewStore.shared.hiddenLayerId) },
                                  uniquingKeysWith: { $1 }),
             dayNight: dayNight,
@@ -187,7 +187,7 @@ struct MapView: View {
                                    classesOff: Set(TransitClassGroup.classVisibility(groups).filter { !$0.value }.keys),
                                    at: fullService ? nil : now, fadeAt: now, isolate: isolation, trip: tripNetworkMode,
                                    tripLegs: tripNetworkMode == .dimmed ? tripLegs : [], stopService: StopServiceStore.shared.merged,
-                                   dark: colorScheme == .dark, buildings3d: settings.buildings3d)
+                                   dark: colorScheme == .dark, buildings3d: buildings3d)
     }
 
     /// `probesAlong`: up to 8 points spread along a line's stops, to find its tile token by.
@@ -230,8 +230,11 @@ struct MapView: View {
         #if DEBUG
         if LaunchOptions.terrain == "off" { return false }
         #endif
-        return settings.terrain3d
+        return settings.terrain3d && !PowerStore.shared.saving
     }
+
+    /// Battery saver holds 3D off without touching the user's own settings.
+    private var buildings3d: Bool { settings.buildings3d && !PowerStore.shared.saving }
 
     private var dayNight: Bool {
         #if DEBUG
@@ -244,7 +247,7 @@ struct MapView: View {
         #if DEBUG
         if LaunchOptions.objects == "off" { return false }
         #endif
-        return settings.objects3d
+        return settings.objects3d && !PowerStore.shared.saving
     }
 }
 

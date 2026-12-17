@@ -5,7 +5,7 @@ import UIKit
 /// `COMMAND_ORDER`. Only commands the app has a feature for are listed; see 24f *as built*.
 enum CommandCatalog {
     static func commands(router: Router = .shared, map: MapSettingsStore = .shared, theme: ThemeStore = .shared,
-                         app: AppStore = .shared, store: CommandStore = .shared) -> [PaletteCommand] {
+                         app: AppStore = .shared, power: PowerStore = .shared, store: CommandStore = .shared) -> [PaletteCommand] {
         [
             PaletteCommand(id: CommandStore.searchId, name: t("palette.commands.search.name"),
                            description: t("palette.commands.search.description"),
@@ -83,6 +83,9 @@ enum CommandCatalog {
             choice("updateUnitSystem", category: .general, systemImage: "ruler", argument: "units",
                    values: UnitSystem.allCases.map { ($0.rawValue, t("settings.behavior.units.\($0.rawValue)")) },
                    selected: { app.unitSystem.rawValue }) { app.unitSystem = UnitSystem(rawValue: $0) ?? app.unitSystem },
+            choice("batterySaver", category: .general, systemImage: "leaf", argument: "level",
+                   values: PowerSaver.allCases.map { ($0.rawValue, t("settings.behavior.batterySaver.values.\($0.rawValue)")) },
+                   selected: { power.choice.rawValue }) { power.choice = PowerSaver(rawValue: $0) ?? power.choice },
             PaletteCommand(id: "signOut", name: t("palette.commands.signOut.name"), description: t("palette.commands.signOut.description"),
                            keywords: t("palette.commands.signOut.keywords"), systemImage: "rectangle.portrait.and.arrow.right",
                            run: { _ in store.confirmingSignOut = true }),

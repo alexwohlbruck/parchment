@@ -67,16 +67,6 @@ nonisolated enum OnboardingIntegrations {
         let have = Set(configured.map(\.integrationId))
         return available.filter { isFree($0.id) && !have.contains($0.id) }
     }
-
-    /// `subscriptions/config` and the session's subscription: the step shows to subscribers where billing is on.
-    struct Offer: Decodable {
-        let billingEnabled: Bool
-    }
-
-    struct Access: Decodable {
-        struct Subscription: Decodable { let hasSubscription: Bool }
-        let subscription: Subscription?
-    }
 }
 
 nonisolated enum OnboardingProfile {

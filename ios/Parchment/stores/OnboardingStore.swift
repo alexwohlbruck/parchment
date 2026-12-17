@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import ParchmentKit
 
 /// The first-run setup's place, kept per server and user so a relaunch resumes it (`OnboardingDialog.vue`).
 @Observable
@@ -56,13 +55,10 @@ final class OnboardingStore {
         current = steps[OnboardingStep.resumeIndex(saved: defaults.string(forKey: key), in: steps)]
     }
 
-    /// Asks once whether the server bills and the user subscribes; any failure leaves the step out.
-    func loadIntegrationsOffer(api: ApiClient = .shared) async {
+    /// Asks once whether the server bills and the user subscribes.
+    func loadIntegrationsOffer(subscriptions: SubscriptionService = SubscriptionService()) async {
         guard integrationsOffered == nil else { return }
-        async let config: OnboardingIntegrations.Offer? = try? await api.get("subscriptions/config")
-        async let access: OnboardingIntegrations.Access? = try? await api.get("auth/sessions/current/permissions")
-        let (billing, session) = await (config, access)
-        integrationsOffered = billing?.billingEnabled == true && session?.subscription?.hasSubscription == true
+        integrationsOffered = await subscriptions.isSubscriber()
     }
 
     /// The step a pushed screen shows; its own back gesture lands here as well as the Back button.

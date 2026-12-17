@@ -31,6 +31,26 @@ struct OnboardingTests {
         #expect(OnboardingStep.steps(needsKeys: true, passkeysOffered: false) == [.welcome, .profile, .theme, .recoveryKey, .openstreetmap])
     }
 
+    @Test func integrationsComeLastForASubscriber() {
+        #expect(OnboardingStep.steps(needsKeys: false, passkeysOffered: true, integrationsOffered: true)
+            == [.welcome, .profile, .theme, .openstreetmap, .integrations])
+        #expect(OnboardingStep.integrations.action(isLast: true, osmConnected: false) == .finish)
+        #expect(OnboardingStep.openstreetmap.action(isLast: false, osmConnected: true) == .next)
+    }
+
+    @Test func freeIntegrationsAreSetUpOnceWithEveryCapability() {
+        func definition(_ id: String) -> IntegrationDefinition {
+            IntegrationDefinition(id: id, name: id, color: nil, paid: false, cloud: false, scope: [.user], capabilities: ["search", "geocoding"],
+                                  configSchema: "", authType: nil, supportedSchemes: nil)
+        }
+        let configured = [ConfiguredIntegration(integrationId: "wikidata", config: nil, scheme: nil, capabilities: nil)]
+        let requests = OnboardingIntegrations.toConfigure([definition("nominatim"), definition("wikidata"), definition("google")],
+                                                          configured: configured)
+        #expect(requests.map(\.integrationId) == ["nominatim"])
+        #expect(requests.first?.config == ["host": "https://nominatim.openstreetmap.org"])
+        #expect(requests.first?.capabilities == [.init(id: "search", active: true), .init(id: "geocoding", active: true)])
+    }
+
     @Test func resumesBySavedIdElseAtTheStart() {
         let steps = OnboardingStep.steps(needsKeys: true, passkeysOffered: true)
         #expect(OnboardingStep.resumeIndex(saved: "recovery-key", in: steps) == 3)

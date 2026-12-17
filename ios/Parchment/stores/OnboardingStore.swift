@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The first-run setup's place, kept per server and user so a relaunch resumes it (`OnboardingDialog.vue`).
 @Observable
@@ -9,6 +10,8 @@ final class OnboardingStore {
     /// Where onboarding is, by id, so a list that grows under it keeps the user's place.
     private(set) var current: OnboardingStep = .welcome
     private(set) var finishing = false
+    /// The integrations step, for a subscriber on a server that bills; nil until asked.
+    private(set) var integrationsOffered: Bool?
 
     @ObservationIgnored private let auth: AuthStore
     @ObservationIgnored private let identity: IdentityStore
@@ -35,7 +38,8 @@ final class OnboardingStore {
             passkeysOffered = true
         }
         #endif
-        return OnboardingStep.steps(needsKeys: needsKeys, passkeysOffered: passkeysOffered)
+        return OnboardingStep.steps(needsKeys: needsKeys, passkeysOffered: passkeysOffered,
+                                    integrationsOffered: integrationsOffered == true)
     }
 
     var index: Int { steps.firstIndex(of: current) ?? 0 }
@@ -50,6 +54,15 @@ final class OnboardingStore {
         if let step = LaunchOptions.onboarding.flatMap(OnboardingStep.init(rawValue:)) { return current = step }
         #endif
         current = steps[OnboardingStep.resumeIndex(saved: defaults.string(forKey: key), in: steps)]
+    }
+
+    /// Asks once whether the server bills and the user subscribes; any failure leaves the step out.
+    func loadIntegrationsOffer(api: ApiClient = .shared) async {
+        guard integrationsOffered == nil else { return }
+        async let config: OnboardingIntegrations.Offer? = try? await api.get("subscriptions/config")
+        async let access: OnboardingIntegrations.Access? = try? await api.get("auth/sessions/current/permissions")
+        let (billing, session) = await (config, access)
+        integrationsOffered = billing?.billingEnabled == true && session?.subscription?.hasSubscription == true
     }
 
     /// The step a pushed screen shows; its own back gesture lands here as well as the Back button.

@@ -37,6 +37,7 @@ struct OnboardingView: View {
         .transientBanner($banner)
         // The words step needs to know whether the server has keys, so the saved step waits for the identity.
         .task(id: identity.status == .loading) {
+            await store.loadIntegrationsOffer()
             if identity.status != .loading { store.restore() }
         }
     }
@@ -71,6 +72,7 @@ struct OnboardingView: View {
             .onboardingWidth()
             .navigationBarTitleDisplayMode(.inline)
         case .openstreetmap: OpenStreetMapStep()
+        case .integrations: IntegrationsSetupStep()
         }
     }
 }

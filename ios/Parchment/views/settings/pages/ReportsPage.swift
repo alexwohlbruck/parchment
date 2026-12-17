@@ -12,7 +12,7 @@ struct ReportsPage: View {
     var body: some View {
         List {
             Picker("settings.reports.title", selection: $status) {
-                ForEach(["open", "resolved", "dismissed"], id: \.self) { Text(LocalizedStringKey("settings.reports.status.\($0)")).tag($0) }
+                ForEach(["open", "resolved", "dismissed"], id: \.self) { Text(verbatim: t("settings.reports.status.\($0)")).tag($0) }
             }
             .pickerStyle(.segmented)
             .listRowBackground(Color.clear)

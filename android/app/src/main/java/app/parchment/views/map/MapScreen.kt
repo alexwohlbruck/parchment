@@ -202,7 +202,8 @@ fun MapScreen(
         val tabletopMapBottom = screen.mapBottom?.let { with(LocalDensity.current) { it.dp.toPx() } }
         LaunchedEffect(dashboardState, containerHeight, desktop) {
             if (desktop) return@LaunchedEffect run { mapCanvasState.bottomInset = 0 }
-            snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt() }.collect { mapCanvasState.bottomInset = it }
+            // A hidden dashboard keeps its last peek, which a rotation can leave below the new container.
+            snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt().coerceAtLeast(0) }.collect { mapCanvasState.bottomInset = it }
         }
         LaunchedEffect(contentState, desktop) {
             if (desktop) return@LaunchedEffect snapshotFlow { navigator.contentStack.isNotEmpty() && shell.panelShown }.collect { mapCanvasState.contentSheetAtRest = it }

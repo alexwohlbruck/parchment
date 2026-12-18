@@ -65,6 +65,9 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 * Android Auto: after you arrive, the map goes back to your location instead of staying in driving view.
 * Android Auto: with location on, the car waits for your position instead of asking you to allow location.
 * Android Auto: directions are named after the place you chose, so the turn card shows its name.
+* Android Auto: long place names show from the start, shortened at the end only when they don't fit.
+* Android Auto: when you arrive, tap Done to end directions and go back to the map.
+* Android Auto: the car map opens zoomed in on your location, with your dot in the middle.
 * Navigation starts turn-by-turn right away from your current location instead of waiting several seconds for a new GPS fix.
 * iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
 * Android: pulling up the guidance card no longer shifts the map while you navigate.

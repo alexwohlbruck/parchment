@@ -72,3 +72,4 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 * iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.
 * Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.
 * Opening a map file while signed out now says you need to sign in.
+* Route lines over sloping bridges have smooth edges.

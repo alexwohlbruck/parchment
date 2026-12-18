@@ -10,12 +10,16 @@ import androidx.car.app.model.CarText
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.DateTimeWithZone
+import androidx.car.app.model.Header
+import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Distance
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.Destination
 import androidx.car.app.navigation.model.Lane
 import androidx.car.app.navigation.model.LaneDirection
 import androidx.car.app.navigation.model.Maneuver
+import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.car.app.navigation.model.MessageInfo
 import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.navigation.model.RoutingInfo
@@ -103,14 +107,33 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
 
     override fun onGetTemplate(): Template {
         val state = store.state.value
+        if (state.status == GuidanceStatus.Arrived) return arrival(state)
         val template = NavigationTemplate.Builder()
             .setBackgroundColor(CarColor.createCustom(CAR_DAY.turnCard, CAR_NIGHT.turnCard))
-            .setActionStrip(actions(state))
+            .setActionStrip(actions())
             .setMapActionStrip(mapActions(carContext, session))
         val info = message(state)
         if (info != null) template.setNavigationInfo(info) else routing(state)?.let(template::setNavigationInfo)
         estimate(state)?.let(template::setDestinationTravelEstimate)
         return template.build()
+    }
+
+    /** Arrived: where, then Continue to the next stop or Done, which ends guidance and returns to the map. */
+    private fun arrival(state: GuidanceState): Template {
+        val next = state.nextLeg != null
+        val done = Action.Builder().setTitle(t.t("guidance.arrival.done")).setOnClickListener { store.end() }
+        val message = MessageTemplate.Builder(t.t("guidance.banner.arrived"))
+            .setHeader(Header.Builder().setTitle(carTitle(state.destinationLabel ?: t.t("guidance.arrival.destination"))).build())
+            .setIcon(CarGlyphs.maneuver(ManeuverKind.Arrive))
+        if (next) {
+            message.addAction(Action.Builder().setTitle(t.t("guidance.arrival.continue")).setFlags(Action.FLAG_PRIMARY)
+                .setOnClickListener { store.startNextLeg() }.build())
+            message.addAction(done.build())
+        } else {
+            message.addAction(done.setFlags(Action.FLAG_PRIMARY).build())
+        }
+        return MapWithContentTemplate.Builder().setContentTemplate(message.build())
+            .setMapController(MapController.Builder().setMapActionStrip(mapActions(carContext, session)).build()).build()
     }
 
     /** A line in place of the maneuver: the phone banner's headline, the walk after parking, or another mode's guidance. */
@@ -128,7 +151,6 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
                 val offlineOffRoute = state.status == GuidanceStatus.Navigating && container.connectivity.isOffline
                 MessageInfo.Builder(content.text).apply {
                     (if (offlineOffRoute) t.t("guidance.car.offline.reroute") else content.hint)?.let { setText(it) }
-                    if (state.status == GuidanceStatus.Arrived) setImage(CarGlyphs.maneuver(ManeuverKind.Arrive))
                 }.build()
             }
             else -> null
@@ -158,7 +180,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         carRoundaboutExit(next.instruction)?.takeIf { next.instruction.type == "roundabout" || next.instruction.type == "rotary" }
             ?.let(maneuver::setRoundaboutExitNumber)
         val road = app.parchment.lib.guidance.bannerRoad(next.instruction, kind, state.destinationLabel, t)
-        val step = Step.Builder(road).setManeuver(maneuver.build()).setRoad(road)
+        val step = Step.Builder(carTitle(road)).setManeuver(maneuver.build()).setRoad(road)
         val plan = state.lanePlans[next.index]
         if (lanes && plan != null) {
             carLanes(plan, kind).forEach { directions ->
@@ -207,23 +229,16 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
             .build()
     }
 
-    /** Mute and End; on arrival, Continue to the next stop or Done. */
-    private fun actions(state: GuidanceState): ActionStrip {
+    /** Mute and End. */
+    private fun actions(): ActionStrip {
         val strip = ActionStrip.Builder()
-        if (state.status == GuidanceStatus.Arrived) {
-            val next = state.nextLeg != null
-            strip.addAction(Action.Builder().setTitle(t.t(if (next) "guidance.arrival.continue" else "guidance.arrival.done")).setFlags(Action.FLAG_PRIMARY)
-                .setOnClickListener { if (next) store.startNextLeg() else store.end() }.build())
-        }
         strip.addAction(Action.Builder().setIcon(carIcon(carContext, if (store.isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up))
             .setOnClickListener {
                 store.toggleMute()
                 invalidate()
             }.build())
-        if (state.status != GuidanceStatus.Arrived) {
-            strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_close)).setTitle(t.t("guidance.exitShort"))
-                .setOnClickListener { store.end() }.build())
-        }
+        strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_close)).setTitle(t.t("guidance.exitShort"))
+            .setOnClickListener { store.end() }.build())
         return strip.build()
     }
 

@@ -1,5 +1,5 @@
 import { atHit, onOwnDeck } from '@/lib/map-decks/deck-surface'
-import { vertex } from '@/lib/map-decks/deck-mesh'
+import { topZ, vertex } from '@/lib/map-decks/deck-mesh'
 import {
   boundsOf,
   clip,
@@ -97,9 +97,12 @@ export function routeOverlay(mesh: Mesh, lines: RouteLine[], surfaces: DeckSurfa
         for (const j of [0, 1, 2, 0, 2, 3]) {
           const [p, hit, side, s] = corners[j]
           const color = [material, s, 0]
-          vertex(mesh, [p[0] + nx * side * width / 2 - origin[0], p[1] + ny * side * width / 2 - origin[1], (hit.z + lift) * scale],
+          const corner: Point = [p[0] + nx * side * width / 2, p[1] + ny * side * width / 2]
+          // On the drawn top under the corner: a top tilted across would otherwise cover the route's low edge
+          const z = topZ(surfaces[hit.deck], hit.segment, corner) ?? hit.z
+          vertex(mesh, [corner[0] - origin[0], corner[1] - origin[1], (z + lift) * scale],
             [0, 0, 1], color, color, atHit(surfaces[hit.deck].bias, hit), [nx * side, ny * side, width / 2])
-          mesh.lift?.push((surfaces[hit.deck].lift ? atHit(surfaces[hit.deck].lift, hit) : hit.z + lift) * scale)
+          mesh.lift?.push((surfaces[hit.deck].lift ? atHit(surfaces[hit.deck].lift, hit) : z + lift) * scale)
         }
       }
     }

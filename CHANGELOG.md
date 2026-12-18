@@ -167,6 +167,7 @@
 * Dragging the compass turns the map both ways from north, not only counter-clockwise.
 * Mac: Ask's question field sits evenly inside its card, with matching rounded corners.
 * Mac: Close and Back on cards respond to clicks, and the app no longer closes by itself in the background.
+* Your route no longer looks jagged along its edge on bridges that slope from side to side.
 
 ## [0.29.0] - 2026-12-11
 

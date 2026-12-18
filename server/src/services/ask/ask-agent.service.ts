@@ -14,6 +14,7 @@ import {
   type AskTool,
 } from './ask-tools'
 import { webTools } from './ask-web-tools'
+import { memoryTools } from './ask-memory-tools'
 import { skillQuestion } from './ask-skills'
 import type { AskCitation, AskPoint, AskSkill, AskTurn, LatLng } from '../../types/ask.types'
 import { classifyQuery } from '../search/query-intent.service'
@@ -29,6 +30,8 @@ const MAX_TOKENS = 2000
 const MAX_FOLLOW_UPS = 3
 const MAX_QUOTES = 2
 const MAX_TOOL_RESULT_CHARS = 12_000
+const MAX_NOTES = 8
+const MAX_NOTE_CHARS = 300
 
 export interface AskRequest {
   question: string
@@ -39,6 +42,8 @@ export interface AskRequest {
   point?: AskPoint
   /** A task the app started; the question is then its subject, e.g. a business's name. */
   skill?: AskSkill
+  /** Facts the user told Ask in earlier conversations; absent when the app keeps none. */
+  memory?: string[]
 }
 
 function subjectQuestion({ question: asked, point, skill }: AskRequest): string {
@@ -48,7 +53,18 @@ function subjectQuestion({ question: asked, point, skill }: AskRequest): string 
   return `${question}\n\nThe question is about ${point.name ? `${point.name}, at ${at}` : `the spot at ${at}`}.`
 }
 
-function systemPrompt(context: AskContext): string {
+function memoryPrompt(memory: string[] | undefined): string[] {
+  if (!memory) return []
+  const kept = memory.length
+    ? `What the user told you in earlier conversations, which holds unless they say otherwise:\n${memory.map((fact) => `- ${fact}`).join('\n')}`
+    : ''
+  return [
+    ...(kept ? [kept] : []),
+    'When the user tells you something worth knowing next time (where a business is, a correction, how they get around, what they like), save it with remember, and use it right away.',
+  ]
+}
+
+function systemPrompt(context: AskContext, memory?: string[]): string {
   const at = context.places.get(HERE) ?? context.origin
   const zone = at ? getTimezone(at.lat, at.lng) : null
   const where = context.origin
@@ -77,11 +93,20 @@ function systemPrompt(context: AskContext): string {
     `Give distances in ${context.units === 'imperial' ? 'miles and feet' : 'kilometres and metres'}, and times as the tools give them.`,
     `Finish by calling ${ANSWER_TOOL}. Keep its text to at most two short sentences, about 40 words; the cards carry the rest. For a trip, describe the first trip the tool returned (the one the app shows), with every move it makes and none presented as optional; say the moves that matter (where to pick up and drop off a bike, which line) and how long it takes; give clock times only when the user asked when, and add no caveats. The app shows a Directions button. For places, the app shows each one's distance, hours and address on a card, so never repeat them.`,
     'Never write coordinates or place ids in your text; call an unnamed place by what it is and where ("the drinking fountain on Broadway"). Never ask for something a known place already answers. If nothing fits, say what is missing and return no places.',
+    "Earlier turns end with what their tools found. Build on it rather than looking the same thing up again, and never ask the user for something they already said.",
+    ...memoryPrompt(memory),
   ].join('\n')
 }
 
 export function toolsFor({ model }: Pick<AskContext, 'model'>): AskTool[] {
   return askTools.filter((tool) => model || !webTools.includes(tool))
+}
+
+/** One line per lookup a turn made, so the next turn knows what was already found. */
+function toolNote(call: ChatToolCall, result: ChatMessage): string {
+  const content = typeof result.content === 'string' ? result.content : ''
+  const note = `${call.function.name} ${call.function.arguments || '{}'} → ${content}`
+  return note.length > MAX_NOTE_CHARS ? `${note.slice(0, MAX_NOTE_CHARS)}…` : note
 }
 
 function parseArgs(call: ChatToolCall): Record<string, any> {
@@ -200,11 +225,12 @@ export async function runAsk(
   context: AskContext,
 ): Promise<void> {
   const messages: ChatMessage[] = [
-    { role: 'system', content: systemPrompt(context) },
+    { role: 'system', content: systemPrompt(context, request.memory) },
     ...(request.history ?? []),
     { role: 'user', content: subjectQuestion(request) },
   ]
-  const tools = toolsFor(context)
+  const tools = [...toolsFor(context), ...(request.memory ? memoryTools : [])]
+  const notes: string[] = []
   const toolsByName = new Map(tools.map((tool) => [tool.name, tool]))
   const allTools = [...toChatTools(tools), answerTool]
 
@@ -260,6 +286,7 @@ export async function runAsk(
           places: answer.places,
           ...(answer.followUps.length && { followUps: answer.followUps }),
           ...(context.sources.size && { sources: [...context.sources.values()] }),
+          ...(notes.length && { notes: notes.slice(-MAX_NOTES) }),
           ...(intent?.category ? { browse: intent } : {}),
         })
         return
@@ -279,12 +306,10 @@ export async function runAsk(
       continue
     }
 
-    messages.push(
-      ...(await Promise.all(
-        calls.map((call) =>
-          runTool(toolsByName.get(call.function.name), call, context),
-        ),
-      )),
+    const results = await Promise.all(
+      calls.map((call) => runTool(toolsByName.get(call.function.name), call, context)),
     )
+    messages.push(...results)
+    notes.push(...calls.map((call, index) => toolNote(call, results[index])))
   }
 }

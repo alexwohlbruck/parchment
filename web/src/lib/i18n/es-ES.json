@@ -4711,6 +4711,17 @@
         },
         "see": "Ver todas"
       },
+      "memory": {
+        "title": "Memoria",
+        "item": "Lo que Ask recuerda",
+        "description": "Nada aún | 1 cosa | {count} cosas",
+        "forget": "Olvidar esto",
+        "clear": {
+          "action": "Olvidar todo",
+          "confirmTitle": "¿Olvidar todo?",
+          "confirmDescription": "Ask olvida lo que le has contado, en todos tus dispositivos."
+        }
+      },
       "key": {
         "title": "Clave y modelo",
         "item": "OpenRouter",

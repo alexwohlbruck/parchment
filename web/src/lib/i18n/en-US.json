@@ -4765,6 +4765,17 @@
         },
         "see": "See all"
       },
+      "memory": {
+        "title": "Memory",
+        "item": "What Ask remembers",
+        "description": "Nothing yet | 1 thing | {count} things",
+        "forget": "Forget this",
+        "clear": {
+          "action": "Forget all",
+          "confirmTitle": "Forget everything?",
+          "confirmDescription": "Ask forgets what you've told it, on all your devices."
+        }
+      },
       "key": {
         "title": "Key and model",
         "item": "OpenRouter",

@@ -34,7 +34,12 @@ import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsRowStyle
 import app.parchment.components.settings.SettingsSection
+import app.parchment.components.ui.ItemIcon
+import app.parchment.components.ui.ItemIconShape
+import app.parchment.components.ui.ItemIconSize
+import app.parchment.components.ui.ItemIconVariant
 import app.parchment.lib.AppInfo
+import app.parchment.lib.color.ThemeColor
 import app.parchment.lib.i18n.stringId
 import app.parchment.lib.i18n.t
 import app.parchment.lib.identity.PermissionRule
@@ -50,35 +55,36 @@ private class SettingsEntry(
     val pageId: String,
     @StringRes val title: Int,
     @DrawableRes val icon: Int,
+    val color: ThemeColor,
     val route: Route,
     val admin: Boolean = false,
     val permissions: PermissionRule? = null,
 )
 
 private val settingsPages = listOfNotNull(
-    SettingsEntry("account", R.string.settings__account__title, R.drawable.ic_person, Route.Account()),
-    SettingsEntry("behavior", R.string.settings__behavior__title, R.drawable.ic_settings, Route.Behavior()),
-    SettingsEntry("navigation", R.string.settings__navigation__title, R.drawable.ic_route, Route.NavigationSettings()),
-    SettingsEntry("ask", R.string.settings__ask__title, R.drawable.ic_contact_support, Route.AskSettings()),
-    SettingsEntry("connections", R.string.settings__connections__title, R.drawable.ic_cable, Route.Connections()),
-    SettingsEntry("appearance", R.string.settings__appearance__title, R.drawable.ic_palette, Route.Appearance()),
+    SettingsEntry("account", R.string.settings__account__title, R.drawable.ic_person, ThemeColor.Indigo, Route.Account()),
+    SettingsEntry("behavior", R.string.settings__behavior__title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Behavior()),
+    SettingsEntry("navigation", R.string.settings__navigation__title, R.drawable.ic_route, ThemeColor.Teal, Route.NavigationSettings()),
+    SettingsEntry("ask", R.string.settings__ask__title, R.drawable.ic_contact_support, ThemeColor.Violet, Route.AskSettings()),
+    SettingsEntry("connections", R.string.settings__connections__title, R.drawable.ic_cable, ThemeColor.Cobalt, Route.Connections()),
+    SettingsEntry("appearance", R.string.settings__appearance__title, R.drawable.ic_palette, ThemeColor.Magenta, Route.Appearance()),
     SettingsEntry(
-        "integrations", R.string.settings__integrations__title, R.drawable.ic_widgets, Route.Integrations(),
+        "integrations", R.string.settings__integrations__title, R.drawable.ic_widgets, ThemeColor.Amber, Route.Integrations(),
         permissions = PermissionRule(all = listOf(PermissionId.INTEGRATIONS_READ_USER)),
     ),
     SettingsEntry(
-        "system-integrations", R.string.settings__system_integrations__title, R.drawable.ic_dns, Route.SystemIntegrations, admin = true,
+        "system-integrations", R.string.settings__system_integrations__title, R.drawable.ic_dns, ThemeColor.Amber, Route.SystemIntegrations, admin = true,
         permissions = PermissionRule(any = listOf(PermissionId.INTEGRATIONS_READ_SYSTEM, PermissionId.INTEGRATIONS_WRITE_SYSTEM)),
     ),
     SettingsEntry(
-        "users", R.string.settings__users__title, R.drawable.ic_contacts, Route.Users, admin = true,
+        "users", R.string.settings__users__title, R.drawable.ic_contacts, ThemeColor.Sky, Route.Users, admin = true,
         permissions = PermissionRule(any = listOf(PermissionId.USERS_READ, PermissionId.ROLES_READ, PermissionId.PERMISSIONS_READ)),
     ),
     SettingsEntry(
-        "reports", R.string.settings__reports__title, R.drawable.ic_flag, Route.Reports, admin = true,
+        "reports", R.string.settings__reports__title, R.drawable.ic_flag, ThemeColor.Coral, Route.Reports, admin = true,
         permissions = PermissionRule(all = listOf(PermissionId.MODERATION_MANAGE)),
     ),
-    if (BuildConfig.DEBUG) SettingsEntry("developer", R.string.settings__developer__title, R.drawable.ic_code, Route.Developer, admin = true) else null,
+    if (BuildConfig.DEBUG) SettingsEntry("developer", R.string.settings__developer__title, R.drawable.ic_code, ThemeColor.Iris, Route.Developer, admin = true) else null,
 )
 
 /** The Settings root: search, then the pages the user may open, with admin pages under their own heading. */
@@ -177,7 +183,7 @@ private fun pageRows(entries: List<SettingsEntry>, translate: (String) -> String
         SettingsRow(
             headline = stringResource(entry.title),
             supporting = index.find { it.pageId == entry.pageId }?.let { SettingsIndex.subtitleFor(it, translate) }?.ifEmpty { null },
-            leading = { Icon(painterResource(entry.icon), contentDescription = null) },
+            leading = { ItemIcon(painterResource(entry.icon), color = entry.color, size = ItemIconSize.Md, variant = ItemIconVariant.Ghost, shape = ItemIconShape.Circle) },
             trailing = { SettingsChevron() },
             onClick = { onNavigate(entry.route) },
             style = SettingsRowStyle.Root,

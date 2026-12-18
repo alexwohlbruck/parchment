@@ -58,6 +58,7 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 * Android Auto: the car map looks like the phone's, with 3D terrain, trees, landmarks, bridges and building shadows, and follows your map settings.
 * Android Auto: the Start button shows on every car screen.
 * Android: Library and Navigation tiles on the home sheet have their colored icons back.
+* Android: Settings pages have their colored icons back.
 * Android Auto: moving or zooming the map no longer closes Parchment.
 * Android Auto: the map no longer turns black once you start navigating.
 * Android Auto: the car map opens where you are, or near Home until your location arrives, instead of on open ocean.

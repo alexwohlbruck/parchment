@@ -9,6 +9,7 @@ import androidx.car.app.model.AlertCallback
 import androidx.car.app.model.CarText
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
+import androidx.car.app.model.CarIcon
 import androidx.car.app.model.DateTimeWithZone
 import androidx.car.app.model.Header
 import androidx.car.app.model.MessageTemplate
@@ -118,22 +119,13 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         return template.build()
     }
 
-    /** Arrived: where, then Continue to the next stop or Done, which ends guidance and returns to the map. */
     private fun arrival(state: GuidanceState): Template {
-        val next = state.nextLeg != null
         val done = Action.Builder().setTitle(t.t("guidance.arrival.done")).setOnClickListener { store.end() }
-        val message = MessageTemplate.Builder(t.t("guidance.banner.arrived"))
-            .setHeader(Header.Builder().setTitle(carTitle(state.destinationLabel ?: t.t("guidance.arrival.destination"))).build())
-            .setIcon(CarGlyphs.maneuver(ManeuverKind.Arrive))
-        if (next) {
-            message.addAction(Action.Builder().setTitle(t.t("guidance.arrival.continue")).setFlags(Action.FLAG_PRIMARY)
-                .setOnClickListener { store.startNextLeg() }.build())
-            message.addAction(done.build())
-        } else {
-            message.addAction(done.setFlags(Action.FLAG_PRIMARY).build())
+        val next = state.nextLeg?.let {
+            Action.Builder().setTitle(t.t("guidance.arrival.continue")).setOnClickListener { store.startNextLeg() }
         }
-        return MapWithContentTemplate.Builder().setContentTemplate(message.build())
-            .setMapController(MapController.Builder().setMapActionStrip(mapActions(carContext, session)).build()).build()
+        return arrivalTemplate(carTitle(state.destinationLabel ?: t.t("guidance.arrival.destination")), t.t("guidance.banner.arrived"),
+            CarGlyphs.maneuver(ManeuverKind.Arrive), done, next, mapActions(carContext, session))
     }
 
     /** A line in place of the maneuver: the phone banner's headline, the walk after parking, or another mode's guidance. */
@@ -271,4 +263,13 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         const val OFFER_ALERT_ID = 1
         const val OFFER_ALERT_MS = 10_000L
     }
+}
+
+/** Arrived: where, then Continue to the next stop or Done, which ends guidance and returns to the map. */
+fun arrivalTemplate(destination: CarText, headline: String, icon: CarIcon, done: Action.Builder, next: Action.Builder?, mapActions: ActionStrip): Template {
+    val message = MessageTemplate.Builder(headline).setHeader(Header.Builder().setTitle(destination).build()).setIcon(icon)
+    next?.let { message.addAction(it.setFlags(Action.FLAG_PRIMARY).build()) }
+    message.addAction((if (next == null) done.setFlags(Action.FLAG_PRIMARY) else done).build())
+    return MapWithContentTemplate.Builder().setContentTemplate(message.build())
+        .setMapController(MapController.Builder().setMapActionStrip(mapActions).build()).build()
 }

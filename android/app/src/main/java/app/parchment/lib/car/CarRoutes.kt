@@ -5,14 +5,16 @@ import app.parchment.lib.directions.viaStreet
 import app.parchment.lib.i18n.Translate
 import app.parchment.types.Coordinates
 import app.parchment.types.TripOption
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** One driving route in the car's preview (14h-a): how it reads beside the others. */
 data class CarRouteChoice(
     val trip: TripOption,
     /** "via {street}", from the longest named road. */
     val via: String?,
-    /** "Fastest", or how much slower than the fastest. */
-    val comparison: String,
+    /** "Fastest", or how much slower than the fastest; none when it's the only route. */
+    val comparison: String?,
 )
 
 /** Android Auto's route list and CarPlay's trip preview both stop at three. */
@@ -37,8 +39,16 @@ fun carRouteChoices(trips: List<TripOption>, t: Translate, duration: (Double) ->
         CarRouteChoice(
             trip = trip,
             via = viaStreet(trip, "driving")?.let { t("guidance.alternatives.via", mapOf("street" to it)) },
-            comparison = if (index == 0 || slower < 60) t("guidance.car.preview.fastest")
+            comparison = if (driving.size == 1) null
+            else if (index == 0 || slower < 60) t("guidance.car.preview.fastest")
             else t("guidance.alternatives.slower", mapOf("duration" to duration(slower))),
         )
     }
+}
+
+/** Names the trip's destination after the place the driver chose, whatever the planner called that point. */
+fun carDestinationNamed(trip: TripOption, title: String): TripOption {
+    val last = trip.segments.lastOrNull() ?: return trip
+    val end = JsonObject((last.end ?: JsonObject(emptyMap())) + ("label" to JsonPrimitive(title)))
+    return trip.copy(segments = trip.segments.dropLast(1) + last.copy(end = end))
 }

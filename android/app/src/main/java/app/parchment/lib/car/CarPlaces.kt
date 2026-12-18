@@ -10,7 +10,7 @@ import app.parchment.types.Coordinates
 // The car's Places list (14h-a): Frequents, Recents, then Saved places, each left out when empty.
 
 /** A place the car can route to. */
-data class CarPlace(val id: String, val title: String, val subtitle: String?, val coordinates: Coordinates)
+data class CarPlace(val id: String, val title: String, val subtitle: String?, val coordinates: Coordinates, val frequentType: String? = null)
 
 data class CarCollection(val id: String, val name: String)
 
@@ -57,6 +57,7 @@ fun carPlace(bookmark: Bookmark, t: Translate): CarPlace {
         title = chip.labelKey?.let { t(it) } ?: chip.title ?: bookmark.name,
         subtitle = bookmark.address?.takeIf { it.isNotBlank() },
         coordinates = Coordinates(bookmark.lat, bookmark.lng),
+        frequentType = bookmark.frequentType,
     )
 }
 

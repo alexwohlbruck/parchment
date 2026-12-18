@@ -26,6 +26,8 @@ import androidx.lifecycle.lifecycleScope
 import app.parchment.R
 import app.parchment.components.guidance.BannerContent
 import app.parchment.components.guidance.bannerContent
+import app.parchment.lib.car.CAR_DAY
+import app.parchment.lib.car.CAR_NIGHT
 import app.parchment.lib.car.CarShownEstimate
 import app.parchment.lib.car.CarTimeColor
 import app.parchment.lib.car.carDistance
@@ -61,10 +63,8 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
     private var sentTrip: Triple<Int?, Boolean, CarShownEstimate>? = null
 
     init {
-        session.map.onFollowingChange = { invalidate() }
         lifecycleScope.launch {
             store.state.collect { state ->
-                session.map.setGuiding(state.route)
                 sendTrip(state)
                 invalidate()
             }
@@ -104,6 +104,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
     override fun onGetTemplate(): Template {
         val state = store.state.value
         val template = NavigationTemplate.Builder()
+            .setBackgroundColor(CarColor.createCustom(CAR_DAY.turnCard, CAR_NIGHT.turnCard))
             .setActionStrip(actions(state))
             .setMapActionStrip(mapActions(carContext, session))
         val info = message(state)
@@ -127,6 +128,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
                 val offlineOffRoute = state.status == GuidanceStatus.Navigating && container.connectivity.isOffline
                 MessageInfo.Builder(content.text).apply {
                     (if (offlineOffRoute) t.t("guidance.car.offline.reroute") else content.hint)?.let { setText(it) }
+                    if (state.status == GuidanceStatus.Arrived) setImage(CarGlyphs.maneuver(ManeuverKind.Arrive))
                 }.build()
             }
             else -> null
@@ -205,20 +207,23 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
             .build()
     }
 
-    /** End and Mute; at a stop with a leg after it, Continue. */
+    /** Mute and End; on arrival, Continue to the next stop or Done. */
     private fun actions(state: GuidanceState): ActionStrip {
         val strip = ActionStrip.Builder()
-        if (state.status == GuidanceStatus.Arrived && state.nextLeg != null) {
-            strip.addAction(Action.Builder().setTitle(t.t("guidance.arrival.continue")).setFlags(Action.FLAG_PRIMARY)
-                .setOnClickListener { store.startNextLeg() }.build())
+        if (state.status == GuidanceStatus.Arrived) {
+            val next = state.nextLeg != null
+            strip.addAction(Action.Builder().setTitle(t.t(if (next) "guidance.arrival.continue" else "guidance.arrival.done")).setFlags(Action.FLAG_PRIMARY)
+                .setOnClickListener { if (next) store.startNextLeg() else store.end() }.build())
         }
-        strip.addAction(Action.Builder().setTitle(t.t(if (store.isMuted) "guidance.background.unmute" else "guidance.background.mute"))
+        strip.addAction(Action.Builder().setIcon(carIcon(carContext, if (store.isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up))
             .setOnClickListener {
                 store.toggleMute()
                 invalidate()
             }.build())
-        strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_close)).setTitle(t.t("guidance.exitShort"))
-            .setOnClickListener { store.end() }.build())
+        if (state.status != GuidanceStatus.Arrived) {
+            strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_close)).setTitle(t.t("guidance.exitShort"))
+                .setOnClickListener { store.end() }.build())
+        }
         return strip.build()
     }
 

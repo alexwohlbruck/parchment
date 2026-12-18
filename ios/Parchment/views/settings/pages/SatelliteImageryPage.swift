@@ -15,7 +15,7 @@ struct SatelliteImageryPage: View {
         let available = ImageryStack.available(layers.library.layers, photorealistic: Self.photorealistic)
         let stack = map.satelliteImagery.compactMap { id in available.first { $0.id == id } }
         let unused = available.filter { !map.satelliteImagery.contains($0.id) }
-        List {
+        GroupedList {
             if !stack.isEmpty {
                 Section {
                     ForEach(stack, id: \.id) { layer in

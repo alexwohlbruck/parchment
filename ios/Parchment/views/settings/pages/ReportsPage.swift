@@ -10,7 +10,7 @@ struct ReportsPage: View {
     private let service = ModerationService()
 
     var body: some View {
-        List {
+        GroupedList {
             Picker("settings.reports.title", selection: $status) {
                 ForEach(["open", "resolved", "dismissed"], id: \.self) { Text(verbatim: t("settings.reports.status.\($0)")).tag($0) }
             }

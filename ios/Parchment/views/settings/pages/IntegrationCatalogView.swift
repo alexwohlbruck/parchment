@@ -41,7 +41,7 @@ struct IntegrationCatalogView: View {
     }
 
     var body: some View {
-        List {
+        GroupedList {
             if let header {
                 Section { header }.listRowBackground(Color.clear)
             }

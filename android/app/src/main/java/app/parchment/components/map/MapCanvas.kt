@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import app.parchment.components.map.controls.AttributionControl
-import androidx.compose.ui.platform.LocalConfiguration
-import app.parchment.lib.layout.floatingSheetWidth
-import app.parchment.components.sheet.FLOATING_MARGIN
 import app.parchment.components.sheet.rememberFloatingCard
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
@@ -19,7 +16,6 @@ import app.parchment.components.map.markers.liveMarkAt
 import app.parchment.lib.directions.RouteProfileType
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PointF
 import android.util.Log
 import android.app.ActivityManager
@@ -45,8 +41,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.lib.map.thermalTierOf
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import app.parchment.lib.map.interaction.placementModeFor
@@ -76,7 +70,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.parchment.lib.map.DeckPlan
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.map.camera.Rect
@@ -94,11 +87,6 @@ import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.MapOrientation
 import app.parchment.lib.map.dragOrientation
 import app.parchment.lib.map.mapFrameCap
-import app.parchment.lib.map.TunnelPlan
-import app.parchment.lib.map.deckPlan
-import app.parchment.lib.map.tunnelPlan
-import app.parchment.lib.map.TerrainMap
-import app.parchment.lib.map.setMap3dTerrain
 import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
 import app.parchment.lib.map.camera.ORTHO_FOV
 import app.parchment.lib.map.camera.globeRendersAt
@@ -112,16 +100,11 @@ import org.maplibre.android.gestures.RotateGestureDetector
 import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.LocalAppContainer
+import app.parchment.components.map.look.MapLook
+import app.parchment.components.map.look.applyLayerVisibility
 import app.parchment.lib.mapglobe.GlobeSkySettings
 import app.parchment.components.ui.rememberReduceMotion
-import app.parchment.lib.mapobjects.LandmarkSettings
-import app.parchment.lib.mapobjects.landmarkSettings
-import app.parchment.lib.mapobjects.objectSettings
-import app.parchment.lib.mapobjects.objectsShown
-import app.parchment.lib.mapstyle.Buildings3dControls
 import app.parchment.lib.mapstyle.MapControls
-import app.parchment.lib.mapstyle.TerrainSource
-import app.parchment.lib.mapstyle.TerrainSpec
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -129,29 +112,18 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
-import org.maplibre.android.maps.DeckOptions
 import org.maplibre.android.maps.GlobeSkyOptions
-import org.maplibre.android.maps.LandmarkOptions
-import org.maplibre.android.maps.ObjectOptions
 import org.maplibre.android.maps.VehiclePuck
 import app.parchment.lib.guidance.DeckProfile
 import app.parchment.lib.guidance.RouteSpan
 import app.parchment.lib.guidance.liftAt
-import java.time.LocalDate
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.NearFarZ
 import org.maplibre.android.maps.Style
 import org.maplibre.android.maps.TerrainLoadMode
-import org.maplibre.android.maps.TunnelOptions
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
-import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.sources.RasterDemSource
-import org.maplibre.android.style.sources.TileSet
-import org.maplibre.android.style.terrain.Terrain
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlinx.coroutines.delay
@@ -163,9 +135,6 @@ private const val USER_DOT_HIT_DP = 30f
 private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
 private const val SNAP_EASE_MS = 300
-private const val BUILDING_2D_LAYER = "Building"
-private const val BUILDING_2D_FLAT_JSON =
-    """{"paint":{"fill-opacity":["interpolate",["linear"],["zoom"],13,0,13.5,["case",["any",["boolean",["feature-state","replaced"],false],["boolean",["feature-state","inside"],false]],0,0.3]]}}"""
 
 /**
  * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
@@ -199,6 +168,7 @@ private const val ZOOM_STEP_MS = 300
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     internal var map: MapLibreMap? by mutableStateOf(null)
     internal var planView: PlanViewProjection? = null
+    internal var look: MapLook? = null
     internal var loadedStyle: LoadedStyle? by mutableStateOf(null)
     internal var clickableLayers: List<String> = emptyList()
 
@@ -815,45 +785,9 @@ fun MapCanvas(
     frameStats: Boolean = false,
 ) {
     val context = LocalContext.current
+    val container = LocalAppContainer.current
     val currentVisibility by rememberUpdatedState(layerVisibility)
     val currentBuildings3d by rememberUpdatedState(buildings3d)
-    val saved2dBuilding = remember {
-        object {
-            var style: Style? = null
-            var maxZoom: Float = 15f
-            var fillOpacity: Expression? = null
-            var appliedShown: Boolean? = null
-        }
-    }
-    val applyBuildings3d: (Style, Buildings3dControls?, Boolean) -> Unit = { styleObj, controls, shown ->
-        state.buildings3d = shown
-        if (controls != null && (saved2dBuilding.style !== styleObj || saved2dBuilding.appliedShown != shown)) {
-            val layer3d = styleObj.getLayer(controls.layer)
-            val roofEdge = styleObj.getLayer(BUILDING_ROOF_EDGE_LAYER)
-            val layer2d = styleObj.getLayer(BUILDING_2D_LAYER) as? FillLayer
-            if (layer2d != null && saved2dBuilding.style !== styleObj) {
-                saved2dBuilding.maxZoom = layer2d.maxZoom
-                saved2dBuilding.fillOpacity = layer2d.fillOpacity.expression
-            }
-            saved2dBuilding.style = styleObj
-            saved2dBuilding.appliedShown = shown
-            if (shown) {
-                layer3d?.setProperties(PropertyFactory.visibility(Property.VISIBLE), *paintValues(controls.on))
-                roofEdge?.setProperties(PropertyFactory.visibility(Property.VISIBLE))
-                if (layer2d != null) {
-                    layer2d.maxZoom = saved2dBuilding.maxZoom
-                    saved2dBuilding.fillOpacity?.let { layer2d.setProperties(PropertyFactory.fillOpacity(it)) }
-                }
-            } else {
-                layer3d?.setProperties(PropertyFactory.visibility(Property.NONE))
-                roofEdge?.setProperties(PropertyFactory.visibility(Property.NONE))
-                if (layer2d != null) {
-                    layer2d.maxZoom = 24f
-                    styleObj.setLayerPropertiesFromJson(BUILDING_2D_LAYER, BUILDING_2D_FLAT_JSON)
-                }
-            }
-        }
-    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapInputView(context).apply { onCreate(null) } }
     val settler = remember { Handler(Looper.getMainLooper()) }
@@ -945,6 +879,7 @@ fun MapCanvas(
             lifecycle.removeObserver(observer)
             settler.removeCallbacksAndMessages(null)
             state.map = null
+            state.look = null
             state.planView = null
             state.loadedStyle = null
             mapView.onDestroy()
@@ -1121,20 +1056,21 @@ fun MapCanvas(
                 if (bottom - top != oldBottom - oldTop) planView.update()
             }
             state.planView = planView
+            state.look = MapLook(map, container.mapEngineAssets, container.shadeTuner)
             state.map = map
         }
     }
 
     LaunchedEffect(state.map, style) {
         val map = state.map ?: return@LaunchedEffect
+        val look = state.look ?: return@LaunchedEffect
         if (style == null) return@LaunchedEffect
         state.loadedStyle = null
         state.clickableLayers = style.clickableLayers
-        map.setIsolatedCollisionLayers(style.controls.isolatedCollisionLayers)
+        look.prepare(style)
         map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
-            map.terrainHazeColor = style.fogColor ?: Color.TRANSPARENT
-            loaded.applyLayerVisibility(currentVisibility)
-            applyBuildings3d(loaded, style.controls.buildings3d, currentBuildings3d)
+            state.buildings3d = currentBuildings3d
+            look.styleLoaded(loaded, style, currentVisibility, currentBuildings3d)
             state.planView?.styleLoaded(style.globe)
             state.loadedStyle = LoadedStyle(loaded, style)
             LaunchTiming.mark("style loaded")
@@ -1143,31 +1079,14 @@ fun MapCanvas(
 
     LaunchedEffect(state.loadedStyle, terrain3d, objects3d) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
-        val map = state.map ?: return@LaunchedEffect
-        val source = loaded.source
-        setMap3dTerrain(EngineTerrainMap(map, loaded.style), source.controls.terrain3d, terrain3d)
-        map.setDecks(deckPlan(source.controls, source.deckPieces, terrain3d, objects3d, source.hdRoads)?.toDeckOptions())
-        map.setTunnels(tunnelPlan(source.controls, terrain3d, objects3d, source.standard)?.toTunnelOptions())
+        state.look?.setTerrain(loaded, terrain3d, objects3d)
     }
 
-    val assets = LocalAppContainer.current.mapEngineAssets
+    val assets = container.mapEngineAssets
     val reducedMotion = rememberReduceMotion()
     LaunchedEffect(state.loadedStyle, objects3d, seasons, reducedMotion) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
-        val map = state.map ?: return@LaunchedEffect
-        val shown = objectsShown(objects3d, loaded.source.standard)
-        val target = map.cameraPosition.target
-        val settings = if (shown) objectSettings(loaded.source.flavor == "dark", seasons, LocalDate.now(), target?.latitude ?: 0.0) else null
-        val landmarks = landmarkSettings(
-            loaded.source.controls.landmarks, { loaded.style.getSource(it) != null }, settings, loaded.source.mapStyle, reducedMotion,
-        )
-        map.setLandmarks(landmarks?.toLandmarkOptions())
-        val models = if (shown) assets.modelPack() else null
-        if (models == null || settings == null) {
-            if (map.objects != null) map.setObjects(null)
-            return@LaunchedEffect
-        }
-        map.setObjects(ObjectOptions(models).withDark(settings.dark).withSeasons(settings.seasons, settings.year).withOpacity(settings.opacity).withReducedMotion(reducedMotion))
+        state.look?.setObjects(loaded, objects3d, seasons, reducedMotion)
     }
 
     val wantsGlobeSky = globeSky != null
@@ -1196,7 +1115,7 @@ fun MapCanvas(
     LaunchedEffect(state.loadedStyle, buildings3d) {
         state.buildings3d = buildings3d
         val loaded = state.loadedStyle ?: return@LaunchedEffect
-        applyBuildings3d(loaded.style, loaded.source.controls.buildings3d, buildings3d)
+        state.look?.setBuildings3d(loaded.style, loaded.source.controls.buildings3d, buildings3d)
     }
 
     DayNightEffect(state, dayNight)
@@ -1428,47 +1347,6 @@ private fun Context.isLowEndDevice(): Boolean {
     return isLowEndDevice(activity.isLowRamDevice, memory.totalMem, performanceClass)
 }
 
-private class EngineTerrainMap(private val map: MapLibreMap, private val style: Style) : TerrainMap {
-    override fun hasSource(id: String) = style.getSource(id) != null
-
-    override fun addTerrainSource(id: String, source: TerrainSource) {
-        val tiles = TileSet("2.2.0", *source.tiles.toTypedArray()).apply {
-            encoding = source.encoding
-            maxZoom = source.maxzoom.toFloat()
-            attribution = source.attribution
-        }
-        style.addSource(RasterDemSource(id, tiles, source.tileSize))
-    }
-
-    override fun removeSource(id: String) {
-        style.removeSource(id)
-    }
-
-    override fun setTerrain(spec: TerrainSpec?) {
-        style.setTerrain(spec?.let { Terrain(it.source, it.exaggeration.toFloat(), it.shading.toFloat()) })
-    }
-
-    override fun setCenterClampedToGround(clamped: Boolean) {
-        map.centerClampedToGround = clamped
-    }
-}
-
-private fun DeckPlan.toDeckOptions() = DeckOptions(detailSource)
-    .withDeckSourceLayer(deckSourceLayer)
-    .withDrawn(drawn)
-    .withHdRoads(hdRoads)
-
-private fun LandmarkSettings.toLandmarkOptions() = LandmarkOptions()
-    .withSourceId(sourceId)
-    .withSourceLayer(sourceLayer)
-    .withDark(dark)
-    .withOpacity(opacity)
-    .withReducedMotion(reducedMotion)
-    .withIndoorBuildings(indoorBuildings.toTypedArray())
-    .withSurfaces(surfaces)
-
-private fun TunnelPlan.toTunnelOptions() = TunnelOptions(tilesUrl, null, null, null, null, objects)
-
 private fun LatLngBounds.toMapBounds() = MapBounds(latitudeNorth, latitudeSouth, longitudeEast, longitudeWest)
 
 private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
@@ -1476,10 +1354,3 @@ private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
     .zoom(zoom)
     .bearing(bearing)
     .build()
-
-/** A layer stays hidden while any of its groups is off. */
-private fun Style.applyLayerVisibility(visibility: Map<String, Boolean>) {
-    for ((id, visible) in visibility) {
-        getLayer(id)?.setProperties(PropertyFactory.visibility(if (visible) Property.VISIBLE else Property.NONE))
-    }
-}

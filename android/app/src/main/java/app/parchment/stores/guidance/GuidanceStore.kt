@@ -173,6 +173,7 @@ interface GuidanceDevice {
 }
 
 private const val PROGRESS_INTERVAL_MS = 250L
+private const val KNOWN_FIX_MAX_AGE_S = 120.0
 private const val BACKGROUND_INTERVAL_MS = 1_000L
 private const val REROUTE_MIN_INTERVAL_MS = 10_000L
 private const val START_BEARING_WINDOW = 20.0
@@ -290,6 +291,7 @@ class GuidanceStore(
     fun start(trip: TripOption, leg: Int, segments: List<TimelineSegment>? = null) {
         if (_state.value.isActive) stopSession()
         startedAt = now()
+        lastFix = recentKnownFix()
         val background = device.startBackground()
         _state.update {
             it.copy(
@@ -310,7 +312,7 @@ class GuidanceStore(
     fun startRoam(mode: FreeMode) {
         if (_state.value.isActive) stopSession()
         startedAt = now()
-        lastFix = device.lastKnownFix()
+        lastFix = recentKnownFix()
         val background = device.startBackground()
         batterySaverShown = false
         _state.update { GuidanceState(completedLegs = it.completedLegs, backgroundUnavailable = !background, roam = Roam(mode, now())) }
@@ -319,6 +321,9 @@ class GuidanceStore(
         startTicker()
         roaming.begin(mode)
     }
+
+    /** The system's last fix, when recent enough to place the puck before the first fresh one arrives. */
+    private fun recentKnownFix(): Fix? = device.lastKnownFix()?.takeIf { nowSec - it.t <= KNOWN_FIX_MAX_AGE_S }
 
     private fun startTicker() {
         ticker = scope.launch {
@@ -465,7 +470,7 @@ class GuidanceStore(
     private fun follow(parts: List<TimelineSegment>) {
         device.stopSpeech()
         val route = buildNavRoute(parts.map(::navSegmentInput))
-        engine = GuidanceEngine(route)
+        engine = GuidanceEngine(route).also { created -> lastFix?.let { created.pushFix(it, nowSec) } }
         val lanes = LaneWatch(route).also { laneWatch = it }
         _state.update {
             it.copy(route = route, segments = parts, progress = null, status = GuidanceStatus.Navigating, handoff = null, transit = null, lanePlans = lanes.plans)

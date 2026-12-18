@@ -89,6 +89,7 @@
 * iPhone, iPad and Mac: sheets, lists and settings share one look. Sheets stay glass until you pull them to full height, rows are compact with matching icons, and the Layers sheet picks base maps like Maps does.
 * Mac: Settings looks like System Settings, with a narrow sidebar of single-line pages, compact rows and a window sized so nothing is cut off.
 * iPhone, iPad, Mac and Android: a transfer whose walking time is a guess says it's estimated, as on the web.
+* iPhone, iPad and Mac: signed-in devices and passkeys show icons, and settings rows line up.
 
 ### Fixed
 

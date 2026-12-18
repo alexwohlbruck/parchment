@@ -4311,11 +4311,11 @@
       },
       "location": {
         "title": "Location",
-        "startupLocation": "Startup location",
+        "startupLocation": "Open the map at",
         "startupLocationDescription": "Choose what location is shown when the map first loads",
         "startup": {
-          "locateMe": "My current location",
-          "lastVisited": "Last visited location",
+          "locateMe": "Your location",
+          "lastVisited": "Where you left off",
           "urlParams": "From URL"
         },
         "locateFlySpeed": "Locate animation speed",

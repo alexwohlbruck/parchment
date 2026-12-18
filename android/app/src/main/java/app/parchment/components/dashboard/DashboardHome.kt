@@ -93,7 +93,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
+import app.parchment.components.ui.ItemIcon
+import app.parchment.components.ui.ItemIconVariant
+import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.SectionHeader
+import app.parchment.lib.color.ThemeColor
 import app.parchment.components.library.bookmarks.FrequentPlacesRow
 import app.parchment.components.recents.RecentsSection
 import app.parchment.lib.text.capitalize
@@ -111,22 +115,22 @@ fun rememberSearchHeight(): Dp {
 }
 private val SECTIONS_TOP = 12.dp
 
-private data class DashboardTile(@StringRes val title: Int, @DrawableRes val icon: Int, val route: Route)
+private data class DashboardTile(@StringRes val title: Int, @DrawableRes val icon: Int, val color: ThemeColor, val route: Route)
 
 private val libraryTiles = listOf(
-    DashboardTile(R.string.library__entities__collections__title__plural, R.drawable.ic_folder, Route.Library(LibraryKind.Collections)),
-    DashboardTile(R.string.library__entities__routes__title__plural, R.drawable.ic_route, Route.Library(LibraryKind.Routes)),
-    DashboardTile(R.string.library__entities__layers__title__plural, R.drawable.ic_layers, Route.Library(LibraryKind.Layers)),
-    DashboardTile(R.string.library__entities__canvases__title__plural, R.drawable.ic_map, Route.Library(LibraryKind.Canvases)),
+    DashboardTile(R.string.library__entities__collections__title__plural, R.drawable.ic_folder, ThemeColor.Cobalt, Route.Library(LibraryKind.Collections)),
+    DashboardTile(R.string.library__entities__routes__title__plural, R.drawable.ic_route, ThemeColor.Forest, Route.Library(LibraryKind.Routes)),
+    DashboardTile(R.string.library__entities__layers__title__plural, R.drawable.ic_layers, ThemeColor.Coral, Route.Library(LibraryKind.Layers)),
+    DashboardTile(R.string.library__entities__canvases__title__plural, R.drawable.ic_map, ThemeColor.Iris, Route.Library(LibraryKind.Canvases)),
 )
 
 private fun navigationTiles(askOffered: Boolean, askRoute: Route.Ask) = listOfNotNull(
-    DashboardTile(R.string.directions__title, R.drawable.ic_navigation, Route.Directions()),
-    DashboardTile(R.string.ask__title, R.drawable.ic_contact_support, askRoute).takeIf { askOffered },
-    DashboardTile(R.string.palette__commands__goto__pages__lookout, R.drawable.ic_radar, Route.Lookout),
-    DashboardTile(R.string.timeline__title, R.drawable.ic_history, Route.Timeline()),
-    DashboardTile(R.string.offlineMaps__title, R.drawable.ic_cloud_download, Route.OfflineMaps),
-    DashboardTile(R.string.settings__title, R.drawable.ic_settings, Route.Settings),
+    DashboardTile(R.string.directions__title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions()),
+    DashboardTile(R.string.ask__title, R.drawable.ic_contact_support, ThemeColor.Teal, askRoute).takeIf { askOffered },
+    DashboardTile(R.string.palette__commands__goto__pages__lookout, R.drawable.ic_radar, ThemeColor.Violet, Route.Lookout),
+    DashboardTile(R.string.timeline__title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline()),
+    DashboardTile(R.string.offlineMaps__title, R.drawable.ic_cloud_download, ThemeColor.Cobalt, Route.OfflineMaps),
+    DashboardTile(R.string.settings__title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Settings),
 )
 
 /** The home sheet's content: the search row, then the library, navigation and recents below it. */
@@ -333,7 +337,7 @@ private fun TileCard(tile: DashboardTile, status: TileStatus?, onClick: () -> Un
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box {
-                Icon(painterResource(tile.icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                ItemIcon(painterResource(tile.icon), color = tile.color, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
                 if (status != null) TileStatusBadge(status, Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp))
             }
             // One word never breaks mid-word in a narrow card's columns: it shrinks to 3/4 size first, as on iOS.

@@ -108,6 +108,7 @@ class CarMapSurface(
     private var guided: NavRoute? = null
     private var shownProgress = -1.0
     private var following = true
+    private var placed = false
     private var overview = false
     private var gesturing = false
     private var loop: Job? = null
@@ -217,6 +218,7 @@ class CarMapSurface(
         presentation = null
         display = null
         displaySize = null
+        placed = false
     }
 
     private fun startCamera() {
@@ -567,13 +569,18 @@ class CarMapSurface(
         drawPuck()
     }
 
+    /** Centres [here] in the visible area; the first move jumps to [IDLE_ZOOM], later ones keep the user's zoom. */
     private fun moveTo(here: Coordinates, animate: Boolean) {
-        val view = mapView ?: return
-        val (left, top, right, bottom) = carMapPadding(view.width, view.height, visible)
-        map?.setPadding(left, top, right, bottom)
+        val map = map ?: return
+        // The display's size, not the view's: the view isn't laid out yet when the map first loads.
+        val (width, height) = displaySize ?: return
+        val (left, top, right, bottom) = carMapPadding(width, height, visible)
+        map.setPadding(left, top, right, bottom)
+        val ease = animate && placed
         val update = CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
-            .target(LatLng(here.lat, here.lng)).zoom(map?.cameraPosition?.zoom?.takeIf { animate } ?: IDLE_ZOOM).bearing(0.0).tilt(0.0).build())
-        if (animate) map?.easeCamera(update, MOVE_MS) else map?.moveCamera(update)
+            .target(LatLng(here.lat, here.lng)).zoom(if (ease) map.cameraPosition.zoom else IDLE_ZOOM).bearing(0.0).tilt(0.0).build())
+        if (ease) map.easeCamera(update, MOVE_MS) else map.moveCamera(update)
+        placed = true
     }
 
     private fun Rect.toArea() = CarArea(left, top, right, bottom)

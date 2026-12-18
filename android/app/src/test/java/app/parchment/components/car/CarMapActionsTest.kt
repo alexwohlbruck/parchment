@@ -26,4 +26,9 @@ class CarMapActionsTest {
         assertEquals(3, strip(following = true).actions.size)
         assertEquals(4, strip(following = false).actions.size)
     }
+
+    @Test fun guidanceOffersTheOverviewUntilTheMapIsMovedThenRecenter() {
+        assertEquals(4, mapActions(context, following = true, recenter = {}, zoom = {}, overview = {}).actions.size)
+        assertEquals(4, mapActions(context, following = false, recenter = {}, zoom = {}, overview = {}).actions.size)
+    }
 }

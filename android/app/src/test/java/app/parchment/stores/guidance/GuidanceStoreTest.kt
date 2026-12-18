@@ -61,6 +61,24 @@ class GuidanceStoreTest {
     }
 
     @Test
+    fun `a recent known fix places the puck before the first fresh one`() = runTest {
+        val device = FakeGuidanceDevice().apply { lastKnown = Fix(base / 1000.0 - 30, start, 5.0, null, null) }
+        val store = store(device)
+        store.start(trip(), 0)
+        advanceTimeBy(500)
+        assertTrue(store.state.value.progress != null)
+    }
+
+    @Test
+    fun `an old known fix waits for a fresh one`() = runTest {
+        val device = FakeGuidanceDevice().apply { lastKnown = Fix(base / 1000.0 - 600, start, 5.0, null, null) }
+        val store = store(device)
+        store.start(trip(), 0)
+        advanceTimeBy(500)
+        assertTrue(store.state.value.progress == null)
+    }
+
+    @Test
     fun `ending guidance withdraws the route offer from every screen`() = runTest {
         val device = FakeGuidanceDevice()
         val store = store(device)

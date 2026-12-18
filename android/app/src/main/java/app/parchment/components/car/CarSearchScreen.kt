@@ -40,7 +40,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
         val items = ItemList.Builder()
         if (query.isBlank()) {
             container.recentsStore.searches.entries.value.sortedByDescending { it.at }.take(limit).forEach { recent ->
-                items.addItem(Row.Builder().setTitle(recent.query).setImage(carIcon(carContext, R.drawable.ic_history, tinted = true)).setOnClickListener { search(recent.query, debounce = false, pickFirst = true) }.build())
+                items.addItem(Row.Builder().setTitle(carTitle(recent.query)).setImage(carIcon(carContext, R.drawable.ic_history, tinted = true)).setOnClickListener { search(recent.query, debounce = false, pickFirst = true) }.build())
             }
         } else if (!loading) {
             if (offline) items.addItem(Row.Builder().setTitle(t.t("guidance.car.offlineResults")).build())
@@ -98,7 +98,7 @@ class CarCollectionScreen(carContext: CarContext, private val session: CarMainSe
             if (places.isEmpty()) addItem(Row.Builder().setTitle(t.t("guidance.car.browse.empty")).build())
             places.take(limit).forEach { addItem(placeRow(carContext, session, it)) }
         }.build()
-        val list = ListTemplate.Builder().setHeader(Header.Builder().setTitle(collection.name).setStartHeaderAction(Action.BACK).build())
+        val list = ListTemplate.Builder().setHeader(Header.Builder().setTitle(carTitle(collection.name)).setStartHeaderAction(Action.BACK).build())
             .setSingleList(items).build()
         return MapWithContentTemplate.Builder().setContentTemplate(list)
             .setMapController(MapController.Builder().setMapActionStrip(mapActions(carContext, session)).build()).build()

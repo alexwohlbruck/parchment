@@ -75,7 +75,7 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
 
     override fun onGetTemplate(): Template {
         val t = container.strings
-        val header = Header.Builder().setTitle(place.title).setStartHeaderAction(Action.BACK)
+        val header = Header.Builder().setTitle(carTitle(place.title)).setStartHeaderAction(Action.BACK)
         val list = ListTemplate.Builder()
         val loaded = choices
         when {

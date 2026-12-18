@@ -7,6 +7,7 @@ import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
+import androidx.car.app.model.CarText
 import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
@@ -25,6 +26,7 @@ import app.parchment.lib.car.CarPlacesSection
 import app.parchment.lib.car.carFrequents
 import app.parchment.lib.car.carPlacesSections
 import app.parchment.lib.car.carRecents
+import app.parchment.lib.car.carTitleVariants
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.units.formatDistance
@@ -120,7 +122,7 @@ fun placeRow(carContext: CarContext, session: CarMainSession, place: CarPlace, d
     val metric = container.appStore.unitSystem.value == UnitSystem.Metric
     val distance = if (detail == null) container.carPlanner.here?.let { formatDistance(distanceMeters(it, place.coordinates), metric) } else null
     val text = listOfNotNull(detail ?: distance, place.subtitle).joinToString(" · ")
-    return Row.Builder().setTitle(place.title).setImage(carIcon(carContext, icon, tinted = true)).apply { if (text.isNotEmpty()) addText(text) }
+    return Row.Builder().setTitle(carTitle(place.title)).setImage(carIcon(carContext, icon, tinted = true)).apply { if (text.isNotEmpty()) addText(text) }
         .setOnClickListener { session.carContext.getCarService(androidx.car.app.ScreenManager::class.java).push(CarPreviewScreen(carContext, session, place)) }
         .build()
 }
@@ -153,6 +155,10 @@ fun mapActions(
     strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_remove)).setOnClickListener { zoom(-1.0) }.build())
     return strip.build()
 }
+
+/** A title the host shortens at the end, never the start. */
+fun carTitle(title: String): CarText =
+    carTitleVariants(title).let { variants -> CarText.Builder(variants.first()).apply { variants.drop(1).forEach(::addVariant) }.build() }
 
 /** A vector icon; [tinted] ones take the host's text colour, so they read on light and dark cards alike. */
 fun carIcon(context: android.content.Context, drawable: Int, tinted: Boolean = false): CarIcon =

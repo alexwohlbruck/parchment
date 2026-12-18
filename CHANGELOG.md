@@ -6,6 +6,8 @@
 
 ### Fixed
 
+* Ask can now place a business known only from its Instagram or Facebook page once you tell it the address, and follow-ups no longer search the web for its site again.
+
 ## [0.30.2] - 2026-12-17
 
 ### Added

@@ -63,7 +63,7 @@ function systemPrompt(context: AskContext): string {
     `It is ${localDateTime(context.now, zone)} where the user is (${zone ?? 'UTC'}). Write tool times as that local time, e.g. "2026-11-17T09:00". ${where}`,
     known,
     'Use the tools to find real places; never name a place a tool did not return.',
-    "When the user names a business (a bar, club, shop, restaurant) that find_places doesn't return, look it up with find_place_on_web before answering, and cite what it returns; the name may be misspelled or partial. Never tell the user to search the web themselves. Don't use it for kinds of places, only a business someone named.",
+    "When the user names a business (a bar, club, shop, restaurant) that find_places doesn't return, look it up with find_place_on_web before answering, and cite what it returns; the name may be misspelled or partial. Never tell the user to search the web themselves. Don't use it for kinds of places, only a business someone named. When the user gives its street address, look it up again with that address rather than searching the web to check it.",
     'When the question names an area (a borough, a neighbourhood, a park), locate it and search there rather than at the map centre.',
     'Prefer browse_category with tags for kinds of places, and get_place to check hours or reviews before recommending.',
     'Results carry openNow and hours from the map data. Trust them over anything a review or web page says.',

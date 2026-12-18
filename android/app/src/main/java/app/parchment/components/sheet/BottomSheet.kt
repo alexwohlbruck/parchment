@@ -13,6 +13,8 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,6 +35,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +76,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle as paneTitleProperty
 import androidx.compose.ui.semantics.semantics
 import app.parchment.R
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -111,6 +116,22 @@ class BottomSheetState(initial: SheetDetent) {
         internal set
 
     val detent: SheetDetent get() = draggable.settledValue
+
+    /** Where the sheet is headed while a drag or settle moves it, else [detent]. */
+    val target: SheetDetent get() = draggable.targetValue
+
+    internal val interactions = MutableInteractionSource()
+
+    /** Settles in flight. Anchors that move under one leave the state animating for good, and it then takes every touch. */
+    internal var settles by mutableIntStateOf(0)
+
+    internal val atRest: Boolean
+        get() {
+            val offset = draggable.offset
+            if (offset.isNaN()) return true
+            val anchors = draggable.anchors
+            return anchors.closestAnchor(offset)?.let { abs(anchors.positionOf(it) - offset) < 0.5f } ?: true
+        }
 
     /** The sheet's top edge, in pixels from the top of the screen. */
     val top: Float get() = draggable.offset.takeUnless { it.isNaN() } ?: offsets.of(detent)
@@ -194,8 +215,12 @@ fun BottomSheet(
                 halfHeight = halfHeight?.let { it.toPx() + bottomInset },
             )
         }
+        val dragged by state.interactions.collectIsDraggedAsState()
+        val settled by remember(state) { derivedStateOf { state.settles == 0 && state.atRest } }
+        val anchorsFree = !dragged && settled
         SideEffect {
             state.offsets = offsets
+            if (!anchorsFree) return@SideEffect
             val anchors = DraggableAnchors {
                 if (hideable) SheetDetent.Hidden at offsets.hidden
                 SheetDetent.Peek at offsets.peek
@@ -206,7 +231,8 @@ fun BottomSheet(
             draggable.updateAnchors(anchors, retainedDetent(draggable.targetValue, anchors::hasPositionFor) { draggable.offset.takeUnless { it.isNaN() }?.let(anchors::closestAnchor) })
         }
 
-        val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state.draggable)
+        val snapFling = AnchoredDraggableDefaults.flingBehavior(state.draggable)
+        val flingBehavior = remember(state, snapFling) { CountedFling(snapFling, state) }
         val wheel = remember { WheelScroll() }
         val nestedScroll = remember(state, flingBehavior) {
             SheetNestedScrollConnection(state.draggable, flingBehavior, wheel::active)
@@ -246,7 +272,13 @@ fun BottomSheet(
                 .predictiveBackSheet(back)
                 .then(wheel.modifier)
                 .then(if (tabletopTop == null) Modifier.nestedScroll(nestedScroll) else Modifier)
-                .anchoredDraggable(state.draggable, Orientation.Vertical, enabled = tabletopTop == null, flingBehavior = flingBehavior),
+                .anchoredDraggable(
+                    state.draggable,
+                    Orientation.Vertical,
+                    enabled = tabletopTop == null,
+                    interactionSource = state.interactions,
+                    flingBehavior = flingBehavior,
+                ),
             shape = if (floating) MaterialTheme.shapes.extraLarge else BottomSheetDefaults.ExpandedShape,
             color = MaterialTheme.colorScheme.baseContainer,
             shadowElevation = 6.dp,
@@ -311,6 +343,18 @@ private class SheetNestedScrollConnection(
             }
         }
         with(flingBehavior) { scope.performFling(velocity) }
+    }
+}
+
+/** [base], counted in [BottomSheetState.settles] while it runs. */
+private class CountedFling(private val base: FlingBehavior, private val state: BottomSheetState) : FlingBehavior {
+    override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+        state.settles++
+        try {
+            return with(base) { performFling(initialVelocity) }
+        } finally {
+            state.settles--
+        }
     }
 }
 

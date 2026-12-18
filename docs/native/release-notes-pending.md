@@ -77,3 +77,4 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 * Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.
 * Opening a map file while signed out now says you need to sign in.
 * Route lines over sloping bridges have smooth edges.
+* Android: buttons and lists in the guidance card and other sheets respond to every tap again, the steps list scrolls, and turning the phone while navigating no longer closes the app.

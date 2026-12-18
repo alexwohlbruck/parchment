@@ -1,7 +1,6 @@
 package app.parchment.components.car
 
 import android.app.Presentation
-import android.graphics.Color
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -11,7 +10,15 @@ import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
 import app.parchment.AppContainer
+import app.parchment.components.map.LoadedStyle
 import app.parchment.components.map.MarkerRenderer
+import app.parchment.components.map.PlanViewProjection
+import app.parchment.components.map.basemapLayerVisibility
+import app.parchment.components.map.canvasStyle
+import app.parchment.components.map.look.MapLook
+import app.parchment.components.map.look.SUN_TICK_MS
+import app.parchment.components.map.look.applyLayerVisibility
+import app.parchment.components.ui.reduceMotion
 import app.parchment.components.map.drawSavedPlaces
 import app.parchment.components.map.savedPlaces
 import app.parchment.components.map.savedPlacesVisibility
@@ -29,11 +36,15 @@ import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.frameCamera
 import app.parchment.lib.guidance.travelModeAt
+import app.parchment.lib.map.Map3d
 import app.parchment.lib.map.RenderQuality
 import app.parchment.lib.map.carFrameCap
 import app.parchment.lib.map.carRenderQuality
+import app.parchment.lib.map.map3d
 import app.parchment.lib.map.thermalTierOf
+import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
+import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.types.Coordinates
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +62,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.maps.TerrainLoadMode
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -66,8 +78,9 @@ import org.maplibre.geojson.Point
 /**
  * A map on the car (14h): a `MapView` in a `Presentation` on a `VirtualDisplay` over the host's surface. The map
  * outlives the host's surface: a new surface is attached to the same display, so guidance never loses its camera.
- * Idle it sits north-up on the car's location; while guiding it follows as the phone does, framed in the stable area.
- * The instrument cluster's ([cluster], 14h-c) shows only the route and the puck, flat, at the battery tier.
+ * It draws the phone's map look ([MapLook]) under the user's map settings, in the car's light or dark. Idle it sits
+ * north-up on the car's location; while guiding it follows as the phone does, framed in the stable area. The instrument
+ * cluster's ([cluster], 14h-c) shows only the route and the puck, flat, at the battery tier.
  */
 class CarMapSurface(
     private val carContext: CarContext,
@@ -81,6 +94,12 @@ class CarMapSurface(
     private var mapView: MapView? = null
     private var map: MapLibreMap? = null
     private var style: Style? = null
+    private var look: MapLook? = null
+    private var planView: PlanViewProjection? = null
+    private var loadedStyle: LoadedStyle? = null
+    private var layerGroups: LayerGroups? = null
+    private var styleInputs: StyleInputs? = null
+    private var shade: (() -> Unit)? = null
     private var dark = carContext.isDarkMode
     private var stable: CarArea? = null
     private var visible: CarArea? = null
@@ -108,7 +127,7 @@ class CarMapSurface(
         }
         detachView()
         attachView(surface, size)
-        if (watchers.isEmpty()) watchers = listOfNotNull(watchLocation(), if (cluster) null else watchSavedPlaces())
+        if (watchers.isEmpty()) watchers = listOfNotNull(watchLocation(), watchLook(), if (cluster) null else watchSavedPlaces())
     }
 
     /** Keeps the map; the next surface the host hands over is attached to it. */
@@ -172,6 +191,11 @@ class CarMapSurface(
             loaded.uiSettings.isLogoEnabled = false
             loaded.uiSettings.isAttributionEnabled = false
             loaded.uiSettings.isCompassEnabled = false
+            look = MapLook(loaded, container.mapEngineAssets, container.shadeTuner)
+            val plan = PlanViewProjection(loaded, view)
+            planView = plan
+            loaded.addOnCameraMoveListener { plan.update() }
+            loaded.addOnCameraIdleListener { shade?.invoke() }
             startCamera()
             loadStyle()
             applyFrameCap()
@@ -185,6 +209,11 @@ class CarMapSurface(
         mapView = null
         map = null
         style = null
+        look = null
+        planView = null
+        loadedStyle = null
+        styleInputs = null
+        shade = null
         presentation = null
         display = null
         displaySize = null
@@ -211,24 +240,91 @@ class CarMapSurface(
         loadStyle()
     }
 
-    /** The user's basemap in the car's light or dark, with none of the phone's overlays. */
+    private data class StyleInputs(val variant: MapStyleVariant, val server: String, val decks: Boolean)
+
+    private fun currentStyleInputs() =
+        StyleInputs(container.mapStore.settings.value.variant(dark), container.serverStore.selected.value, map3d().decks)
+
+    /** The cluster stays flat; the main screen draws the user's 3D. */
+    private fun map3d(): Map3d {
+        if (cluster) return Map3d.Flat
+        val settings = container.mapStore.settings.value
+        return map3d(settings.terrain3d, settings.objects3d, settings.buildings3d, settings.shadowMode, container.powerStore.saving.value)
+    }
+
     private fun loadStyle() {
+        val inputs = currentStyleInputs()
+        styleInputs = inputs
         scope.launch {
-            val variant = container.mapStore.settings.value.variant(dark)
-            val built = container.basemapStyleService.load(variant, container.serverStore.selected.value, MapProjection.Mercator)
-            map?.setStyle(Style.Builder().fromJson(built.json)) { loaded ->
+            val basemap = container.basemapStyleService.load(inputs.variant, inputs.server, MapProjection.Mercator, inputs.decks)
+            val canvas = canvasStyle(basemap, inputs.variant)
+            val map = map ?: return@launch
+            val look = look ?: return@launch
+            look.prepare(canvas)
+            map.setStyle(Style.Builder().fromJson(canvas.json)) { loaded ->
                 style = loaded
+                loadedStyle = LoadedStyle(loaded, canvas)
+                layerGroups = basemap.layerGroups
+                look.styleLoaded(loaded, canvas, layerVisibility(basemap.layerGroups), map3d().buildings)
+                planView?.styleLoaded(globe = false)
                 if (!cluster) drawSavedPlaces()
                 addLayers(loaded)
                 drawRoutes()
                 drawPuck()
+                scope.launch { applyLook() }
             }
         }
     }
 
+    /** Restyles when the settings change the basemap, else redraws the look; moves the sun every minute. */
+    private fun watchLook() = scope.launch {
+        launch {
+            while (true) {
+                delay(SUN_TICK_MS)
+                shade?.invoke()
+            }
+        }
+        merge(container.mapStore.settings, container.powerStore.saver, container.layersStore.library, container.serverStore.selected).collect {
+            if (map == null) return@collect
+            if (currentStyleInputs() != styleInputs) loadStyle() else applyLook()
+        }
+    }
+
+    private suspend fun applyLook() {
+        val loaded = loadedStyle ?: return
+        val look = look ?: return
+        val groups = layerGroups ?: return
+        val settings = container.mapStore.settings.value
+        val shown = map3d()
+        loaded.style.applyLayerVisibility(layerVisibility(groups))
+        look.setBuildings3d(loaded.style, loaded.source.controls.buildings3d, shown.buildings)
+        look.setTerrain(loaded, shown.terrain, shown.objects)
+        look.setObjects(loaded, shown.objects, settings.seasons, reduceMotion(carContext.contentResolver, container.powerStore.saver.value))
+        if (loadedStyle !== loaded) return
+        shade = look.shade(loaded, shown.buildings, shown.shadows, density.toDouble(), container.shadeTuner.overrides.value, System::currentTimeMillis)
+        applyFrameCap()
+        shadeWhenIdle()
+    }
+
+    /** Shading needs the style's tiles, so the first sun waits for the map to settle. */
+    private fun shadeWhenIdle() {
+        val view = mapView ?: return
+        if (shade == null) return
+        view.addOnDidBecomeIdleListener(object : MapView.OnDidBecomeIdleListener {
+            override fun onDidBecomeIdle() {
+                view.removeOnDidBecomeIdleListener(this)
+                shade?.invoke()
+            }
+        })
+    }
+
+    private fun layerVisibility(groups: LayerGroups) =
+        basemapLayerVisibility(groups, container.mapStore.settings.value, container.layersStore.library.value)
+
+    private val density get() = presentation?.context?.resources?.displayMetrics?.density ?: 1f
+
     private fun addLayers(style: Style) {
         val palette = carMapPalette(dark)
-        val density = presentation?.context?.resources?.displayMetrics?.density ?: 1f
         style.addImage(CarPuck.DOT, CarPuck.dot(palette, density))
         style.addImage(CarPuck.ARROW, CarPuck.arrow(palette, density))
         style.addSource(GeoJsonSource(ROUTE_SOURCE))
@@ -312,15 +408,11 @@ class CarMapSurface(
         }
         val power = carContext.getSystemService(PowerManager::class.java)
         val thermal = thermalTierOf(power.currentThermalStatus)
-        val terrain = container.mapStore.settings.value.terrain3d
         val saving = container.powerStore.saving.value
-        mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = terrain))
-        map?.setRenderQuality(
-            when (carRenderQuality(saving, thermal)) {
-                RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
-                else -> MapLibreMap.RENDER_QUALITY_BALANCED
-            },
-        )
+        mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain))
+        val battery = carRenderQuality(saving, thermal) == RenderQuality.Battery
+        map?.setRenderQuality(if (battery) MapLibreMap.RENDER_QUALITY_BATTERY else MapLibreMap.RENDER_QUALITY_BALANCED)
+        map?.setTerrainLoadMode(if (battery) TerrainLoadMode.PERFORMANCE else TerrainLoadMode.BALANCED)
     }
 
     // Preview

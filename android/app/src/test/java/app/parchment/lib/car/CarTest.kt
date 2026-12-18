@@ -9,6 +9,7 @@ import app.parchment.lib.directions.RouteInstruction
 import app.parchment.lib.directions.maneuverKind
 import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.DistanceUnit
+import app.parchment.lib.guidance.legDestination
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.recents.RecentPlaceEntry
 import app.parchment.types.Bookmark
@@ -165,6 +166,7 @@ class CarRouteTest {
         assertEquals(listOf("fast", "mid", "slow"), choices.map { it.trip.id })
         assertEquals("guidance.car.preview.fastest", choices[0].comparison)
         assertEquals("guidance.alternatives.slower{duration=300s}", choices[1].comparison)
+        assertEquals(null, carRouteChoices(trips.take(1), keys) { "${it.toInt()}s" }.single().comparison)
     }
 
     @Test fun aDriveWithAWalkAtTheEndCountsButTransitDoesNot() {
@@ -174,6 +176,14 @@ class CarRouteTest {
         assertTrue(isCarDrive(drive.copy(segments = drive.segments + walk)))
         assertTrue(!isCarDrive(drive.copy(segments = drive.segments + transit)))
         assertTrue(!isCarDrive(drive("w2", 60.0, emptyList(), mode = "walking")))
+    }
+
+    @Test fun theDestinationIsNamedAfterTheChosenPlaceOverThePlannersLabel() {
+        val trip = drive("d", 600.0, emptyList())
+        val planned = trip.copy(segments = trip.segments.map { it.copy(end = JsonObject(mapOf("label" to JsonPrimitive("Discovery Place Science")))) })
+        assertEquals("Home", legDestination(carDestinationNamed(planned, "Home").segments))
+        val unlabelled = trip.copy(segments = trip.segments.map { it.copy(end = JsonObject(mapOf("label" to JsonPrimitive("")))) })
+        assertEquals("Home", legDestination(carDestinationNamed(unlabelled, "Home").segments))
     }
 }
 
@@ -203,5 +213,32 @@ class CarClusterTest {
         assertEquals(60.0, carStepSeconds(300.0, 0.0, 3_000.0, 600.0), 1e-9)
         assertEquals(600.0, carStepSeconds(5_000.0, 0.0, 3_000.0, 600.0), 1e-9)
         assertEquals(0.0, carStepSeconds(300.0, 0.0, 0.0, 0.0), 1e-9)
+    }
+}
+
+class CarMapLookTest {
+    @Test fun progressHidesTheDrivenShareOfTheRoute() {
+        assertEquals(0.25, carRouteProgress(250.0, 1_000.0), 1e-9)
+        assertEquals(1.0, carRouteProgress(1_200.0, 1_000.0), 1e-9)
+        assertEquals(0.0, carRouteProgress(-5.0, 1_000.0), 1e-9)
+        assertEquals(0.0, carRouteProgress(10.0, 0.0), 1e-9)
+    }
+
+    @Test fun theDrivenPartIsTrimmedEveryTenMetres() {
+        assertEquals(0.01, carTrimStep(1_000.0), 1e-9)
+        assertEquals(0.05, carTrimStep(50.0), 1e-9)
+        assertEquals(1.0, carTrimStep(0.0), 1e-9)
+    }
+
+    @Test fun paddingKeepsTheFocusBesideTheCards() {
+        assertEquals(listOf(520, 80, 24, 16), carMapPadding(1024, 600, CarArea(520, 80, 1000, 584)).toList())
+        assertEquals(listOf(0, 0, 0, 0), carMapPadding(1024, 600, null).toList())
+        assertEquals(listOf(0, 0, 0, 0), carMapPadding(1024, 600, CarArea(10, 10, 10, 400)).toList())
+    }
+
+    @Test fun nightIsDarkerThanDayForTheTurnCardAndRoute() {
+        fun luminance(argb: Int) = (argb shr 16 and 0xFF) * 0.299 + (argb shr 8 and 0xFF) * 0.587 + (argb and 0xFF) * 0.114
+        assertTrue(luminance(carMapPalette(dark = true).turnCard) < luminance(carMapPalette(dark = false).turnCard))
+        assertTrue(luminance(carMapPalette(dark = true).alternate) < luminance(carMapPalette(dark = false).alternate))
     }
 }

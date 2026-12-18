@@ -12,7 +12,7 @@ struct RolesPage: View {
     private let service = SettingsBackends.admin
 
     var body: some View {
-        List {
+        GroupedList {
             Section {
                 if roles.isEmpty { LoadStateRow(state: loadState, retry: load) }
                 ForEach(roles) { role in

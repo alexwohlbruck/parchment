@@ -43,7 +43,7 @@ struct ConnectionsPage: View {
                 }
                 ForEach(personal) { row(for: $0, systemImage: "key") }
                 Button { creating = true } label: {
-                    Label("settings.auth.tokens.create", systemImage: "plus")
+                    RowLabel("settings.auth.tokens.create", systemImage: "plus")
                 }
             } footer: {
                 Text("settings.auth.tokens.description")

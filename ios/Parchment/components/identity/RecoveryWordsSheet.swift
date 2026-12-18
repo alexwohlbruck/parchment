@@ -99,15 +99,7 @@ struct StepLayout<Content: View, Actions: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
         }
-        .safeAreaInset(edge: .bottom) {
-            if Actions.self != EmptyView.self {
-                VStack(spacing: 8) { actions }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(.bar)
-            }
-        }
+        .bottomActions(isPresented: Actions.self != EmptyView.self) { actions }
     }
 }
 

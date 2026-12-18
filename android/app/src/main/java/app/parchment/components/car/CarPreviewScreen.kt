@@ -23,6 +23,8 @@ import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.units.formatDistance
 import app.parchment.services.car.CarPlanner
 import app.parchment.stores.UnitSystem
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -51,9 +53,16 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
         } catch (_: CarPlanner.Offline) {
             message = t.t("guidance.car.preview.offline")
             return invalidate()
+        } catch (_: CarPlanner.NoFix) {
+            message = t.t("guidance.waitingForLocation")
+            invalidate()
+            container.carPlanner.location.position.filterNotNull().first()
+            message = null
+            return plan()
         } catch (_: CarPlanner.NoLocation) {
             message = t.t("guidance.car.permission.location")
-            return invalidate()
+            invalidate()
+            return session.requestLocation { lifecycleScope.launch { message = null; plan() } }
         } catch (_: Exception) {
             message = t.t("directions.noRoutes")
             return invalidate()
@@ -73,7 +82,7 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
             message != null -> list.setSingleList(ItemList.Builder().addItem(Row.Builder().setTitle(message!!).build()).build())
             loaded == null -> list.setLoading(true)
             else -> {
-                // With an icon: some hosts, Android Automotive's among them, drop a header action that has only a title.
+                // A list's floating button can't carry a label, and some hosts drop a header action that has only one.
                 header.addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_navigation)).setTitle(t.t("guidance.start"))
                     .setFlags(Action.FLAG_PRIMARY)
                     .setOnClickListener { start(loaded[selected]) }.build())
@@ -84,8 +93,10 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
                     invalidate()
                 }.setSelectedIndex(selected)
                 loaded.forEach { choice ->
-                    val detail = listOfNotNull(formatDistance(choice.trip.totalDistance, metric), choice.via, choice.comparison).joinToString(" · ")
-                    items.addItem(Row.Builder().setTitle(formatDurationLong(choice.trip.totalDuration)).addText(detail).build())
+                    val note = listOfNotNull(choice.comparison, choice.via).joinToString(" · ")
+                    items.addItem(Row.Builder().setTitle(formatDurationLong(choice.trip.totalDuration))
+                        .apply { if (note.isNotEmpty()) addText(note) }
+                        .addText(formatDistance(choice.trip.totalDistance, metric)).build())
                 }
                 list.setSingleList(items.build())
             }

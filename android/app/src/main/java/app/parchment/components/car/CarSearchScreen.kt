@@ -13,6 +13,7 @@ import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapController
 import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.lifecycle.lifecycleScope
+import app.parchment.R
 import app.parchment.lib.car.CarCollection
 import app.parchment.lib.car.CarPlace
 import app.parchment.lib.car.carPlace
@@ -39,7 +40,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
         val items = ItemList.Builder()
         if (query.isBlank()) {
             container.recentsStore.searches.entries.value.sortedByDescending { it.at }.take(limit).forEach { recent ->
-                items.addItem(Row.Builder().setTitle(recent.query).setOnClickListener { search(recent.query, debounce = false, pickFirst = true) }.build())
+                items.addItem(Row.Builder().setTitle(recent.query).setImage(carIcon(carContext, R.drawable.ic_history, tinted = true)).setOnClickListener { search(recent.query, debounce = false, pickFirst = true) }.build())
             }
         } else if (!loading) {
             if (offline) items.addItem(Row.Builder().setTitle(t.t("guidance.car.offlineResults")).build())
@@ -71,7 +72,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
             if (debounce) delay(DEBOUNCE_MS)
             loading = true
             invalidate()
-            val center = container.carPlanner.here ?: Coordinates(0.0, 0.0)
+            val center = container.carPlanner.here ?: container.carPlanner.lastPlace ?: Coordinates(0.0, 0.0)
             val (found, fromSavedAreas) = container.carPlanner.places(text, center)
             results = found
             offline = fromSavedAreas

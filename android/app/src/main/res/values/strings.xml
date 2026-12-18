@@ -4122,10 +4122,10 @@
     <string name="settings__mapSettings__location__speed__instant">Instant</string>
     <string name="settings__mapSettings__location__speed__normal">Normal</string>
     <string name="settings__mapSettings__location__speed__slow">Slow</string>
-    <string name="settings__mapSettings__location__startup__lastVisited">Last visited location</string>
-    <string name="settings__mapSettings__location__startup__locateMe">My current location</string>
+    <string name="settings__mapSettings__location__startup__lastVisited">Where you left off</string>
+    <string name="settings__mapSettings__location__startup__locateMe">Your location</string>
     <string name="settings__mapSettings__location__startup__urlParams">From URL</string>
-    <string name="settings__mapSettings__location__startupLocation">Startup location</string>
+    <string name="settings__mapSettings__location__startupLocation">Open the map at</string>
     <string name="settings__mapSettings__location__startupLocationDescription">Choose what location is shown when the map first loads</string>
     <string name="settings__mapSettings__location__title">Location</string>
     <string name="settings__mapSettings__pointer__classic">Like the web</string>

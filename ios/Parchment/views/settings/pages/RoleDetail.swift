@@ -22,7 +22,7 @@ struct RoleDetail: View {
     private var canDelete: Bool { summary.map { AdminAccess.canDelete($0, granted: auth.permissions) } ?? false }
 
     var body: some View {
-        List {
+        GroupedList {
             if let role { content(role) } else if notFound {
                 ContentUnavailableView("settings.users.roles.notFound", systemImage: "questionmark.circle").listRowBackground(Color.clear)
             } else {

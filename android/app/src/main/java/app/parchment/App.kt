@@ -49,7 +49,7 @@ import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.geo.GriddedCity
 import app.parchment.lib.guidance.withGuidanceFixtures
 import app.parchment.lib.map.MapCamera
-import app.parchment.lib.map.ShadowMode
+import app.parchment.lib.map.map3d
 import app.parchment.lib.map.camera.rotationSnapBearing
 import app.parchment.stores.MapSettings
 import app.parchment.stores.StartupLocation
@@ -181,10 +181,13 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     StartupLocate(mapCanvasState) { launch.camera == null && mapStore.settings.value.startup == StartupLocation.LocateMe }
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
-    // Battery saver holds 3D off without touching the user's own settings.
     val saving by container.powerStore.saving.collectAsStateWithLifecycle()
-    val terrain3d = terrain3d(launch.terrain) && !saving
-    val objects3d = settings.objects3d && !launch.objectsOff && !saving
+    val look = map3d(
+        terrain3d(launch.terrain), settings.objects3d && !launch.objectsOff, settings.buildings3d && !launch.overlays.buildingsOff,
+        settings.shadowMode, saving,
+    )
+    val terrain3d = look.terrain
+    val objects3d = look.objects
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val imagery = remember(settings.satelliteImagery, library, permissions) {
         resolveImageryStack(launch.imagery ?: settings.satelliteImagery, availableImagery(library.layers, canPickPhotorealistic(permissions)))
@@ -219,11 +222,11 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     CompositionLocalProvider(LocalStreetView provides streetView, LocalScreenLayout provides rememberScreenLayout(launch.posture, launch.shell)) {
     Box(Modifier.fillMaxSize()) {
         MapCanvas(
-            mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d && !launch.overlays.buildingsOff && !saving,
+            mapCanvasState, source?.canvas, terrain3d, objects3d, look.buildings,
             visibility, dayNight, globeSky, Modifier.fillMaxSize().streetFrame { streetView.mapToInset() },
             runtimeLayers = source?.runtimeLayers ?: RuntimeLayers(),
             seasons = settings.seasons,
-            shadows = if (saving) ShadowMode.Off else settings.shadowMode,
+            shadows = look.shadows,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
             frameStats = launch.frameStats,
         )

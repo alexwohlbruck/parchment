@@ -31,7 +31,7 @@ struct LibraryImportPage: View {
                 CancelItem(title: "libraryImport.review.cancel") { model.reset() }
             }
         }
-        .safeAreaInset(edge: .bottom) { bottomBar }
+        .bottomActions(isPresented: model.step == .review || model.step == .done) { bottomBar }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.zip, .commaSeparatedText, .json], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             let picked = urls.compactMap { url -> (name: String, data: Data)? in
@@ -237,11 +237,5 @@ struct LibraryImportPage: View {
             }
         }
         .controlSize(.large)
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
     }
 }

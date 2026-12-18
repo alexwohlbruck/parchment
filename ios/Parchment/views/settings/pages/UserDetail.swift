@@ -19,7 +19,7 @@ struct UserDetail: View {
     private let service = SettingsBackends.admin
 
     var body: some View {
-        List {
+        GroupedList {
             if let user { content(user) } else if notFound {
                 ContentUnavailableView("settings.users.users.notFound", systemImage: "person.crop.circle.badge.questionmark")
                     .listRowBackground(Color.clear)

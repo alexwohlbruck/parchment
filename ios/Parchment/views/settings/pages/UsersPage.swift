@@ -19,7 +19,7 @@ struct UsersPage: View {
     private var granted: Set<String> { auth.permissions }
 
     var body: some View {
-        List {
+        GroupedList {
             if granted.contains(PermissionId.rolesRead.rawValue) || granted.contains(PermissionId.permissionsRead.rawValue) {
                 Section {
                     if granted.contains(PermissionId.rolesRead.rawValue) {

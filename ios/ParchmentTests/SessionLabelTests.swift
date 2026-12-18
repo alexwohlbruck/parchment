@@ -45,4 +45,12 @@ struct SessionLabelTests {
     @Test func theAppsOwnAgentReadsAsParchment() {
         #expect(SessionLabel.label(AppInfo.userAgent) == "iOS · Parchment")
     }
+
+    @Test func symbolsFollowTheDevice() {
+        #expect(SessionLabel.symbol(platform: "watchos", userAgent: nil) == "applewatch")
+        #expect(SessionLabel.symbol(platform: nil, userAgent: "Parchment/0.1.0 (iOS 26.0; iPhone17,1)") == "iphone")
+        #expect(SessionLabel.symbol(platform: nil, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.1 Safari/605.1.15") == "laptopcomputer")
+        #expect(SessionLabel.symbol(platform: nil, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0") == "desktopcomputer")
+        #expect(SessionLabel.symbol(platform: nil, userAgent: nil) == "globe")
+    }
 }

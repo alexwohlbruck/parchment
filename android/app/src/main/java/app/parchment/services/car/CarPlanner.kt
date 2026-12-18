@@ -3,6 +3,7 @@ package app.parchment.services.car
 import android.content.Context
 import app.parchment.AppContainer
 import app.parchment.lib.car.CarPlace
+import app.parchment.lib.car.carDestinationNamed
 import app.parchment.lib.directions.TripRequestInputs
 import app.parchment.lib.directions.tripRequest
 import app.parchment.lib.directions.tripRequestId
@@ -10,10 +11,9 @@ import app.parchment.lib.directions.tripsResponse
 import app.parchment.lib.preferences.forMode
 import app.parchment.services.system.lastKnownLocation
 import app.parchment.types.Coordinates
+import app.parchment.types.FrequentType
 import app.parchment.types.TripOption
 import app.parchment.types.Waypoint
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Driving plans for the car (14h-a): routes to a place with alternatives, drive times for Frequents and search, all
@@ -22,14 +22,22 @@ import kotlinx.serialization.json.JsonPrimitive
 class CarPlanner(private val context: Context, private val container: AppContainer) {
     class Offline : Exception()
     class NoLocation : Exception()
+    class NoFix : Exception()
 
     private val driveTimes = mutableMapOf<String, Pair<Double?, Long>>()
 
-    val here: Coordinates? get() = lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) }
+    val location = CarLocation(context)
+
+    val here: Coordinates? get() = location.position.value ?: lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) }
+
+    /** Where the car most likely is without a fix: the phone map's last place, else Home. */
+    val lastPlace: Coordinates?
+        get() = container.mapStore.persistedCamera?.takeIf { it.zoom >= PLACE_ZOOM }?.let { Coordinates(it.lat, it.lng) }
+            ?: container.bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == FrequentType.HOME }?.let { Coordinates(it.lat, it.lng) }
 
     /** Driving trips from here to [place], as the planner returns them. */
     suspend fun plan(place: CarPlace): List<TripOption> {
-        val here = here ?: throw NoLocation()
+        val here = here ?: throw if (location.permitted) NoFix() else NoLocation()
         if (container.connectivity.isOffline) throw Offline()
         val stops = listOf(Waypoint(point = here), Waypoint(point = place.coordinates))
         val request = tripRequest(stops, TripRequestInputs(
@@ -37,19 +45,12 @@ class CarPlanner(private val context: Context, private val container: AppContain
             routingPreferences = container.navigationPreferencesStore.routing.value.forMode(DRIVING),
             departureTime = null, requestId = tripRequestId(),
         ))
-        return tripsResponse(container.directionsService.plan(request), stops).trips.map { labelled(it, place.title) }
-    }
-
-    /** Names the destination after the place, for guidance's arrival and the notification. */
-    private fun labelled(trip: TripOption, title: String): TripOption {
-        val last = trip.segments.lastOrNull() ?: return trip
-        if (last.end?.get("label") != null) return trip
-        val end = JsonObject((last.end ?: JsonObject(emptyMap())) + ("label" to JsonPrimitive(title)))
-        return trip.copy(segments = trip.segments.dropLast(1) + last.copy(end = end))
+        return tripsResponse(container.directionsService.plan(request), stops).trips.map { carDestinationNamed(it, place.title) }
     }
 
     /** The fastest drive to [place], from a 5 min cache. */
     suspend fun driveTime(place: CarPlace): Double? {
+        if (here == null) return null
         val now = System.currentTimeMillis()
         driveTimes[place.id]?.takeIf { now - it.second < DRIVE_TIME_TTL_MS }?.let { return it.first }
         driveTimes[place.id] = null to now
@@ -81,5 +82,6 @@ class CarPlanner(private val context: Context, private val container: AppContain
     companion object {
         const val DRIVING = "driving"
         const val DRIVE_TIME_TTL_MS = 5 * 60 * 1000L
+        const val PLACE_ZOOM = 10.0
     }
 }

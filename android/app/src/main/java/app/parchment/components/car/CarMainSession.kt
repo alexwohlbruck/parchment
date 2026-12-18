@@ -37,10 +37,12 @@ class CarMainSession : Session() {
 
     /** Android Auto's test drive: the next guidance in this session drives its route (`NF-7`). */
     private var autoDrive = false
+    private var watching: AutoCloseable? = null
 
     override fun onCreateScreen(intent: Intent): Screen {
         container = (carContext.applicationContext as ParchmentApp).container
         map = CarMapSurface(carContext, container, lifecycleScope)
+        map.onFollowingChange = { refreshTop() }
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(map)
         navigation = carContext.getCarService(NavigationManager::class.java)
         navigation.setNavigationManagerCallback(object : NavigationManagerCallback {
@@ -56,10 +58,13 @@ class CarMainSession : Session() {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 container.carConnected.value = true
+                watching = container.carPlanner.location.watch()
             }
 
             override fun onStop(owner: LifecycleOwner) {
                 container.carConnected.value = false
+                watching?.close()
+                watching = null
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
@@ -100,6 +105,12 @@ class CarMainSession : Session() {
     /** Opens guidance on the car whenever a session runs, wherever it was started; back to the map when it ends. */
     private fun followGuidance() {
         lifecycleScope.launch {
+            container.guidanceStore.state.map { it.route }.distinctUntilChanged().collect { route ->
+                map.setGuiding(route)
+                refreshTop()
+            }
+        }
+        lifecycleScope.launch {
             container.guidanceStore.state.map { it.isActive }.distinctUntilChanged().collect { active ->
                 val screens = carContext.getCarService(ScreenManager::class.java)
                 if (active) {
@@ -113,6 +124,12 @@ class CarMainSession : Session() {
         }
     }
 
+    /** Rebuilds the showing screen, whose map buttons follow the map's mode. */
+    private fun refreshTop() {
+        val screens = carContext.getCarService(ScreenManager::class.java)
+        if (screens.stackSize > 0) screens.top.invalidate()
+    }
+
     fun updateTrip(trip: androidx.car.app.navigation.model.Trip) = navigation.updateTrip(trip)
 
     /** Start runs the phone's path: location first, then guidance, with the test drive when Android Auto asked for one. */
@@ -121,7 +138,7 @@ class CarMainSession : Session() {
         if (!granted) {
             val coarse = ContextCompat.checkSelfPermission(carContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             onBlocked(container.strings.t(if (coarse) "guidance.car.permission.precise" else "guidance.car.permission.location"))
-            carContext.requestPermissions(listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) { _, _ -> }
+            requestLocation()
             return
         }
         if (autoDrive) container.simulateGuidance(TEST_DRIVE_MPS)
@@ -129,6 +146,15 @@ class CarMainSession : Session() {
         container.guidanceStore.start(trip, 0)
         container.guidanceOpenRequests.update { it + 1 }
         if (container.guidanceStore.state.value.backgroundUnavailable) onBlocked(container.strings.t("guidance.background.unavailable"))
+    }
+
+    /** Asks on the phone; once granted, the car's location starts at once. */
+    fun requestLocation(onGranted: () -> Unit = {}) {
+        carContext.requestPermissions(listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) { granted, _ ->
+            if (granted.isEmpty()) return@requestPermissions
+            container.carPlanner.location.retry()
+            onGranted()
+        }
     }
 
     private companion object {

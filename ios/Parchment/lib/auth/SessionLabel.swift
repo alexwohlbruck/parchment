@@ -23,6 +23,17 @@ nonisolated enum SessionLabel {
         watchName(platform: platform).map { [$0, model ?? "Parchment"].joined(separator: " · ") }
     }
 
+    /// The SF Symbol for the kind of device a session is on.
+    static func symbol(platform: String?, userAgent: String?) -> String {
+        if watchName(platform: platform) != nil { return "applewatch" }
+        switch parse(userAgent).os {
+        case "iOS", "Android": return "iphone"
+        case "Mac OS": return "laptopcomputer"
+        case "Windows", "Chromium OS", "Ubuntu", "Linux": return "desktopcomputer"
+        default: return "globe"
+        }
+    }
+
     static func label(_ userAgent: String?) -> String? {
         let parts = parse(userAgent)
         let label = [parts.os, parts.client].compactMap { $0 }.joined(separator: " · ")

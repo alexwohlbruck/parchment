@@ -70081,13 +70081,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last visited location"
+            "value": "Where you left off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Última ubicación visitada"
+            "value": "Donde lo dejaste"
           }
         }
       }
@@ -70098,13 +70098,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "My current location"
+            "value": "Your location"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mi ubicación actual"
+            "value": "Tu ubicación"
           }
         }
       }
@@ -70132,13 +70132,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Startup location"
+            "value": "Open the map at"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ubicación al iniciar"
+            "value": "Abrir el mapa en"
           }
         }
       }

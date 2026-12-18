@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
+import android.content.ContentResolver
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ContentTransform
@@ -78,9 +79,14 @@ fun rememberSharedAxisX(): SharedAxisX {
 fun rememberReduceMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
     val saver = LocalPowerSaver.current
-    val systemOff = remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val systemOff = remember(resolver) { animationsOff(resolver) }
     return systemOff || saver == PowerSaver.Extreme
 }
+
+/** [rememberReduceMotion] outside composition. */
+fun reduceMotion(resolver: ContentResolver, saver: PowerSaver) = animationsOff(resolver) || saver == PowerSaver.Extreme
+
+private fun animationsOff(resolver: ContentResolver) = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /** The battery saver level in effect, provided beside the app container. */
 val LocalPowerSaver = compositionLocalOf { PowerSaver.Off }

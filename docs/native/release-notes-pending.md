@@ -49,10 +49,22 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 ### Changed
 
 * New iPhone and Android apps replace the old mobile apps.
+* Android Auto: a fresh driving look, with a green turn card, a blue route that clears behind you and a heading arrow on a tilted map.
+* Android Auto: places show Home, Work and recent icons with drive times, and route options show how much slower each is and which road it takes.
+* Android Auto: a map button shows the rest of your trip while you drive, and Done closes guidance when you arrive.
 
 ### Fixed
 
+* Android Auto: the car map looks like the phone's, with 3D terrain, trees, landmarks, bridges and building shadows, and follows your map settings.
+* Android Auto: the Start button shows on every car screen.
+* Android: Library and Navigation tiles on the home sheet have their colored icons back.
 * Android Auto: moving or zooming the map no longer closes Parchment.
+* Android Auto: the map no longer turns black once you start navigating.
+* Android Auto: the car map opens where you are, or near Home until your location arrives, instead of on open ocean.
+* Android Auto: after you arrive, the map goes back to your location instead of staying in driving view.
+* Android Auto: with location on, the car waits for your position instead of asking you to allow location.
+* Android Auto: directions are named after the place you chose, so the turn card shows its name.
+* Navigation starts turn-by-turn right away from your current location instead of waiting several seconds for a new GPS fix.
 * iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
 * Android: pulling up the guidance card no longer shifts the map while you navigate.
 * iPhone: a map note you report or whose author you block leaves the map right away, and a wrong code when deleting your account says so.

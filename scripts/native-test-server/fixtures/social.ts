@@ -84,11 +84,36 @@ export async function friendLocations() {
   }
 }
 
+/** Shares the app started or stopped this run, by friend handle; null is stopped. */
+const shareChanges = new Map<string, Serialized<LocationSharingConfig> | null>()
+
 export function sharingConfigs(): Serialized<LocationSharingConfig>[] {
-  return [
+  const fixtures: Serialized<LocationSharingConfig>[] = [
     { id: 'cfg-1', userId: USER.id, friendHandle: FRIENDS[0].handle, enabled: true, expiresAt: minutesAgo(-60), createdAt: daysAgo(1), updatedAt: daysAgo(1) },
     { id: 'cfg-2', userId: USER.id, friendHandle: FRIENDS[1].handle, enabled: true, expiresAt: null, createdAt: daysAgo(30), updatedAt: daysAgo(30) },
   ]
+  const changed = [...shareChanges.values()].filter((config) => config !== null)
+  return [...fixtures.filter((config) => !shareChanges.has(config.friendHandle)), ...changed]
+}
+
+export function startSharing(friendHandle: string, expiresAt: string | null): Serialized<LocationSharingConfig> {
+  const now = new Date().toISOString()
+  const config = { id: `cfg-${friendHandle}`, userId: USER.id, friendHandle, enabled: true, expiresAt, createdAt: now, updatedAt: now }
+  shareChanges.set(friendHandle, config)
+  return config
+}
+
+export function stopSharing(friendHandle: string): boolean {
+  const deleted = sharingConfigs().some((config) => config.friendHandle === friendHandle)
+  shareChanges.set(friendHandle, null)
+  return deleted
+}
+
+let notifyOnLook = true
+export const sharingSettings = () => ({ notifyOnLook })
+export function setNotifyOnLook(on: boolean) {
+  notifyOnLook = on
+  return { notifyOnLook }
 }
 
 /** The device the app registered last, listed as this one. */

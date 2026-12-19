@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { permissions } from '../../../server/src/constants/permissions'
 import { roles } from '../../../server/src/constants/roles'
 import type { PasskeySummary } from '../../../server/src/types/passkey.types'
@@ -58,6 +59,9 @@ export const routes: Route[] = [
   get('/users/me/identity', identity),
   get('/users/me/km-version', () => ({ kmVersion: KM_VERSION })),
   get('/users/me/wrapped-keys', () => ({ slots: [] })),
+  get('/users/me/devices/:deviceId/wrap-secret', ({ params }) => ({
+    secret: createHash('sha256').update(params.deviceId).digest('base64'),
+  })),
   get('/users/me/revocations/pending', () => ({ revocations: [] })),
   get('/users/alias/check', () => ({ available: true })),
   get('/users/roles', roleList),

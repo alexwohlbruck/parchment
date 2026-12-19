@@ -561,13 +561,17 @@ class CarMapSurface(
 
     private fun fitPreview() = fit(routes.flatten())
 
+    /** Flat and north-up first, so the fit is measured in the plan view's projection rather than the pitched one. */
     private fun fit(points: List<Coordinates>) {
         val view = mapView ?: return
+        val map = map ?: return
         if (points.size < 2) return
         val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lng) }).build()
         val (left, top, right, bottom) = carMapPadding(view.width, view.height, visible ?: stable)
-        map?.setPadding(0, 0, 0, 0)
-        map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, left + PADDING, top + PADDING, right + PADDING, bottom + PADDING))
+        map.setPadding(0, 0, 0, 0)
+        map.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(map.cameraPosition).tilt(0.0).bearing(0.0).build()))
+        planView?.update()
+        map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, left + PADDING, top + PADDING, right + PADDING, bottom + PADDING))
     }
 
     // Guidance
@@ -713,7 +717,6 @@ class CarMapSurface(
         resume?.cancel()
         val s = container.guidanceStore.samplePuck()?.s ?: 0.0
         val ahead = route.points.filterIndexed { i, _ -> route.cumulative[i] >= s }
-        map?.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().tilt(0.0).bearing(0.0).build()))
         fit(listOfNotNull(container.guidanceStore.samplePuck()?.position) + ahead)
     }
 

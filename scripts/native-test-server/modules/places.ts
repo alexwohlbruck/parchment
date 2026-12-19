@@ -1,7 +1,7 @@
 import { get, PASS, post, type Context, type Route } from '../router'
 import { findRecordedPlace, recordedCategorySearch, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
 import { placeFields, type PlaceFieldSet } from '../../../server/src/lib/place/watch-fields'
-import { proxy } from '../upstream'
+import { computeUpstream, proxy } from '../upstream'
 import { trailsCategory, withElevation } from '../watch-outdoors'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
@@ -42,7 +42,12 @@ function search({ query }: Context) {
   return { ...recorded, results: recorded.results.map(convertToAutocompleteResult) }
 }
 
-function estimates(ctx: Context) {
+async function estimates(ctx: Context) {
+  const points: Point[] = ctx.body?.waypoints ?? []
+  if (points.length >= 2 && !plansRecordedEnds(recordedTrips('driving'), points)) {
+    const live = await computeUpstream('/directions/estimates', ctx.body)
+    if (live) return live
+  }
   const seconds: Record<string, number> = {}
   for (const mode of (ctx.body?.modes ?? []) as string[]) {
     const recordedMode = mode === 'cycling' ? 'biking' : mode
@@ -88,9 +93,24 @@ function reroute({ body }: Context) {
 /** The plans last served, by mode: a ride's departure boards keep to the times its plan gave the app. */
 const served = new Map<string, ReturnType<typeof recordedTrips>>()
 
-function directions({ body }: Context) {
+/** Within this of the recording's ends, a request gets the recorded plan; elsewhere, production's. */
+const RECORDED_ENDS_M = 300
+
+function plansRecordedEnds(plan: ReturnType<typeof recordedTrips>, points: Point[]) {
+  const segments = plan.trips[0]?.trip.segments as { geometry?: Point[] }[] | undefined
+  const start = segments?.[0]?.geometry?.[0]
+  const end = segments?.at(-1)?.geometry?.at(-1)
+  if (!start || !end || points.length !== 2) return false
+  return metresBetween(points[0], start) < RECORDED_ENDS_M && metresBetween(points[1], end) < RECORDED_ENDS_M
+}
+
+async function directions({ body }: Context) {
   const mode = body?.selectedMode ?? 'multi'
-  const plan = recordedTrips(mode)
+  const recorded = recordedTrips(mode)
+  const waypoints = body?.waypoints ?? []
+  const points = waypoints.map((waypoint: { location: Point }) => waypoint.location)
+  const live = points.length >= 2 && !plansRecordedEnds(recorded, points) ? await computeUpstream('/directions', body) : null
+  const plan = live ?? recorded
   served.set(mode, plan)
   return withElevation(plan, body)
 }

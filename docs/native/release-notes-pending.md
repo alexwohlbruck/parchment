@@ -52,7 +52,6 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 * Android Auto: a fresh driving look, with a green turn card, a blue route that clears behind you and a heading arrow on a tilted map.
 * Android Auto: places show Home, Work and recent icons with drive times, and route options show how much slower each is and which road it takes.
 * Android Auto: a map button shows the rest of your trip while you drive, and Done closes guidance when you arrive.
-* Android: turning on location history no longer asks for physical activity access.
 
 ### Fixed
 

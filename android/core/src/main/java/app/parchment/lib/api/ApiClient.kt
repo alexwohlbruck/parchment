@@ -142,6 +142,9 @@ class ApiClient(
         }
     }
 
+    /** Closes idle pooled connections, which stay bound to a network the platform has moved off. */
+    fun dropConnections() = http.connectionPool.evictAll()
+
     private fun authorized(builder: Request.Builder, server: String): Request.Builder {
         val token = sessionToken(server)
         return builder

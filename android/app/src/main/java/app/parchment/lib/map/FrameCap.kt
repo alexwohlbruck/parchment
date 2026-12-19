@@ -93,10 +93,6 @@ fun mapRenderQuality(
     else -> RenderQuality.High
 }
 
-/** The car screen's map: balanced at most, battery under battery saver or hot thermals. */
-fun carRenderQuality(powerSave: Boolean, thermal: ThermalTier = ThermalTier.Nominal): RenderQuality =
-    if (powerSave || thermal == ThermalTier.Hot) RenderQuality.Battery else RenderQuality.Balanced
-
 /** One tier down, for the phone's map while a car screen draws too. */
 fun RenderQuality.lowered(): RenderQuality = if (this == RenderQuality.High) RenderQuality.Balanced else RenderQuality.Battery
 

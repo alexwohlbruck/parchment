@@ -216,29 +216,24 @@ class CarClusterTest {
     }
 }
 
-class CarMapLookTest {
-    @Test fun progressHidesTheDrivenShareOfTheRoute() {
-        assertEquals(0.25, carRouteProgress(250.0, 1_000.0), 1e-9)
-        assertEquals(1.0, carRouteProgress(1_200.0, 1_000.0), 1e-9)
-        assertEquals(0.0, carRouteProgress(-5.0, 1_000.0), 1e-9)
-        assertEquals(0.0, carRouteProgress(10.0, 0.0), 1e-9)
-    }
-
-    @Test fun theDrivenPartIsTrimmedEveryTenMetres() {
-        assertEquals(0.01, carTrimStep(1_000.0), 1e-9)
-        assertEquals(0.05, carTrimStep(50.0), 1e-9)
-        assertEquals(1.0, carTrimStep(0.0), 1e-9)
-    }
-
+class CarMapFrameTest {
     @Test fun paddingKeepsTheFocusBesideTheCards() {
         assertEquals(listOf(520, 80, 24, 16), carMapPadding(1024, 600, CarArea(520, 80, 1000, 584)).toList())
         assertEquals(listOf(0, 0, 0, 0), carMapPadding(1024, 600, null).toList())
         assertEquals(listOf(0, 0, 0, 0), carMapPadding(1024, 600, CarArea(10, 10, 10, 400)).toList())
     }
 
-    @Test fun nightIsDarkerThanDayForTheTurnCardAndRoute() {
+    @Test fun followingPutsThePuckAtTheFocalPointOfTheClearArea() {
+        val area = CarArea(520, 80, 1000, 580)
+        for (focal in listOf(0.3, 0.5, 0.75)) {
+            val (left, top, right, bottom) = carFollowPadding(1024, 600, area, focal)
+            assertEquals(listOf(520, 24), listOf(left, right))
+            assertEquals(80 + focal * 500, (top + 600 - bottom) / 2.0, 1.0)
+        }
+    }
+
+    @Test fun nightIsDarkerThanDayForTheTurnCard() {
         fun luminance(argb: Int) = (argb shr 16 and 0xFF) * 0.299 + (argb shr 8 and 0xFF) * 0.587 + (argb and 0xFF) * 0.114
-        assertTrue(luminance(carMapPalette(dark = true).turnCard) < luminance(carMapPalette(dark = false).turnCard))
-        assertTrue(luminance(carMapPalette(dark = true).alternate) < luminance(carMapPalette(dark = false).alternate))
+        assertTrue(luminance(CAR_TURN_CARD_NIGHT) < luminance(CAR_TURN_CARD_DAY))
     }
 }

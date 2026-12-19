@@ -10,11 +10,29 @@ import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
 import app.parchment.AppContainer
+import app.parchment.components.map.ALTERNATIVE_COLOR
+import app.parchment.components.map.ALTERNATIVE_OPACITY
+import app.parchment.components.map.AddedLayers
+import app.parchment.components.map.GuidanceDeckRoute
+import app.parchment.components.map.GuidanceDrawing
 import app.parchment.components.map.LoadedStyle
 import app.parchment.components.map.MarkerRenderer
 import app.parchment.components.map.PlanViewProjection
+import app.parchment.components.map.RuntimeLayers
+import app.parchment.components.map.addGuidanceRoute
+import app.parchment.components.map.addInSlot
+import app.parchment.components.map.applyRenderQuality
 import app.parchment.components.map.basemapLayerVisibility
 import app.parchment.components.map.canvasStyle
+import app.parchment.components.map.clearGuidanceRoute
+import app.parchment.components.map.isLowEndDevice
+import app.parchment.components.map.markers.GuidancePuck
+import app.parchment.components.map.markers.NavigationMarker
+import app.parchment.components.map.markers.locationDot
+import app.parchment.components.map.paintDeckRoute
+import app.parchment.components.map.paintGuidanceRoute
+import app.parchment.components.map.quieted
+import app.parchment.components.map.routeLine
 import app.parchment.components.map.look.MapLook
 import app.parchment.components.map.look.SUN_TICK_MS
 import app.parchment.components.map.look.applyLayerVisibility
@@ -24,29 +42,52 @@ import app.parchment.components.map.savedPlaces
 import app.parchment.components.map.savedPlacesVisibility
 import app.parchment.lib.car.CLUSTER_FPS
 import app.parchment.lib.car.CarArea
+import app.parchment.lib.car.carFollowPadding
 import app.parchment.lib.car.carMapPadding
-import app.parchment.lib.car.carMapPalette
-import app.parchment.lib.car.carRouteProgress
-import app.parchment.lib.car.carTrimStep
 import app.parchment.lib.car.clusterCameraMode
-import app.parchment.lib.guidance.BearingMode
-import app.parchment.lib.guidance.CameraMode
+import app.parchment.lib.directions.getSegmentCaseColor
+import app.parchment.lib.directions.getSegmentColor
+import app.parchment.lib.guidance.CameraSprings
+import app.parchment.lib.guidance.DeckProfile
+import app.parchment.lib.guidance.FacingPull
 import app.parchment.lib.guidance.FramingInput
+import app.parchment.lib.guidance.FramingSpeed
 import app.parchment.lib.guidance.NavRoute
-import app.parchment.lib.guidance.PuckState
+import app.parchment.lib.guidance.RouteSpan
+import app.parchment.lib.guidance.drawnPoint
+import app.parchment.lib.guidance.drawnVehicle
 import app.parchment.lib.guidance.frameCamera
+import app.parchment.lib.guidance.framingSpeed
+import app.parchment.lib.guidance.holdBearing
+import app.parchment.lib.guidance.holdZoom
+import app.parchment.lib.guidance.liftAt
+import app.parchment.lib.guidance.navCameraMode
+import app.parchment.lib.guidance.navPowerBudget
 import app.parchment.lib.guidance.travelModeAt
+import app.parchment.lib.guidance.vehicleChoice
+import app.parchment.lib.guidance.withGuidanceFixtures
+import app.parchment.lib.imagery.ImagerySource
+import app.parchment.lib.imagery.availableImagery
+import app.parchment.lib.imagery.canPickPhotorealistic
+import app.parchment.lib.imagery.drawnBasemap
+import app.parchment.lib.imagery.imageryLayers
+import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.map.Map3d
 import app.parchment.lib.map.RenderQuality
+import app.parchment.lib.map.camera.LOCATE_ZOOM
 import app.parchment.lib.map.carFrameCap
-import app.parchment.lib.map.carRenderQuality
+import app.parchment.lib.map.decksWanted
 import app.parchment.lib.map.map3d
+import app.parchment.lib.map.mapPlacementIntervalMs
+import app.parchment.lib.map.mapRenderQuality
 import app.parchment.lib.map.thermalTierOf
+import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
+import app.parchment.styles.primaryArgb
 import app.parchment.types.Coordinates
-import kotlin.math.abs
+import kotlin.math.floor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,9 +103,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import org.maplibre.android.maps.TerrainLoadMode
 import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
@@ -78,9 +117,9 @@ import org.maplibre.geojson.Point
 /**
  * A map on the car (14h): a `MapView` in a `Presentation` on a `VirtualDisplay` over the host's surface. The map
  * outlives the host's surface: a new surface is attached to the same display, so guidance never loses its camera.
- * It draws the phone's map look ([MapLook]) under the user's map settings, in the car's light or dark. Idle it sits
- * north-up on the car's location; while guiding it follows as the phone does, framed in the stable area. The instrument
- * cluster's ([cluster], 14h-c) shows only the route and the puck, flat, at the battery tier.
+ * It draws the phone's map as the phone does: its look ([MapLook]) and basemap under the user's map settings, its
+ * location dot, route lines, guidance vehicle and guidance camera, in the car's light or dark. Idle it sits north-up on
+ * the car's location at the phone's pitch. The instrument cluster's ([cluster], 14h-c) is flat, at the battery tier.
  */
 class CarMapSurface(
     private val carContext: CarContext,
@@ -99,6 +138,7 @@ class CarMapSurface(
     private var loadedStyle: LoadedStyle? = null
     private var layerGroups: LayerGroups? = null
     private var styleInputs: StyleInputs? = null
+    private var added: AddedLayers? = null
     private var shade: (() -> Unit)? = null
     private var dark = carContext.isDarkMode
     private var stable: CarArea? = null
@@ -106,7 +146,13 @@ class CarMapSurface(
     private var routes: List<List<Coordinates>> = emptyList()
     private var selected = 0
     private var guided: NavRoute? = null
-    private var shownProgress = -1.0
+    private var marker: NavigationMarker? = null
+    private var puck: GuidancePuck? = null
+    private var decks: GuidanceDeckRoute? = null
+    private var deckProfile: DeckProfile? = null
+    private var deckHidden: List<RouteSpan> = emptyList()
+    private var painted: GuidanceDrawing? = null
+    private val springs = CameraSprings()
     private var following = true
     private var placed = false
     private var overview = false
@@ -114,6 +160,7 @@ class CarMapSurface(
     private var loop: Job? = null
     private var resume: Job? = null
     private var watchers: List<Job> = emptyList()
+    private val lowEnd by lazy { carContext.isLowEndDevice() }
 
     /** Tells the screens to rebuild their map buttons when following stops or starts. */
     var onFollowingChange: (Boolean) -> Unit = {}
@@ -200,10 +247,12 @@ class CarMapSurface(
             startCamera()
             loadStyle()
             applyFrameCap()
+            guided?.let(::startGuidance)
         }
     }
 
     private fun detachView() {
+        stopGuidance()
         mapView?.run { onPause(); onStop(); onDestroy() }
         presentation?.dismiss()
         display?.release()
@@ -214,6 +263,7 @@ class CarMapSurface(
         planView = null
         loadedStyle = null
         styleInputs = null
+        added = null
         shade = null
         presentation = null
         display = null
@@ -242,10 +292,21 @@ class CarMapSurface(
         loadStyle()
     }
 
-    private data class StyleInputs(val variant: MapStyleVariant, val server: String, val decks: Boolean)
+    private data class StyleInputs(val variant: MapStyleVariant, val server: String, val decks: Boolean, val imagery: List<ImagerySource>)
 
-    private fun currentStyleInputs() =
-        StyleInputs(container.mapStore.settings.value.variant(dark), container.serverStore.selected.value, map3d().decks)
+    /** The phone's basemap: its imagery stack under the satellite and hybrid basemaps, else the standard one. */
+    private fun currentStyleInputs(): StyleInputs {
+        val settings = container.mapStore.settings.value
+        val available = availableImagery(container.layersStore.library.value.layers, canPickPhotorealistic(container.authStore.permissions.value))
+        val imagery = resolveImageryStack(settings.satelliteImagery, available)
+        val basemap = drawnBasemap(settings.storedBasemap, imagery)
+        val shown = map3d()
+        return StyleInputs(
+            settings.variant(dark, basemap), container.serverStore.selected.value,
+            decksWanted(shown.terrain, shown.objects, basemap == Basemap.Standard),
+            if (basemap == Basemap.Standard) emptyList() else imagery,
+        )
+    }
 
     /** The cluster stays flat; the main screen draws the user's 3D. */
     private fun map3d(): Map3d {
@@ -269,10 +330,12 @@ class CarMapSurface(
                 layerGroups = basemap.layerGroups
                 look.styleLoaded(loaded, canvas, layerVisibility(basemap.layerGroups), map3d().buildings)
                 planView?.styleLoaded(globe = false)
+                added = AddedLayers(loaded).also { it.sync(RuntimeLayers(imageryLayers(inputs.imagery))) { false } }
                 if (!cluster) drawSavedPlaces()
                 addLayers(loaded)
                 drawRoutes()
-                drawPuck()
+                drawGuidanceRoute()
+                drawDot()
                 scope.launch { applyLook() }
             }
         }
@@ -286,7 +349,10 @@ class CarMapSurface(
                 shade?.invoke()
             }
         }
-        merge(container.mapStore.settings, container.powerStore.saver, container.layersStore.library, container.serverStore.selected).collect {
+        merge(
+            container.mapStore.settings, container.powerStore.saver, container.layersStore.library, container.serverStore.selected,
+            container.authStore.permissions, container.themeStore.accent,
+        ).collect {
             if (map == null) return@collect
             if (currentStyleInputs() != styleInputs) loadStyle() else applyLook()
         }
@@ -299,6 +365,7 @@ class CarMapSurface(
         val settings = container.mapStore.settings.value
         val shown = map3d()
         loaded.style.applyLayerVisibility(layerVisibility(groups))
+        loaded.style.addImage(DOT_IMAGE, locationDot(primary(), density))
         look.setBuildings3d(loaded.style, loaded.source.controls.buildings3d, shown.buildings)
         look.setTerrain(loaded, shown.terrain, shown.objects)
         look.setObjects(loaded, shown.objects, settings.seasons, reduceMotion(carContext.contentResolver, container.powerStore.saver.value))
@@ -320,43 +387,35 @@ class CarMapSurface(
         })
     }
 
-    private fun layerVisibility(groups: LayerGroups) =
-        basemapLayerVisibility(groups, container.mapStore.settings.value, container.layersStore.library.value)
+    /** The user's layers, quieted while guiding as the phone's guidance quiets them. */
+    private fun layerVisibility(groups: LayerGroups): Map<String, Boolean> {
+        val guiding = guided != null
+        val settings = container.mapStore.settings.value.quieted(guiding)
+        val stationStep = container.guidanceStore.transit.state.value.stationGuide != null
+        return withGuidanceFixtures(basemapLayerVisibility(groups, settings, container.layersStore.library.value), guiding, stationStep)
+    }
 
     private val density get() = presentation?.context?.resources?.displayMetrics?.density ?: 1f
 
+    private fun primary() = container.themeStore.accent.value.primaryArgb(carContext, dark)
+
+    /** The phone's trip line in the route slot, alternatives faded under it as guidance offers them, and its location dot. */
     private fun addLayers(style: Style) {
-        val palette = carMapPalette(dark)
-        style.addImage(CarPuck.DOT, CarPuck.dot(palette, density))
-        style.addImage(CarPuck.ARROW, CarPuck.arrow(palette, density))
+        style.addImage(DOT_IMAGE, locationDot(primary(), density))
         style.addSource(GeoJsonSource(ROUTE_SOURCE))
-        style.addSource(GeoJsonSource(GUIDE_SOURCE, GeoJsonOptions().withLineMetrics(true)))
-        style.addSource(GeoJsonSource(PUCK_SOURCE))
+        style.addSource(GeoJsonSource(DOT_SOURCE))
         val chosen = Expression.eq(Expression.get("selected"), true)
-        style.addLayer(routeLayer(ALT_CASE_LAYER, ROUTE_SOURCE, palette.alternateCasing, CASING_WIDTHS).withFilter(Expression.not(chosen)))
-        style.addLayer(routeLayer(ALT_LAYER, ROUTE_SOURCE, palette.alternate, LINE_WIDTHS).withFilter(Expression.not(chosen)))
-        style.addLayer(routeLayer(CASE_LAYER, ROUTE_SOURCE, palette.routeCasing, CASING_WIDTHS).withFilter(chosen))
-        style.addLayer(routeLayer(LINE_LAYER, ROUTE_SOURCE, palette.route, LINE_WIDTHS).withFilter(chosen))
-        style.addLayer(routeLayer(GUIDE_CASE_LAYER, GUIDE_SOURCE, palette.routeCasing, CASING_WIDTHS))
-        style.addLayer(routeLayer(GUIDE_LAYER, GUIDE_SOURCE, palette.route, LINE_WIDTHS))
-        style.addLayer(SymbolLayer(PUCK_LAYER, PUCK_SOURCE).withProperties(
-            PropertyFactory.iconImage(Expression.get("icon")),
-            PropertyFactory.iconRotate(Expression.get("bearing")),
-            PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+        style.addInSlot(routeLine(ALT_LAYER, ROUTE_SOURCE, ALTERNATIVE_COLOR, ALT_WIDTH)
+            .withProperties(PropertyFactory.lineOpacity(ALTERNATIVE_OPACITY)).withFilter(Expression.not(chosen)), "route")
+        style.addInSlot(routeLine(CASE_LAYER, ROUTE_SOURCE, getSegmentCaseColor(DRIVING, null), CASE_WIDTH).withFilter(chosen), "route")
+        style.addInSlot(routeLine(LINE_LAYER, ROUTE_SOURCE, getSegmentColor(DRIVING, null), LINE_WIDTH).withFilter(chosen), "route")
+        style.addLayer(SymbolLayer(DOT_LAYER, DOT_SOURCE).withProperties(
+            PropertyFactory.iconImage(DOT_IMAGE),
             PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
         ))
-        shownProgress = -1.0
     }
-
-    private fun routeLayer(id: String, source: String, color: Int, widths: List<Pair<Float, Float>>) = LineLayer(id, source).withProperties(
-        PropertyFactory.lineColor(color),
-        PropertyFactory.lineWidth(Expression.interpolate(Expression.exponential(1.5f), Expression.zoom(),
-            *widths.map { (zoom, width) -> Expression.stop(zoom, width) }.toTypedArray())),
-        PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
-        PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
-    )
 
     // Saved places
 
@@ -374,7 +433,7 @@ class CarMapSurface(
         val collections = container.collectionsStore.collections.value
         val bookmarks = container.bookmarksStore.bookmarks.value
         val visibility = savedPlacesVisibility(container.strings, collections, bookmarks, container.layersStore.layerVisibility.value,
-            container.layersStore.groupVisibility.value, container.authStore.signedIn.value)
+            container.layersStore.groupVisibility.value, container.authStore.signedIn.value && guided == null)
         val places = savedPlaces(collections, bookmarks, container.privatePointsStore.points.value, visibility)
         style.drawSavedPlaces(places, MarkerRenderer(context), if (dark) "dark" else "light")
     }
@@ -385,36 +444,35 @@ class CarMapSurface(
     private fun watchLocation() = scope.launch {
         container.carPlanner.location.position.filterNotNull().collect { here ->
             if (guided != null) return@collect
-            drawPuck()
+            drawDot()
             if (following && routes.isEmpty()) moveTo(here, animate = true)
         }
     }
 
-    private fun drawPuck(puck: PuckState? = null) {
-        val source = style?.getSourceAs<GeoJsonSource>(PUCK_SOURCE) ?: return
-        val at = puck?.position ?: if (guided == null) container.carPlanner.here else null
-        if (at == null) return source.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
-        source.setGeoJson(Feature.fromGeometry(Point.fromLngLat(at.lng, at.lat)).apply {
-            addStringProperty("icon", if (puck != null) CarPuck.ARROW else CarPuck.DOT)
-            addNumberProperty("bearing", puck?.bearing ?: 0.0)
-        })
+    /** The phone's location dot outside guidance; guidance draws its vehicle instead. */
+    private fun drawDot() {
+        val source = style?.getSourceAs<GeoJsonSource>(DOT_SOURCE) ?: return
+        val at = if (guided == null) container.carPlanner.here else null
+        source.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(at?.let { Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat)) })))
     }
 
     // Frame rate
 
+    /** The phone's render quality, which steps down with battery saver and heat; frames are capped for the head unit. */
     private fun applyFrameCap() {
+        val map = map ?: return
         if (cluster) {
             mapView?.setMaximumFps(CLUSTER_FPS)
-            map?.setRenderQuality(MapLibreMap.RENDER_QUALITY_BATTERY)
+            map.applyRenderQuality(RenderQuality.Battery)
             return
         }
         val power = carContext.getSystemService(PowerManager::class.java)
         val thermal = thermalTierOf(power.currentThermalStatus)
         val saving = container.powerStore.saving.value
         mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain))
-        val battery = carRenderQuality(saving, thermal) == RenderQuality.Battery
-        map?.setRenderQuality(if (battery) MapLibreMap.RENDER_QUALITY_BATTERY else MapLibreMap.RENDER_QUALITY_BALANCED)
-        map?.setTerrainLoadMode(if (battery) TerrainLoadMode.PERFORMANCE else TerrainLoadMode.BALANCED)
+        val quality = mapRenderQuality(saving, lowEnd, thermal)
+        map.applyRenderQuality(quality)
+        map.setPlacementInterval(mapPlacementIntervalMs(quality, thermal))
     }
 
     // Preview
@@ -437,26 +495,9 @@ class CarMapSurface(
         val style = style ?: return
         val features = routes.indices.sortedBy { it == selected }.map { i -> line(routes[i]).apply { addBooleanProperty("selected", i == selected) } }
         style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(features))
-        style.getSourceAs<GeoJsonSource>(GUIDE_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(guided?.let { line(it.points) })))
-        shownProgress = -1.0
     }
 
     private fun line(points: List<Coordinates>) = Feature.fromGeometry(LineString.fromLngLats(points.map { Point.fromLngLat(it.lng, it.lat) }))
-
-    /** Hides the part of the route already driven, as Google Maps does. */
-    private fun trimTravelled(route: NavRoute, puck: PuckState) {
-        val progress = carRouteProgress(puck.s, route.length)
-        val step = carTrimStep(route.length)
-        if (abs(progress - shownProgress) < step) return
-        val style = style ?: return
-        shownProgress = progress
-        val palette = carMapPalette(dark)
-        listOf(GUIDE_CASE_LAYER to palette.routeCasing, GUIDE_LAYER to palette.route).forEach { (id, color) ->
-            style.getLayerAs<LineLayer>(id)?.setProperties(PropertyFactory.lineGradient(Expression.interpolate(Expression.linear(), Expression.lineProgress(),
-                Expression.stop(progress, Expression.color(color and 0x00FFFFFF)),
-                Expression.stop((progress + step / 2).coerceAtMost(1.0), Expression.color(color)))))
-        }
-    }
 
     private fun fitPreview() = fit(routes.flatten())
 
@@ -471,53 +512,126 @@ class CarMapSurface(
 
     // Guidance
 
-    /** Draws the guided route and follows the puck while a session runs; back to the idle map when it ends. */
+    /** Draws the guided route and follows the vehicle while a session runs; back to the idle map when it ends. */
     fun setGuiding(route: NavRoute?) {
         if (route == guided) return
         val started = guided == null && route != null
+        stopGuidance()
         guided = route
         routes = emptyList()
         overview = false
         drawRoutes()
+        drawDot()
+        if (!cluster) drawSavedPlaces()
+        layerGroups?.let { groups -> style?.applyLayerVisibility(layerVisibility(groups)) }
         applyFrameCap()
         if (route == null) {
             loop?.cancel()
             loop = null
-            drawPuck()
             recenter()
-        } else if (started) {
+            return
+        }
+        startGuidance(route)
+        if (started) {
             following = true
+            springs.reset()
             loop?.cancel()
             loop = scope.launch { drawFrames() }
         }
     }
 
+    private fun startGuidance(route: NavRoute) {
+        val map = map ?: return
+        val view = mapView ?: return
+        val disc = NavigationMarker(map, view)
+        marker = disc
+        puck = GuidancePuck(map, disc::draw)
+        if (!cluster) decks = GuidanceDeckRoute(map, view, route, onProfile = { deckProfile = it }, onHidden = {
+            deckHidden = it
+            painted = null
+        })
+        drawGuidanceRoute()
+    }
+
+    private fun stopGuidance() {
+        decks?.remove()
+        decks = null
+        puck?.clearVehicle()
+        puck = null
+        marker?.remove()
+        marker = null
+        painted = null
+        style?.clearGuidanceRoute()
+    }
+
+    private fun drawGuidanceRoute() {
+        val style = style ?: return
+        val route = guided ?: return style.clearGuidanceRoute()
+        style.addGuidanceRoute(route)
+        painted = null
+    }
+
+    /** Greys the route behind the traveller to the metre, as the phone does. */
+    private fun paintTravelled(route: NavRoute, s: Double) {
+        val drawing = GuidanceDrawing(route, floor(s))
+        if (drawing == painted) return
+        painted = drawing
+        style?.paintGuidanceRoute(drawing, deckHidden)
+        if (decks != null) map?.paintDeckRoute(drawing)
+    }
+
+    /** The phone's guidance loop: each frame places the vehicle and, while following, springs the camera to the framing. */
     private suspend fun drawFrames() {
         val store = container.guidanceStore
+        val speed = FramingSpeed()
+        var heldZoom: Double? = null
+        var heldFacing: Double? = null
+        var last = 0L
         while (scope.isActive) {
-            val route = guided
-            val puck = store.samplePuck()
-            if (route != null && puck != null) {
-                drawPuck(puck)
-                trimTravelled(route, puck)
-                if (following) follow(route, puck)
-            }
             delay(1000L / if (cluster) CLUSTER_FPS else carFrameCap(gesturing, true, false))
+            val now = System.nanoTime()
+            val dt = if (last == 0L) 0.0 else (now - last) / 1e9
+            last = now
+            val route = guided ?: continue
+            val puck = store.samplePuck() ?: continue
+            val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
+            val travelMode = travelModeAt(route, puck.s)
+            val facing = container.facingService.sample()
+            val prefs = container.navigationPreferencesStore.guidance.value
+            val budget = navPowerBudget(container.powerStore.saver.value)
+            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelMode), budget.allow3d && !cluster)
+            this.puck?.draw(vehicle, puck, shown, facing?.bearing, liftAt(deckProfile, puck.s))
+            paintTravelled(route, puck.s)
+            heldFacing = facing?.compass?.let { holdBearing(heldFacing, it) }
+            if (!following) continue
+            val mode = if (cluster) clusterCameraMode(prefs.cameraMode) else navCameraMode(prefs.cameraMode, budget)
+            val pull = heldFacing?.takeIf { facing != null && facing.weight > 0 }?.let { FacingPull(it, facing!!.weight) }
+            val input = FramingInput(route, puck, mode, prefs.bearingMode, travelMode, viewportHeightDp() ?: continue,
+                speed = speed.step(framingSpeed(route, puck, travelMode), System.currentTimeMillis() / 1000.0), facing = pull)
+            val target = frameCamera(input)
+            heldZoom = holdZoom(heldZoom, target.zoom, target.framingManeuver)
+            place(shown, springs.zoom(heldZoom, dt), springs.pitch(target.pitch, dt), springs.bearing(target.bearing, dt), target.focal)
         }
     }
 
-    private fun follow(route: NavRoute, puck: PuckState) {
+    private fun followArea(): CarArea? {
+        val view = mapView ?: return null
+        return stable ?: CarArea(0, 0, view.width, view.height)
+    }
+
+    /** The framing works in dp, as on the phone, so a dense head unit frames the same road as a sparse one. */
+    private fun viewportHeightDp(): Double? {
+        val area = followArea() ?: return null
+        return ((area.bottom - area.top) / density).toDouble().takeIf { it > 0 }
+    }
+
+    private fun place(at: Coordinates, zoom: Double, pitch: Double, bearing: Double, focal: Double) {
         val view = mapView ?: return
-        val area = stable ?: CarArea(0, 0, view.width, view.height)
-        val height = (area.bottom - area.top).toDouble()
-        if (height <= 0) return
-        val mode = if (cluster) clusterCameraMode(container.navigationPreferencesStore.guidance.value.cameraMode) else CameraMode.Follow3d
-        val target = frameCamera(FramingInput(route, puck, mode, BearingMode.LookAhead, travelModeAt(route, puck.s), height))
-        val desired = area.top + target.focal * height
-        val bottom = (view.height - area.top - 2 * (desired - area.top)).toInt().coerceAtLeast(0)
-        map?.setPadding(area.left, area.top, view.width - area.right, bottom)
+        val area = followArea() ?: return
+        val (left, top, right, bottom) = carFollowPadding(view.width, view.height, area, focal)
+        map?.setPadding(left, top, right, bottom)
         map?.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
-            .target(LatLng(puck.position.lat, puck.position.lng)).zoom(target.zoom).tilt(target.pitch).bearing(target.bearing).build()))
+            .target(LatLng(at.lat, at.lng)).zoom(zoom).tilt(pitch).bearing(bearing).build()))
     }
 
     // Moving the map
@@ -555,6 +669,7 @@ class CarMapSurface(
     private fun setFollowing(on: Boolean) {
         if (following == on) return
         following = on
+        if (on) springs.reset()
         onFollowingChange(on)
     }
 
@@ -566,10 +681,13 @@ class CarMapSurface(
         // Without a fix, the last known place, so the map never opens on the open ocean.
         val here = container.carPlanner.here ?: container.carPlanner.lastPlace ?: return
         moveTo(here, animate = false)
-        drawPuck()
+        drawDot()
     }
 
-    /** Centres [here] in the visible area; the first move jumps to [IDLE_ZOOM], later ones keep the user's zoom. */
+    /**
+     * Centres [here] in the visible area, north-up at the pitch the phone's map was left at; the first move jumps to
+     * the phone's Locate zoom, later ones keep the user's zoom.
+     */
     private fun moveTo(here: Coordinates, animate: Boolean) {
         val map = map ?: return
         // The display's size, not the view's: the view isn't laid out yet when the map first loads.
@@ -577,8 +695,9 @@ class CarMapSurface(
         val (left, top, right, bottom) = carMapPadding(width, height, visible)
         map.setPadding(left, top, right, bottom)
         val ease = animate && placed
+        val pitch = if (cluster) 0.0 else container.mapStore.persistedCamera?.pitch ?: 0.0
         val update = CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
-            .target(LatLng(here.lat, here.lng)).zoom(if (ease) map.cameraPosition.zoom else IDLE_ZOOM).bearing(0.0).tilt(0.0).build())
+            .target(LatLng(here.lat, here.lng)).zoom(if (ease) map.cameraPosition.zoom else LOCATE_ZOOM).bearing(0.0).tilt(pitch).build())
         if (ease) map.easeCamera(update, MOVE_MS) else map.moveCamera(update)
         placed = true
     }
@@ -587,18 +706,16 @@ class CarMapSurface(
 
     private companion object {
         const val ROUTE_SOURCE = "car-route"
-        const val GUIDE_SOURCE = "car-guide"
-        const val PUCK_SOURCE = "car-puck"
-        const val ALT_CASE_LAYER = "car-route-alt-case"
+        const val DOT_SOURCE = "car-dot"
         const val ALT_LAYER = "car-route-alt"
         const val CASE_LAYER = "car-route-case"
         const val LINE_LAYER = "car-route-line"
-        const val GUIDE_CASE_LAYER = "car-guide-case"
-        const val GUIDE_LAYER = "car-guide-line"
-        const val PUCK_LAYER = "car-puck"
-        val LINE_WIDTHS = listOf(10f to 4f, 14f to 7f, 17f to 14f, 20f to 36f)
-        val CASING_WIDTHS = listOf(10f to 6f, 14f to 10f, 17f to 19f, 20f to 46f)
-        const val IDLE_ZOOM = 15.0
+        const val DOT_LAYER = "car-dot"
+        const val DOT_IMAGE = "car-dot"
+        const val DRIVING = "driving"
+        const val LINE_WIDTH = 6f
+        const val CASE_WIDTH = 8f
+        const val ALT_WIDTH = 6f
         const val PADDING = 48
         const val RESUME_AFTER_MS = 8_000L
         const val MOVE_MS = 800

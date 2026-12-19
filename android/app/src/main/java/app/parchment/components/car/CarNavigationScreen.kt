@@ -31,8 +31,8 @@ import androidx.lifecycle.lifecycleScope
 import app.parchment.R
 import app.parchment.components.guidance.BannerContent
 import app.parchment.components.guidance.bannerContent
-import app.parchment.lib.car.CAR_DAY
-import app.parchment.lib.car.CAR_NIGHT
+import app.parchment.lib.car.CAR_TURN_CARD_DAY
+import app.parchment.lib.car.CAR_TURN_CARD_NIGHT
 import app.parchment.lib.car.CarShownEstimate
 import app.parchment.lib.car.CarTimeColor
 import app.parchment.lib.car.carDistance
@@ -110,7 +110,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         val state = store.state.value
         if (state.status == GuidanceStatus.Arrived) return arrival(state)
         val template = NavigationTemplate.Builder()
-            .setBackgroundColor(CarColor.createCustom(CAR_DAY.turnCard, CAR_NIGHT.turnCard))
+            .setBackgroundColor(CarColor.createCustom(CAR_TURN_CARD_DAY, CAR_TURN_CARD_NIGHT))
             .setActionStrip(actions())
             .setMapActionStrip(mapActions(carContext, session))
         val info = message(state)

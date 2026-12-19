@@ -23,7 +23,7 @@ import { unmappedNoteText } from '../../lib/web-place/unmapped-note'
 import type { LanguageModelCapability } from '../../types/language-model.types'
 import type { Place, PlaceDraft, WebPlaceLookup } from '../../types/place.types'
 import type { LatLng } from '../../types/ask.types'
-import { SITE_TOKENS, readSite } from './site-reader.service'
+import { SITE_TOKENS, readPress, readSite } from './site-reader.service'
 
 /** How far from where the user is looking a namesake still counts as the place they mean. */
 const MAX_DISTANCE_KM = 60
@@ -56,8 +56,15 @@ const officialSites = new MemoCache<OfficialSites>({
   keep: (sites) => sites !== null,
 })
 
+/** Articles giving a business's address, so each site tried for it doesn't search again. */
+const pressReports = new MemoCache<Awaited<ReturnType<typeof readPress>>>({
+  max: 500,
+  ttlMs: 6 * 60 * 60_000,
+  keep: (report) => report !== null,
+})
+
 /** A stage of a lookup, as it starts or learns more, so a caller can show the work. */
-export type WebPlaceStage = 'site' | 'read' | 'classify' | 'images' | 'fields' | 'locate' | 'map'
+export type WebPlaceStage = 'site' | 'read' | 'press' | 'classify' | 'images' | 'fields' | 'locate' | 'map'
 
 export interface WebPlaceOptions {
   near: LatLng
@@ -122,23 +129,37 @@ async function lookUpSite(
     return { status: 'not-found', reason: 'Only review and delivery sites list it.' }
   }
   let business = site?.business
-  if (!business) {
-    if (!options.address) return { status: 'not-found', reason: unreadReason(website, !!site) }
-    business = { name, types: [] }
-  } else {
+  if (business) {
     if (business.closed) return { status: 'not-found', reason: 'Its website says it has closed.' }
     if (!isNamed(business, site!.names)) {
       return { status: 'not-found', reason: `${hostOf(url)} is for a different place, ${business.name}.` }
     }
     business = { ...business, name: siteName(site!.names, business.name, name) }
   }
-  if (options.address) business = { ...business, address: userAddress(options.address), addressFrom: 'you' }
+  let reportedBy: string | undefined
+  if (options.address) {
+    business = { ...(business ?? { name, types: [] }), address: userAddress(options.address), addressFrom: 'you' }
+  } else if (!business?.address?.street) {
+    const press = await pressReports.get(`${query}|${options.near.lat.toFixed(2)},${options.near.lng.toFixed(2)}`, () =>
+      readPress(query, options),
+    )
+    if (press) {
+      reportedBy = hostOf(press.url)
+      business = {
+        ...(business ?? { name, types: [] }),
+        address: press.business.address,
+        addressFrom: 'press',
+        preset: business?.preset ?? press.business.preset,
+      }
+    }
+  }
+  if (!business) return { status: 'not-found', reason: unreadReason(website, !!site) }
   if (!business.address?.street) {
-    return { status: 'not-found', reason: `${hostOf(url)} doesn't list a street address.` }
+    return { status: 'not-found', reason: `Neither ${hostOf(url)} nor articles about it give a street address.` }
   }
 
   draft(business, url)
-  const from = business.addressFrom && ADDRESS_FROM[business.addressFrom]
+  const from = reportedBy ? `from ${reportedBy}` : business.addressFrom && ADDRESS_FROM[business.addressFrom as keyof typeof ADDRESS_FROM]
   options.progress?.('locate', [addressLine(business.address), from].filter(Boolean).join(' · '))
   const geocoded = await geocodeAddress(business, options.near)
   if (geocoded) business = { ...business, address: geocodedAddress(business.address, geocoded.match) }
@@ -161,7 +182,7 @@ async function lookUpSite(
   const place = webPlace(business, socialPage(url) ?? siteRoot(url), center, options.language, vacant)
   await webPlaces.get(place.externalIds[SOURCE.WEB], async () => place)
   options.draft?.(place)
-  return { status: 'found', place, corroboratedBy }
+  return { status: 'found', place, corroboratedBy: reportedBy ? [...new Set([reportedBy, ...corroboratedBy])] : corroboratedBy }
 }
 
 /** Why a page gave no business: a social site walls off visitors it doesn't trust, so ask for the address instead. */
@@ -169,10 +190,10 @@ function unreadReason(website: string, opened: boolean): string {
   const host = hostOf(website)
   if (!opened) {
     return socialPage(website)
-      ? `${host} only shows the page to signed-in visitors. Its street address would place it.`
+      ? `${host} only shows the page to signed-in visitors, and no article about it gives a street address.`
       : `Couldn't open ${host}.`
   }
-  return `${host} doesn't say enough about the business. Its street address would place it.`
+  return `${host} doesn't say enough about the business, and no article about it gives a street address.`
 }
 
 const SITE_BRIEF =

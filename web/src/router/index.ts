@@ -9,34 +9,19 @@ import { installGuards, redirectUnauthorized } from './guards'
 import { mapRoute } from './routes/map-routes'
 import { settingsRoute } from './routes/settings-routes'
 
-// Drafts awaiting approval: routed in development, or when a build sets VITE_LEGAL_PAGES.
-const LEGAL_ROUTES: RouteRecordRaw[] =
-  import.meta.env.DEV || import.meta.env.VITE_LEGAL_PAGES === 'true'
-    ? [
-        {
-          path: '/privacy',
-          name: AppRoute.PRIVACY,
-          component: () => import('@/views/legal/LegalPage.vue'),
-          props: { doc: 'privacy' },
-          meta: { auth: false, hideUI: true },
-        },
-        {
-          path: '/terms',
-          name: AppRoute.TERMS,
-          component: () => import('@/views/legal/LegalPage.vue'),
-          props: { doc: 'terms' },
-          meta: { auth: false, hideUI: true },
-        },
-      ]
-    : []
-
-const DELETE_ACCOUNT_ROUTE: RouteRecordRaw = {
-  path: '/delete-account',
-  name: AppRoute.DELETE_ACCOUNT,
+const legalRoute = (path: string, name: AppRoute, doc: string): RouteRecordRaw => ({
+  path,
+  name,
   component: () => import('@/views/legal/LegalPage.vue'),
-  props: { doc: 'delete-account' },
+  props: { doc },
   meta: { auth: false, hideUI: true },
-}
+})
+
+const LEGAL_ROUTES: RouteRecordRaw[] = [
+  legalRoute('/privacy', AppRoute.PRIVACY, 'privacy'),
+  legalRoute('/terms', AppRoute.TERMS, 'terms'),
+  legalRoute('/delete-account', AppRoute.DELETE_ACCOUNT, 'delete-account'),
+]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -73,7 +58,6 @@ const router = createRouter({
       },
     },
     ...LEGAL_ROUTES,
-    DELETE_ACCOUNT_ROUTE,
     mapRoute,
     settingsRoute,
     {

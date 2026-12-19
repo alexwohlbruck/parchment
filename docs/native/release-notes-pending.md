@@ -78,3 +78,4 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 * Opening a map file while signed out now says you need to sign in.
 * Route lines over sloping bridges have smooth edges.
 * Android: buttons and lists in the guidance card and other sheets respond to every tap again, the steps list scrolls, and turning the phone while navigating no longer closes the app.
+* Location history: deleting a single point waiting to upload now says "1 point" instead of "1 points".

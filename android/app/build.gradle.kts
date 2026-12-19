@@ -67,7 +67,7 @@ android {
     }
 
     // Profile builds ship like release, so they take release's stand-ins for debug-only screens.
-    sourceSets.getByName("profile").java.srcDir("src/release/java")
+    sourceSets.getByName("profile").kotlin.srcDir("src/release/java")
     sourceSets.getByName("car") {
         kotlin.srcDir("src/debug/java")
         res.srcDir("src/debug/res")

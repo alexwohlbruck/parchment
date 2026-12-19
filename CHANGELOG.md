@@ -60,6 +60,7 @@
 
 ### Changed
 
+* Android Auto: the car's map now looks like your phone's, with 3D terrain and buildings, detailed roads, your basemap, your chosen vehicle and the same route colours.
 * Mac: the sidebar toggle, weather, map controls and your account sit in the window's toolbar as native Mac buttons, and stay put whatever page is open.
 * The weather on the map is a glass chip with a full-colour icon. On Mac, map info moves to the bottom left.
 * iPhone, iPad, Mac, Apple Watch and Android: features your plan doesn't include now say which plan has them.

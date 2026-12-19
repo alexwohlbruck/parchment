@@ -52,10 +52,10 @@ A second map instance, separate from the phone's, created when the car connects 
 | Where content may go | The window's safe area and `CPMapTemplate`'s map-button guide (`CPWindow.mapButtonSafeAreaLayoutGuide`) | `onStableAreaChanged` for the camera's padding; `onVisibleAreaChanged` only to keep the puck clear when the action strip hides |
 | Night | `CPTemplateApplicationScene.contentStyle` (`.dark`/`.light`), with `contentStyleDidChange` | `CarContext.isDarkMode`, re-read in `Session.onCarConfigurationChanged` |
 
-- **Style:** the user's basemap and its own dark variant (09), with the phone's extras left off: no canvases, friends, trackers, timeline, transit vehicles, offline-area outlines or tools. Saved places and the guidance route stay. As on iOS guidance (14e), symbol layers other than place names, road names, shields and water names are hidden while guiding.
+- **Style:** the phone's map as the user left it: their basemap (standard, or satellite and hybrid over their imagery stack) in the car's light or dark (09), with their labels, layer groups and 3D (terrain, buildings, objects, decks, shading), through the phone's own `MapLook`. The phone's extras are left off: no canvases, friends, trackers, timeline, transit vehicles, offline-area outlines or tools. Saved places stay. While guiding, the basemap is quieted exactly as the phone's guidance quiets it (14e): POI and transit labels, saved places and fixture signs are hidden.
 - **Tiles and offline:** the same ambient cache and offline packs as the phone (21b), so saved areas draw in the car with no network, and 21f's preload along the route serves both maps.
-- **Camera:** idle, north-up on the puck at zoom 15, 2D. Guidance uses `CameraFraming` with the car's stable area as padding: 3D follow, heading up, the puck in the lower third, as 14e. Zoom and pan (below) leave follow; Recenter resumes it, and it resumes by itself 8 s after the last pan as on the phone.
-- **Puck:** the same navigation arrow as the phone's guidance marker, sized for the car's dpi.
+- **Camera:** idle, north-up on the puck at the phone's Locate zoom (16) and the pitch the phone's map was left at. North-up because the car has no rotate gesture or compass. Guidance runs the phone's loop (14e): `CameraFraming` with the user's camera and bearing settings, framing speed, facing pull, zoom hold and the phone's springs, in the car's stable area measured in dp, the puck at the framing's focal point. Zoom and pan (below) leave follow; Recenter resumes it, and it resumes by itself 8 s after the last pan as on the phone.
+- **Puck and lines:** the phone's own. Idle, the phone's location dot in the theme's accent. Guiding, the vehicle the user picked (3D model, or the navigation disc in its colour) lifted onto bridge decks, the guided route with its travelled part greyed and laid over the decks, from the same code as the phone's guidance. Route previews draw the phone's trip line in its driving colours, in the route slot under labels, with alternatives faded grey under it.
 - **Map buttons:** iOS `CPMapButton`s: zoom in, zoom out (`map.controls.zoomIn`, `.zoomOut`), pan (`guidance.car.pan`), Recenter (`guidance.camera.resume`) when not following. Android a map `ActionStrip` through `MapController` with `Action.PAN`, zoom in, zoom out and Recenter.
 - **Panning:** iOS `showPanningInterface(animated:)`, then `mapTemplate(_:panWith:)` moves the camera a third of the view per press, and `didUpdatePanGestureWithTranslation` drags it on touch screens. Android `SurfaceCallback.onScroll`, `onFling` and `onScale` (and `onClick` to recentre on a double tap where the host sends it).
 
@@ -68,7 +68,7 @@ A phone driving a car screen is usually on a dash mount, charging and in the sun
 | Pan, zoom, fling | 60 | 60 | 30 |
 | Following during guidance | 60 | 30 | 30 |
 | Still (no camera motion) | Draws on change only | Draws on change only | Draws on change only |
-| Render tier (`RenderTier` / `mapRenderQuality`) | Balanced at most | Balanced | Battery |
+| Render tier (`RenderTier` / `mapRenderQuality`) | The phone's: High, Balanced on a low-end phone | Balanced | Battery |
 
 - **Never the display's own rate** in the car: head units run 60 Hz or less, and CarPlay encodes the frame as video.
 - **The phone's map while the car is connected:** guidance or browsing on the car caps the phone's map at 30 fps when no finger is on it, one render tier lower than it would be. With the phone locked it doesn't draw at all (14e).

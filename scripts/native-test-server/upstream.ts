@@ -18,6 +18,20 @@ export function isPublicRead(method: string, path: string): boolean {
   return (method === 'GET' || method === 'HEAD') && PUBLIC_READS.some((pattern) => pattern.test(path))
 }
 
+/** A production computation that reads no account data, such as a route plan; null when it fails. */
+export async function computeUpstream(path: string, body: unknown): Promise<any | null> {
+  try {
+    const res = await fetch(UPSTREAM + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': 'parchment-native-test-server' },
+      body: JSON.stringify(body),
+    })
+    return res.ok ? await res.json() : null
+  } catch {
+    return null
+  }
+}
+
 const FORWARDED_HEADERS = ['accept', 'accept-language', 'range', 'if-none-match', 'if-modified-since']
 
 /** A read-only search that takes a POST body, such as `POST /search/category`; sent with no token or cookies. */

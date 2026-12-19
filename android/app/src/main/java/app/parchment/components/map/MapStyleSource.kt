@@ -168,6 +168,10 @@ fun layerVisibility(source: MapStyleSource, settings: MapSettings, library: Laye
     basemapLayerVisibility(source.layerGroups, settings, library) +
         source.overlayLayerIds.mapNotNull { (templateId, layerId) -> library.layer(templateId)?.let { layerId to (it.visible && templateId != hidden) } }
 
+/** The settings with the basemap's POI labels stood down, and its transit labels too while [quiet], as guidance keeps it. */
+fun MapSettings.quieted(quiet: Boolean, poisStandDown: Boolean = quiet) =
+    copy(poiLabels = poiLabels && !poisStandDown, transitLabels = transitLabels && !quiet)
+
 /** Whether each basemap layer the settings and the library's groups switch shows: labels, indoor and basemap groups. */
 fun basemapLayerVisibility(groups: LayerGroups, settings: MapSettings, library: LayerLibrary): Map<String, Boolean> =
     groupedLayerVisibility(groups, settings.labels, settings.indoorMaps, basemapGroupVisibility(library))

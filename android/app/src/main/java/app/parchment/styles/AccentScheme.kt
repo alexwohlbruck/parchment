@@ -1,7 +1,10 @@
 package app.parchment.styles
 
+import android.content.Context
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -35,6 +38,12 @@ sealed interface AccentChoice {
 }
 
 val AccentColor.id get() = name.lowercase()
+
+/** The theme's primary colour as ARGB, for what draws outside Compose, such as the car's map. */
+fun AccentChoice.primaryArgb(context: Context, dark: Boolean): Int = when (this) {
+    AccentChoice.Wallpaper -> (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary.toArgb()
+    is AccentChoice.Accent -> Color((if (dark) color.dark else color.light).primary).toArgb()
+}
 
 /** The shade-500 palette colour the picker's dot shows. */
 val AccentColor.swatch get() = Color(PaletteHue.valueOf(name).shade(500))

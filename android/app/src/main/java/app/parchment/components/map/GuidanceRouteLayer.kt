@@ -85,7 +85,7 @@ internal fun GuidanceRouteEffect(state: MapCanvasState, mapView: MapView) {
     }
 }
 
-private fun Style.addGuidanceRoute(route: NavRoute) {
+internal fun Style.addGuidanceRoute(route: NavRoute) {
     val line = drawnLine(route)
     val geometry = LineString.fromLngLats(line.points.map { Point.fromLngLat(it.lng, it.lat) })
     removeLayer(LINE_LAYER)
@@ -114,7 +114,7 @@ private fun guidanceLine(id: String, width: Expression, offset: Expression?) = L
     *listOfNotNull(offset?.let(PropertyFactory::lineOffset)).toTypedArray(),
 )
 
-private fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>) {
+internal fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>) {
     val route = drawing.route
     val progress = route.laneLine?.let(::drawnProgress)
     val main = routeGradient(route, drawing.travelled, { getSegmentColor(it.mode, it.lineColor) }, TRAVELLED_COLOR, progress, hidden)
@@ -139,7 +139,7 @@ private fun Style.drawAlternative(line: List<Coordinates>?) {
     addSource(GeoJsonSource(ALTERNATIVE_SOURCE, LineString.fromLngLats(line.map { Point.fromLngLat(it.lng, it.lat) })))
     val layer = LineLayer(ALTERNATIVE_SOURCE, ALTERNATIVE_SOURCE).withProperties(
         PropertyFactory.lineColor(ALTERNATIVE_COLOR),
-        PropertyFactory.lineOpacity(0.55f),
+        PropertyFactory.lineOpacity(ALTERNATIVE_OPACITY),
         PropertyFactory.lineWidth(widths(12.0 to 4.0, 18.0 to 14.0)),
         PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
@@ -147,9 +147,10 @@ private fun Style.drawAlternative(line: List<Coordinates>?) {
     if (getLayer(CASE_LAYER) != null) addLayerBelow(layer, CASE_LAYER) else addInSlot(layer, "middle")
 }
 
-private const val ALTERNATIVE_COLOR = "#6b7280"
+internal const val ALTERNATIVE_COLOR = "#6b7280"
+internal const val ALTERNATIVE_OPACITY = 0.55f
 
-private fun Style.clearGuidanceRoute() {
+internal fun Style.clearGuidanceRoute() {
     removeLayer(LINE_LAYER)
     removeLayer(CASE_LAYER)
     removeSource(SOURCE)

@@ -40,6 +40,7 @@ import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.RuntimeLayers
 import app.parchment.components.map.controls.StartupLocate
 import app.parchment.components.map.layerVisibility
+import app.parchment.components.map.quieted
 import app.parchment.components.map.rememberMapCanvasState
 import app.parchment.components.map.rememberMapStyleSource
 import app.parchment.lib.imagery.availableImagery
@@ -206,7 +207,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val stationStep by remember { guidanceStore.transit.state.map { it.stationGuide != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
     val previewHidden by container.layerPreviewStore.hiddenLayerId.collectAsStateWithLifecycle()
     val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep, previewHidden) {
-        val shown = settings.copy(poiLabels = settings.poiLabels && !poisStandDown, transitLabels = settings.transitLabels && !quiet)
+        val shown = settings.quieted(quiet, poisStandDown)
         withGuidanceFixtures(source?.let { layerVisibility(it, shown, library, previewHidden) }.orEmpty(), isGuiding, stationStep)
     }
     val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true

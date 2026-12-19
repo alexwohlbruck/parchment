@@ -101,10 +101,6 @@ class BackgroundLocationFlow internal constructor(
                 memory.backgroundAsked = true
                 permissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
             }
-            BackgroundStep.Motion -> {
-                memory.motionAsked = true
-                permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-            }
             BackgroundStep.Notifications -> {
                 memory.notificationsAsked = true
                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -133,7 +129,6 @@ class BackgroundLocationFlow internal constructor(
         precise = granted(Manifest.permission.ACCESS_FINE_LOCATION),
         background = ask(Manifest.permission.ACCESS_BACKGROUND_LOCATION, memory.backgroundAsked),
         disclosureShown = memory.disclosureShown,
-        motion = ask(Manifest.permission.ACTIVITY_RECOGNITION, memory.motionAsked),
         notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ask(Manifest.permission.POST_NOTIFICATIONS, memory.notificationsAsked) else null,
     )
 }

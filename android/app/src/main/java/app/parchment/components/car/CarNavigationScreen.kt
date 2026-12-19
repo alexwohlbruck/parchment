@@ -66,6 +66,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
     private var sentTrip: Triple<Int?, Boolean, CarShownEstimate>? = null
 
     init {
+        marker = MARKER
         lifecycleScope.launch {
             store.state.collect { state ->
                 sendTrip(state)
@@ -219,9 +220,11 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
             .build()
     }
 
-    /** Mute and End. */
+    /** Route options, Mute and End. */
     private fun actions(): ActionStrip {
         val strip = ActionStrip.Builder()
+        strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_more_vert))
+            .setOnClickListener { screenManager.push(CarRouteOptionsScreen(carContext, session)) }.build())
         strip.addAction(Action.Builder().setIcon(carIcon(carContext, if (store.isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up))
             .setOnClickListener {
                 store.toggleMute()
@@ -257,9 +260,11 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         session.updateTrip(trip.build())
     }
 
-    private companion object {
-        const val OFFER_ALERT_ID = 1
-        const val OFFER_ALERT_MS = 10_000L
+    companion object {
+        /** Where the route options return to once a choice is made. */
+        const val MARKER = "guidance"
+        private const val OFFER_ALERT_ID = 1
+        private const val OFFER_ALERT_MS = 10_000L
     }
 }
 

@@ -18,7 +18,7 @@ import app.parchment.lib.car.CarCollection
 import app.parchment.lib.car.CarSearchResults
 import app.parchment.lib.car.carPlace
 import app.parchment.lib.car.carSearchNotices
-import app.parchment.lib.guidance.AlongRouteCategory
+import app.parchment.lib.place.CommonCategory
 import app.parchment.types.Coordinates
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 /** Car search (14h-a): the app's search biased to the car map, with recent searches while nothing is typed. */
 class CarSearchScreen(carContext: CarContext, private val session: CarMainSession, private val initial: String?) : Screen(carContext) {
     private val container = session.container
-    private val driveTimes = CarDriveTimes(this, container.carPlanner, container.strings)
+    private val driveTimes = CarDriveTimes(this, container.carPlanner)
     private var query = initial.orEmpty()
     private var results = CarSearchResults()
     private var loading = false
@@ -91,9 +91,9 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
 }
 
 /** Places of one category around the car, nearest first, each with its drive time. */
-class CarCategoryScreen(carContext: CarContext, private val session: CarMainSession, private val category: AlongRouteCategory) : Screen(carContext) {
+class CarCategoryScreen(carContext: CarContext, private val session: CarMainSession, private val category: CommonCategory) : Screen(carContext) {
     private val container = session.container
-    private val driveTimes = CarDriveTimes(this, container.carPlanner, container.strings)
+    private val driveTimes = CarDriveTimes(this, container.carPlanner)
     private var results: CarSearchResults? = null
 
     init {
@@ -106,14 +106,14 @@ class CarCategoryScreen(carContext: CarContext, private val session: CarMainSess
     }
 
     override fun onGetTemplate(): Template {
-        val list = ListTemplate.Builder().setHeader(Header.Builder().setTitle(carTitle(category.shortName)).setStartHeaderAction(Action.BACK).build())
+        val list = ListTemplate.Builder().setHeader(Header.Builder().setTitle(carTitle(container.strings.t(category.labelKey))).setStartHeaderAction(Action.BACK).build())
         val found = results
         if (found == null) {
             list.setLoading(true)
         } else {
             list.setSingleList(ItemList.Builder().apply {
                 carSearchNotices(found, container.strings).forEach { addItem(Row.Builder().setTitle(it).build()) }
-                found.places.take(limit).forEach { addItem(placeRow(carContext, session, it, driveTimes.detail(it))) }
+                found.places.take(limit).forEach { addItem(placeRow(carContext, session, it, driveTimes.detail(it), carCategoryIcon(carContext, category))) }
             }.build())
         }
         return MapWithContentTemplate.Builder().setContentTemplate(list.build())

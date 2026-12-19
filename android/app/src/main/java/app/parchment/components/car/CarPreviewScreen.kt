@@ -84,7 +84,7 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
             else -> {
                 // A list's floating button can't carry a label, and some hosts drop a header action that has only one.
                 header.addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_navigation)).setTitle(t.t("guidance.start"))
-                    .setFlags(Action.FLAG_PRIMARY)
+                    .setFlags(Action.FLAG_PRIMARY).setBackgroundColor(carAccent(carContext, session))
                     .setOnClickListener { start(loaded[selected]) }.build())
                 val metric = container.appStore.unitSystem.value == UnitSystem.Metric
                 val items = ItemList.Builder().setOnSelectedListener { index ->
@@ -93,10 +93,9 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
                     invalidate()
                 }.setSelectedIndex(selected)
                 loaded.forEach { choice ->
-                    val note = listOfNotNull(choice.comparison, choice.via).joinToString(" · ")
-                    items.addItem(Row.Builder().setTitle(formatDurationLong(choice.trip.totalDuration))
-                        .apply { if (note.isNotEmpty()) addText(note) }
-                        .addText(formatDistance(choice.trip.totalDistance, metric)).build())
+                    val note = listOfNotNull(formatDistance(choice.trip.totalDistance, metric), choice.via).joinToString(" · ")
+                    items.addItem(Row.Builder().setTitle(formatDurationLong(choice.trip.totalDuration)).addText(note)
+                        .apply { choice.comparison?.let(::addText) }.build())
                 }
                 list.setSingleList(items.build())
             }

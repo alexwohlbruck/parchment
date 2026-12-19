@@ -1,6 +1,8 @@
 package app.parchment.components.car
 
+import android.annotation.SuppressLint
 import android.app.Presentation
+import android.location.Location
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -28,7 +30,8 @@ import app.parchment.components.map.clearGuidanceRoute
 import app.parchment.components.map.isLowEndDevice
 import app.parchment.components.map.markers.GuidancePuck
 import app.parchment.components.map.markers.NavigationMarker
-import app.parchment.components.map.markers.locationDot
+import app.parchment.components.map.markers.addLocationDotImages
+import app.parchment.components.map.markers.locationDotOptions
 import app.parchment.components.map.paintDeckRoute
 import app.parchment.components.map.paintGuidanceRoute
 import app.parchment.components.map.quieted
@@ -45,8 +48,7 @@ import app.parchment.lib.car.CarArea
 import app.parchment.lib.car.carFollowPadding
 import app.parchment.lib.car.carMapPadding
 import app.parchment.lib.car.clusterCameraMode
-import app.parchment.lib.directions.getSegmentCaseColor
-import app.parchment.lib.directions.getSegmentColor
+import app.parchment.lib.directions.segmentColors
 import app.parchment.lib.guidance.CameraSprings
 import app.parchment.lib.guidance.DeckProfile
 import app.parchment.lib.guidance.FacingPull
@@ -99,14 +101,14 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
@@ -165,6 +167,9 @@ class CarMapSurface(
     /** Tells the screens to rebuild their map buttons when following stops or starts. */
     var onFollowingChange: (Boolean) -> Unit = {}
 
+    /** A tap on the map; Android Auto shows the hidden map buttons again only for a fresh template. */
+    var onTouch: () -> Unit = {}
+
     override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
         val surface = surfaceContainer.surface ?: return
         val size = Triple(surfaceContainer.width, surfaceContainer.height, surfaceContainer.dpi)
@@ -208,7 +213,10 @@ class CarMapSurface(
         map?.moveCamera(CameraUpdateFactory.zoomTo(current + kotlin.math.log2(scaleFactor.toDouble())))
     }
 
-    override fun onClick(x: Float, y: Float) = recenter()
+    override fun onClick(x: Float, y: Float) {
+        onTouch()
+        recenter()
+    }
 
     fun release() {
         loop?.cancel()
@@ -365,7 +373,9 @@ class CarMapSurface(
         val settings = container.mapStore.settings.value
         val shown = map3d()
         loaded.style.applyLayerVisibility(layerVisibility(groups))
-        loaded.style.addImage(DOT_IMAGE, locationDot(primary(), density))
+        dressDot(loaded.style)
+        paintPreviewLines(loaded.style)
+        painted = null
         look.setBuildings3d(loaded.style, loaded.source.controls.buildings3d, shown.buildings)
         look.setTerrain(loaded, shown.terrain, shown.objects)
         look.setObjects(loaded, shown.objects, settings.seasons, reduceMotion(carContext.contentResolver, container.powerStore.saver.value))
@@ -399,22 +409,25 @@ class CarMapSurface(
 
     private fun primary() = container.themeStore.accent.value.primaryArgb(carContext, dark)
 
+    /** The phone's Material You primary, which the car's driving lines take in place of the driving colour. */
+    private fun accent() = "#%06x".format(primary() and 0xFFFFFF)
+
+    private fun paintPreviewLines(style: Style) {
+        val colors = segmentColors(DRIVING, null, accent())
+        style.getLayer(CASE_LAYER)?.setProperties(PropertyFactory.lineColor(colors.case))
+        style.getLayer(LINE_LAYER)?.setProperties(PropertyFactory.lineColor(colors.main))
+    }
+
     /** The phone's trip line in the route slot, alternatives faded under it as guidance offers them, and its location dot. */
     private fun addLayers(style: Style) {
-        style.addImage(DOT_IMAGE, locationDot(primary(), density))
         style.addSource(GeoJsonSource(ROUTE_SOURCE))
-        style.addSource(GeoJsonSource(DOT_SOURCE))
         val chosen = Expression.eq(Expression.get("selected"), true)
         style.addInSlot(routeLine(ALT_LAYER, ROUTE_SOURCE, ALTERNATIVE_COLOR, ALT_WIDTH)
             .withProperties(PropertyFactory.lineOpacity(ALTERNATIVE_OPACITY)).withFilter(Expression.not(chosen)), "route")
-        style.addInSlot(routeLine(CASE_LAYER, ROUTE_SOURCE, getSegmentCaseColor(DRIVING, null), CASE_WIDTH).withFilter(chosen), "route")
-        style.addInSlot(routeLine(LINE_LAYER, ROUTE_SOURCE, getSegmentColor(DRIVING, null), LINE_WIDTH).withFilter(chosen), "route")
-        style.addLayer(SymbolLayer(DOT_LAYER, DOT_SOURCE).withProperties(
-            PropertyFactory.iconImage(DOT_IMAGE),
-            PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
-            PropertyFactory.iconAllowOverlap(true),
-            PropertyFactory.iconIgnorePlacement(true),
-        ))
+        val colors = segmentColors(DRIVING, null, accent())
+        style.addInSlot(routeLine(CASE_LAYER, ROUTE_SOURCE, colors.case, CASE_WIDTH).withFilter(chosen), "route")
+        style.addInSlot(routeLine(LINE_LAYER, ROUTE_SOURCE, colors.main, LINE_WIDTH).withFilter(chosen), "route")
+        dressDot(style)
     }
 
     // Saved places
@@ -449,11 +462,28 @@ class CarMapSurface(
         }
     }
 
-    /** The phone's location dot outside guidance; guidance draws its vehicle instead. */
+    /** The phone's location dot through the location component, which a symbol layer can't match on 3D terrain. */
+    @SuppressLint("MissingPermission")
+    private fun dressDot(style: Style) {
+        val map = map ?: return
+        val context = presentation?.context ?: return
+        style.addLocationDotImages(primary(), density)
+        val options = locationDotOptions(context, primary(), pulse = false)
+        map.locationComponent.run {
+            if (isLocationComponentActivated) return applyStyle(options)
+            activateLocationComponent(LocationComponentActivationOptions.builder(context, style)
+                .useDefaultLocationEngine(false).locationComponentOptions(options).build())
+            renderMode = RenderMode.NORMAL
+        }
+    }
+
+    /** The dot outside guidance; guidance draws its vehicle instead. */
+    @SuppressLint("MissingPermission")
     private fun drawDot() {
-        val source = style?.getSourceAs<GeoJsonSource>(DOT_SOURCE) ?: return
+        val component = map?.locationComponent?.takeIf { it.isLocationComponentActivated } ?: return
         val at = if (guided == null) container.carPlanner.here else null
-        source.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(at?.let { Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat)) })))
+        component.isLocationComponentEnabled = at != null
+        at?.let { component.forceLocationUpdate(Location(DOT_PROVIDER).apply { latitude = it.lat; longitude = it.lng }) }
     }
 
     // Frame rate
@@ -576,8 +606,8 @@ class CarMapSurface(
         val drawing = GuidanceDrawing(route, floor(s))
         if (drawing == painted) return
         painted = drawing
-        style?.paintGuidanceRoute(drawing, deckHidden)
-        if (decks != null) map?.paintDeckRoute(drawing)
+        style?.paintGuidanceRoute(drawing, deckHidden, accent())
+        if (decks != null) map?.paintDeckRoute(drawing, accent())
     }
 
     /** The phone's guidance loop: each frame places the vehicle and, while following, springs the camera to the framing. */
@@ -706,12 +736,10 @@ class CarMapSurface(
 
     private companion object {
         const val ROUTE_SOURCE = "car-route"
-        const val DOT_SOURCE = "car-dot"
+        const val DOT_PROVIDER = "car"
         const val ALT_LAYER = "car-route-alt"
         const val CASE_LAYER = "car-route-case"
         const val LINE_LAYER = "car-route-line"
-        const val DOT_LAYER = "car-dot"
-        const val DOT_IMAGE = "car-dot"
         const val DRIVING = "driving"
         const val LINE_WIDTH = 6f
         const val CASE_WIDTH = 8f

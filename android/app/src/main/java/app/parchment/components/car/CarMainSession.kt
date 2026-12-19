@@ -43,6 +43,7 @@ class CarMainSession : Session() {
         container = (carContext.applicationContext as ParchmentApp).container
         map = CarMapSurface(carContext, container, lifecycleScope)
         map.onFollowingChange = { refreshTop() }
+        map.onTouch = ::refreshTop
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(map)
         navigation = carContext.getCarService(NavigationManager::class.java)
         navigation.setNavigationManagerCallback(object : NavigationManagerCallback {

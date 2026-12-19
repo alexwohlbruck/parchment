@@ -1,5 +1,5 @@
 import type { FederationResult } from '../../types/federation.types'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { friendships, type Friendship } from '../../schema/friendships.schema'
@@ -292,6 +292,25 @@ export async function findLocalUserIdByHandle(handle: string): Promise<string | 
   const parsed = parseHandle(handle)
   if (!parsed) return null
   return findLocalUserIdByAlias(parsed.alias)
+}
+
+/** Which of `handles` the user is friends with. */
+export async function acceptedFriendHandles(
+  userId: string,
+  handles: string[],
+): Promise<Set<string>> {
+  if (handles.length === 0) return new Set()
+  const rows = await db
+    .select({ handle: friendships.friendHandle })
+    .from(friendships)
+    .where(
+      and(
+        eq(friendships.userId, userId),
+        inArray(friendships.friendHandle, handles),
+        eq(friendships.status, 'accepted'),
+      ),
+    )
+  return new Set(rows.map((row) => row.handle))
 }
 
 /**

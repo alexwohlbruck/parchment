@@ -109,12 +109,12 @@ class BackgroundLocationService : Service() {
     @SuppressLint("MissingPermission")
     private fun request() {
         val tier = container.locationSharingStore.broadcaster.tier.value
-        val key = "$recording|$tier"
+        val key = "$recording|$vehicle|$tier"
         if (key == requested) return
         requested = key
         fused.removeLocationUpdates(callback)
         val request = when {
-            recording -> LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, ROUTE_INTERVAL_MS)
+            recording -> LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, if (vehicle) VEHICLE_INTERVAL_MS else FOOT_INTERVAL_MS)
                 .setMinUpdateDistanceMeters(MIN_DISTANCE_M).build()
             tier == SharingTier.Foreground -> LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, FOREGROUND_INTERVAL_MS)
                 .setMinUpdateDistanceMeters(FOREGROUND_DISTANCE_M).build()
@@ -181,7 +181,8 @@ class BackgroundLocationService : Service() {
         private const val ACTION_STOP_SHARING = "app.parchment.sharing.STOP"
         private const val ACTION_LOCATE = "app.parchment.location.LOCATE"
         private const val EXTRA_REQUEST_ID = "requestId"
-        private const val ROUTE_INTERVAL_MS = 5_000L
+        private const val FOOT_INTERVAL_MS = 5_000L
+        private const val VEHICLE_INTERVAL_MS = 2_000L
         private const val FOREGROUND_INTERVAL_MS = 5_000L
         private const val MOVING_INTERVAL_MS = 10_000L
         private const val MIN_DISTANCE_M = 10f
@@ -198,12 +199,14 @@ class BackgroundLocationService : Service() {
             private set
 
         @Volatile private var locating = false
+        @Volatile private var vehicle = false
         @Volatile private var sticky = false
         @Volatile private var friendCount = 0
 
-        /** Allowed from the background: the geofence or location event, and background location, exempt the start. */
-        fun startRecording(context: Context) {
+        /** Allowed from the background: the transition or geofence event, and background location, exempt the start. */
+        fun startRecording(context: Context, vehicle: Boolean) {
             recording = true
+            this.vehicle = vehicle
             if (!update(context)) recording = false
         }
 

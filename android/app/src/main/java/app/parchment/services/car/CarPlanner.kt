@@ -12,8 +12,9 @@ import app.parchment.lib.directions.TripRequestInputs
 import app.parchment.lib.directions.tripRequest
 import app.parchment.lib.directions.tripRequestId
 import app.parchment.lib.directions.tripsResponse
-import app.parchment.lib.guidance.AlongRouteCategory
+import app.parchment.lib.geo.boundsAround
 import app.parchment.lib.preferences.forMode
+import app.parchment.services.search.CategorySearchBody
 import app.parchment.services.system.lastKnownLocation
 import app.parchment.types.Coordinates
 import app.parchment.types.FrequentType
@@ -84,16 +85,12 @@ class CarPlanner(private val context: Context, private val container: AppContain
         }
     }
 
-    /** The categories a driver looks for, as chips; none while the server can't say. */
-    suspend fun categories(): List<AlongRouteCategory> = try {
-        container.routeSearchService.categories().categoriesFor(DRIVING)
-    } catch (e: IOException) {
-        emptyList()
-    }
-
-    /** Places of [category] around [center], nearest first. */
-    suspend fun nearby(category: String, center: Coordinates): CarSearchResults = try {
-        CarSearchResults(container.routeSearchService.near(category, center, NEARBY_RADIUS_M).mapNotNull(::carPlace))
+    /** Places of the phone's category [presetId] around [center], nearest first, as its category search finds them. */
+    suspend fun nearby(presetId: String, center: Coordinates): CarSearchResults = try {
+        val body = CategorySearchBody(presetId, boundsAround(center, NEARBY_RADIUS_KM), NEARBY_MAX_RESULTS, sort = NEARBY_SORT)
+        CarSearchResults(container.searchService.searchByCategory(body).results.mapNotNull(::carPlace))
+    } catch (e: ApiException) {
+        CarSearchResults(failed = true)
     } catch (e: IOException) {
         CarSearchResults(failed = true)
     }
@@ -108,6 +105,8 @@ class CarPlanner(private val context: Context, private val container: AppContain
         const val DRIVE_TIME_TTL_MS = 5 * 60 * 1000L
         const val PLACE_ZOOM = 10.0
         const val FULL_SEARCH_MAX_RESULTS = 20
-        const val NEARBY_RADIUS_M = 8_000.0
+        const val NEARBY_RADIUS_KM = 8.0
+        const val NEARBY_MAX_RESULTS = 20
+        const val NEARBY_SORT = "distance"
     }
 }

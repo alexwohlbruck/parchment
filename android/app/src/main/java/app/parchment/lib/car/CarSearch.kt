@@ -1,8 +1,6 @@
 package app.parchment.lib.car
 
-import app.parchment.lib.guidance.AlongRouteCategory
 import app.parchment.lib.i18n.Translate
-import app.parchment.lib.icons.makiDrawableName
 import app.parchment.lib.place.formatAddress
 import app.parchment.lib.search.isPlaceSearchResult
 import app.parchment.types.AutocompleteResult
@@ -62,11 +60,3 @@ fun carPlace(place: Place): CarPlace? {
     val title = place.name?.value?.ifBlank { null } ?: address ?: return null
     return CarPlace(place.id, title, address.takeIf { it != title }, center)
 }
-
-/** A Maki category's own icon; the Lucide ones get the nearest Maki drawable the car can draw. */
-fun carCategoryDrawable(category: AlongRouteCategory, exists: (String) -> Boolean): String {
-    val name = if (category.iconPack == "maki") category.iconName else LUCIDE_TO_MAKI[category.iconName]
-    return makiDrawableName(name ?: "marker", exists)
-}
-
-private val LUCIDE_TO_MAKI = mapOf("Coffee" to "cafe", "Utensils" to "restaurant", "Toilet" to "toilet")

@@ -1,6 +1,5 @@
 package app.parchment.lib.car
 
-import app.parchment.lib.guidance.AlongRouteCategory
 import app.parchment.lib.i18n.Translate
 import app.parchment.types.Address
 import app.parchment.types.AttributedValue
@@ -66,10 +65,15 @@ class CarSearchTest {
     }
 
     @Test
-    fun `categories draw Maki icons, mapping the Lucide ones`() {
-        val exists = { name: String -> name != "maki_charging_station" }
-        assertEquals("maki_fuel", carCategoryDrawable(AlongRouteCategory("amenity/fuel", "Gas Station", "Gas", "fuel", "maki"), exists))
-        assertEquals("maki_cafe", carCategoryDrawable(AlongRouteCategory("group/coffee_shop", "Coffee", "Coffee", "Coffee", "lucide"), exists))
-        assertEquals("maki_marker", carCategoryDrawable(AlongRouteCategory("x", "X", "X", "charging-station", "maki"), exists))
+    fun `the car offers the phone's driving presets with Maki icons`() {
+        assertEquals(
+            listOf("amenity/fuel", "amenity/restaurant", "group/coffee_shop", "amenity/parking", "amenity/charging_station", "group/restrooms"),
+            CAR_CATEGORIES.map { it.id },
+        )
+        val exists = { name: String -> name != "maki_toilet" }
+        assertEquals(
+            listOf("maki_fuel", "maki_restaurant", "maki_cafe", "maki_parking", "maki_charging_station", "maki_marker"),
+            CAR_CATEGORIES.map { carCategoryDrawable(it, exists) },
+        )
     }
 }

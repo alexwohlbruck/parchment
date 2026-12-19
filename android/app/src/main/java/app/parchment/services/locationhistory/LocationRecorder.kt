@@ -16,10 +16,6 @@ import app.parchment.lib.locationhistory.RecordingMode
 import app.parchment.lib.locationhistory.StayDetector
 import app.parchment.lib.locationhistory.Thinning
 import app.parchment.lib.geo.haversineMeters
-import com.google.android.gms.location.ActivityRecognition
-import com.google.android.gms.location.ActivityTransition
-import com.google.android.gms.location.ActivityTransitionRequest
-import com.google.android.gms.location.DetectedActivity
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationRequest
@@ -29,9 +25,9 @@ import java.time.Instant
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 18d's recorder on Android: activity transitions say when the user starts and stops moving, a 150 m geofence around the
- * stay catches a departure they miss, coarse batched fixes stand in for iOS's significant changes, and in Places and
- * routes the [BackgroundLocationService] records the route between stays. Nothing it handles is logged.
+ * 18d's recorder on Android: a [StayDetector] over the fixes says when the user arrives and leaves, a 150 m geofence around
+ * the stay catches a departure, coarse batched fixes stand in for iOS's significant changes, and in Places and routes the
+ * [BackgroundLocationService] records the route between stays. Nothing it handles is logged.
  */
 class LocationRecorder(private val context: Context, private val deviceId: () -> String?) {
     data class Config(val mode: RecordingMode, val savingBattery: Boolean, val paused: Boolean) {
@@ -44,7 +40,6 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
     /** A stay began, so the route before it should reach the tracker soon. */
     var onStay: () -> Unit = {}
 
-    private val activityClient by lazy { ActivityRecognition.getClient(context) }
     private val geofences by lazy { LocationServices.getGeofencingClient(context) }
     private val fused by lazy { LocationServices.getFusedLocationProviderClient(context) }
 
@@ -52,9 +47,8 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
         private set
     private var lastKept: RecordingFix? = null
     private var stay: Pair<Double, Double>? = null
-    private var activity = RecordingActivity.Unknown
     private var stillSince: Instant? = null
-    private var fallback = StayDetector()
+    private var stays = StayDetector()
 
     val isRouting get() = BackgroundLocationService.recording
 
@@ -69,17 +63,7 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
         register(next)
     }
 
-    /** What the receiver hands over: transitions, a geofence exit, or coarse fixes. */
-    fun onTransition(entered: RecordingActivity, at: Instant) {
-        activity = entered
-        if (entered == RecordingActivity.Stationary) {
-            stillSince = at
-            if (!isRouting) settleHere(at)
-        } else {
-            departed(at)
-        }
-    }
-
+    /** What the receiver hands over: a geofence exit, or coarse fixes. */
     fun onGeofenceExit(at: Instant) = departed(at)
 
     fun onCoarse(locations: List<Location>) = locations.forEach { handle(it, routing = false) }
@@ -92,34 +76,24 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
         if (config.paused) return
         if (location.isMock && !app.parchment.BuildConfig.DEBUG) return
         val fix = fix(location)
-        if (!motionGranted()) {
-            when (val event = fallback.add(fix)) {
-                is StayDetector.Event.Arrived -> return arrived(event.lat, event.lng, event.at)
-                is StayDetector.Event.Departed -> departed(event.at)
-                null -> Unit
-            }
+        when (val event = stays.add(fix)) {
+            is StayDetector.Event.Arrived -> return arrived(event.lat, event.lng, event.at)
+            is StayDetector.Event.Departed -> departed(event.at)
+            null -> Unit
         }
-        record(fix, activity)
+        record(fix, RecordingActivity.Unknown)
         val current = stay
         if (!routing) {
             if (current != null && haversineMeters(current.first, current.second, fix.lat, fix.lng) > ROUTE_START_METRES) departed(fix.time)
             return
         }
         val slow = location.hasSpeed() && location.speed < STILL_SPEED
-        if (slow || activity == RecordingActivity.Stationary) {
+        if (slow) {
             val since = stillSince ?: fix.time
             stillSince = since
             if (java.time.Duration.between(since, fix.time) >= STILL_FOR) arrived(fix.lat, fix.lng, since)
         } else {
             stillSince = null
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun settleHere(at: Instant) {
-        if (!locationGranted()) return
-        fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).addOnSuccessListener { location ->
-            location?.let { arrived(it.latitude, it.longitude, at) }
         }
     }
 
@@ -156,7 +130,7 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
         val config = config ?: return
         if (config.paused || config.effectiveMode != RecordingMode.Routes || isRouting) return
         stillSince = null
-        BackgroundLocationService.startRecording(context, vehicle = activity == RecordingActivity.Driving)
+        BackgroundLocationService.startRecording(context)
     }
 
     private fun stopRoute() {
@@ -165,14 +139,6 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
 
     @SuppressLint("MissingPermission")
     private fun register(config: Config) {
-        if (motionGranted()) {
-            val transitions = TRANSITIONS.flatMap { type ->
-                listOf(ActivityTransition.ACTIVITY_TRANSITION_ENTER, ActivityTransition.ACTIVITY_TRANSITION_EXIT).map {
-                    ActivityTransition.Builder().setActivityType(type).setActivityTransition(it).build()
-                }
-            }
-            runCatching { activityClient.requestActivityTransitionUpdates(ActivityTransitionRequest(transitions), RecordingReceiver.intent(context, RecordingReceiver.ACTION_TRANSITION)) }
-        }
         val coarse = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, COARSE_INTERVAL_MS)
             .setMinUpdateDistanceMeters(COARSE_DISTANCE_M)
             .setMaxUpdateDelayMillis(COARSE_INTERVAL_MS * 2)
@@ -184,11 +150,10 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
 
     private fun unregister() {
         stopRoute()
-        runCatching { activityClient.removeActivityTransitionUpdates(RecordingReceiver.intent(context, RecordingReceiver.ACTION_TRANSITION)) }
         runCatching { fused.removeLocationUpdates(RecordingReceiver.intent(context, RecordingReceiver.ACTION_COARSE)) }
         runCatching { geofences.removeGeofences(listOf(FENCE_ID)) }
         lastKept = null
-        fallback = StayDetector()
+        stays = StayDetector()
     }
 
     @SuppressLint("MissingPermission")
@@ -218,8 +183,6 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
         else -> null
     }
 
-    private fun motionGranted() = granted(Manifest.permission.ACTIVITY_RECOGNITION)
-
     private fun battery(): RecordingBattery {
         val manager = context.getSystemService(BatteryManager::class.java)
         val level = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }?.let { it / 100.0 }
@@ -240,17 +203,6 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
         private const val ROUTE_START_METRES = 200.0
         private const val STILL_SPEED = 0.5f
         private val STILL_FOR: java.time.Duration = java.time.Duration.ofMinutes(3)
-        private val TRANSITIONS = listOf(DetectedActivity.STILL, DetectedActivity.WALKING, DetectedActivity.RUNNING, DetectedActivity.ON_BICYCLE, DetectedActivity.IN_VEHICLE)
-
-        fun activityOf(type: Int) = when (type) {
-            DetectedActivity.STILL -> RecordingActivity.Stationary
-            DetectedActivity.WALKING, DetectedActivity.ON_FOOT -> RecordingActivity.Walking
-            DetectedActivity.RUNNING -> RecordingActivity.Running
-            DetectedActivity.ON_BICYCLE -> RecordingActivity.Cycling
-            DetectedActivity.IN_VEHICLE -> RecordingActivity.Driving
-            else -> RecordingActivity.Unknown
-        }
-
         fun fix(location: Location) = RecordingFix(
             time = Instant.ofEpochMilli(location.time),
             lat = location.latitude,

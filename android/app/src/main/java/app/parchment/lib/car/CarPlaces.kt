@@ -14,33 +14,22 @@ data class CarPlace(val id: String, val title: String, val subtitle: String?, va
 
 data class CarCollection(val id: String, val name: String)
 
-enum class CarLibrary { SignedOut, Locked, Open }
-
 sealed interface CarPlacesSection {
     data class Frequents(val places: List<CarPlace>) : CarPlacesSection
     data class Recents(val places: List<CarPlace>) : CarPlacesSection
     data class Collections(val collections: List<CarCollection>) : CarPlacesSection
-    /** One line in place of Frequents and Saved places, or of everything when there's nothing yet. */
-    data class Message(val text: String) : CarPlacesSection
 }
 
+/** The library's sections only once it opens; recents are on the device either way. */
 fun carPlacesSections(
-    library: CarLibrary,
+    libraryOpen: Boolean,
     frequents: List<CarPlace>,
     recents: List<CarPlace>,
     collections: List<CarCollection>,
-    t: Translate,
-): List<CarPlacesSection> {
-    val sections = buildList {
-        when (library) {
-            CarLibrary.SignedOut -> add(CarPlacesSection.Message(t("guidance.car.browse.signedOut")))
-            CarLibrary.Locked -> add(CarPlacesSection.Message(t("guidance.car.browse.libraryLocked")))
-            CarLibrary.Open -> if (frequents.isNotEmpty()) add(CarPlacesSection.Frequents(frequents))
-        }
-        if (recents.isNotEmpty()) add(CarPlacesSection.Recents(recents))
-        if (library == CarLibrary.Open && collections.isNotEmpty()) add(CarPlacesSection.Collections(collections))
-    }
-    return sections.ifEmpty { listOf(CarPlacesSection.Message(t("guidance.car.browse.empty"))) }
+): List<CarPlacesSection> = buildList {
+    if (libraryOpen && frequents.isNotEmpty()) add(CarPlacesSection.Frequents(frequents))
+    if (recents.isNotEmpty()) add(CarPlacesSection.Recents(recents))
+    if (libraryOpen && collections.isNotEmpty()) add(CarPlacesSection.Collections(collections))
 }
 
 /** Home, Work, School, then custom frequents in their saved order. */

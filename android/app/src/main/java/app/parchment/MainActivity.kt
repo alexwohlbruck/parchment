@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import app.parchment.services.identity.FixtureSeed
 import app.parchment.lib.guidance.SimulationScript
 import app.parchment.lib.guidance.pipOnLeave
 import app.parchment.lib.guidance.pipPhase
@@ -83,7 +84,10 @@ class MainActivity : ComponentActivity() {
         launch.server?.let(container.serverStore::select)
         launch.mapillaryGraph?.let { container.mapillaryGraph.graphUrl = it }
         launch.accent?.let(container.themeStore::setAccent)
-        container.identityStore.fixtureSeed = launch.fixtureSeed
+        launch.fixtureSeed?.let { seed ->
+            FixtureSeed.save(this, seed)
+            container.identityStore.fixtureSeed = seed
+        }
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         container.onboardingStore.preview = launch.onboarding
         openFrom(intent)

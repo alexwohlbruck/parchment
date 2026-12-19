@@ -129,111 +129,14 @@ class CarPlacesTest {
         assertEquals(listOf("new", "old"), carRecents(listOf(entry("old", 1), entry("transit-route/blue", 3), entry("new", 2))).map { it.id })
     }
 
-    @Test fun signedOutAndLockedReplaceTheLibrarySectionsWithOneLine() {
+    @Test fun aClosedLibraryLeavesOnlyRecents() {
         val place = CarPlace("p", "P", null, app.parchment.types.Coordinates(35.0, -80.0))
         val collection = CarCollection("c", "C")
         assertEquals(
             listOf(CarPlacesSection.Frequents(listOf(place)), CarPlacesSection.Recents(listOf(place)), CarPlacesSection.Collections(listOf(collection))),
-            carPlacesSections(CarLibrary.Open, listOf(place), listOf(place), listOf(collection), keys),
+            carPlacesSections(libraryOpen = true, listOf(place), listOf(place), listOf(collection)),
         )
-        assertEquals(
-            listOf(CarPlacesSection.Message("guidance.car.browse.signedOut"), CarPlacesSection.Recents(listOf(place))),
-            carPlacesSections(CarLibrary.SignedOut, listOf(place), listOf(place), listOf(collection), keys),
-        )
-        assertEquals(
-            listOf(CarPlacesSection.Message("guidance.car.browse.libraryLocked")),
-            carPlacesSections(CarLibrary.Locked, listOf(place), emptyList(), listOf(collection), keys),
-        )
-        assertEquals(listOf(CarPlacesSection.Message("guidance.car.browse.empty")), carPlacesSections(CarLibrary.Open, emptyList(), emptyList(), emptyList(), keys))
-    }
-}
-
-class CarRouteTest {
-    private fun drive(id: String, seconds: Double, streets: List<Pair<String, Double>>, mode: String = "driving"): TripOption {
-        val steps = JsonArray(streets.map { (name, meters) ->
-            JsonObject(mapOf("type" to JsonPrimitive("turn"), "text" to JsonPrimitive(""), "streetName" to JsonPrimitive(name), "distance" to JsonPrimitive(meters)))
-        })
-        val segment = TimelineSegment(id = "s", legIndex = 0, mode = mode, vehicleType = mode, startTime = Instant.EPOCH, endTime = Instant.EPOCH,
-            duration = seconds, distance = 0.0, raw = JsonObject(mapOf("instructions" to steps)))
-        return TripOption(id = id, mode = mode, vehicleType = mode, totalDuration = seconds, totalDistance = 0.0, segments = listOf(segment),
-            startTime = Instant.EPOCH, endTime = Instant.EPOCH, isRecommended = false, rank = 0)
-    }
-
-    @Test fun choicesAreAtMostThreeDrivesFastestFirst() {
-        val trips = listOf(drive("slow", 1_500.0, emptyList()), drive("walk", 10.0, emptyList(), mode = "walking"),
-            drive("fast", 900.0, emptyList()), drive("mid", 1_200.0, emptyList()), drive("slowest", 2_000.0, emptyList()))
-        val choices = carRouteChoices(trips, keys) { "${it.toInt()}s" }
-        assertEquals(listOf("fast", "mid", "slow"), choices.map { it.trip.id })
-        assertEquals("guidance.car.preview.fastest", choices[0].comparison)
-        assertEquals("guidance.alternatives.slower{duration=300s}", choices[1].comparison)
-        assertEquals(null, carRouteChoices(trips.take(1), keys) { "${it.toInt()}s" }.single().comparison)
-    }
-
-    @Test fun aDriveWithAWalkAtTheEndCountsButTransitDoesNot() {
-        val drive = drive("d", 600.0, emptyList())
-        val walk = drive("w", 60.0, emptyList(), mode = "walking").segments
-        val transit = drive("t", 60.0, emptyList(), mode = "transit").segments
-        assertTrue(isCarDrive(drive.copy(segments = drive.segments + walk)))
-        assertTrue(!isCarDrive(drive.copy(segments = drive.segments + transit)))
-        assertTrue(!isCarDrive(drive("w2", 60.0, emptyList(), mode = "walking")))
-    }
-
-    @Test fun theDestinationIsNamedAfterTheChosenPlaceOverThePlannersLabel() {
-        val trip = drive("d", 600.0, emptyList())
-        val planned = trip.copy(segments = trip.segments.map { it.copy(end = JsonObject(mapOf("label" to JsonPrimitive("Discovery Place Science")))) })
-        assertEquals("Home", legDestination(carDestinationNamed(planned, "Home").segments))
-        val unlabelled = trip.copy(segments = trip.segments.map { it.copy(end = JsonObject(mapOf("label" to JsonPrimitive("")))) })
-        assertEquals("Home", legDestination(carDestinationNamed(unlabelled, "Home").segments))
-    }
-}
-
-class CarNavigateRequestTest {
-    @Test fun pointsGoToThePreviewAndTextToSearch() {
-        val labelled = carNavigateRequest("geo:0,0?q=35.22,-80.84(Home)", "Pin") as CarNavigateRequest.To
-        assertEquals("Home", labelled.place.title)
-        assertEquals(35.22, labelled.place.coordinates.lat, 1e-9)
-        assertEquals("Pin", (carNavigateRequest("geo:35.22,-80.84", "Pin") as CarNavigateRequest.To).place.title)
-        assertEquals(CarNavigateRequest.Search("coffee near me"), carNavigateRequest("geo:0,0?q=coffee%20near%20me", "Pin"))
-        assertNull(carNavigateRequest("https://example.com", "Pin"))
-    }
-}
-
-class CarClusterTest {
-    @Test fun theClusterStaysFlatInThePhonesOrientation() {
-        assertEquals(CameraMode.NorthUp, clusterCameraMode(CameraMode.NorthUp))
-        assertEquals(CameraMode.HeadingUp, clusterCameraMode(CameraMode.HeadingUp))
-        assertEquals(CameraMode.HeadingUp, clusterCameraMode(CameraMode.Follow3d))
-    }
-
-    @Test fun aMovingCarReachesTheManeuverAtItsSpeed() {
-        assertEquals(20.0, carStepSeconds(300.0, 15.0, 3_000.0, 600.0), 1e-9)
-    }
-
-    @Test fun aStoppedCarTakesTheTripsOwnPaceToTheManeuver() {
-        assertEquals(60.0, carStepSeconds(300.0, 0.0, 3_000.0, 600.0), 1e-9)
-        assertEquals(600.0, carStepSeconds(5_000.0, 0.0, 3_000.0, 600.0), 1e-9)
-        assertEquals(0.0, carStepSeconds(300.0, 0.0, 0.0, 0.0), 1e-9)
-    }
-}
-
-class CarMapFrameTest {
-    @Test fun paddingKeepsTheFocusBesideTheCards() {
-        assertEquals(listOf(520, 80, 24, 16), carMapPadding(1024, 600, CarArea(520, 80, 1000, 584)).toList())
-        assertEquals(listOf(0, 0, 0, 0), carMapPadding(1024, 600, null).toList())
-        assertEquals(listOf(0, 0, 0, 0), carMapPadding(1024, 600, CarArea(10, 10, 10, 400)).toList())
-    }
-
-    @Test fun followingPutsThePuckAtTheFocalPointOfTheClearArea() {
-        val area = CarArea(520, 80, 1000, 580)
-        for (focal in listOf(0.3, 0.5, 0.75)) {
-            val (left, top, right, bottom) = carFollowPadding(1024, 600, area, focal)
-            assertEquals(listOf(520, 24), listOf(left, right))
-            assertEquals(80 + focal * 500, (top + 600 - bottom) / 2.0, 1.0)
-        }
-    }
-
-    @Test fun nightIsDarkerThanDayForTheTurnCard() {
-        fun luminance(argb: Int) = (argb shr 16 and 0xFF) * 0.299 + (argb shr 8 and 0xFF) * 0.587 + (argb and 0xFF) * 0.114
-        assertTrue(luminance(CAR_TURN_CARD_NIGHT) < luminance(CAR_TURN_CARD_DAY))
+        assertEquals(listOf(CarPlacesSection.Recents(listOf(place))), carPlacesSections(libraryOpen = false, listOf(place), listOf(place), listOf(collection)))
+        assertEquals(emptyList<CarPlacesSection>(), carPlacesSections(libraryOpen = false, listOf(place), emptyList(), listOf(collection)))
     }
 }

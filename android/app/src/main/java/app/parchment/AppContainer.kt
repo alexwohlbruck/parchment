@@ -99,6 +99,7 @@ import app.parchment.services.guidance.SimulatedLocation
 import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.services.guidance.TransitScenarios
+import app.parchment.services.identity.FixtureSeed
 import app.parchment.services.identity.IdentityService
 import app.parchment.services.identity.KeyManagementService
 import app.parchment.services.identity.PasskeySlotService
@@ -439,7 +440,7 @@ class AppContainer(context: Context) {
         PasskeySlotService(authService, identityService),
         personalBlobService,
         words = { recoveryWords },
-    )
+    ).apply { fixtureSeed = FixtureSeed.load(context) }
     val strings = AppStrings(context)
     val offlineAreaNamer by lazy { OfflineAreaNamer(api, strings) }
     val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) { watchLink.hasWatch } }

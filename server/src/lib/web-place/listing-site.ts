@@ -62,6 +62,16 @@ export function instagramProfile(url: string): string | undefined {
   }
 }
 
+/** A social site's sign-in page, which it serves in place of a profile to visitors it doesn't trust. */
+export function isSignInWall(url: string): boolean {
+  try {
+    const { hostname, pathname } = new URL(url)
+    return /(?:^|\.)(?:instagram|facebook)\.com$/i.test(hostname) && /^\/(?:accounts\/)?login\b/i.test(pathname)
+  } catch {
+    return false
+  }
+}
+
 /** The business's own Facebook page or Instagram profile. */
 export function socialPage(url: string): string | undefined {
   return facebookPage(url) ?? instagramProfile(url)

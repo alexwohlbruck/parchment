@@ -3,6 +3,7 @@ import { storedLocale, translate } from '@/lib/i18n'
 import { createSseParser } from '@/lib/ask/sse-events'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskHistoryService } from '@/services/ask/ask-history.service'
+import { useAskMemoryService } from '@/services/ask/ask-memory.service'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import type { AskAccess, AskEvent, AskPoint, AskSkill, AskWhere } from '@/types/ask.types'
@@ -14,6 +15,7 @@ const t = translate
 export function useAskService() {
   const askStore = useAskStore()
   const askHistory = useAskHistoryService()
+  const askMemory = useAskMemoryService()
   const routesStore = useRoutesStore()
   const canvasesStore = useCanvasesStore()
 
@@ -31,6 +33,7 @@ export function useAskService() {
 
   function receive(event: AskEvent) {
     if (event.type === 'archived') syncLibrary(event)
+    else if (event.type === 'memory') askMemory.remember(event.text)
     else askStore.apply(event)
   }
 
@@ -64,6 +67,7 @@ export function useAskService() {
 
     const auth = apiFetchAuth()
     try {
+      const memory = await askMemory.forQuestion()
       const response = await fetch(`${api.defaults.baseURL}/ask`, {
         method: 'POST',
         credentials: auth.credentials,
@@ -78,6 +82,7 @@ export function useAskService() {
           placeId,
           point,
           skill,
+          memory,
           ...where,
         }),
         signal,

@@ -47,6 +47,15 @@ export function getWebPlace(id: string): Promise<Place | null> {
   return webPlaces.get(id, async () => null)
 }
 
+type OfficialSites = { websites: string[]; corroboratedBy: string[] } | null
+
+/** A follow-up that adds an address to the same lookup reuses the sites already found. */
+const officialSites = new MemoCache<OfficialSites>({
+  max: 500,
+  ttlMs: 6 * 60 * 60_000,
+  keep: (sites) => sites !== null,
+})
+
 /** A stage of a lookup, as it starts or learns more, so a caller can show the work. */
 export type WebPlaceStage = 'site' | 'read' | 'classify' | 'images' | 'fields' | 'locate' | 'map'
 
@@ -71,10 +80,14 @@ export interface WebPlaceOptions {
 export async function findPlaceOnWeb(query: string, options: WebPlaceOptions): Promise<WebPlaceLookup> {
   const located = options.website
     ? { websites: [options.website], corroboratedBy: [] }
-    : await findOfficialSites(query, options)
+    : await officialSites.get(`${query}|${options.near.lat.toFixed(2)},${options.near.lng.toFixed(2)}`, () =>
+        findOfficialSites(query, options),
+      )
   if (!located) return { status: 'not-found', reason: "Couldn't find a website for it." }
   let first: WebPlaceLookup | undefined
-  for (const website of located.websites) {
+  // Listing sites are only ever turned away, so a real site's reason is the one worth giving.
+  const websites = [...located.websites.filter((url) => !isListingSite(url)), ...located.websites.filter(isListingSite)]
+  for (const website of websites) {
     const lookup = await lookUpSite(website, query, located.corroboratedBy, options)
     if (lookup.status !== 'not-found') return lookup
     options.draft?.(null)
@@ -104,17 +117,21 @@ async function lookUpSite(
       draft({ ...business, name: siteName(names, business.name, name) }, url)
     }
   })
-  if (!site) return { status: 'not-found', reason: `${hostOf(website)} doesn't list an address.` }
-  const { url } = site
-  let { business } = site
+  const url = site?.url ?? website
   if (isListingSite(url)) {
     return { status: 'not-found', reason: 'Only review and delivery sites list it.' }
   }
-  if (business.closed) return { status: 'not-found', reason: 'Its website says it has closed.' }
-  if (!isNamed(business, site.names)) {
-    return { status: 'not-found', reason: `${hostOf(url)} is for a different place, ${business.name}.` }
+  let business = site?.business
+  if (!business) {
+    if (!options.address) return { status: 'not-found', reason: unreadReason(website, !!site) }
+    business = { name, types: [] }
+  } else {
+    if (business.closed) return { status: 'not-found', reason: 'Its website says it has closed.' }
+    if (!isNamed(business, site!.names)) {
+      return { status: 'not-found', reason: `${hostOf(url)} is for a different place, ${business.name}.` }
+    }
+    business = { ...business, name: siteName(site!.names, business.name, name) }
   }
-  business = { ...business, name: siteName(site.names, business.name, name) }
   if (options.address) business = { ...business, address: userAddress(options.address), addressFrom: 'you' }
   if (!business.address?.street) {
     return { status: 'not-found', reason: `${hostOf(url)} doesn't list a street address.` }
@@ -147,13 +164,24 @@ async function lookUpSite(
   return { status: 'found', place, corroboratedBy }
 }
 
+/** Why a page gave no business: a social site walls off visitors it doesn't trust, so ask for the address instead. */
+function unreadReason(website: string, opened: boolean): string {
+  const host = hostOf(website)
+  if (!opened) {
+    return socialPage(website)
+      ? `${host} only shows the page to signed-in visitors. Its street address would place it.`
+      : `Couldn't open ${host}.`
+  }
+  return `${host} doesn't say enough about the business. Its street address would place it.`
+}
+
 const SITE_BRIEF =
   "Find this business's own pages. Reply with only URLs, one per line: its official website first, then its own Facebook page and Instagram profile if it has them. A place after a comma is where the business is. \"Searched from\" is only where the person is: when several businesses share the name, pick the one nearest there, but the business can be anywhere in that region. Reply NONE only if you can't find the business at all. Never a directory, map, review, booking or delivery page."
 
 /** The business's website and its own social pages, each tried in turn. */
 const MAX_SITES = 3
 
-async function findOfficialSites(query: string, { model, near, signal, progress }: WebPlaceOptions) {
+async function findOfficialSites(query: string, { model, near, signal, progress }: WebPlaceOptions): Promise<OfficialSites> {
   if (!model) throw new WebPlaceError('Web search is not available here. Pass the business website instead.')
   const area = query.includes(',') ? undefined : await areaName(near)
   progress?.('site', area ? `${query}, near ${area}` : query)

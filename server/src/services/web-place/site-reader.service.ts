@@ -32,7 +32,7 @@ import {
 } from '../../lib/web-place/preset-schema'
 import { contactLinks, pageText, siteLinks, siteNames } from '../../lib/web-place/html-text'
 import { sameName, typedName } from '../../lib/web-place/name-match'
-import { hostOf, socialPage } from '../../lib/web-place/listing-site'
+import { hostOf, isSignInWall, socialPage } from '../../lib/web-place/listing-site'
 import type { ChatMessage } from '../../types/language-model.types'
 import type { LatLng } from '../../types/ask.types'
 import type { WebPlaceOptions } from './web-place.service'
@@ -67,6 +67,7 @@ interface Page {
   assets?: Map<string, BundledAsset>
 }
 
+/** The page couldn't be opened: null. Otherwise the business it describes, if any. */
 export async function readSite(
   website: string,
   query: string,
@@ -109,7 +110,7 @@ export async function readSite(
   show(business)
   if (business) business = await readFields(business, text, options)
   show(business)
-  return business ? { business, url: home.url, names } : null
+  return { business, url: home.url, names }
 }
 
 function pickBusiness(found: SiteBusiness[], query: string, near: LatLng): SiteBusiness | undefined {
@@ -142,6 +143,7 @@ async function fetchPage(start: string, signal?: AbortSignal): Promise<Page | nu
       const location = response.headers.location
       if (response.status >= 300 && location) {
         url = new URL(location, url).href
+        if (isSignInWall(url)) return null
         continue
       }
       const type = String(response.headers['content-type'] ?? '')

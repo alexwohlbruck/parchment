@@ -120,7 +120,11 @@ export type AskEvent =
       followUps?: string[]
       /** Web pages the answer drew on. */
       sources?: AskSource[]
+      /** What the tools found, sent back with follow-ups so the model doesn't look it all up again. */
+      notes?: string[]
     }
+  /** A lasting fact the user told Ask, for the app to keep and send with later questions. */
+  | { type: 'memory'; text: string }
   /** A canvas a tool saved to the user's library. */
   | { type: 'canvas'; id: string; name: string }
   /** A route a tool saved to the user's library. */

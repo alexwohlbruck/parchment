@@ -1,7 +1,7 @@
 {
   "name": "parchment",
   "private": true,
-  "version": "0.30.2",
+  "version": "0.30.3",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -20,7 +20,8 @@
     "docker:prod": "docker build -t parchment-frontend . && docker run -d -p 8080:80 parchment-frontend",
     "build:style": "node scripts/convert-basemap-style.mjs",
     "build:glyphs": "node scripts/build-glyphs.mjs",
-    "build:models": "node scripts/build-3d-objects.mjs"
+    "build:models": "node scripts/build-3d-objects.mjs",
+    "test:bundle": "node scripts/check-bundle.mjs"
   },
   "trustedDependencies": [
     "@morev/vue-transitions"

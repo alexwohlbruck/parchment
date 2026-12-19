@@ -2,7 +2,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { turnQuestion } from '@/lib/ask/ask-skills'
 import type { AskUnseen } from '@/lib/dashboard/tile-status'
-import type { AskAccess, AskEvent, AskExchange, AskSkill, AskThread, AskTripPlan, AskTurn } from '@/types/ask.types'
+import type { AskAccess, AskEvent, AskExchange, AskMemory, AskSkill, AskThread, AskTripPlan, AskTurn } from '@/types/ask.types'
 
 export const useAskStore = defineStore('ask', () => {
   const access = ref<AskAccess | null>(null)
@@ -12,6 +12,8 @@ export const useAskStore = defineStore('ask', () => {
   const threadCreatedAt = ref(0)
   /** Saved threads, newest first. */
   const threads = shallowRef<AskThread[]>([])
+  /** Facts Ask keeps between conversations, newest first. */
+  const memories = shallowRef<AskMemory[]>([])
   /** Ask's page is open; a question that ends while it isn't is reported on the dashboard. */
   const viewing = ref(false)
   const unseen = ref<AskUnseen>(null)
@@ -30,6 +32,7 @@ export const useAskStore = defineStore('ask', () => {
           content: [
             exchange.text,
             ...exchange.places.map(({ place }) => `${place.name.value} (${place.id})`),
+            ...(exchange.notes?.length ? ['Tools found:', ...exchange.notes] : []),
           ].join('\n'),
         },
       ]),
@@ -122,6 +125,7 @@ export const useAskStore = defineStore('ask', () => {
           browse: event.browse,
           followUps: event.followUps,
           sources: event.sources,
+          notes: event.notes,
         }))
         break
       case 'error':
@@ -157,6 +161,7 @@ export const useAskStore = defineStore('ask', () => {
     threadId,
     threadCreatedAt,
     threads,
+    memories,
     unseen,
     current,
     isRunning,

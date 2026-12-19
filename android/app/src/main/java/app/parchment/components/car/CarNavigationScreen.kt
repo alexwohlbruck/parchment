@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
 class CarNavigationScreen(carContext: CarContext, private val session: CarMainSession) : Screen(carContext) {
     private val container = session.container
     private val store = container.guidanceStore
-    private var sentTrip: Triple<Int?, Boolean, CarShownEstimate>? = null
+    private var sentTrip: SentTrip? = null
 
     init {
         marker = MARKER
@@ -246,10 +246,11 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         val shown = carShownEstimate(summary.remainingSeconds, summary.remainingMeters, metric)
         val next = summary.next
         val lanes = next != null && lanesAhead(state.lanePlans, next, summary.distanceToNext, progress.puck.speed) != null
-        val key = Triple(next?.index, lanes, shown)
-        if (key == sentTrip && state.status != GuidanceStatus.Rerouting) return
+        val rerouting = state.status == GuidanceStatus.Rerouting
+        val key = SentTrip(next?.index, lanes, shown, rerouting)
+        if (key == sentTrip) return
         sentTrip = key
-        val trip = Trip.Builder().setLoading(state.status == GuidanceStatus.Rerouting)
+        val trip = Trip.Builder().setLoading(rerouting)
         val road = if (state.signalLost) t.t("guidance.signalLost") else roadText(roadLabel(route, progress.puck.s), t)
         trip.setCurrentRoad(road)
         val estimate = estimate(state)
@@ -267,6 +268,9 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         private const val OFFER_ALERT_MS = 10_000L
     }
 }
+
+/** What the trip sent to Android Auto last showed; rerouting is part of it, so the spinner clears once a route arrives. */
+private data class SentTrip(val step: Int?, val lanes: Boolean, val estimate: CarShownEstimate, val rerouting: Boolean)
 
 /** Arrived: where, then Continue to the next stop or Done, which ends guidance and returns to the map. */
 fun arrivalTemplate(

@@ -90,3 +90,6 @@ fun carPalette(session: CarMainSession): CarPalette = session.container.themeSto
 
 /** The phone's accent, day and night, for the one loud action and the icons that mark the user's own places. */
 fun carAccent(session: CarMainSession): CarColor = carPalette(session).primary.let { CarColor.createCustom(it.day, it.night) }
+
+/** What reads on [carAccent]: the icon on the one loud action. */
+fun carOnAccent(session: CarMainSession): CarColor = carPalette(session).onPrimary.let { CarColor.createCustom(it.day, it.night) }

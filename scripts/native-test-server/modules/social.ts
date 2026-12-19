@@ -1,12 +1,27 @@
-import { get, post, type Route } from '../router'
-import { devices, friendLocations, friends, invitations, registerDevice, sharingConfigs, vehicles } from '../fixtures/social'
+import { del, get, post, put, type Route } from '../router'
+import {
+  devices,
+  friendLocations,
+  friends,
+  invitations,
+  registerDevice,
+  setNotifyOnLook,
+  sharingConfigs,
+  sharingSettings,
+  startSharing,
+  stopSharing,
+  vehicles,
+} from '../fixtures/social'
 
 export const routes: Route[] = [
   get('/friends', () => ({ friends: friends() })),
   get('/friends/invitations', ({ query }) => ({ invitations: invitations(query.get('direction')) })),
   get('/location/e2ee/config', () => ({ configs: sharingConfigs() })),
   get('/location/e2ee/friends', friendLocations),
-  get('/location/e2ee/settings', () => ({ notifyOnLook: true })),
+  post('/location/e2ee/config', ({ body }) => ({ config: startSharing(body.friendHandle, body.expiresAt ?? null) })),
+  del('/location/e2ee/config/:friendHandle', ({ params }) => ({ deleted: stopSharing(params.friendHandle) })),
+  get('/location/e2ee/settings', sharingSettings),
+  put('/location/e2ee/settings', ({ body }) => setNotifyOnLook(body?.notifyOnLook === true)),
   get('/devices', devices),
   post('/devices', ({ body }) => {
     registerDevice(body?.deviceId)

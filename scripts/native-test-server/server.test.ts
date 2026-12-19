@@ -176,6 +176,20 @@ describe('library', () => {
 })
 
 describe('lookout', () => {
+  test('sharing with a friend and seeing them only on request stick until changed', async () => {
+    const handles = async () => (await json('/location/e2ee/config')).configs.map((c: { friendHandle: string }) => c.friendHandle)
+    const [friend] = await handles()
+    expect((await json(`/location/e2ee/config/${encodeURIComponent(friend)}`, { method: 'DELETE' })).deleted).toBe(true)
+    expect(await handles()).not.toContain(friend)
+    await post('/location/e2ee/config', { friendHandle: friend, enabled: true, expiresAt: null })
+    expect(await handles()).toContain(friend)
+
+    expect((await json('/location/e2ee/settings')).notifyOnLook).toBe(true)
+    await json('/location/e2ee/settings', { method: 'PUT', body: JSON.stringify({ notifyOnLook: false }) })
+    expect((await json('/location/e2ee/settings')).notifyOnLook).toBe(false)
+    await json('/location/e2ee/settings', { method: 'PUT', body: JSON.stringify({ notifyOnLook: true }) })
+  })
+
   test("friends' locations open with this account's key", async () => {
     const { friends } = await json('/friends')
     const { locations } = await json('/location/e2ee/friends')

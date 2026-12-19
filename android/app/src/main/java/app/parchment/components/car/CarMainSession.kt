@@ -35,6 +35,7 @@ class CarMainSession : Session() {
         private set
     lateinit var map: CarMapSurface
         private set
+    val placeIcons by lazy { CarPlaceIcons(carContext, container.categoryPaletteStore) }
     private lateinit var navigation: NavigationManager
 
     /** Android Auto's test drive: the next guidance in this session drives its route (`NF-7`). */

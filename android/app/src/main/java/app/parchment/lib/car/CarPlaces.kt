@@ -9,8 +9,18 @@ import app.parchment.types.Coordinates
 
 // The car's Places list (14h-a): Frequents, Recents, then Saved places, each left out when empty.
 
-/** A place the car can route to. */
-data class CarPlace(val id: String, val title: String, val subtitle: String?, val coordinates: Coordinates, val frequentType: String? = null)
+/** A place the car can route to, with the POI icon the phone shows for it. */
+data class CarPlace(
+    val id: String,
+    val title: String,
+    val subtitle: String?,
+    val coordinates: Coordinates,
+    val frequentType: String? = null,
+    val icon: CarPlaceIcon? = null,
+)
+
+/** A glyph from [pack], coloured by its [category]'s palette entry, or by a saved place's own [color]. */
+data class CarPlaceIcon(val icon: String, val pack: String, val category: String? = null, val color: String? = null)
 
 data class CarCollection(val id: String, val name: String)
 
@@ -47,6 +57,7 @@ fun carPlace(bookmark: Bookmark, t: Translate): CarPlace {
         subtitle = bookmark.address?.takeIf { it.isNotBlank() },
         coordinates = Coordinates(bookmark.lat, bookmark.lng),
         frequentType = bookmark.frequentType,
+        icon = CarPlaceIcon(bookmark.icon, bookmark.iconPack, color = bookmark.iconColor),
     )
 }
 
@@ -57,5 +68,6 @@ fun carRecents(entries: List<RecentPlaceEntry>): List<CarPlace> =
         .mapNotNull { entry ->
             val lat = entry.lat ?: return@mapNotNull null
             val lng = entry.lng ?: return@mapNotNull null
-            CarPlace(entry.id, entry.title, entry.subtitle?.takeIf { it.isNotBlank() }, Coordinates(lat, lng))
+            val icon = entry.icon?.let { CarPlaceIcon(it, entry.iconPack ?: "lucide", entry.category) }
+            CarPlace(entry.id, entry.title, entry.subtitle?.takeIf { it.isNotBlank() }, Coordinates(lat, lng), icon = icon)
         }

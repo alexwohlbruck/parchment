@@ -41,7 +41,8 @@ fun carPlace(result: AutocompleteResult): CarPlace? {
     if (result.transitLine != null) return null
     val lat = result.lat ?: return null
     val lng = result.lng ?: return null
-    return CarPlace(result.id, result.title, result.description?.takeIf { it.isNotBlank() }, Coordinates(lat, lng))
+    val icon = result.icon?.let { CarPlaceIcon(it, result.iconPack ?: "lucide", result.iconCategory) }
+    return CarPlace(result.id, result.title, result.description?.takeIf { it.isNotBlank() }, Coordinates(lat, lng), icon = icon)
 }
 
 fun carPlace(result: SearchResult): CarPlace? {
@@ -58,5 +59,5 @@ fun carPlace(place: Place): CarPlace? {
     val center = place.geometry?.value?.center ?: return null
     val address = formatAddress(place).ifBlank { null }
     val title = place.name?.value?.ifBlank { null } ?: address ?: return null
-    return CarPlace(place.id, title, address.takeIf { it != title }, center)
+    return CarPlace(place.id, title, address.takeIf { it != title }, center, icon = place.icon?.let { CarPlaceIcon(it.icon, it.iconPack, it.category) })
 }

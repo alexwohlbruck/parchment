@@ -133,7 +133,7 @@ private fun LucideGlyph(glyph: String, size: Dp, tint: Color) {
     )
 }
 
-private data class TileColors(val background: Color, val foreground: Color)
+internal data class TileColors(val background: Color, val foreground: Color)
 
 @Composable
 private fun ItemIconTile(
@@ -184,7 +184,7 @@ private fun themeTileColors(color: ThemeColor, variant: ItemIconVariant, dark: B
     }
 }
 
-private fun customTileColors(customColor: String, variant: ItemIconVariant, dark: Boolean): TileColors {
+internal fun customTileColors(customColor: String, variant: ItemIconVariant, dark: Boolean): TileColors {
     val raw = parseCssColor(customColor)?.let(::Color) ?: Color.Transparent
     val tintVariant = if (variant == ItemIconVariant.Ghost) TintVariant.Ghost else TintVariant.Solid
     val tint = getCustomColorTint(customColor, tintVariant, dark) ?: return TileColors(raw, Color.White)

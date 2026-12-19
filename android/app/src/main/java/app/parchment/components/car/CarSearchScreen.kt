@@ -113,7 +113,7 @@ class CarCategoryScreen(carContext: CarContext, private val session: CarMainSess
         } else {
             list.setSingleList(ItemList.Builder().apply {
                 carSearchNotices(found, container.strings).forEach { addItem(Row.Builder().setTitle(it).build()) }
-                found.places.take(limit).forEach { addItem(placeRow(carContext, session, it, driveTimes.detail(it), carCategoryIcon(carContext, category))) }
+                found.places.take(limit).forEach { addItem(placeRow(carContext, session, it, driveTimes.detail(it))) }
             }.build())
         }
         return MapWithContentTemplate.Builder().setContentTemplate(list.build())

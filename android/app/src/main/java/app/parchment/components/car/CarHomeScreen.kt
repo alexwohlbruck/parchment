@@ -36,13 +36,14 @@ class CarHomeScreen(carContext: CarContext, private val session: CarMainSession)
     }
 }
 
-/** A place: the name, then its drive time, distance and address; choosing it opens the preview. */
-fun placeRow(carContext: CarContext, session: CarMainSession, place: CarPlace, driveTime: String? = null, icon: CarIcon = carIcon(carContext, R.drawable.ic_location_on)): Row {
+/** A place: its POI icon and name, then its drive time, distance and address; choosing it opens the preview. */
+fun placeRow(carContext: CarContext, session: CarMainSession, place: CarPlace, driveTime: String? = null, icon: CarIcon? = null): Row {
     val container = session.container
     val metric = container.appStore.unitSystem.value == UnitSystem.Metric
     val distance = container.carPlanner.here?.let { formatDistance(distanceMeters(it, place.coordinates), metric) }
     val text = listOfNotNull(driveTime, distance, place.subtitle).joinToString(" · ")
-    return Row.Builder().setTitle(carTitle(place.title)).setImage(icon).apply { if (text.isNotEmpty()) addText(text) }
+    val image = icon ?: session.placeIcons.icon(place.icon, carContext.isDarkMode)
+    return Row.Builder().setTitle(carTitle(place.title)).setImage(image).apply { if (text.isNotEmpty()) addText(text) }
         .setOnClickListener { session.carContext.getCarService(androidx.car.app.ScreenManager::class.java).push(CarPreviewScreen(carContext, session, place)) }
         .build()
 }

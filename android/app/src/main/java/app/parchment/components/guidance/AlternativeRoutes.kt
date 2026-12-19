@@ -145,7 +145,7 @@ private suspend fun check(store: GuidanceStore, service: RerouteService): RouteO
 }
 
 /** Other ways to finish the segment being followed; [gated] holds back on short stretches or near a turn, as offers do. */
-private suspend fun candidates(store: GuidanceStore, service: RerouteService, gated: Boolean): RouteChoices? {
+internal suspend fun candidates(store: GuidanceStore, service: RerouteService, gated: Boolean): RouteChoices? {
     val state = store.state.value
     val route = state.route ?: return null
     val progress = state.progress ?: return null

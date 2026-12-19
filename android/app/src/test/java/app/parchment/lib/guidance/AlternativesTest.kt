@@ -82,6 +82,14 @@ class AlternativesTest {
         assertEquals(RouteChoiceDelta.Slower(30.0), routeChoiceDelta(1030.0, 1000.0))
     }
 
+    @Test
+    fun `a route choice reads as current, the same time, or its difference`() {
+        assertEquals("guidance.alternatives.current", routeChoiceHeadline(880.0, 1000.0, current = true, keys))
+        assertEquals("guidance.alternatives.sameTime", routeChoiceHeadline(1020.0, 1000.0, current = false, keys))
+        assertEquals("guidance.alternatives.faster{duration=2m}", routeChoiceHeadline(880.0, 1000.0, current = false, keys))
+        assertEquals("guidance.alternatives.slower{duration=4m}", routeChoiceHeadline(1240.0, 1000.0, current = false, keys))
+    }
+
     private val keys = Translate { key, args, _ -> if (args.isEmpty()) key else "$key$args" }
 
     @Test

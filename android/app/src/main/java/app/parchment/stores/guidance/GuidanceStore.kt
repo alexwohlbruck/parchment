@@ -657,6 +657,12 @@ class GuidanceStore(
         }
     }
 
+    /** Plans the rest of the segment again from here, as after the driver changes what the route avoids. */
+    fun replan() {
+        lastRerouteAt = 0
+        scope.launch { reroute() }
+    }
+
     /** Takes a faster way to finish segment [index] (`POST /directions/alternatives`). */
     fun takeAlternative(index: Int, segment: JsonObject) {
         if (_state.value.segments.getOrNull(index) == null) return

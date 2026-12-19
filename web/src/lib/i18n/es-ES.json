@@ -3770,6 +3770,28 @@
       },
       "passkeys": {
         "title": "Claves de acceso"
+      },
+      "deleteAccount": {
+        "title": "Eliminar cuenta",
+        "confirmTitle": "¿Eliminar tu cuenta?",
+        "confirmDescription": "Tu cuenta y todo lo que contiene se eliminan al instante: lugares guardados, colecciones, rutas, viajes, ubicación compartida, amigos, dispositivos, claves y servicios conectados. Las colecciones que compartiste desaparecen para quienes las recibieron. No se puede deshacer.",
+        "confirmAction": "Eliminar cuenta",
+        "verifyTitle": "Confirma que eres tú",
+        "verifyPasskeyDescription": "Usa tu llave de acceso para eliminar tu cuenta",
+        "verifyEmailDescription": "Introduce el código de 8 dígitos que te enviamos por correo",
+        "codeLabel": "Código",
+        "usePasskey": "Usar llave de acceso",
+        "emailInstead": "Enviarme un código por correo",
+        "verifyFailed": "No pudimos confirmar que eres tú. Inténtalo de nuevo",
+        "lastAdmin": "Nombra a otra persona administradora antes de eliminar tu cuenta",
+        "failed": "No se pudo eliminar tu cuenta. Inténtalo de nuevo",
+        "deleted": "Tu cuenta se eliminó"
+      },
+      "blocked": {
+        "title": "Bloqueados",
+        "empty": "No has bloqueado a nadie",
+        "unblock": "Desbloquear",
+        "unblocked": "{name} está desbloqueado"
       }
     },
     "identity": {
@@ -4822,6 +4844,28 @@
     },
     "permissions": {
       "title": "Permisos"
+    },
+    "reports": {
+      "title": "Denuncias",
+      "empty": "No hay denuncias aquí",
+      "status": {
+        "open": "Abiertas",
+        "resolved": "Resueltas",
+        "dismissed": "Descartadas"
+      },
+      "types": {
+        "review": "Reseña",
+        "note": "Nota del mapa",
+        "askAnswer": "Respuesta de Ask",
+        "user": "Usuario"
+      },
+      "reportedBy": "Denunciado por {email}",
+      "deletedReporter": "Denunciado por una cuenta eliminada",
+      "author": "De {author}",
+      "resolve": "Resolver",
+      "dismiss": "Descartar",
+      "reopen": "Reabrir",
+      "updateFailed": "No se pudo actualizar la denuncia"
     }
   },
   "notes": {
@@ -4955,7 +4999,8 @@
     "upgradeBanner": {
       "title": "Mejorar a {tier}",
       "description": "Esta función requiere una suscripción {tier}."
-    }
+    },
+    "availableOn": "Disponible en Parchment {tier}"
   },
   "onboarding": {
     "welcome": {
@@ -6140,5 +6185,35 @@
     "location": {
       "notPrimary": "Tu ubicación se comparte desde otro dispositivo"
     }
+  },
+  "moderation": {
+    "report": "Denunciar",
+    "reportReview": "Denunciar reseña",
+    "reportNote": "Denunciar nota",
+    "reportAnswer": "Denunciar respuesta",
+    "reportUser": "Denunciar a {name}",
+    "reportTitle": "¿Qué problema tiene?",
+    "reasons": {
+      "spam": "Spam o publicidad",
+      "offensive": "Ofensivo o de odio",
+      "harassment": "Acoso",
+      "falseInfo": "Falso o engañoso",
+      "other": "Otra cosa"
+    },
+    "detailsLabel": "Añade detalles (opcional)",
+    "send": "Enviar denuncia",
+    "sent": "Gracias. Lo revisaremos",
+    "sendFailed": "No se pudo enviar tu denuncia",
+    "block": "Bloquear a {name}",
+    "blockTitle": "¿Bloquear a {name}?",
+    "blockDescription": "No verás sus reseñas, notas del mapa, invitaciones ni elementos compartidos. Puedes desbloquearlo en Ajustes.",
+    "blockAction": "Bloquear",
+    "blocked": "{name} está bloqueado",
+    "blockFailed": "No se pudo bloquear a {name}"
+  },
+  "legal": {
+    "privacy": "Política de privacidad",
+    "terms": "Condiciones del servicio",
+    "draft": "Borrador. Aún no está en vigor"
   }
 }

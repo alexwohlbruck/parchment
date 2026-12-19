@@ -41,5 +41,5 @@ data class SegmentColors(val main: String, val case: String)
 
 /** A segment's line and case; [accent] stands in for the driving colour on a screen that follows the theme. */
 fun segmentColors(mode: String, lineColor: String?, accent: String? = null): SegmentColors =
-    if (accent != null && lineColor.isNullOrEmpty() && mode == "driving") SegmentColors(accent, adjustLightness(accent, -12.0))
+    if (accent != null && lineColor.isNullOrEmpty() && mode == "driving") SegmentColors(accent, adjustLightness(accent, -25.0))
     else SegmentColors(getSegmentColor(mode, lineColor), getSegmentCaseColor(mode, lineColor))

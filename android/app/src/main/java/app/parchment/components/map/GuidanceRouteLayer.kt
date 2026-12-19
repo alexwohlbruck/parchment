@@ -84,7 +84,8 @@ internal fun GuidanceRouteEffect(state: MapCanvasState, mapView: MapView) {
     }
 }
 
-internal fun Style.addGuidanceRoute(route: NavRoute) {
+/** [widthScale] widens the line for a screen seen from further away, as the car's. */
+internal fun Style.addGuidanceRoute(route: NavRoute, widthScale: Double = 1.0) {
     val line = drawnLine(route)
     val geometry = LineString.fromLngLats(line.points.map { Point.fromLngLat(it.lng, it.lat) })
     removeLayer(LINE_LAYER)
@@ -95,8 +96,8 @@ internal fun Style.addGuidanceRoute(route: NavRoute) {
         val stops = laneOffset(metres, route.points.firstOrNull()?.lat ?: 0.0)
         Expression.interpolate(Expression.exponential(2f), Expression.zoom(), *stops.map { Expression.stop(it.zoom, it.value) }.toTypedArray())
     }
-    addInSlot(guidanceLine(CASE_LAYER, widths(12.0 to 6.0, 18.0 to 22.0), offset), "middle")
-    addInSlot(guidanceLine(LINE_LAYER, widths(12.0 to 4.0, 18.0 to 16.0), offset), "middle")
+    addInSlot(guidanceLine(CASE_LAYER, widths(12.0 to 6.0 * widthScale, 18.0 to 22.0 * widthScale), offset), "middle")
+    addInSlot(guidanceLine(LINE_LAYER, widths(12.0 to 4.0 * widthScale, 18.0 to 16.0 * widthScale), offset), "middle")
 }
 
 private fun widths(vararg stops: Pair<Double, Double>) =

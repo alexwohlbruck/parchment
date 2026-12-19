@@ -631,7 +631,7 @@ class CarMapSurface(
     private fun drawGuidanceRoute() {
         val style = style ?: return
         val route = guided ?: return style.clearGuidanceRoute()
-        style.addGuidanceRoute(route)
+        style.addGuidanceRoute(route, ROUTE_WIDTH_SCALE)
         painted = null
     }
 
@@ -774,8 +774,10 @@ class CarMapSurface(
         const val CASE_LAYER = "car-route-case"
         const val LINE_LAYER = "car-route-line"
         const val DRIVING = "driving"
-        const val LINE_WIDTH = 6f
-        const val CASE_WIDTH = 8f
+        const val LINE_WIDTH = 8f
+        const val CASE_WIDTH = 12f
+        /** The guided route at the width Google Maps draws it on a head unit, seen from further than a phone. */
+        const val ROUTE_WIDTH_SCALE = 1.6
         const val ALT_WIDTH = 6f
         const val PADDING = 48
         const val RESUME_AFTER_MS = 8_000L

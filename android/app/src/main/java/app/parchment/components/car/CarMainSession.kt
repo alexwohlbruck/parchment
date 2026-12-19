@@ -35,7 +35,8 @@ class CarMainSession : Session() {
         private set
     lateinit var map: CarMapSurface
         private set
-    val placeIcons by lazy { CarPlaceIcons(carContext, container.categoryPaletteStore) }
+    lateinit var placeIcons: CarPlaceIcons
+        private set
     private lateinit var navigation: NavigationManager
 
     /** Android Auto's test drive: the next guidance in this session drives its route (`NF-7`). */
@@ -44,6 +45,7 @@ class CarMainSession : Session() {
 
     override fun onCreateScreen(intent: Intent): Screen {
         container = (carContext.applicationContext as ParchmentApp).container
+        placeIcons = CarPlaceIcons(carContext, lifecycleScope, container.basemapStyleService, container.categoryPaletteStore)
         map = CarMapSurface(carContext, container, lifecycleScope)
         map.onFollowingChange = { refreshTop() }
         map.onTouch = ::refreshTop

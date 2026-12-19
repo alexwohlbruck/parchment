@@ -1,7 +1,7 @@
 import { get, PASS, post, type Context, type Route } from '../router'
 import { findRecordedPlace, recordedCategorySearch, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
 import { placeFields, type PlaceFieldSet } from '../../../server/src/lib/place/watch-fields'
-import { computeUpstream, proxy, upstreamSearch } from '../upstream'
+import { computeUpstream, postUpstream, proxy } from '../upstream'
 import { trailsCategory, withElevation } from '../watch-outdoors'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
@@ -37,7 +37,7 @@ async function details(ctx: Context) {
 /** Recorded places of the preset, else production's, so every category the apps offer finds something. */
 function categorySearch(body: Parameters<typeof recordedCategorySearch>[0]) {
   const recorded = recordedCategorySearch(body)
-  return recorded.results.length || body.offset ? recorded : upstreamSearch('/search/category', body)
+  return recorded.results.length || body.offset ? recorded : postUpstream('/search/category', body)
 }
 
 /** The recorded search, slimmed to the autocomplete shape when asked, as the server does. */
@@ -176,6 +176,7 @@ export const routes: Route[] = [
   post('/directions', directions),
   post('/directions/estimates', estimates),
   post('/directions/reroute', reroute),
+  post('/directions/alternatives', ({ body }) => postUpstream('/directions/alternatives', body)),
   post('/directions/snapshots', () => ({ id: crypto.randomUUID().slice(0, 10) })),
   get('/transit/departures', rideDepartures),
 ]

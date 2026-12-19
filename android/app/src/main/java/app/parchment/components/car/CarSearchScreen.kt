@@ -106,7 +106,7 @@ class CarCategoryScreen(carContext: CarContext, private val session: CarMainSess
     }
 
     override fun onGetTemplate(): Template {
-        val list = ListTemplate.Builder().setHeader(Header.Builder().setTitle(carTitle(category.name)).setStartHeaderAction(Action.BACK).build())
+        val list = ListTemplate.Builder().setHeader(Header.Builder().setTitle(carTitle(category.shortName)).setStartHeaderAction(Action.BACK).build())
         val found = results
         if (found == null) {
             list.setLoading(true)

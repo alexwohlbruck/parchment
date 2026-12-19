@@ -6,20 +6,14 @@ import androidx.car.app.Screen
 import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.CarIcon
-import androidx.car.app.model.GridItem
-import androidx.car.app.model.GridSection
 import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
-import androidx.car.app.model.RowSection
-import androidx.car.app.model.Section
 import androidx.car.app.model.SectionedItemList
-import androidx.car.app.model.SectionedItemTemplate
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapController
 import androidx.car.app.navigation.model.MapWithContentTemplate
-import androidx.car.app.versioning.CarAppApiLevels
 import androidx.lifecycle.lifecycleScope
 import app.parchment.R
 import app.parchment.lib.car.CarCollection
@@ -71,37 +65,17 @@ class CarSuggestionsScreen(carContext: CarContext, private val session: CarMainS
             .addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_search)).setOnClickListener {
                 screenManager.push(CarSearchScreen(carContext, session, null))
             }.build()).build()
-        val content = if (carContext.carAppApiLevel >= CarAppApiLevels.LEVEL_8) sectioned(header, sections) else list(header, sections)
-        return MapWithContentTemplate.Builder().setContentTemplate(content)
+        return MapWithContentTemplate.Builder().setContentTemplate(list(header, sections))
             .setMapController(MapController.Builder().setMapActionStrip(mapActions(carContext, session)).build()).build()
     }
 
-    /** Car API 8: the categories as a grid of tiles under Home and Work, as Google Maps shows its chips. */
-    private fun sectioned(header: Header, sections: List<CarPlacesSection>): Template {
-        val all = sections.map<CarPlacesSection, Section<*>> { section ->
-            RowSection.Builder().apply {
-                if (section !is CarPlacesSection.Message) setTitle(sectionTitle(section))
-                rows(section).forEach(::addItem)
-            }.build()
-        }.toMutableList()
-        if (categories.isNotEmpty()) {
-            all.add(categoriesAt(sections), GridSection.Builder().setItemSize(GridSection.ITEM_SIZE_SMALL).apply {
-                categories.forEach { category ->
-                    addItem(GridItem.Builder().setTitle(category.shortName).setImage(carCategoryIcon(carContext, category), GridItem.IMAGE_TYPE_ICON)
-                        .setOnClickListener { openCategory(category) }.build())
-                }
-            }.build())
-        }
-        return SectionedItemTemplate.Builder().setHeader(header).setSections(all).build()
-    }
-
-    /** Car API 7: the categories as a Nearby list in the same place. */
+    /** Home and Work first, then the categories, recents and saved places. */
     private fun list(header: Header, sections: List<CarPlacesSection>): Template {
         val all = sections.map { SectionedItemList.create(ItemList.Builder().apply { rows(it).forEach(::addItem) }.build(), sectionTitle(it)) }.toMutableList()
         if (categories.isNotEmpty()) {
             all.add(categoriesAt(sections), SectionedItemList.create(ItemList.Builder().apply {
                 categories.forEach { category ->
-                    addItem(Row.Builder().setTitle(category.name).setImage(carCategoryIcon(carContext, category)).setBrowsable(true)
+                    addItem(Row.Builder().setTitle(category.shortName).setImage(carCategoryIcon(carContext, category)).setBrowsable(true)
                         .setOnClickListener { openCategory(category) }.build())
                 }
             }.build(), t.t("guidance.car.nearby")))
@@ -109,7 +83,11 @@ class CarSuggestionsScreen(carContext: CarContext, private val session: CarMainS
         return ListTemplate.Builder().setHeader(header).apply { all.forEach(::addSectionedList) }.build()
     }
 
-    private fun categoriesAt(sections: List<CarPlacesSection>) = if (sections.firstOrNull() is CarPlacesSection.Frequents) 1 else 0
+    /** After Home and Work, or the line standing in for them. */
+    private fun categoriesAt(sections: List<CarPlacesSection>) = when (sections.first()) {
+        is CarPlacesSection.Frequents, is CarPlacesSection.Message -> 1
+        else -> 0
+    }
 
     private fun openCategory(category: AlongRouteCategory) = screenManager.push(CarCategoryScreen(carContext, session, category))
 

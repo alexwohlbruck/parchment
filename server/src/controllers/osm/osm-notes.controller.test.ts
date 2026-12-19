@@ -32,6 +32,10 @@ mock.module('../../config/osm.config', () => ({
   getOsmConfig: () => ({ apiBase: 'https://api.osm.test/api/0.6' }),
 }))
 mock.module('../../middleware/auth.middleware', () => authMockModule())
+mock.module('../../services/moderation/moderation.service', () => ({
+  blockedAuthorKeys: async () => new Set(),
+  reportedContentKeys: async () => new Set(),
+}))
 
 const notes = (await import('./osm-notes.controller')).default
 const app = createTestApp(notes)

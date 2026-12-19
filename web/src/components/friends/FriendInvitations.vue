@@ -11,6 +11,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Check, X, Send, Inbox } from 'lucide-vue-next'
 import type { FriendInvitation } from '@/services/friends/friends.service'
 import FriendHandleRow from './FriendHandleRow.vue'
+import ContentActions from '@/components/moderation/ContentActions.vue'
+import { useBlocksStore } from '@/stores/moderation/blocks.store'
+import { userTarget } from '@/lib/moderation/report-target'
 
 const { t } = useI18n()
 
@@ -20,11 +23,16 @@ const identityStore = useIdentityStore()
 const { incomingInvitations, outgoingInvitations, isLoading } = storeToRefs(friendsStore)
 const { isSetupComplete } = storeToRefs(identityStore)
 
-const hasIncoming = computed(() => incomingInvitations.value.length > 0)
+const blocksStore = useBlocksStore()
+const visibleIncoming = computed(() =>
+  incomingInvitations.value.filter(inv => !blocksStore.isHidden(userTarget(inv.fromHandle))),
+)
+const hasIncoming = computed(() => visibleIncoming.value.length > 0)
 const hasOutgoing = computed(() => outgoingInvitations.value.length > 0)
 const hasAny = computed(() => hasIncoming.value || hasOutgoing.value)
 
 onMounted(() => {
+  void blocksStore.ensureLoaded()
   if (isSetupComplete.value) {
     friendsStore.loadInvitations()
   }
@@ -80,7 +88,7 @@ async function handleCancel(invitation: FriendInvitation) {
           <Inbox class="h-4 w-4" />
           {{ t('friends.invitations.incoming') }}
           <Badge v-if="hasIncoming" variant="secondary" class="ml-1">
-            {{ incomingInvitations.length }}
+            {{ visibleIncoming.length }}
           </Badge>
         </TabsTrigger>
         <TabsTrigger value="outgoing" class="gap-2">
@@ -98,11 +106,15 @@ async function handleCancel(invitation: FriendInvitation) {
         </div>
         <div v-else class="flex flex-col gap-2">
           <FriendHandleRow
-            v-for="inv in incomingInvitations"
+            v-for="inv in visibleIncoming"
             :key="inv.id"
             :handle="inv.fromHandle"
           >
-            <div class="flex gap-2">
+            <div class="flex items-center gap-2">
+              <ContentActions
+                :target="userTarget(inv.fromHandle)"
+                :report-label="t('moderation.reportUser', { name: inv.fromHandle })"
+              />
               <Button
                 variant="outline"
                 size="sm"

@@ -202,7 +202,8 @@
       "eraseConfirmationRequired": "Se requiere confirmación. Envía `{ \"confirm\": \"erase-all-my-data\" }`.",
       "stepUpFailed": "No pudimos confirmar que eres tú. Inténtalo de nuevo.",
       "invalidAlias": "Alias no válido. Usa entre 3 y 30 caracteres alfanuméricos o guiones bajos.",
-      "noPendingRevocation": "No hay ninguna revocación pendiente"
+      "noPendingRevocation": "No hay ninguna revocación pendiente",
+      "lastAdminCannotLeave": "Nombra a otra persona administradora antes de eliminar tu cuenta"
     },
     "vehicle": {
       "notFound": "Vehículo no encontrado"
@@ -230,6 +231,11 @@
       "mapBusy": "El mapa está ocupado. Inténtalo de nuevo en un momento",
       "mapUnavailable": "Ahora no se puede dibujar el mapa",
       "notATile": "Eso no es una tesela del mapa"
+    },
+    "moderation": {
+      "reportNotFound": "Denuncia no encontrada",
+      "blockNotFound": "Bloqueo no encontrado",
+      "cannotBlockSelf": "No puedes bloquearte a ti mismo"
     }
   },
   "chips": {
@@ -488,6 +494,12 @@
       "body": "Te han invitado a unirte a Parchment Maps. Pulsa el botón de abajo para empezar.",
       "cta": "Empezar",
       "fallback": "O copia y pega este enlace en tu navegador:"
+    },
+    "contentReport": {
+      "subject": "Nueva denuncia en Parchment",
+      "heading": "Nueva denuncia",
+      "body": "Alguien ha denunciado contenido en Parchment. Revísalo y actúa sobre lo que incumpla las condiciones.",
+      "cta": "Abrir denuncias"
     }
   },
   "success": {

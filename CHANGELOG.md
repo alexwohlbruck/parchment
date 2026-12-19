@@ -6,6 +6,14 @@
 
 ### Fixed
 
+## [0.31.0] - 2026-12-19
+
+### Added
+
+* Privacy policy and terms of service pages, linked from sign-in and About.
+* Delete your account from Settings → Account. Everything in it goes right away, and map.parchment.app/delete-account explains how and what's kept.
+* Report a review, map note, Ask answer or friend invitation, and block someone to hide their content. Manage blocks in Settings → Account.
+
 ## [0.30.3] - 2026-12-19
 
 ### Added

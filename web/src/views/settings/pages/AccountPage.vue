@@ -21,6 +21,8 @@ import IdentitySettings from '@/components/identity/IdentitySettings.vue'
 import BillingSection from '@/components/subscription/BillingSection.vue'
 import DataExportSection from '@/components/data-export/DataExportSection.vue'
 import LibraryImportSection from '@/components/library/import/LibraryImportSection.vue'
+import BlockedSection from '@/components/moderation/BlockedSection.vue'
+import DeleteAccountSection from '@/components/auth/DeleteAccountSection.vue'
 
 const authService = useAuthService()
 const authStore = useAuthStore()
@@ -250,6 +252,8 @@ async function saveName() {
       <LibraryImportSection />
 
       <DataExportSection />
+      <BlockedSection />
+      <DeleteAccountSection />
     </template>
   </div>
 </template>

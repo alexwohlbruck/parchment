@@ -1,5 +1,5 @@
 import { eq, inArray } from 'drizzle-orm'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { users } from '../../schema/users.schema'
 import { usersToRoles } from '../../schema/users-roles.schema'
 import { roles } from '../../schema/roles.schema'
@@ -129,4 +129,26 @@ export function listPermissionRoles(permissionId: string) {
     .from(roleToPermissions)
     .innerJoin(roles, eq(roleToPermissions.roleId, roles.id))
     .where(eq(roleToPermissions.permissionId, permissionId))
+}
+
+/**
+ * Locks every admin assignment, so concurrent demotions or deletions of two
+ * admins can't each count the other as the one who remains.
+ */
+export async function isOnlyAdmin(tx: Pick<Tx, 'select'>, userId: string): Promise<boolean> {
+  const admins = await tx
+    .select({ userId: usersToRoles.userId })
+    .from(usersToRoles)
+    .where(eq(usersToRoles.roleId, 'admin'))
+    .for('update')
+  return admins.length > 0 && admins.every((a) => a.userId === userId)
+}
+
+export async function listAdminEmails(): Promise<string[]> {
+  const rows = await db
+    .select({ email: users.email })
+    .from(usersToRoles)
+    .innerJoin(users, eq(users.id, usersToRoles.userId))
+    .where(eq(usersToRoles.roleId, 'admin'))
+  return rows.map((r) => r.email).filter((email): email is string => !!email)
 }

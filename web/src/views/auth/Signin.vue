@@ -5,6 +5,7 @@ import { TransitionExpand } from '@morev/vue-transitions'
 
 import OtpForm from '@/components/auth/forms/OtpForm.vue'
 import SigninForm from '@/components/auth/forms/SigninForm.vue'
+import LegalLinks from '@/components/legal/LegalLinks.vue'
 import { APP_NAME } from '@/lib/app-info'
 
 const { t } = useI18n()
@@ -133,6 +134,7 @@ function beginOtp({
         <p class="text-center text-xs text-parchment-500 dark:text-parchment-400">
           {{ t('auth.signIn.termsAndPrivacy') }}
         </p>
+        <LegalLinks />
       </div>
     </div>
   </div>

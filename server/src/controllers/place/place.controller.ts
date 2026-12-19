@@ -31,6 +31,8 @@ import {
   searchListingCandidates,
 } from '../../services/place/listing-matches.service'
 import { NO_CONTENT } from '../../types/api-response.types'
+import { withoutBlockedReviews } from '../../lib/moderation/author-key'
+import { blockedAuthorKeys, reportedContentKeys } from '../../services/moderation/moderation.service'
 import {
   arrivalPointsSchema,
   bookingVenuesSchema,
@@ -208,6 +210,10 @@ app.get(
         })
       }
 
+      if (user) {
+        const [blocked, reported] = await Promise.all([blockedAuthorKeys(user.id), reportedContentKeys(user.id)])
+        place = withoutBlockedReviews(place, blocked, reported)
+      }
       return place
     } catch (err) {
       logError('Error in place lookup', err)

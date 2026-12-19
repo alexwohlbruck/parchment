@@ -7,6 +7,8 @@ import {
   getTilesForBbox,
   tileToBbox,
 } from '@/lib/notes/note-tiles'
+import { withoutBlockedNotes } from '@server/lib/moderation/author-key'
+import { useBlocksStore } from '@/stores/moderation/blocks.store'
 
 const CACHE_TTL = 24 * 60 * 60 * 1000 // 24 hours
 const CACHE_KEY = 'notes-cache'
@@ -50,9 +52,12 @@ export const useNotesStore = defineStore('notes', () => {
   const isLoading = ref(false)
   const lastBbox = ref<string | null>(null)
   const loadedTiles = ref<Record<string, number>>(cache.loadedTiles)
+  const blocksStore = useBlocksStore()
+  /** Notes without those opened by blocked mappers, nor blocked mappers' comments. */
+  const visibleNotes = computed(() => withoutBlockedNotes(notes.value, blocksStore.blockedKeys, blocksStore.reportedKeys))
   const selectedNote = computed(() => {
     if (selectedNoteId.value === null) return null
-    return notes.value.find(note => note.id === selectedNoteId.value) ?? null
+    return visibleNotes.value.find(note => note.id === selectedNoteId.value) ?? null
   })
 
   /**
@@ -142,13 +147,14 @@ export const useNotesStore = defineStore('notes', () => {
 
   /** Get cached notes that fall within a given bbox */
   function getNotesInBbox(bbox: Bbox): OsmNote[] {
-    return notes.value.filter(
+    return visibleNotes.value.filter(
       n => n.lng >= bbox.west && n.lng <= bbox.east && n.lat >= bbox.south && n.lat <= bbox.north,
     )
   }
 
   return {
     notes,
+    visibleNotes,
     selectedNoteId,
     selectedNote,
     isLoading,

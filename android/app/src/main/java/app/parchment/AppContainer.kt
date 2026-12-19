@@ -300,7 +300,8 @@ class AppContainer(context: Context) {
     val authService = AuthService(api, passkeyService)
     val userService = UserService(api)
 
-    val connectivity = ConnectivityService(scope, probe = ::probeServer, log = { if (realtimeLog) Log.d(CONNECTIVITY_TAG, it) })
+    val connectivity = ConnectivityService(scope, probe = ::probeServer, log = { if (realtimeLog) Log.d(CONNECTIVITY_TAG, it) },
+        onFreshNetwork = { scope.launch(Dispatchers.IO) { api.dropConnections() } })
     val connectivityStore = ConnectivityStore(connectivity)
 
     private val deviceDatabase by lazy { DeviceDatabase.open(context) }

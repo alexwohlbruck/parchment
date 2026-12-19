@@ -91,6 +91,7 @@
 * Mac: Settings looks like System Settings, with a narrow sidebar of single-line pages, compact rows and a window sized so nothing is cut off.
 * iPhone, iPad, Mac and Android: a transfer whose walking time is a guess says it's estimated, as on the web.
 * iPhone, iPad and Mac: signed-in devices and passkeys show icons, and settings rows line up.
+* Android Auto opens on the map. Tap Search for Home and Work with drive times, nearby gas, food and parking, and your recent and saved places.
 
 ### Fixed
 
@@ -169,6 +170,7 @@
 * Mac: Ask's question field sits evenly inside its card, with matching rounded corners.
 * Mac: Close and Back on cards respond to clicks, and the app no longer closes by itself in the background.
 * Your route no longer looks jagged along its edge on bridges that slope from side to side.
+* Android Auto: search finds places again right after your phone changes networks, instead of saying there are no results.
 
 ## [0.29.0] - 2026-12-11
 

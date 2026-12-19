@@ -2,18 +2,24 @@ package app.parchment.services.car
 
 import android.content.Context
 import app.parchment.AppContainer
+import app.parchment.lib.api.ApiException
 import app.parchment.lib.car.CarPlace
+import app.parchment.lib.car.CarSearchResults
 import app.parchment.lib.car.carDestinationNamed
+import app.parchment.lib.car.carPlace
+import app.parchment.lib.car.carSearchResults
 import app.parchment.lib.directions.TripRequestInputs
 import app.parchment.lib.directions.tripRequest
 import app.parchment.lib.directions.tripRequestId
 import app.parchment.lib.directions.tripsResponse
+import app.parchment.lib.guidance.AlongRouteCategory
 import app.parchment.lib.preferences.forMode
 import app.parchment.services.system.lastKnownLocation
 import app.parchment.types.Coordinates
 import app.parchment.types.FrequentType
 import app.parchment.types.TripOption
 import app.parchment.types.Waypoint
+import java.io.IOException
 
 /**
  * Driving plans for the car (14h-a): routes to a place with alternatives, drive times for Frequents and search, all
@@ -59,29 +65,49 @@ class CarPlanner(private val context: Context, private val container: AppContain
         return seconds
     }
 
-    /** Places for the typed text, biased to [center]; offline, the saved areas' places. */
-    suspend fun places(query: String, center: Coordinates): Pair<List<CarPlace>, Boolean> {
+    /**
+     * Places for the text, biased to [center]: autocomplete while typing, a full search once [submitted]. The server is
+     * asked whenever there's a network, even while it reads as unreachable; the saved areas answer only without one, or
+     * marked as a fallback when the server fails.
+     */
+    suspend fun search(query: String, center: Coordinates, submitted: Boolean): CarSearchResults {
         val trimmed = query.trim()
-        if (trimmed.isEmpty()) return emptyList<CarPlace>() to false
-        if (container.connectivity.isOffline) {
-            val found = container.searchService.searchLocally(trimmed, center, emptyList(), container.recentsStore.places.entries.value)
-            return found.mapNotNull(::carPlace) to true
+        if (trimmed.isEmpty()) return CarSearchResults()
+        if (!container.connectivity.pathAvailable) return savedAreas(trimmed, center)
+        return try {
+            if (submitted) carSearchResults(container.searchService.fullSearch(trimmed, center, FULL_SEARCH_MAX_RESULTS, allowOffline = true))
+            else CarSearchResults(container.searchService.autocomplete(trimmed, center, allowOffline = true).results.mapNotNull(::carPlace))
+        } catch (e: ApiException) {
+            CarSearchResults(failed = true)
+        } catch (e: IOException) {
+            savedAreas(trimmed, center).copy(failed = true)
         }
-        val found = runCatching { container.searchService.autocomplete(trimmed, center).results }.getOrDefault(emptyList())
-        return found.mapNotNull(::carPlace) to false
     }
 
-    /** Transit lines aren't places to drive to. */
-    private fun carPlace(result: app.parchment.types.AutocompleteResult): CarPlace? {
-        if (result.transitLine != null) return null
-        val lat = result.lat ?: return null
-        val lng = result.lng ?: return null
-        return CarPlace(result.id, result.title, result.description?.takeIf { it.isNotBlank() }, Coordinates(lat, lng))
+    /** The categories a driver looks for, as chips; none while the server can't say. */
+    suspend fun categories(): List<AlongRouteCategory> = try {
+        container.routeSearchService.categories().categoriesFor(DRIVING)
+    } catch (e: IOException) {
+        emptyList()
+    }
+
+    /** Places of [category] around [center], nearest first. */
+    suspend fun nearby(category: String, center: Coordinates): CarSearchResults = try {
+        CarSearchResults(container.routeSearchService.near(category, center, NEARBY_RADIUS_M).mapNotNull(::carPlace))
+    } catch (e: IOException) {
+        CarSearchResults(failed = true)
+    }
+
+    private suspend fun savedAreas(query: String, center: Coordinates): CarSearchResults {
+        val found = container.searchService.searchLocally(query, center, emptyList(), container.recentsStore.places.entries.value)
+        return CarSearchResults(found.mapNotNull(::carPlace), savedAreas = true)
     }
 
     companion object {
         const val DRIVING = "driving"
         const val DRIVE_TIME_TTL_MS = 5 * 60 * 1000L
         const val PLACE_ZOOM = 10.0
+        const val FULL_SEARCH_MAX_RESULTS = 20
+        const val NEARBY_RADIUS_M = 8_000.0
     }
 }

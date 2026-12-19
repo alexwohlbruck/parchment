@@ -1,5 +1,6 @@
 package app.parchment.services.connectivity
 
+import app.parchment.lib.connectivity.DefaultNetwork
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -17,7 +18,8 @@ class ConnectivityServiceTest {
         val probes = mutableListOf<Long>()
         var answers = false
         var reconnected = 0
-        val service = ConnectivityService(scope.backgroundScope, probe = { probes += scope.currentTime; answers })
+        var dropped = 0
+        val service = ConnectivityService(scope.backgroundScope, probe = { probes += scope.currentTime; answers }, onFreshNetwork = { dropped += 1 })
             .also { it.onReconnected { reconnected += 1 } }
     }
 
@@ -78,5 +80,28 @@ class ConnectivityServiceTest {
         h.service.setPathAvailable(true)
         assertEquals(1, h.reconnected)
         assertTrue(h.probes.isEmpty())
+    }
+
+    @Test
+    fun `a new network while reconnecting drops old connections and checks at once`() = runTest {
+        val h = Harness(this)
+        h.service.reportUnreachable()
+        h.answers = true
+        h.service.networkChanged(DefaultNetwork.Change(usable = true, fresh = true))
+        runCurrent()
+        assertEquals(1, h.dropped)
+        assertEquals(listOf(0L), h.probes)
+        assertEquals(ConnectivityStatus.Online, h.service.status.value)
+    }
+
+    @Test
+    fun `a blocked network reads offline without probing`() = runTest {
+        val h = Harness(this)
+        h.service.networkChanged(DefaultNetwork.Change(usable = false, fresh = false))
+        h.service.reportUnreachable()
+        advanceTimeBy(60_000)
+        assertEquals(ConnectivityStatus.Offline, h.service.status.value)
+        assertTrue(h.probes.isEmpty())
+        assertEquals(0, h.dropped)
     }
 }

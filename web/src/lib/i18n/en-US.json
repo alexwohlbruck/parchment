@@ -3182,6 +3182,11 @@
         "libraryLocked": "Unlock your library on your phone to see your places"
       },
       "offlineResults": "Showing places from your saved areas",
+      "search": {
+        "failed": "Can't search right now",
+        "offlineEmpty": "No matches in your saved areas"
+      },
+      "nearby": "Nearby",
       "preview": {
         "fastest": "Fastest",
         "offline": "Driving directions need a connection"

@@ -84,10 +84,10 @@ A phone driving a car screen is usually on a dash mount, charging and in the sun
 
 | | iOS | Android |
 |---|---|---|
-| Root | `CPMapTemplate`; trailing `CPBarButton`s Search (`general.search`) and Places (`guidance.car.places`) | `MapWithContentTemplate` whose `ListTemplate` holds Places directly; header action Search (`general.search`, search icon) |
-| Places | Pushes a `CPListTemplate` | The root's list |
+| Root | `CPMapTemplate`; trailing `CPBarButton`s Search (`general.search`) and Places (`guidance.car.places`) | `NavigationTemplate` with no trip: the map, and one titled action Search (`general.search`) that the host fades while idle |
+| Places | Pushes a `CPListTemplate` | Search pushes `CarSuggestionsScreen`: `MapWithContentTemplate` + `ListTemplate`, header Back (collapses to the map), title `general.search`, search icon opening `SearchTemplate` |
 
-**Places list**, in this order, each section left out when empty:
+**Places list**, in this order, each section left out when empty. On Android, **Nearby** (`guidance.car.nearby`) follows Frequents, or the line standing in for them: the driving categories from `GET /search/along-route/categories` (`shortName` as the row title, Maki icon, Lucide ones mapped to the nearest Maki), each pushing its places from `POST /search/category` within 8 km, nearest first, with drive times. A `SectionedItemTemplate` with a `GridSection` (Car API 8) was tried; the Automotive emulator's host draws it blank inside `MapWithContentTemplate`, so it stays a `ListTemplate`.
 
 1. **Frequents** (`layers.savedPlaces.frequents`): Home, Work, School, then custom frequents (13c), each with its item icon and the drive time from here when known (`guidance.car.driveTime`, "{duration}", fetched lazily, at most one route request per row per 5 min).
 2. **Recents** (`general.recents`): places only, newest first (13d). Searches aren't listed.
@@ -107,7 +107,8 @@ Rows show the name, the address or the category on the second line, and the stra
 - **iOS:** `CPSearchTemplate`. `updatedSearchText` runs `SearchService` (12) with the car's map centre as the bias, debounced 300 ms, returning at most `CPListTemplate.maximumItemCount` `CPListItem`s; `searchTemplateSearchButtonPressed` takes the first result. The system keyboard is CarPlay's and the car locks it while moving; recent searches (13d) show as the empty-text list so a driver can pick without typing.
 - **Android:** `SearchTemplate` with `setShowKeyboardByDefault(false)` while driving, `SearchCallback.onSearchTextChanged` / `onSearchSubmitted`, the same service and bias, and recent searches as the initial item list. The host locks the keyboard while driving.
 - **Voice:** Android receives "Navigate to …" from the Assistant and Gemini as a navigation intent (*14h-b · Requests from other apps*); a search intent (`geo:0,0?q=…`) opens Search filled in. Voice in CarPlay's own search is *Decisions for the user* 3.
-- **Offline:** search falls back to the saved areas' place index as on the phone (21c), with one row `guidance.car.offlineResults` above the results.
+- **Offline:** search asks the server whenever the platform reports a network, even while connectivity reads `reconnecting`. Only without a network does it search the saved areas' place index (21c), with one row `guidance.car.offlineResults` above the results (`guidance.car.search.offlineEmpty` when nothing matches). When the server fails it says so (`guidance.car.search.failed`) above any saved-area results.
+- **Submit:** typing autocompletes; submitting runs the full search and opens the preview for the result the server marks as `match`, otherwise it lists the results with drive times.
 - **No results:** `palette.commands.search.noResults`.
 
 ### Route preview
@@ -264,6 +265,9 @@ No new server calls.
 | `guidance.car.browse.signedOut` | Sign in on your phone to see your places |
 | `guidance.car.browse.libraryLocked` | Unlock your library on your phone to see your places |
 | `guidance.car.offlineResults` | Showing places from your saved areas |
+| `guidance.car.search.failed` | Can't search right now |
+| `guidance.car.search.offlineEmpty` | No matches in your saved areas |
+| `guidance.car.nearby` | Nearby |
 | `guidance.car.preview.fastest` | Fastest |
 | `guidance.car.preview.offline` | Driving directions need a connection |
 | `guidance.car.permission.location` | Allow location on your phone to start |
@@ -359,7 +363,7 @@ Same file names on both platforms, light and dark unless noted:
 **Android.**
 - `androidx.car.app:app` and `app-projected` 1.7.0, `minCarApiLevel` 7, navigation category, `NAVIGATION_TEMPLATES` and `ACCESS_SURFACE`, `automotive_app_desc.xml`; host validator allows all hosts in debuggable builds and the library's allowlist otherwise.
 - **Map:** `CarMapSurface` puts a `MapView` (texture mode) in a `Presentation` on a `VirtualDisplay` over the host surface; no engine change was needed to compile, and drawing on the head unit is unverified (no DHU here). The guidance route and the preview routes are GeoJSON line layers; the puck is a circle layer; following uses `frameCamera` (follow-3d, look-ahead) with padding placing the puck at the focal line of the stable area. Pan, fling, scale and click come from `SurfaceCallback`.
-- **Screens:** `CarHomeScreen` (`MapWithContentTemplate` + sectioned `ListTemplate`, Search in the header), `CarCollectionScreen`, `CarSearchScreen` (`SearchTemplate`, keyboard not shown by default), `CarPreviewScreen` (`MapWithContentTemplate`, rows with `setOnSelectedListener`, Start as the primary header action), `CarNavigationScreen` (`NavigationTemplate` from the phone's `bannerContent`, `RoutingInfo` with lanes and lanes image, `MessageInfo` statuses, End, Mute, Continue). `NavigationManager` gets `navigationStarted`, `updateTrip` when the step or shown estimate changes, and `navigationEnded`; `onStopNavigation` ends guidance; `onAutoDriveEnabled` makes the next Start drive at 15 m/s through `SimulatedLocation`, cleared when the session is destroyed.
+- **Screens:** `CarHomeScreen` (`NavigationTemplate` with Search), `CarSuggestionsScreen` (`MapWithContentTemplate` + sectioned `ListTemplate`), `CarCategoryScreen`, `CarCollectionScreen`, `CarSearchScreen` (`SearchTemplate`, keyboard not shown by default), `CarPreviewScreen` (`MapWithContentTemplate`, rows with `setOnSelectedListener`, Start as the primary header action), `CarNavigationScreen` (`NavigationTemplate` from the phone's `bannerContent`, `RoutingInfo` with lanes and lanes image, `MessageInfo` statuses, End, Mute, Continue). `NavigationManager` gets `navigationStarted`, `updateTrip` when the step or shown estimate changes, and `navigationEnded`; `onStopNavigation` ends guidance; `onAutoDriveEnabled` makes the next Start drive at 15 m/s through `SimulatedLocation`, cleared when the session is destroyed.
 - **Requests from other apps:** `androidx.car.app.action.NAVIGATE` with `geo:` in `onCreateScreen` and `onNewIntent`, parsed by 23f's `geoTarget` (`carNavigateRequest`).
 - **Notification:** `GuidanceNotification` adds `carNotificationExtras`: a `CarAppExtender` with title, text, glyph, the car app as content intent and `IMPORTANCE_HIGH` for the car only (the phone's channel is unchanged).
 

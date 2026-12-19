@@ -20,8 +20,8 @@ android {
         applicationId = "app.parchment"
         minSdk = 31
         targetSdk = 36
-        versionCode = 10030020
-        versionName = "0.30.2"
+        versionCode = 10030030
+        versionName = "0.30.3"
         buildConfigField("boolean", "LAUNCH_OPTIONS", "false")
         firebaseFields().forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

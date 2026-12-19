@@ -2,9 +2,15 @@
 
 ### Added
 
-* Ask remembers what you tell it, like where a business is, for later conversations. See and clear what it remembers in Ask settings.
-
 ### Changed
+
+### Fixed
+
+## [0.30.3] - 2026-12-19
+
+### Added
+
+* Ask remembers what you tell it, like where a business is, for later conversations. See and clear what it remembers in Ask settings.
 
 ### Fixed
 

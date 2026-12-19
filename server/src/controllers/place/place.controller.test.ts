@@ -85,6 +85,10 @@ mock.module('../../lib/logger', () => ({
 
 mock.module('../../middleware/auth.middleware.js', () => authMockModule())
 mock.module('../../middleware/auth.middleware', () => authMockModule())
+mock.module('../../services/moderation/moderation.service', () => ({
+  blockedAuthorKeys: async () => new Set(),
+  reportedContentKeys: async () => new Set(),
+}))
 
 const places = (await import('./place.controller')).default
 const app = createTestApp(places)

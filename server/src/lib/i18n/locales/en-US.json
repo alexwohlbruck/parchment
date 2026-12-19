@@ -202,7 +202,8 @@
       "eraseConfirmationRequired": "Confirmation required. Pass `{ \"confirm\": \"erase-all-my-data\" }`.",
       "stepUpFailed": "Couldn't confirm it's you. Try again.",
       "invalidAlias": "Invalid alias. Use 3-30 alphanumeric characters or underscores.",
-      "noPendingRevocation": "No pending revocation"
+      "noPendingRevocation": "No pending revocation",
+      "lastAdminCannotLeave": "Make someone else an admin before deleting your account"
     },
     "vehicle": {
       "notFound": "Vehicle not found"
@@ -230,6 +231,11 @@
       "mapBusy": "The map is busy. Try again in a moment",
       "mapUnavailable": "The map can't be drawn right now",
       "notATile": "That isn't a map tile"
+    },
+    "moderation": {
+      "reportNotFound": "Report not found",
+      "blockNotFound": "Block not found",
+      "cannotBlockSelf": "You can't block yourself"
     }
   },
   "chips": {
@@ -488,6 +494,12 @@
       "body": "You've been invited to join Parchment Maps. Click the button below to get started.",
       "cta": "Get started",
       "fallback": "Or copy and paste this link into your browser:"
+    },
+    "contentReport": {
+      "subject": "New report on Parchment",
+      "heading": "New report",
+      "body": "Someone reported content on Parchment. Review it and act on anything that breaks the terms.",
+      "cta": "Open reports"
     }
   },
   "success": {

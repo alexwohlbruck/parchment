@@ -50,6 +50,12 @@ export async function setAvatar(userId: string, image: Uint8Array) {
   return picture
 }
 
+/** Deletes the avatar file a user's picture points at, when we host it. */
+export async function deleteStoredAvatar(userId: string, picture: string | null) {
+  const key = ownAvatarKey(userId, picture)
+  if (key) await blobStore.delete(key)
+}
+
 export async function removeAvatar(userId: string) {
   const previousKey = ownAvatarKey(userId, await currentPicture(userId))
   await updateUserDisplayProfile(userId, { picture: null })

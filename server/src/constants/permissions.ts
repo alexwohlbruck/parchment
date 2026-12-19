@@ -198,4 +198,9 @@ export const permissions: {
     name: 'ImmersiveMap engine',
     description: 'Switch the map to the experimental ImmersiveMap engine',
   },
+  {
+    id: PermissionId.MODERATION_MANAGE,
+    name: 'Moderate content',
+    description: 'Review reports about reviews, map notes, Ask answers and users',
+  },
 ]

@@ -11,6 +11,16 @@ export async function osmAccountToken(userId: string): Promise<string | null> {
   return (osm?.config as { accessToken?: string } | undefined)?.accessToken ?? null
 }
 
+/** Tells OpenStreetMap to forget a token, so it stops working for anyone holding a copy. */
+export async function revokeOsmToken(token: string): Promise<void> {
+  const { serverUrl, clientId, clientSecret } = getOsmConfig()
+  const form = new URLSearchParams({ token, client_id: clientId })
+  if (clientSecret) form.set('client_secret', clientSecret)
+  await axios.post(`${serverUrl}/oauth2/revoke`, form.toString(), {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': APP_USER_AGENT },
+  })
+}
+
 /** Posts a note as the account the token belongs to, returning OSM's GeoJSON feature for it. */
 export async function postOsmNote(token: string, lat: number, lng: number, text: string) {
   const { data } = await axios.post(`${getOsmConfig().apiBase}/notes.json`, null, {

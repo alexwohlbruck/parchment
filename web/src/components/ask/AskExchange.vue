@@ -16,6 +16,8 @@ import AskSources from './AskSources.vue'
 import AskTripCard from './AskTripCard.vue'
 import AskRouteCard from './AskRouteCard.vue'
 import AskReviewQuotes from './AskReviewQuotes.vue'
+import ContentActions from '@/components/moderation/ContentActions.vue'
+import { askAnswerTarget } from '@/lib/moderation/report-target'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
 import { AppRoute } from '@/router/app-route'
 import type { AskExchange, AskSkill } from '@/types/ask.types'
@@ -99,6 +101,12 @@ const browseRoute = computed(() => {
       @place-open="emit('place-open', $event)"
       @place-hover="emit('place-hover', $event)"
       @place-leave="emit('place-leave')"
+    />
+    <ContentActions
+      v-if="exchange.status === 'done' && exchange.text"
+      class="self-end -mt-2"
+      :target="askAnswerTarget(`ask-${exchange.startedAt}`, exchange.text, exchange.question)"
+      :report-label="t('moderation.reportAnswer')"
     />
 
     <template v-if="exchange.trip">

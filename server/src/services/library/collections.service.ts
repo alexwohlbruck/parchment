@@ -24,6 +24,7 @@ import { bookmarks as bookmarksSchema } from '../../schema/library.schema'
 import { inArray } from 'drizzle-orm'
 import { createSelectFieldsWithGeometry } from './geometry-sql'
 import { PlaintextMetadataOnE2eeError } from './collection.errors'
+import { handleNotBlockedBy } from '../moderation/moderation.service'
 
 // Automatically generate bookmark select fields - no manual field listing needed!
 export const bookmarkSelectFields = createSelectFieldsWithGeometry(bookmarksSchema)
@@ -150,6 +151,7 @@ export async function getSharedCollections(
         eq(incomingShares.userId, userId),
         eq(incomingShares.resourceType, 'collection'),
         grantsLocalAccess(),
+        handleNotBlockedBy(userId, incomingShares.senderHandle),
       ),
     )
 

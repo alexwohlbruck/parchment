@@ -105,6 +105,11 @@ export const settingsRoute: RouteRecordRaw = {
       component: () => import('@/views/settings/pages/PermissionDetail.vue'),
     },
     {
+      path: '/settings/reports',
+      name: AppRoute.REPORTS,
+      component: () => import('@/views/settings/pages/ReportsPage.vue'),
+    },
+    {
       path: '/settings/integrations',
       name: AppRoute.INTEGRATIONS,
       component: () => import('@/views/settings/pages/IntegrationsPage.vue'),

@@ -11,6 +11,7 @@ import { DEFAULT_LANGUAGE, type Language, type TranslationKey } from '../../lib/
 interface TemplateDataMap {
   'verification-code': { code: string }
   'invitation': { appUrl: string }
+  'content-report': { summary: string; reportsUrl: string }
 }
 
 type TemplateName = keyof TemplateDataMap
@@ -33,11 +34,17 @@ const TEMPLATE_COPY: Record<TemplateName, Record<string, TranslationKey>> = {
     cta: 'email.invitation.cta',
     fallback: 'email.invitation.fallback',
   },
+  'content-report': {
+    heading: 'email.contentReport.heading',
+    body: 'email.contentReport.body',
+    cta: 'email.contentReport.cta',
+  },
 }
 
 const SUBJECT: Record<TemplateName, TranslationKey> = {
   'verification-code': 'email.verificationCode.subject',
   invitation: 'email.invitation.subject',
+  'content-report': 'email.contentReport.subject',
 }
 
 const templateCache = new Map<TemplateName, string>()

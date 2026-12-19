@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import { setUnauthorizedHandler } from '@/lib/api'
 import Signin from '@/views/auth/Signin.vue'
@@ -8,6 +8,20 @@ import { AppRoute } from './app-route'
 import { installGuards, redirectUnauthorized } from './guards'
 import { mapRoute } from './routes/map-routes'
 import { settingsRoute } from './routes/settings-routes'
+
+const legalRoute = (path: string, name: AppRoute, doc: string): RouteRecordRaw => ({
+  path,
+  name,
+  component: () => import('@/views/legal/LegalPage.vue'),
+  props: { doc },
+  meta: { auth: false, hideUI: true },
+})
+
+const LEGAL_ROUTES: RouteRecordRaw[] = [
+  legalRoute('/privacy', AppRoute.PRIVACY, 'privacy'),
+  legalRoute('/terms', AppRoute.TERMS, 'terms'),
+  legalRoute('/delete-account', AppRoute.DELETE_ACCOUNT, 'delete-account'),
+]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -43,6 +57,7 @@ const router = createRouter({
         hideUI: true,
       },
     },
+    ...LEGAL_ROUTES,
     mapRoute,
     settingsRoute,
     {

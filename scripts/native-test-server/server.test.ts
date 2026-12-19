@@ -25,6 +25,11 @@ import { derivePersonalKey, deriveAllKeys, PERSONAL_KEY_CONTEXT, importPublicKey
 import { buildRelationshipId, decryptLocationFromFriendV2 } from '../../web/src/lib/identity/friend-encryption'
 import { decryptDeviceInfo } from '../../web/src/lib/identity/device-encryption'
 import { decryptCollectionMetadata, decryptCollectionPoint, decryptTripBody, decryptTripMetadata } from '../../web/src/lib/identity/library-crypto'
+import { buildPlaceIndex, searchPlaceIndex } from '../../web/src/lib/offline/search/place-index'
+import { decodeStreetGraph, nearestNode } from '../../web/src/lib/offline/streets/street-graph'
+import { shortestPath } from '../../web/src/lib/offline/streets/street-router'
+import { decodeTimetable, departuresFrom } from '../../web/src/lib/offline/transit/timetable'
+import { planJourneys } from '../../web/src/lib/offline/transit/raptor'
 import { HANDLE, USER } from './account'
 import { fixtureSeed } from './identity'
 import { DISCOVERY_PLACE } from './fixtures/locations'
@@ -314,6 +319,51 @@ describe('timeline and ask', () => {
     const text = await (await call('/ask', { method: 'POST', body: JSON.stringify({ question: 'coffee?' }) })).text()
     expect(text).toContain('event: answer')
     expect(text.trim().endsWith('data: {"type":"done"}')).toBe(true)
+  })
+})
+
+describe('offline packages', () => {
+  afterEach(() => (globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.())
+  const BBOX = '-80.86,35.21,-80.79,35.26'
+  const pkg = async (kind: string, query = '') => {
+    const res = await handle(new Request(`${ORIGIN}/offline/${kind}?bbox=${BBOX}${query}`, { headers: { authorization: 'Bearer anything' } }), {})
+    expect(res.status).toBe(200)
+    return res.json()
+  }
+
+  test('all three are served locally, never from production', async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch')
+    for (const kind of ['places', 'timetable', 'streets']) expect((await pkg(kind)).bounds).toEqual(BBOX.split(',').map(Number))
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  test('places search finds a recorded place and a station', async () => {
+    const index = buildPlaceIndex((await pkg('places')).places)
+    expect(searchPlaceIndex(index, 'discovery')[0].place.id).toBe(DISCOVERY_PLACE)
+    expect(searchPlaceIndex(index, '7th street')[0].place.transit?.stopId).toBe('7th')
+  })
+
+  test('the street graph routes from NoDa to uptown', async () => {
+    const graph = decodeStreetGraph(await pkg('streets'))
+    const from = nearestNode(graph, -80.8079, 35.2517, 'walking')!
+    const to = nearestNode(graph, -80.841, 35.2296, 'walking')!
+    expect(shortestPath(graph, from, to, 'walking')!.distance).toBeGreaterThan(4000)
+  })
+
+  test('the timetable runs for the days asked, with trips from now', async () => {
+    const pack = await pkg('timetable', '&days=3')
+    expect(pack.days).toBe(3)
+    const tt = decodeTimetable(pack)
+    const now = Math.floor(Date.now() / 1000)
+    expect(departuresFrom(tt, 0, now, 3).length).toBe(3)
+    const [journey] = planJourneys(tt, { access: new Map([[0, 60]]), egress: new Map([[3, 60]]), departAfter: now })
+    expect(journey.rides).toBe(1)
+    expect(journey.arrive - journey.depart).toBeLessThan(40 * 60)
+  })
+
+  test('a malformed box is refused', async () => {
+    expect((await call('/offline/places?bbox=charlotte')).status).toBe(422)
+    expect((await call(`/offline/timetable?bbox=${BBOX}&days=30`)).status).toBe(422)
   })
 })
 

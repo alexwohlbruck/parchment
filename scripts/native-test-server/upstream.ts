@@ -12,7 +12,6 @@ const PUBLIC_READS = [
   /^\/search/,
   /^\/geocoding\//,
   /^\/osm\/presets/,
-  /^\/offline\//,
 ]
 
 export function isPublicRead(method: string, path: string): boolean {

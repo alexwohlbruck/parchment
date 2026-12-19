@@ -31,6 +31,8 @@ import {
   searchListingCandidates,
 } from '../../services/place/listing-matches.service'
 import { NO_CONTENT } from '../../types/api-response.types'
+import { withoutBlockedReviews } from '../../lib/moderation/author-key'
+import { blockedAuthorKeys } from '../../services/moderation/moderation.service'
 import {
   arrivalPointsSchema,
   bookingVenuesSchema,
@@ -208,6 +210,7 @@ app.get(
         })
       }
 
+      if (user) place = withoutBlockedReviews(place, await blockedAuthorKeys(user.id))
       return place
     } catch (err) {
       logError('Error in place lookup', err)

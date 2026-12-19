@@ -30,6 +30,7 @@ import {
 import { parseHandle } from '../../lib/federation/handle'
 import { publish } from '../realtime/event-bus.service'
 import { isFriend } from '../friends/friendships.service'
+import { handleNotBlockedBy } from '../moderation/moderation.service'
 import { logError } from '../../lib/logger'
 import { CreateShareParams, ResourceType } from '../../types/sharing.types'
 
@@ -390,7 +391,12 @@ export async function getIncomingShares(
   return await db
     .select()
     .from(incomingShares)
-    .where(eq(incomingShares.userId, userId))
+    .where(
+      and(
+        eq(incomingShares.userId, userId),
+        handleNotBlockedBy(userId, incomingShares.senderHandle),
+      ),
+    )
 }
 
 export async function getPendingIncomingShares(
@@ -403,6 +409,7 @@ export async function getPendingIncomingShares(
       and(
         eq(incomingShares.userId, userId),
         eq(incomingShares.status, 'pending'),
+        handleNotBlockedBy(userId, incomingShares.senderHandle),
       ),
     )
 }

@@ -17,6 +17,7 @@ data class BackgroundLocationState(
     val precise: Boolean,
     val background: Ask,
     val disclosureShown: Boolean,
+    val motion: Ask,
     /** Null below Android 13, where notifications need no runtime grant. */
     val notifications: Ask?,
 )
@@ -26,6 +27,7 @@ sealed interface BackgroundStep {
     data object Precise : BackgroundStep
     data object Disclosure : BackgroundStep
     data object Background : BackgroundStep
+    data object Motion : BackgroundStep
     data object Notifications : BackgroundStep
     data class Finish(val outcome: BackgroundOutcome) : BackgroundStep
 }
@@ -45,6 +47,7 @@ object BackgroundLocationSteps {
             return BackgroundStep.Disclosure
         }
         ask(BackgroundStep.Background, state.background, BackgroundOutcome.NeedsAlways)?.let { return it }
+        if (reason == BackgroundReason.Recording && state.motion == Ask.Askable && BackgroundStep.Motion !in tried) return BackgroundStep.Motion
         if (state.notifications == Ask.Askable && BackgroundStep.Notifications !in tried) return BackgroundStep.Notifications
         return BackgroundStep.Finish(BackgroundOutcome.Granted)
     }

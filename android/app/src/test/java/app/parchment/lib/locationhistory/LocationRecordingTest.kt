@@ -54,7 +54,7 @@ class ThinningTest {
     }
 }
 
-/** 18d · *Stays*. */
+/** 18d · *Stays*, without motion. */
 class StayDetectorTest {
     @Test
     fun `five minutes within 100 metres is a stay and leaving 150 ends it`() {
@@ -122,20 +122,21 @@ class RecordingUploadTest {
 
 /** 18d · *The steps*, for each starting state. */
 class BackgroundLocationStepsTest {
-    private val ready = BackgroundLocationState(Ask.Granted, precise = true, background = Ask.Granted, disclosureShown = true, notifications = Ask.Granted)
+    private val ready = BackgroundLocationState(Ask.Granted, precise = true, background = Ask.Granted, disclosureShown = true, motion = Ask.Granted, notifications = Ask.Granted)
     private fun next(state: BackgroundLocationState, tried: Set<BackgroundStep> = emptySet(), reason: BackgroundReason = BackgroundReason.Recording) =
         BackgroundLocationSteps.next(state, tried, reason)
 
     @Test
     fun `runs only the undecided steps, the disclosure right before the background request`() {
-        val fresh = BackgroundLocationState(Ask.Askable, false, Ask.Askable, false, Ask.Askable)
+        val fresh = BackgroundLocationState(Ask.Askable, false, Ask.Askable, false, Ask.Askable, Ask.Askable)
         assertEquals(BackgroundStep.Foreground, next(fresh))
         val whileUsing = fresh.copy(foreground = Ask.Granted, precise = true)
         assertEquals(BackgroundStep.Disclosure, next(whileUsing))
         assertEquals(BackgroundStep.Background, next(whileUsing, setOf(BackgroundStep.Disclosure)))
         assertEquals(BackgroundStep.Background, next(whileUsing.copy(disclosureShown = true)))
         val always = whileUsing.copy(background = Ask.Granted)
-        assertEquals(BackgroundStep.Notifications, next(always))
+        assertEquals(BackgroundStep.Motion, next(always))
+        assertEquals(BackgroundStep.Notifications, next(always, reason = BackgroundReason.Sharing))
         assertEquals(BackgroundStep.Finish(BackgroundOutcome.Granted), next(ready))
     }
 
@@ -148,6 +149,6 @@ class BackgroundLocationStepsTest {
         assertEquals(BackgroundStep.Finish(BackgroundOutcome.Granted), next(ready.copy(precise = false), reason = BackgroundReason.Sharing))
         assertEquals(BackgroundStep.Finish(BackgroundOutcome.NeedsAlways), next(ready.copy(background = Ask.Refused)))
         assertEquals(BackgroundStep.Finish(BackgroundOutcome.NeedsAlways), next(ready.copy(background = Ask.Askable), setOf(BackgroundStep.Background)))
-        assertEquals(BackgroundStep.Finish(BackgroundOutcome.Granted), next(ready.copy(notifications = Ask.Refused)))
+        assertEquals(BackgroundStep.Finish(BackgroundOutcome.Granted), next(ready.copy(motion = Ask.Refused, notifications = Ask.Refused)))
     }
 }

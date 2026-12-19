@@ -5965,7 +5965,7 @@
       "count": "{n} point | {n} points",
       "upload": "Upload now",
       "delete": "Delete",
-      "deleteConfirm": "Delete {n} points that haven't been saved yet? They can't be recovered.",
+      "deleteConfirm": "Delete {n} point that hasn't been saved yet? It can't be recovered. | Delete {n} points that haven't been saved yet? They can't be recovered.",
       "dropped": "Your tracker was unreachable for too long, so the oldest points were removed"
     },
     "status": {

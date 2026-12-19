@@ -2334,7 +2334,7 @@
     <string name="locationRecording__privacy">Your location goes straight from this phone to your own Dawarich. Parchment\'s servers never see it. Points waiting to upload are encrypted on this phone.</string>
     <string name="locationRecording__queue__count">{n} point | {n} points</string>
     <string name="locationRecording__queue__delete">Delete</string>
-    <string name="locationRecording__queue__deleteConfirm">Delete {n} points that haven\'t been saved yet? They can\'t be recovered.</string>
+    <string name="locationRecording__queue__deleteConfirm">Delete {n} point that hasn\'t been saved yet? It can\'t be recovered. | Delete {n} points that haven\'t been saved yet? They can\'t be recovered.</string>
     <string name="locationRecording__queue__dropped">Your tracker was unreachable for too long, so the oldest points were removed</string>
     <string name="locationRecording__queue__title">Waiting to upload</string>
     <string name="locationRecording__queue__upload">Upload now</string>

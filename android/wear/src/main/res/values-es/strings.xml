@@ -2334,7 +2334,7 @@
     <string name="locationRecording__privacy">Tu ubicación va directamente de este teléfono a tu propio Dawarich. Los servidores de Parchment nunca la ven. Los puntos pendientes de subir se cifran en este teléfono.</string>
     <string name="locationRecording__queue__count">{n} punto | {n} puntos</string>
     <string name="locationRecording__queue__delete">Eliminar</string>
-    <string name="locationRecording__queue__deleteConfirm">¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar.</string>
+    <string name="locationRecording__queue__deleteConfirm">¿Eliminar {n} punto que aún no se ha guardado? No se podrá recuperar. | ¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar.</string>
     <string name="locationRecording__queue__dropped">Tu rastreador no respondió durante demasiado tiempo, así que se eliminaron los puntos más antiguos</string>
     <string name="locationRecording__queue__title">Pendiente de subir</string>
     <string name="locationRecording__queue__upload">Subir ahora</string>

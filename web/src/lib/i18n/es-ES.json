@@ -5965,7 +5965,7 @@
       "count": "{n} punto | {n} puntos",
       "upload": "Subir ahora",
       "delete": "Eliminar",
-      "deleteConfirm": "¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar.",
+      "deleteConfirm": "¿Eliminar {n} punto que aún no se ha guardado? No se podrá recuperar. | ¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar.",
       "dropped": "Tu rastreador no respondió durante demasiado tiempo, así que se eliminaron los puntos más antiguos"
     },
     "status": {

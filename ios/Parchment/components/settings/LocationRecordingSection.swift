@@ -102,7 +102,7 @@ struct LocationRecordingSection: View {
             Text("locationRecording.privacy")
         }
         .animation(.smooth, value: store.settings)
-        .confirmationDialog(Text(verbatim: t("locationRecording.queue.deleteConfirm", ["n": store.waiting])), isPresented: $confirmingDelete,
+        .confirmationDialog(Text(verbatim: t("locationRecording.queue.deleteConfirm", ["n": store.waiting], count: store.waiting)), isPresented: $confirmingDelete,
                             titleVisibility: .visible) {
             Button("locationRecording.queue.delete", role: .destructive) { Task { await store.deleteWaiting() } }
         }

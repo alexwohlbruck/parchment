@@ -39685,13 +39685,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete {n} points that haven't been saved yet? They can't be recovered."
+            "value": "Delete {n} point that hasn't been saved yet? It can't be recovered. | Delete {n} points that haven't been saved yet? They can't be recovered."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar."
+            "value": "¿Eliminar {n} punto que aún no se ha guardado? No se podrá recuperar. | ¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar."
           }
         }
       }

@@ -38,6 +38,16 @@ describe('ask store', () => {
     expect(store.history[0]).toEqual({ role: 'user', content: 'Find "cafe wands" on the web' })
   })
 
+  it('tells follow-ups what the tools found', () => {
+    const store = useAskStore()
+    store.start('jyuuni clt', { followUp: false })
+    const note = 'find_place_on_web {"query":"Jyuuni, Charlotte"} → {"status":"not-found"}'
+    store.apply({ type: 'answer', text: 'Its page is walled off.', places: [], notes: [note] })
+    store.apply({ type: 'done' })
+
+    expect(store.history[1].content).toBe(`Its page is walled off.\nTools found:\n${note}`)
+  })
+
   it('keeps the route and canvas an answer saved', () => {
     const store = useAskStore()
     store.start('plan a ride around manhattan', { followUp: false })

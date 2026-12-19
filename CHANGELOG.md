@@ -2,9 +2,13 @@
 
 ### Added
 
+* Ask remembers what you tell it, like where a business is, for later conversations. See and clear what it remembers in Ask settings.
+
 ### Changed
 
 ### Fixed
+
+* Ask can now place a business known only from its Instagram or Facebook page once you tell it the address, and follow-ups build on what it already found instead of looking it up again.
 
 ## [0.30.2] - 2026-12-17
 

@@ -11,6 +11,8 @@ import {
   CornerDownLeftIcon,
   TimerIcon,
   Trash2Icon,
+  BrainIcon,
+  XIcon,
 } from 'lucide-vue-next'
 import { AppRoute } from '@/router/app-route'
 import { ASK_HISTORY_DAYS } from '@server/types/ask-preferences.types'
@@ -23,6 +25,7 @@ import { useAskStore } from '@/stores/ask.store'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
 import { useAskSettingsService } from '@/services/ask/ask-settings.service'
 import { useAskHistoryService } from '@/services/ask/ask-history.service'
+import { useAskMemoryService } from '@/services/ask/ask-memory.service'
 import { useAppService } from '@/services/app.service'
 import type { AskHistoryDays } from '@/types/ask.types'
 
@@ -32,6 +35,7 @@ const askStore = useAskStore()
 const askPreferences = useAskPreferencesStore()
 const askSettings = useAskSettingsService()
 const askHistory = useAskHistoryService()
+const askMemory = useAskMemoryService()
 const appService = useAppService()
 
 const preferences = computed(() => askPreferences.preferences)
@@ -51,7 +55,20 @@ async function clearHistory() {
   if (confirmed) await askHistory.clear()
 }
 
-onMounted(() => askHistory.load())
+async function clearMemory() {
+  const confirmed = await appService.confirm({
+    title: t('settings.ask.memory.clear.confirmTitle'),
+    description: t('settings.ask.memory.clear.confirmDescription'),
+    continueText: t('settings.ask.memory.clear.action'),
+    destructive: true,
+  })
+  if (confirmed) await askMemory.clear()
+}
+
+onMounted(() => {
+  askHistory.load()
+  askMemory.load()
+})
 </script>
 
 <template>
@@ -154,6 +171,42 @@ onMounted(() => askHistory.load())
             </Button>
           </div>
         </SettingsItem>
+      </SettingsSection>
+
+      <SettingsSection v-if="preferences.saveHistory" id="ask-memory" :title="t('settings.ask.memory.title')">
+        <SettingsItem
+          :title="t('settings.ask.memory.item')"
+          :description="t('settings.ask.memory.description', { count: askStore.memories.length }, askStore.memories.length)"
+          :icon="BrainIcon"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            class="text-destructive"
+            :disabled="!askStore.memories.length"
+            @click="clearMemory"
+          >
+            {{ t('settings.ask.memory.clear.action') }}
+          </Button>
+        </SettingsItem>
+        <ul v-if="askStore.memories.length" class="flex flex-col">
+          <li
+            v-for="memory in askStore.memories"
+            :key="memory.text"
+            class="flex items-center gap-2 py-1.5 pl-3 text-sm text-muted-foreground"
+          >
+            <span class="min-w-0 flex-1">{{ memory.text }}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="size-7 shrink-0"
+              :aria-label="t('settings.ask.memory.forget')"
+              @click="askMemory.forget(memory.text)"
+            >
+              <XIcon class="size-4" />
+            </Button>
+          </li>
+        </ul>
       </SettingsSection>
 
       <SettingsSection id="ask-key" :title="t('settings.ask.key.title')">

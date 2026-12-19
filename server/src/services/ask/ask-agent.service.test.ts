@@ -297,3 +297,37 @@ describe('toolsFor', () => {
     expect(names()).toContain('web_search')
   })
 })
+
+describe('memory', () => {
+  const answer = call('answer', { text: 'Noted.', places: [] })
+
+  test('saves a fact the user tells it and puts earlier ones in the prompt', async () => {
+    const { model, requests } = scriptedModel([
+      [call('remember', { fact: 'Jyuuni is at 300 Camp Rd, Charlotte' })],
+      [answer],
+    ])
+    const ctx = context()
+    await runAsk(model, { question: "It's at 300 Camp Rd", memory: ['The user bikes everywhere'] }, ctx)
+    expect(requests[0].messages[0].content).toContain('- The user bikes everywhere')
+    expect(ctx.events).toContainEqual({ type: 'memory', text: 'Jyuuni is at 300 Camp Rd, Charlotte' })
+  })
+
+  test('offers remember only to an app that keeps memory', async () => {
+    const { model, requests } = scriptedModel([[answer]])
+    await runAsk(model, { question: 'hi' }, context())
+    expect(requests[0].tools?.some((tool) => tool.function.name === 'remember')).toBe(false)
+  })
+})
+
+test('answers carry what the tools found, for follow-ups', async () => {
+  const { model } = scriptedModel([
+    [call('remember', { fact: 'Jyuuni is at 300 Camp Rd' })],
+    [call('answer', { text: 'Done.', places: [] })],
+  ])
+  const ctx = context()
+  await runAsk(model, { question: 'x', memory: [] }, ctx)
+  const done = ctx.events.find((event) => event.type === 'answer')
+  expect(done?.type === 'answer' && done.notes).toEqual([
+    'remember {"fact":"Jyuuni is at 300 Camp Rd"} → {"remembered":true}',
+  ])
+})

@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { MAX_MEMORY_CHARS } from '../../services/ask/ask-memory-tools'
 import { logError } from '../../lib/logger'
 import { resolveAskAccess } from '../../services/ask/ask-model.service'
 import { runAsk } from '../../services/ask/ask-agent.service'
@@ -80,7 +81,7 @@ const app = new Elysia()
           try {
             await runAsk(
               meter.model,
-              { question: body.question, history: body.history, origin, placeId: body.placeId, point: body.point, skill: body.skill },
+              { question: body.question, history: body.history, origin, placeId: body.placeId, point: body.point, skill: body.skill, memory: body.memory },
               {
                 userId: user.id,
                 language,
@@ -95,7 +96,7 @@ const app = new Elysia()
                 signal: request.signal,
                 seen: new Map<string, Place>(),
                 reviews: new Map(),
-                userText: [...(body.history ?? []).filter((turn) => turn.role === 'user').map((turn) => turn.content), body.question].join('\n'),
+                userText: [...(body.memory ?? []), ...(body.history ?? []).filter((turn) => turn.role === 'user').map((turn) => turn.content), body.question].join('\n'),
                 model: preferences.webSearch ? meter.model : undefined,
                 sources: new Map(),
                 emit,
@@ -136,6 +137,12 @@ const app = new Elysia()
           ),
         ),
         skill: t.Optional(AskSkillSchema),
+        memory: t.Optional(
+          t.Array(t.String({ minLength: 1, maxLength: MAX_MEMORY_CHARS }), {
+            maxItems: 50,
+            description: 'Facts the user told Ask in earlier conversations, kept end-to-end encrypted by the app. Sending it, even empty, lets the model save new ones with `memory` events.',
+          }),
+        ),
         placeId: t.Optional(
           t.String({ description: 'A place the question is about, e.g. "osm/node/123". Its details and reviews are read first.' }),
         ),

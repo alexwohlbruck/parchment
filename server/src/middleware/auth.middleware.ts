@@ -61,53 +61,67 @@ export function getSessionId(request: Request) {
   return lucia.readSessionCookie(cookieHeader)
 }
 
+/**
+ * Memoises `load` per request. Guards stack (each `.use(requireAuth)` on an
+ * instance re-runs every derive before it), so without this one request could
+ * validate its session a dozen times.
+ */
+function oncePerRequest<A extends unknown[], T>(load: (request: Request, ...args: A) => Promise<T>) {
+  const results = new WeakMap<Request, Promise<T>>()
+  return (request: Request, ...args: A): Promise<T> => {
+    let result = results.get(request)
+    if (!result) {
+      result = load(request, ...args)
+      results.set(request, result)
+    }
+    return result
+  }
+}
+
+type Cookies = Record<string, { set: (value: Record<string, unknown>) => unknown }>
+
+const requestAuth = oncePerRequest(async (request: Request, cookie: Cookies): Promise<RequestAuth> => {
+  // CSRF check for cookie-based auth
+  const isUsingCookie = request.headers.get('Cookie')?.includes('auth_session')
+  if (isUsingCookie && request.method !== 'GET') {
+    const originHeader = request.headers.get('Origin')
+    const hostHeader = request.headers.get('Host')
+    if (
+      !originHeader ||
+      !hostHeader ||
+      !verifyRequestOrigin(originHeader, [hostHeader, origins.clientOrigin!])
+    ) {
+      return anonymous
+    }
+  }
+
+  const sessionId = getSessionId(request)
+  if (!sessionId) return anonymous
+  if (isScopedTokenSecret(sessionId)) return scopedTokenAuth(sessionId, request)
+
+  const result = await lucia.validateSession(sessionId)
+  if (!result.session || !result.user) return anonymous
+
+  const { session, user } = result
+
+  // Only set cookie if using cookie auth
+  if (isUsingCookie && session.fresh) {
+    const sessionCookie = lucia.createSessionCookie(session.id)
+    cookie[sessionCookie.name].set({
+      value: sessionCookie.value,
+      ...sessionCookie.attributes,
+    })
+  }
+
+  return { user, session, scopes: null, denied: null }
+})
+
+const requestUser = oncePerRequest((_request: Request, id: string) => fetchUser(id))
+
+const requestPermissions = oncePerRequest((_request: Request, userId: string) => getPermissions(userId))
+
 export const getSession = (app: Elysia) =>
-  app.derive(
-    async ({
-      request,
-      cookie,
-    }): Promise<RequestAuth> => {
-      // CSRF check for cookie-based auth
-      const isUsingCookie = request.headers
-        .get('Cookie')
-        ?.includes('auth_session')
-      if (isUsingCookie && request.method !== 'GET') {
-        const originHeader = request.headers.get('Origin')
-        const hostHeader = request.headers.get('Host')
-
-        if (
-          !originHeader ||
-          !hostHeader ||
-          !verifyRequestOrigin(originHeader, [
-            hostHeader,
-            origins.clientOrigin!,
-          ])
-        ) {
-          return anonymous
-        }
-      }
-
-      const sessionId = getSessionId(request)
-      if (!sessionId) return anonymous
-      if (isScopedTokenSecret(sessionId)) return scopedTokenAuth(sessionId, request)
-
-      const result = await lucia.validateSession(sessionId)
-      if (!result.session || !result.user) return anonymous
-
-      const { session, user } = result
-
-      // Only set cookie if using cookie auth
-      if (isUsingCookie && session.fresh) {
-        const sessionCookie = lucia.createSessionCookie(session.id)
-        cookie[sessionCookie.name].set({
-          value: sessionCookie.value,
-          ...sessionCookie.attributes,
-        })
-      }
-
-      return { user, session, scopes: null, denied: null }
-    },
-  )
+  app.derive(({ request, cookie }) => requestAuth(request, cookie as unknown as Cookies))
 
 export const optionalAuth = (app: Elysia) =>
   app.use(getSession).derive(async ({ user, session, scopes }) => {
@@ -134,8 +148,8 @@ export const requireAuth = (app: Elysia) =>
 
 // When we need to retrieve the full user object
 export const getUser = (app: Elysia) =>
-  app.use(requireAuth).derive(async ({ user: { id } }) => {
-    const user = await fetchUser(id)
+  app.use(requireAuth).derive(async ({ request, user: { id } }) => {
+    const user = await requestUser(request, id)
     return {
       user,
     }
@@ -144,8 +158,8 @@ export const getUser = (app: Elysia) =>
 // Require the user have certain permissions to access a route
 export const permissions =
   (allowedPermissions: PermissionRule) => (app: Elysia) =>
-    app.use(getUser).derive(async ({ user, status, t }) => {
-      const userPermissions = await getPermissions(user.id)
+    app.use(getUser).derive(async ({ request, user, status, t }) => {
+      const userPermissions = await requestPermissions(request, user.id)
 
       if (!hasPermission(userPermissions, allowedPermissions)) {
         return status(403, { message: t('errors.auth.forbidden') })

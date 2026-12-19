@@ -2,18 +2,25 @@ import Elysia, { t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
-import { isFriend } from '../../services/friends/friendships.service'
+import { acceptedFriendHandles, isFriend } from '../../services/friends/friendships.service'
 import { isLocalHandle } from '../../services/federation/federation.service'
 import { parseHandle } from '../../lib/federation/handle'
 import * as locationE2eeService from '../../services/location/location-e2ee.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { isShareActive } from '../../lib/location/location-share'
+import { ON_REQUEST_HOLD_MS } from '../../lib/location/location-request'
+import type { LocationSharingConfig } from '../../schema/location.schema'
 import {
   BroadcastItem,
   BroadcastResult,
 } from '../../types/location-sharing.types'
 import { deviceForSession, primaryDevice, touchLastSeen } from '../../services/devices/devices.service'
 import * as locationRequestService from '../../services/location/location-request.service'
+import {
+  LOCATION_RETENTION_MS,
+  shareExpirySweep,
+  staleLocationSweep,
+} from '../../services/location/location-sweep.service'
 import {
   getNotifyOnLook,
   setNotifyOnLook,
@@ -38,24 +45,29 @@ const MAX_BROADCAST_ITEMS = 200
 
 const BROADCAST_CONCURRENCY = 8
 
+/** What one broadcast needs to know about the sender, loaded once for every item. */
+interface BroadcastContext {
+  userId: string
+  senderAlias: string | null
+  onRequestOnly: boolean
+  friends: Set<string>
+  configs: Map<string, LocationSharingConfig>
+}
+
 async function storeBroadcastItem(
-  userId: string,
+  ctx: BroadcastContext,
   item: BroadcastItem,
-  onRequestOnly: boolean,
 ): Promise<BroadcastResult> {
   const friendHandle = item.forFriendHandle
   try {
-    if (!(await isFriend(userId, friendHandle))) {
+    if (!ctx.friends.has(friendHandle)) {
       return { friendHandle, stored: false, reason: 'not-a-friend' }
     }
     if (!isLocalHandle(friendHandle)) {
       return { friendHandle, stored: false, reason: 'not-enabled' }
     }
 
-    const config = await locationE2eeService.getLocationSharingConfigForFriend(
-      userId,
-      friendHandle,
-    )
+    const config = ctx.configs.get(friendHandle)
     if (!config?.enabled) {
       return { friendHandle, stored: false, reason: 'not-enabled' }
     }
@@ -63,21 +75,24 @@ async function storeBroadcastItem(
       return { friendHandle, stored: false, reason: 'expired' }
     }
     if (
-      onRequestOnly &&
-      !locationRequestService.admitsOnRequestAnswer(userId, friendHandle, item.requestId)
+      ctx.onRequestOnly &&
+      !locationRequestService.admitsOnRequestAnswer(ctx.userId, friendHandle, item.requestId)
     ) {
       return { friendHandle, stored: false, reason: 'on-request' }
     }
 
     const result = await locationE2eeService.storeEncryptedLocation(
-      userId,
+      ctx.userId,
       friendHandle,
       item.encryptedLocation,
       item.nonce,
+      ctx.senderAlias,
     )
     if (!result.stored) {
       return { friendHandle, stored: false, reason: 'replayed' }
     }
+    staleLocationSweep.dueBy(Date.now() + LOCATION_RETENTION_MS)
+    if (ctx.onRequestOnly) locationRequestService.onRequestHoldSweep.dueBy(Date.now() + ON_REQUEST_HOLD_MS)
     return { friendHandle, stored: true }
   } catch {
     return { friendHandle, stored: false, reason: 'error' }
@@ -140,6 +155,7 @@ app.use(permissions(PermissionId.LOCATION_SHARING)).post(
       body.friendHandle,
       { enabled: body.enabled, expiresAt },
     )
+    if (expiresAt) shareExpirySweep.dueBy(expiresAt)
     void locationRequestService.notifySharesChanged(user.id)
 
     return { config }
@@ -242,15 +258,23 @@ app
       }
       if (isPrimary) void touchLastSeen(user.id, device!.id)
 
-      const onRequestOnly = await getNotifyOnLook(user.id)
+      const handles = [...new Set(body.locations.map((item) => item.forFriendHandle))]
+      const [onRequestOnly, friends, configs] = await Promise.all([
+        getNotifyOnLook(user.id),
+        acceptedFriendHandles(user.id, handles),
+        locationE2eeService.locationSharingConfigsForFriends(user.id, handles),
+      ])
+      const ctx: BroadcastContext = {
+        userId: user.id,
+        senderAlias: user.alias ?? null,
+        onRequestOnly,
+        friends,
+        configs,
+      }
       const results: BroadcastResult[] = []
       for (let i = 0; i < body.locations.length; i += BROADCAST_CONCURRENCY) {
         const batch = body.locations.slice(i, i + BROADCAST_CONCURRENCY)
-        results.push(
-          ...(await Promise.all(
-            batch.map((item) => storeBroadcastItem(user.id, item, onRequestOnly)),
-          )),
-        )
+        results.push(...(await Promise.all(batch.map((item) => storeBroadcastItem(ctx, item)))))
       }
 
       return { results }

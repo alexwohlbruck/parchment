@@ -1,5 +1,5 @@
 import type { FederationResult } from '../../types/federation.types'
-import { and, eq, gt, isNull, lte, or } from 'drizzle-orm'
+import { and, eq, gt, isNull, lte, min, or } from 'drizzle-orm'
 import { db } from '../../db'
 import { friendships } from '../../schema/friendships.schema'
 import {
@@ -19,9 +19,9 @@ import { getUserHandle, getUserIdentity } from '../user/user.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
-import { logger } from '../../lib/logger'
 import { handleNotBlockedBy } from '../moderation/moderation.service'
 import { findLocalUserIdByAlias, findLocalUserIdByHandle, friendshipOf } from './friendships.service'
+import { dueSweep } from '../system/due-sweep.service'
 
 /** The nonce and timestamp a client signed into a v2 federation envelope. */
 export interface ClientEnvelope {
@@ -76,8 +76,6 @@ export async function dropExpiredInvitations(fromHandle: string, toHandle: strin
     )
 }
 
-const SWEEP_INTERVAL_MS = 60 * 60 * 1000
-
 export async function sweepExpiredInvitations(now = new Date()): Promise<number> {
   const removed = await db
     .delete(friendInvitations)
@@ -86,17 +84,22 @@ export async function sweepExpiredInvitations(now = new Date()): Promise<number>
   return removed.length
 }
 
-let sweepTimer: ReturnType<typeof setInterval> | undefined
+async function nextInvitationExpiry(): Promise<Date | null> {
+  const [row] = await db.select({ next: min(friendInvitations.expiresAt) }).from(friendInvitations)
+  return row?.next ?? null
+}
+
+const invitationSweep = dueSweep({
+  name: 'Friend invitation sweep',
+  run: async (now) => {
+    await sweepExpiredInvitations(now)
+    return nextInvitationExpiry()
+  },
+})
 
 export function startInvitationSweep() {
   if (process.env.NODE_ENV === 'test') return
-  const run = () =>
-    sweepExpiredInvitations().catch((err) =>
-      logger.error({ err }, 'Friend invitation sweep failed'),
-    )
-  void run()
-  sweepTimer ??= setInterval(run, SWEEP_INTERVAL_MS)
-  sweepTimer.unref?.()
+  invitationSweep.start()
 }
 
 export async function sendFriendInvitation(

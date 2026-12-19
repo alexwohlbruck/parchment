@@ -6,7 +6,7 @@
  */
 
 import type { FederationResult } from '../../types/federation.types'
-import { and, eq, gt, isNull, or } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import { db } from '../../db'
 import {
   locationSharingConfig,
@@ -40,6 +40,24 @@ export async function getLocationSharingConfigs(
     .select()
     .from(locationSharingConfig)
     .where(and(eq(locationSharingConfig.userId, userId), unexpired(now)))
+}
+
+/** The user's sharing configs for `handles`, by friend handle. */
+export async function locationSharingConfigsForFriends(
+  userId: string,
+  handles: string[],
+): Promise<Map<string, LocationSharingConfig>> {
+  if (handles.length === 0) return new Map()
+  const rows = await db
+    .select()
+    .from(locationSharingConfig)
+    .where(
+      and(
+        eq(locationSharingConfig.userId, userId),
+        inArray(locationSharingConfig.friendHandle, handles),
+      ),
+    )
+  return new Map(rows.map((row) => [row.friendHandle, row]))
 }
 
 export async function getLocationSharingConfigForFriend(
@@ -201,6 +219,7 @@ export async function storeEncryptedLocation(
   forFriendHandle: string,
   encryptedLocation: string,
   nonce: string,
+  senderAlias?: string | null,
 ): Promise<StoreEncryptedLocationResult> {
   const existing = await db
     .select()
@@ -242,7 +261,7 @@ export async function storeEncryptedLocation(
   // Push to recipient via realtime (fire-and-forget; failure must not
   // break the broadcast). Sender handle is built from their alias so the
   // client can match the row to the friend record.
-  void publishLocationUpdate(row).catch((err) => {
+  void publishLocationUpdate(row, senderAlias).catch((err) => {
     logger.error(
       { err, eventLocationId: row.id },
       'Failed to publish location:updated realtime event',
@@ -252,26 +271,34 @@ export async function storeEncryptedLocation(
   return { stored: true, row }
 }
 
-async function publishLocationUpdate(row: EncryptedLocation): Promise<void> {
-  const [sender] = await db
-    .select({ alias: users.alias })
-    .from(users)
-    .where(eq(users.id, row.userId))
-    .limit(1)
-  if (!sender?.alias) return
+async function publishLocationUpdate(
+  row: EncryptedLocation,
+  knownAlias?: string | null,
+): Promise<void> {
+  const alias = knownAlias ?? (await senderAlias(row.userId))
+  if (!alias) return
 
   await emit.encryptedLocation(
     'location:updated',
     {
       id: row.id,
       fromUserId: row.userId,
-      senderHandle: buildHandle(sender.alias),
+      senderHandle: buildHandle(alias),
       encryptedLocation: row.encryptedLocation,
       nonce: row.nonce,
       updatedAt: row.updatedAt.toISOString(),
     },
     row.forFriendHandle,
   )
+}
+
+async function senderAlias(userId: string): Promise<string | null> {
+  const [sender] = await db
+    .select({ alias: users.alias })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+  return sender?.alias ?? null
 }
 
 /**

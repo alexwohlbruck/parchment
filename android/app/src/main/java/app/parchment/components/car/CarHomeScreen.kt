@@ -9,10 +9,7 @@ import androidx.car.app.model.CarIcon
 import androidx.car.app.model.CarText
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
-import androidx.car.app.model.ItemList
-import androidx.car.app.model.ListTemplate
-import androidx.car.app.navigation.model.MapController
-import androidx.car.app.navigation.model.MapWithContentTemplate
+import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.core.graphics.drawable.IconCompat
 import app.parchment.R
 import app.parchment.lib.car.CarPlace
@@ -25,17 +22,16 @@ import app.parchment.styles.carPalette
 import app.parchment.types.FrequentType
 
 /**
- * The car's root (14h-a): the map, with a compact Search card that opens the suggestions over it. A
- * `MapWithContentTemplate`, because Android Auto hides a `NavigationTemplate`'s strips and sends taps to the map.
+ * The car's root (14h-a): the map, with a compact Search pill that opens the suggestions over it. Android Auto fades
+ * the pill and the map buttons after a few seconds; a tap on the map sends the template again to bring them back.
  */
 class CarHomeScreen(carContext: CarContext, private val session: CarMainSession) : Screen(carContext) {
     override fun onGetTemplate(): Template {
-        val search = Row.Builder().setTitle(session.container.strings.t("general.search"))
-            .setImage(carIcon(carContext, R.drawable.ic_search))
+        val search = Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_search)).setTitle(session.container.strings.t("general.search"))
             .setOnClickListener { screenManager.push(CarSuggestionsScreen(carContext, session)) }.build()
-        return MapWithContentTemplate.Builder()
-            .setContentTemplate(ListTemplate.Builder().setSingleList(ItemList.Builder().addItem(search).build()).build())
-            .setMapController(MapController.Builder().setMapActionStrip(mapActions(carContext, session)).build())
+        return NavigationTemplate.Builder()
+            .setActionStrip(ActionStrip.Builder().addAction(search).build())
+            .setMapActionStrip(mapActions(carContext, session))
             .build()
     }
 }

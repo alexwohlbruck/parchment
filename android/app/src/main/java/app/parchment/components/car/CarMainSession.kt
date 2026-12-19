@@ -46,6 +46,7 @@ class CarMainSession : Session() {
         map = CarMapSurface(carContext, container, lifecycleScope)
         map.onFollowingChange = { refreshTop() }
         map.onTouch = ::refreshTop
+        map.onPlaceTap = { place -> carContext.getCarService(ScreenManager::class.java).push(CarPreviewScreen(carContext, this, place)) }
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(map)
         navigation = carContext.getCarService(NavigationManager::class.java)
         navigation.setNavigationManagerCallback(object : NavigationManagerCallback {

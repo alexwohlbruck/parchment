@@ -3,6 +3,7 @@ package app.parchment.components.car
 import android.annotation.SuppressLint
 import android.app.Presentation
 import android.location.Location
+import android.graphics.PointF
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -34,6 +35,8 @@ import app.parchment.components.map.markers.addLocationDotImages
 import app.parchment.components.map.markers.locationDotOptions
 import app.parchment.components.map.paintDeckRoute
 import app.parchment.components.map.paintGuidanceRoute
+import app.parchment.components.map.poiAt
+import app.parchment.components.map.savedPlaceAt
 import app.parchment.components.map.quieted
 import app.parchment.components.map.routeLine
 import app.parchment.components.map.look.MapLook
@@ -45,6 +48,9 @@ import app.parchment.components.map.savedPlaces
 import app.parchment.components.map.savedPlacesVisibility
 import app.parchment.lib.car.CLUSTER_FPS
 import app.parchment.lib.car.CarArea
+import app.parchment.lib.car.CarPlace
+import app.parchment.lib.car.carPlace
+import app.parchment.lib.place.poiPartialPlace
 import app.parchment.lib.car.carFollowPadding
 import app.parchment.lib.car.carMapPadding
 import app.parchment.lib.car.clusterCameraMode
@@ -89,6 +95,7 @@ import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.styles.carPalette
 import app.parchment.types.Coordinates
+import java.time.Instant
 import kotlin.math.floor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -170,6 +177,11 @@ class CarMapSurface(
     /** A tap on the map; Android Auto shows the hidden map buttons again only for a fresh template. */
     var onTouch: () -> Unit = {}
 
+    /** A saved place or POI tapped while browsing, as the phone's map opens it. */
+    var onPlaceTap: (CarPlace) -> Unit = {}
+
+    private var clickableLayers: List<String> = emptyList()
+
     override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
         val surface = surfaceContainer.surface ?: return
         val size = Triple(surfaceContainer.width, surfaceContainer.height, surfaceContainer.dpi)
@@ -215,7 +227,18 @@ class CarMapSurface(
 
     override fun onClick(x: Float, y: Float) {
         onTouch()
-        recenter()
+        if (guided == null) placeAt(PointF(x, y))?.let(onPlaceTap)
+    }
+
+    /** The phone map's hit-test: a saved place's marker first, then the basemap's POIs. */
+    private fun placeAt(tap: PointF): CarPlace? {
+        val map = map ?: return null
+        map.savedPlaceAt(tap, density)?.let { id ->
+            container.bookmarksStore.bookmarks.value.firstOrNull { it.id == id }?.let { return carPlace(it, container.strings) }
+        }
+        val (poi, point) = map.poiAt(tap, density, clickableLayers) ?: return null
+        val at = point ?: map.projection.fromScreenLocation(tap).let { Coordinates(it.latitude, it.longitude) }
+        return carPlace(poiPartialPlace(poi, at, Instant.now().toString()))
     }
 
     fun release() {
@@ -338,6 +361,7 @@ class CarMapSurface(
             val map = map ?: return@launch
             val look = look ?: return@launch
             look.prepare(canvas)
+            clickableLayers = canvas.clickableLayers
             map.setStyle(Style.Builder().fromJson(canvas.json)) { loaded ->
                 style = loaded
                 loadedStyle = LoadedStyle(loaded, canvas)

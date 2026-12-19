@@ -85,9 +85,3 @@ fun carLanes(plan: LanePlan, kind: ManeuverKind): List<List<CarLaneDirection>> =
     val used = if (lane.valid) arrowsUsed(lane.arrows, kind).firstOrNull() else null
     lane.arrows.map { CarLaneDirection(laneShape(it), recommended = it == used) }
 }
-
-/** The turn card's green by day, as Google Maps draws it. */
-val CAR_TURN_CARD_DAY = 0xFF137333.toInt()
-
-/** The turn card's green by night. */
-val CAR_TURN_CARD_NIGHT = 0xFF0D652D.toInt()

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
@@ -22,7 +23,8 @@ object CarGlyphs {
     private const val SIZE_PX = 128
     private const val LANE_STROKE = 2.6f
 
-    fun maneuver(kind: ManeuverKind): CarIcon {
+    /** White for the turn card; a [tint] where it sits on the host's own card instead. */
+    fun maneuver(kind: ManeuverKind, tint: CarColor? = null): CarIcon {
         val icon = maneuverIcon(kind)
         val bitmap = createBitmap(SIZE_PX, SIZE_PX)
         val canvas = Canvas(bitmap)
@@ -30,7 +32,7 @@ object CarGlyphs {
         val paint = stroke(MANEUVER_ICON_STROKE)
         icon.faint?.let { canvas.drawPath(PathParser.createPathFromPathData(it), Paint(paint).apply { alpha = (255 * MANEUVER_FAINT_OPACITY).toInt() }) }
         canvas.drawPath(PathParser.createPathFromPathData(icon.d), paint)
-        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
+        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).apply { tint?.let(::setTint) }.build()
     }
 
     /** One slot per lane, the arrows the maneuver uses bright and the rest dimmed, as `LaneStrip`. */

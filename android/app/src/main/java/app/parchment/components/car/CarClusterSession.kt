@@ -48,6 +48,6 @@ class CarClusterSession : Session() {
 /** The cluster shows only the map; the template's one action is the app's mark, which the template requires. */
 private class CarClusterScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template = NavigationTemplate.Builder()
-        .setActionStrip(ActionStrip.Builder().addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.parchment_logo)).setOnClickListener {}.build()).build())
+        .setActionStrip(ActionStrip.Builder().addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.parchment_logo, tint = null)).setOnClickListener {}.build()).build())
         .build()
 }

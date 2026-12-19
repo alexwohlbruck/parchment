@@ -31,8 +31,6 @@ import androidx.lifecycle.lifecycleScope
 import app.parchment.R
 import app.parchment.components.guidance.BannerContent
 import app.parchment.components.guidance.bannerContent
-import app.parchment.lib.car.CAR_TURN_CARD_DAY
-import app.parchment.lib.car.CAR_TURN_CARD_NIGHT
 import app.parchment.lib.car.CarShownEstimate
 import app.parchment.lib.car.CarTimeColor
 import app.parchment.lib.car.carDistance
@@ -110,7 +108,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         val state = store.state.value
         if (state.status == GuidanceStatus.Arrived) return arrival(state)
         val template = NavigationTemplate.Builder()
-            .setBackgroundColor(CarColor.createCustom(CAR_TURN_CARD_DAY, CAR_TURN_CARD_NIGHT))
+            .setBackgroundColor(carPalette(session).card.let { CarColor.createCustom(it.day, it.night) })
             .setActionStrip(actions())
             .setMapActionStrip(mapActions(carContext, session))
         val info = message(state)
@@ -125,7 +123,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
             Action.Builder().setTitle(t.t("guidance.arrival.continue")).setOnClickListener { store.startNextLeg() }
         }
         return arrivalTemplate(carTitle(state.destinationLabel ?: t.t("guidance.arrival.destination")), t.t("guidance.banner.arrived"),
-            CarGlyphs.maneuver(ManeuverKind.Arrive), done, next, mapActions(carContext, session), carAccent(carContext, session))
+            CarGlyphs.maneuver(ManeuverKind.Arrive, CarColor.DEFAULT), done, next, mapActions(carContext, session), carAccent(session))
     }
 
     /** A line in place of the maneuver: the phone banner's headline, the walk after parking, or another mode's guidance. */

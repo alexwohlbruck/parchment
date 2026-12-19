@@ -39,11 +39,14 @@ sealed interface AccentChoice {
 
 val AccentColor.id get() = name.lowercase()
 
-/** The theme's primary colour as ARGB, for what draws outside Compose, such as the car's map. */
-fun AccentChoice.primaryArgb(context: Context, dark: Boolean): Int = when (this) {
-    AccentChoice.Wallpaper -> (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary.toArgb()
-    is AccentChoice.Accent -> Color((if (dark) color.dark else color.light).primary).toArgb()
+/** The theme's scheme outside a composition: Material You from the wallpaper, or the chosen accent's tokens. */
+fun AccentChoice.colorScheme(context: Context, dark: Boolean): ColorScheme = when (this) {
+    AccentChoice.Wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    is AccentChoice.Accent -> accentColorScheme(color, dark)
 }
+
+/** The theme's primary colour as ARGB, for what draws outside Compose, such as the car's map. */
+fun AccentChoice.primaryArgb(context: Context, dark: Boolean): Int = colorScheme(context, dark).primary.toArgb()
 
 /** The shade-500 palette colour the picker's dot shows. */
 val AccentColor.swatch get() = Color(PaletteHue.valueOf(name).shade(500))
@@ -113,7 +116,7 @@ fun ColorScheme.atContrast(level: Float): ColorScheme {
 }
 
 /** This colour, its lightness moved away from [backgrounds] a percent at a time until it reaches [ratio] on each. */
-private fun Color.atLeast(ratio: Double, backgrounds: List<Color>): Color {
+internal fun Color.atLeast(ratio: Double, backgrounds: List<Color>): Color {
     fun meets(c: Color) = backgrounds.all { contrastRatio(c.argb, it.argb) >= ratio }
     if (meets(this)) return this
     val hsl = parseColorToHsl("#%06x".format(toArgb() and 0xFFFFFF))!!

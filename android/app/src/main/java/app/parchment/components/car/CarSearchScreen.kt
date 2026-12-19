@@ -41,7 +41,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
         val items = ItemList.Builder()
         if (query.isBlank()) {
             container.recentsStore.searches.entries.value.sortedByDescending { it.at }.take(limit).forEach { recent ->
-                items.addItem(Row.Builder().setTitle(carTitle(recent.query)).setImage(carIcon(carContext, R.drawable.ic_history, tinted = true))
+                items.addItem(Row.Builder().setTitle(carTitle(recent.query)).setImage(carIcon(carContext, R.drawable.ic_history))
                     .setOnClickListener { search(recent.query, submitted = true) }.build())
             }
         } else if (!loading) {

@@ -20,7 +20,8 @@ import app.parchment.lib.car.carTitleVariants
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.units.formatDistance
 import app.parchment.stores.UnitSystem
-import app.parchment.styles.primaryArgb
+import app.parchment.styles.CarPalette
+import app.parchment.styles.carPalette
 import app.parchment.types.FrequentType
 
 /**
@@ -30,7 +31,7 @@ import app.parchment.types.FrequentType
 class CarHomeScreen(carContext: CarContext, private val session: CarMainSession) : Screen(carContext) {
     override fun onGetTemplate(): Template {
         val search = Row.Builder().setTitle(session.container.strings.t("general.search"))
-            .setImage(carIcon(carContext, R.drawable.ic_search, tinted = true))
+            .setImage(carIcon(carContext, R.drawable.ic_search))
             .setOnClickListener { screenManager.push(CarSuggestionsScreen(carContext, session)) }.build()
         return MapWithContentTemplate.Builder()
             .setContentTemplate(ListTemplate.Builder().setSingleList(ItemList.Builder().addItem(search).build()).build())
@@ -40,7 +41,7 @@ class CarHomeScreen(carContext: CarContext, private val session: CarMainSession)
 }
 
 /** A place: the name, then its drive time, distance and address; choosing it opens the preview. */
-fun placeRow(carContext: CarContext, session: CarMainSession, place: CarPlace, driveTime: String? = null, icon: CarIcon = carIcon(carContext, R.drawable.ic_location_on, tinted = true)): Row {
+fun placeRow(carContext: CarContext, session: CarMainSession, place: CarPlace, driveTime: String? = null, icon: CarIcon = carIcon(carContext, R.drawable.ic_location_on)): Row {
     val container = session.container
     val metric = container.appStore.unitSystem.value == UnitSystem.Metric
     val distance = container.carPlanner.here?.let { formatDistance(distanceMeters(it, place.coordinates), metric) }
@@ -83,12 +84,12 @@ fun mapActions(
 fun carTitle(title: String): CarText =
     carTitleVariants(title).let { variants -> CarText.Builder(variants.first()).apply { variants.drop(1).forEach(::addVariant) }.build() }
 
-/** A vector icon; [tinted] ones take the host's text colour, so they read on light and dark cards alike. */
-fun carIcon(context: android.content.Context, drawable: Int, tinted: Boolean = false): CarIcon =
-    CarIcon.Builder(IconCompat.createWithResource(context, drawable)).apply { if (tinted) setTint(CarColor.DEFAULT) }.build()
+/** A vector icon in [tint]: the host's text colour by default, so it reads on light and dark cards alike; null keeps its own. */
+fun carIcon(context: android.content.Context, drawable: Int, tint: CarColor? = CarColor.DEFAULT): CarIcon =
+    CarIcon.Builder(IconCompat.createWithResource(context, drawable)).apply { tint?.let(::setTint) }.build()
 
-/** The phone's accent for a primary action, light and dark, so the car's one loud button matches the app. */
-fun carAccent(context: android.content.Context, session: CarMainSession): CarColor {
-    val accent = session.container.themeStore.accent.value
-    return CarColor.createCustom(accent.primaryArgb(context, dark = false), accent.primaryArgb(context, dark = true))
-}
+/** The phone theme's colours for the car, read each time so a new wallpaper or accent shows on the next template. */
+fun carPalette(session: CarMainSession): CarPalette = session.container.themeStore.accent.value.carPalette(session.carContext)
+
+/** The phone's accent, day and night, for the one loud action and the icons that mark the user's own places. */
+fun carAccent(session: CarMainSession): CarColor = carPalette(session).primary.let { CarColor.createCustom(it.day, it.night) }

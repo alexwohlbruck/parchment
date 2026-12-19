@@ -87,7 +87,7 @@ import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
-import app.parchment.styles.primaryArgb
+import app.parchment.styles.carPalette
 import app.parchment.types.Coordinates
 import kotlin.math.floor
 import kotlinx.coroutines.CoroutineScope
@@ -234,7 +234,8 @@ class CarMapSurface(
         display = virtual
         displaySize = size
         val shown = Presentation(carContext, virtual.display)
-        val view = MapView(shown.context, MapLibreMapOptions.createFromAttributes(shown.context).textureMode(true))
+        val surface = container.themeStore.accent.value.carPalette(carContext).surface.at(dark)
+        val view = MapView(shown.context, MapLibreMapOptions.createFromAttributes(shown.context).textureMode(true).foregroundLoadColor(surface))
         shown.setContentView(view)
         shown.show()
         presentation = shown
@@ -293,6 +294,11 @@ class CarMapSurface(
     }
 
     // Style
+
+    /** Repaints the accents after the phone's colours change, such as a new wallpaper. */
+    fun recolor() {
+        scope.launch { applyLook() }
+    }
 
     fun setDark(dark: Boolean) {
         if (dark == this.dark) return
@@ -407,7 +413,7 @@ class CarMapSurface(
 
     private val density get() = presentation?.context?.resources?.displayMetrics?.density ?: 1f
 
-    private fun primary() = container.themeStore.accent.value.primaryArgb(carContext, dark)
+    private fun primary() = container.themeStore.accent.value.carPalette(carContext).primary.at(dark)
 
     /** The phone's Material You primary, which the car's driving lines take in place of the driving colour. */
     private fun accent() = "#%06x".format(primary() and 0xFFFFFF)

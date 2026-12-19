@@ -73,10 +73,10 @@ class CarSuggestionsScreen(carContext: CarContext, private val session: CarMainS
     }
 
     private fun rows(section: CarPlacesSection): List<Row> = when (section) {
-        is CarPlacesSection.Frequents -> places(section.places) { placeRow(carContext, session, it, driveTimes.detail(it), carIcon(carContext, frequentIcon(it.frequentType), tinted = true)) }
-        is CarPlacesSection.Recents -> places(section.places) { placeRow(carContext, session, it, driveTimes.detail(it), carIcon(carContext, R.drawable.ic_history, tinted = true)) }
+        is CarPlacesSection.Frequents -> places(section.places) { placeRow(carContext, session, it, driveTimes.detail(it), carIcon(carContext, frequentIcon(it.frequentType), carAccent(session))) }
+        is CarPlacesSection.Recents -> places(section.places) { placeRow(carContext, session, it, driveTimes.detail(it), carIcon(carContext, R.drawable.ic_history)) }
         is CarPlacesSection.Collections -> section.collections.take(limit).map { collection ->
-            Row.Builder().setTitle(collection.name).setImage(carIcon(carContext, R.drawable.ic_bookmark, tinted = true)).setBrowsable(true)
+            Row.Builder().setTitle(collection.name).setImage(carIcon(carContext, R.drawable.ic_bookmark)).setBrowsable(true)
                 .setOnClickListener { screenManager.push(CarCollectionScreen(carContext, session, collection)) }.build()
         }
     }
@@ -94,5 +94,5 @@ class CarSuggestionsScreen(carContext: CarContext, private val session: CarMainS
 @SuppressLint("DiscouragedApi")
 fun carCategoryIcon(context: android.content.Context, category: CommonCategory): CarIcon {
     fun id(name: String) = context.resources.getIdentifier(name, "drawable", context.packageName)
-    return carIcon(context, id(carCategoryDrawable(category) { id(it) != 0 }), tinted = true)
+    return carIcon(context, id(carCategoryDrawable(category) { id(it) != 0 }))
 }

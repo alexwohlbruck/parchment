@@ -1,6 +1,7 @@
 package app.parchment.components.car
 
 import android.Manifest
+import android.content.ComponentCallbacks
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -20,6 +21,7 @@ import app.parchment.ParchmentApp
 import app.parchment.lib.car.CarNavigateRequest
 import app.parchment.lib.car.carNavigateRequest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -56,6 +58,17 @@ class CarMainSession : Session() {
                 autoDrive = true
             }
         })
+        val colors = object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                map.recolor()
+                refreshTop()
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = Unit
+        }
+        carContext.applicationContext.registerComponentCallbacks(colors)
+        lifecycleScope.launch { container.themeStore.accent.drop(1).collect { refreshTop() } }
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 container.carConnected.value = true
@@ -69,6 +82,7 @@ class CarMainSession : Session() {
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                carContext.applicationContext.unregisterComponentCallbacks(colors)
                 map.release()
                 if (autoDrive) container.stopSimulatingGuidance()
                 if (container.guidanceStore.state.value.isActive) navigation.navigationEnded()
@@ -90,6 +104,7 @@ class CarMainSession : Session() {
 
     override fun onCarConfigurationChanged(newConfiguration: Configuration) {
         map.setDark(carContext.isDarkMode)
+        refreshTop()
     }
 
     /** "Navigate to" from the Assistant or another app: a point goes to the preview, text to Search. */

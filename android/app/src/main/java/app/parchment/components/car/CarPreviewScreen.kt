@@ -83,8 +83,8 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
             loaded == null -> list.setLoading(true)
             else -> {
                 // A list's floating button can't carry a label, and some hosts drop a header action that has only one.
-                header.addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_navigation)).setTitle(t.t("guidance.start"))
-                    .setFlags(Action.FLAG_PRIMARY).setBackgroundColor(carAccent(carContext, session))
+                header.addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_navigation, tint = null)).setTitle(t.t("guidance.start"))
+                    .setFlags(Action.FLAG_PRIMARY).setBackgroundColor(carAccent(session))
                     .setOnClickListener { start(loaded[selected]) }.build())
                 val metric = container.appStore.unitSystem.value == UnitSystem.Metric
                 val items = ItemList.Builder().setOnSelectedListener { index ->

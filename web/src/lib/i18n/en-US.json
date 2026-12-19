@@ -1179,7 +1179,8 @@
         "avoidHighways": "Avoid highways",
         "tolls": "Tolls",
         "avoidTolls": "Avoid tolls",
-        "hov": "Prefer HOV lanes"
+        "hov": "Prefer HOV lanes",
+        "avoidFerries": "Avoid ferries"
       },
       "hints": {
         "safetyVsSpeed": {
@@ -3186,7 +3187,6 @@
         "failed": "Can't search right now",
         "offlineEmpty": "No matches in your saved areas"
       },
-      "nearby": "Nearby",
       "preview": {
         "fastest": "Fastest",
         "offline": "Driving directions need a connection"
@@ -3206,7 +3206,9 @@
       "offline": {
         "reroute": "Can't reroute without a connection"
       },
-      "stoppedForOther": "Directions stopped when another app started navigating"
+      "stoppedForOther": "Directions stopped when another app started navigating",
+      "routeOptions": "Route options",
+      "overview": "Route overview"
     },
     "otherWindow": {
       "title": "Already navigating in another window",

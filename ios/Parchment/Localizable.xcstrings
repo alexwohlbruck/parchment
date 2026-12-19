@@ -10864,6 +10864,23 @@
         }
       }
     },
+    "directions.preferences.fields.avoidFerries": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avoid ferries"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evitar ferris"
+          }
+        }
+      }
+    },
     "directions.preferences.fields.avoidHighways": {
       "extractionState": "manual",
       "localizations": {
@@ -20588,23 +20605,6 @@
         }
       }
     },
-    "guidance.car.nearby": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nearby"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cerca"
-          }
-        }
-      }
-    },
     "guidance.car.offline.reroute": {
       "extractionState": "manual",
       "localizations": {
@@ -20635,6 +20635,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lugares de tus zonas guardadas"
+          }
+        }
+      }
+    },
+    "guidance.car.overview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route overview"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista general de la ruta"
           }
         }
       }
@@ -20788,6 +20805,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las indicaciones en coche necesitan conexión"
+          }
+        }
+      }
+    },
+    "guidance.car.routeOptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route options"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opciones de ruta"
           }
         }
       }

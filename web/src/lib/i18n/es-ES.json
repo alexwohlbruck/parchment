@@ -1179,7 +1179,8 @@
         "avoidHighways": "Evitar autopistas",
         "tolls": "Peajes",
         "avoidTolls": "Evitar peajes",
-        "hov": "Preferir carriles VAO"
+        "hov": "Preferir carriles VAO",
+        "avoidFerries": "Evitar ferris"
       },
       "hints": {
         "safetyVsSpeed": {
@@ -3186,7 +3187,6 @@
         "failed": "No se puede buscar ahora",
         "offlineEmpty": "Nada coincide en tus zonas guardadas"
       },
-      "nearby": "Cerca",
       "preview": {
         "fastest": "La más rápida",
         "offline": "Las indicaciones en coche necesitan conexión"
@@ -3206,7 +3206,9 @@
       "offline": {
         "reroute": "No se puede recalcular sin conexión"
       },
-      "stoppedForOther": "Las indicaciones se detuvieron porque otra app empezó a navegar"
+      "stoppedForOther": "Las indicaciones se detuvieron porque otra app empezó a navegar",
+      "routeOptions": "Opciones de ruta",
+      "overview": "Vista general de la ruta"
     },
     "otherWindow": {
       "title": "Ya estás navegando en otra ventana",

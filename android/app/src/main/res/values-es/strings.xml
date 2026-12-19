@@ -639,6 +639,7 @@
     <string name="directions__preferences__customModelObject">Debe ser un objeto JSON</string>
     <string name="directions__preferences__fields__arriveEarly">Llegar antes</string>
     <string name="directions__preferences__fields__arriveEarlyDescription">Margen en la parada antes de que salga</string>
+    <string name="directions__preferences__fields__avoidFerries">Evitar ferris</string>
     <string name="directions__preferences__fields__avoidHighways">Evitar autopistas</string>
     <string name="directions__preferences__fields__avoidHills">Evitar cuestas</string>
     <string name="directions__preferences__fields__avoidTolls">Evitar peajes</string>
@@ -1211,9 +1212,9 @@
     <string name="guidance__car__browse__signedOut">Inicia sesión en tu teléfono para ver tus lugares</string>
     <string name="guidance__car__driveTime">{duration} en coche</string>
     <string name="guidance__car__handoff__phone">Sigue en tu teléfono</string>
-    <string name="guidance__car__nearby">Cerca</string>
     <string name="guidance__car__offline__reroute">No se puede recalcular sin conexión</string>
     <string name="guidance__car__offlineResults">Lugares de tus zonas guardadas</string>
+    <string name="guidance__car__overview">Vista general de la ruta</string>
     <string name="guidance__car__pan">Mover el mapa</string>
     <string name="guidance__car__permission__location">Permite la ubicación en tu teléfono para empezar</string>
     <string name="guidance__car__permission__precise">Activa la ubicación precisa en tu teléfono para empezar</string>
@@ -1223,6 +1224,7 @@
     <string name="guidance__car__places">Lugares</string>
     <string name="guidance__car__preview__fastest">La más rápida</string>
     <string name="guidance__car__preview__offline">Las indicaciones en coche necesitan conexión</string>
+    <string name="guidance__car__routeOptions">Opciones de ruta</string>
     <string name="guidance__car__search__failed">No se puede buscar ahora</string>
     <string name="guidance__car__search__offlineEmpty">Nada coincide en tus zonas guardadas</string>
     <string name="guidance__car__stoppedForOther">Las indicaciones se detuvieron porque otra app empezó a navegar</string>

@@ -639,6 +639,7 @@
     <string name="directions__preferences__customModelObject">Must be a JSON object</string>
     <string name="directions__preferences__fields__arriveEarly">Arrive early</string>
     <string name="directions__preferences__fields__arriveEarlyDescription">Spare time at the stop before it leaves</string>
+    <string name="directions__preferences__fields__avoidFerries">Avoid ferries</string>
     <string name="directions__preferences__fields__avoidHighways">Avoid highways</string>
     <string name="directions__preferences__fields__avoidHills">Avoid hills</string>
     <string name="directions__preferences__fields__avoidTolls">Avoid tolls</string>
@@ -1211,9 +1212,9 @@
     <string name="guidance__car__browse__signedOut">Sign in on your phone to see your places</string>
     <string name="guidance__car__driveTime">{duration} drive</string>
     <string name="guidance__car__handoff__phone">Keep going on your phone</string>
-    <string name="guidance__car__nearby">Nearby</string>
     <string name="guidance__car__offline__reroute">Can\'t reroute without a connection</string>
     <string name="guidance__car__offlineResults">Showing places from your saved areas</string>
+    <string name="guidance__car__overview">Route overview</string>
     <string name="guidance__car__pan">Move map</string>
     <string name="guidance__car__permission__location">Allow location on your phone to start</string>
     <string name="guidance__car__permission__precise">Turn on precise location on your phone to start</string>
@@ -1223,6 +1224,7 @@
     <string name="guidance__car__places">Places</string>
     <string name="guidance__car__preview__fastest">Fastest</string>
     <string name="guidance__car__preview__offline">Driving directions need a connection</string>
+    <string name="guidance__car__routeOptions">Route options</string>
     <string name="guidance__car__search__failed">Can\'t search right now</string>
     <string name="guidance__car__search__offlineEmpty">No matches in your saved areas</string>
     <string name="guidance__car__stoppedForOther">Directions stopped when another app started navigating</string>

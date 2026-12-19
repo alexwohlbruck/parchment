@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: **[Alex: date it takes effect]**
+Effective date: December 19, 2026
 
 Parchment is a map app for the web, iPhone, iPad, Mac, Apple Watch, Android and Wear OS. This policy explains what
 the hosted Parchment service (`parchment.app`, `map.parchment.app` and `api.parchment.app`) collects, why, who else
@@ -202,8 +202,13 @@ You can see and change your profile, saved places and settings in the app, expor
 at any time. You can turn off location access, notifications and Ask whenever you like.
 
 Depending on where you live, you may have rights to access, correct, delete or move your data, and to object to or
-limit how we use it. To use them, contact us (below). We'll answer within 30 days. **[Alex: if you serve the EU or UK,
-name the legal basis (contract, for providing the service) and how to complain to a data protection authority.]**
+limit how we use it. To use them, contact us (below). We'll answer within 30 days.
+
+If you're in the European Economic Area or the United Kingdom, we process your data because it's needed to provide the
+service you signed up for (performance of a contract), to keep the service secure and prevent abuse (our legitimate
+interests), and, for optional features such as location history and location sharing, because you turned them on
+(consent, which you can withdraw at any time by turning them off). You also have the right to complain to your local
+data protection authority.
 
 ## Children
 

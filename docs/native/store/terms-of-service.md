@@ -1,6 +1,6 @@
 # Terms of Service
 
-Effective date: **[Alex: date they take effect]**
+Effective date: December 19, 2026
 
 These Terms of Service ("Terms") govern your access to and use of the Parchment Maps service operated by Alex
 Wohlbruck ("Parchment", "we", "us" or "our"), including the websites at `parchment.app` and `map.parchment.app`, the

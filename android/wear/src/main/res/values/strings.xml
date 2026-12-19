@@ -3527,6 +3527,13 @@
     <string name="settings__ask__key__description">Use your own key or choose the model</string>
     <string name="settings__ask__key__item">OpenRouter</string>
     <string name="settings__ask__key__title">Key and model</string>
+    <string name="settings__ask__memory__clear__action">Forget all</string>
+    <string name="settings__ask__memory__clear__confirmDescription">Ask forgets what you\'ve told it, on all your devices.</string>
+    <string name="settings__ask__memory__clear__confirmTitle">Forget everything?</string>
+    <string name="settings__ask__memory__description">Nothing yet | 1 thing | {count} things</string>
+    <string name="settings__ask__memory__forget">Forget this</string>
+    <string name="settings__ask__memory__item">What Ask remembers</string>
+    <string name="settings__ask__memory__title">Memory</string>
     <string name="settings__ask__saveFailed">Couldn\'t save that setting</string>
     <string name="settings__ask__shareLocation__description">Where you are, Home and Work</string>
     <string name="settings__ask__shareLocation__title">Your location</string>

@@ -71,8 +71,8 @@ class ApiClient(
         .cookieJar(ChallengeCookieJar())
         .build()
 
-    suspend inline fun <reified T> get(path: String, server: String = baseUrl, timeoutMs: Long? = null): T =
-        decode(send("GET", path, server = server, timeoutMs = timeoutMs))
+    suspend inline fun <reified T> get(path: String, server: String = baseUrl, timeoutMs: Long? = null, allowOffline: Boolean = false): T =
+        decode(send("GET", path, server = server, timeoutMs = timeoutMs, allowOffline = allowOffline))
 
     suspend inline fun <reified T> post(path: String, body: String? = null, server: String = baseUrl): T =
         decode(send("POST", path, body, server))

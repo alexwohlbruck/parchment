@@ -1211,6 +1211,7 @@
     <string name="guidance__car__browse__signedOut">Sign in on your phone to see your places</string>
     <string name="guidance__car__driveTime">{duration} drive</string>
     <string name="guidance__car__handoff__phone">Keep going on your phone</string>
+    <string name="guidance__car__nearby">Nearby</string>
     <string name="guidance__car__offline__reroute">Can\'t reroute without a connection</string>
     <string name="guidance__car__offlineResults">Showing places from your saved areas</string>
     <string name="guidance__car__pan">Move map</string>
@@ -1222,6 +1223,8 @@
     <string name="guidance__car__places">Places</string>
     <string name="guidance__car__preview__fastest">Fastest</string>
     <string name="guidance__car__preview__offline">Driving directions need a connection</string>
+    <string name="guidance__car__search__failed">Can\'t search right now</string>
+    <string name="guidance__car__search__offlineEmpty">No matches in your saved areas</string>
     <string name="guidance__car__stoppedForOther">Directions stopped when another app started navigating</string>
     <string name="guidance__docks__atRisk__bike">{station} may run out of bikes</string>
     <string name="guidance__docks__atRisk__dock">{station} may be full when you arrive</string>

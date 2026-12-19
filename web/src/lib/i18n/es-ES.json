@@ -3182,6 +3182,11 @@
         "libraryLocked": "Desbloquea tu biblioteca en tu teléfono para ver tus lugares"
       },
       "offlineResults": "Lugares de tus zonas guardadas",
+      "search": {
+        "failed": "No se puede buscar ahora",
+        "offlineEmpty": "Nada coincide en tus zonas guardadas"
+      },
+      "nearby": "Cerca",
       "preview": {
         "fastest": "La más rápida",
         "offline": "Las indicaciones en coche necesitan conexión"

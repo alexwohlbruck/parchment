@@ -20588,6 +20588,23 @@
         }
       }
     },
+    "guidance.car.nearby": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nearby"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca"
+          }
+        }
+      }
+    },
     "guidance.car.offline.reroute": {
       "extractionState": "manual",
       "localizations": {
@@ -20771,6 +20788,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las indicaciones en coche necesitan conexión"
+          }
+        }
+      }
+    },
+    "guidance.car.search.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't search right now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede buscar ahora"
+          }
+        }
+      }
+    },
+    "guidance.car.search.offlineEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matches in your saved areas"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada coincide en tus zonas guardadas"
           }
         }
       }

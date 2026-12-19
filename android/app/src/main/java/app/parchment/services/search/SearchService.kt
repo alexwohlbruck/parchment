@@ -79,12 +79,13 @@ class SearchService(
         return (results + found).take(limit)
     }
 
-    suspend fun autocomplete(query: String, center: Coordinates): AutocompleteResponse =
-        api.get("/search?" + searchQuery(query, center, maxResults = null, autocomplete = true))
+    /** [allowOffline] asks the server even while it reads as unreachable, for a search the user is waiting on. */
+    suspend fun autocomplete(query: String, center: Coordinates, allowOffline: Boolean = false): AutocompleteResponse =
+        api.get("/search?" + searchQuery(query, center, maxResults = null, autocomplete = true), allowOffline = allowOffline)
 
     /** A committed text search, with the one result it clearly means, if any. */
-    suspend fun fullSearch(query: String, center: Coordinates, maxResults: Int): SearchResponse =
-        api.get("/search?" + searchQuery(query, center, maxResults, autocomplete = false))
+    suspend fun fullSearch(query: String, center: Coordinates, maxResults: Int, allowOffline: Boolean = false): SearchResponse =
+        api.get("/search?" + searchQuery(query, center, maxResults, autocomplete = false), allowOffline = allowOffline)
 
     suspend fun searchByCategory(body: CategorySearchBody): CategorySearchResponse =
         api.post("/search/category", json.encodeToString(body))

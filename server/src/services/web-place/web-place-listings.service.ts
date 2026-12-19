@@ -1,23 +1,22 @@
-import { and, eq, gt, isNull, sql } from 'drizzle-orm'
+import { and, eq, gt, isNull, min, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { webPlaceListings, type WebPlaceListing } from '../../schema/web-place-listings.schema'
 import { logError, logger } from '../../lib/logger'
 import { maySendNotes, noteUnmappedPlace } from './unmapped-notes.service'
 import type { Place } from '../../types/place.types'
+import { dueSweep } from '../system/due-sweep.service'
 
 /** How long a found place stays open before mappers get a note about it. */
 export const LISTING_TTL_MS = 24 * 60 * 60_000
-const SWEEP_INTERVAL_MS = 10 * 60_000
 const SWEEP_BATCH = 20
 
 type Resolution = NonNullable<WebPlaceListing['resolution']>
 
 /** Keeps a place found on the web, first finder's, so it outlives a restart and gets a note if no one adds it. */
 export async function listWebPlace(place: Place, userId: string): Promise<void> {
-  await db
-    .insert(webPlaceListings)
-    .values({ id: place.id, userId, place, expiresAt: new Date(Date.now() + LISTING_TTL_MS) })
-    .onConflictDoNothing()
+  const expiresAt = new Date(Date.now() + LISTING_TTL_MS)
+  await db.insert(webPlaceListings).values({ id: place.id, userId, place, expiresAt }).onConflictDoNothing()
+  listingSweep.dueBy(expiresAt)
 }
 
 /** A listed place, while it hasn't expired. */
@@ -71,16 +70,24 @@ async function noteListing({ place, userId }: WebPlaceListing): Promise<{ resolu
   return { resolution: outcome === 'noted' ? 'auto-noted' : outcome, noteId }
 }
 
-let timer: ReturnType<typeof setInterval> | null = null
+async function nextListingExpiry(): Promise<Date | null> {
+  const [row] = await db
+    .select({ next: min(webPlaceListings.expiresAt) })
+    .from(webPlaceListings)
+    .where(isNull(webPlaceListings.resolvedAt))
+  return row?.next ?? null
+}
+
+export const listingSweep = dueSweep({
+  name: 'Web place sweep',
+  run: async () => {
+    const count = await noteExpiredListings()
+    if (count > 0) logger.info({ count }, 'Left notes for expired web places')
+    return count === SWEEP_BATCH ? new Date() : nextListingExpiry()
+  },
+})
 
 export function startListingSweeper(): void {
-  if (timer || process.env.NODE_ENV === 'test') return
-  timer = setInterval(() => {
-    noteExpiredListings()
-      .then((count) => {
-        if (count > 0) logger.info({ count }, 'Left notes for expired web places')
-      })
-      .catch((error) => logError('Web place sweep failed', error))
-  }, SWEEP_INTERVAL_MS)
-  timer.unref?.()
+  if (process.env.NODE_ENV === 'test') return
+  listingSweep.start()
 }

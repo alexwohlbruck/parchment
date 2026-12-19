@@ -1,12 +1,11 @@
-import { and, eq, gt, isNull, lte, sql } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, lte, min, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { deviceTransferSessions } from '../../schema/device-transfer.schema'
 import { generateId } from '../../lib/id'
-import { logger } from '../../lib/logger'
+import { dueSweep, earliest } from '../system/due-sweep.service'
 
 /** How far back session rows count toward a user's hourly transfer limit. */
 export const TRANSFER_RATE_WINDOW_MS = 60 * 60_000
-const SWEEP_INTERVAL_MS = 10 * 60_000
 const SESSION_TTL_MS = 60_000
 
 export type TransferSessionProblem =
@@ -52,6 +51,7 @@ export async function createTransferSession(userId: string, receiverEphemeralPub
     createdAt: now,
     expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
   })
+  deviceTransferSweep.dueBy(now.getTime() + SESSION_TTL_MS)
   return {
     sessionId: id,
     expiresAt: new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
@@ -154,8 +154,6 @@ export async function cancelTransferSession(id: string, userId: string): Promise
     )
 }
 
-let sweepTimer: ReturnType<typeof setInterval> | undefined
-
 /** Empties expired sessions at once; deletes rows only once they've left the rate window. */
 export async function sweepDeviceTransfers(now = Date.now()) {
   await db
@@ -167,10 +165,27 @@ export async function sweepDeviceTransfers(now = Date.now()) {
     .where(lte(deviceTransferSessions.createdAt, new Date(now - TRANSFER_RATE_WINDOW_MS)))
 }
 
+/** When the next sealed seed expires or the oldest session leaves the rate window. */
+async function nextTransferCleanup(): Promise<Date | null> {
+  const [row] = await db
+    .select({
+      seed: sql<Date | null>`min(${deviceTransferSessions.expiresAt}) filter (where ${isNotNull(deviceTransferSessions.sealedSeed)})`.mapWith(deviceTransferSessions.expiresAt),
+      oldest: min(deviceTransferSessions.createdAt),
+    })
+    .from(deviceTransferSessions)
+  const leavesWindow = row?.oldest ? new Date(row.oldest.getTime() + TRANSFER_RATE_WINDOW_MS) : null
+  return earliest(row?.seed, leavesWindow)
+}
+
+export const deviceTransferSweep = dueSweep({
+  name: 'Device transfer sweep',
+  run: async (now) => {
+    await sweepDeviceTransfers(now.getTime())
+    return nextTransferCleanup()
+  },
+})
+
 export function startDeviceTransferSweep() {
   if (process.env.NODE_ENV === 'test') return
-  const run = () =>
-    sweepDeviceTransfers().catch((err) => logger.error({ err }, 'Device transfer sweep failed'))
-  sweepTimer ??= setInterval(run, SWEEP_INTERVAL_MS)
-  sweepTimer.unref?.()
+  deviceTransferSweep.start()
 }

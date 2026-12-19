@@ -95,7 +95,7 @@ Points sealed on the phone with a key from the identity seed, stored by Parchmen
 |---|---|---|
 | Location permission | When In Use (`NSLocationWhenInUseUsageDescription`, hard-coded text) | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
 | Background location | none yet; 14e adds `UIBackgroundModes` `location` and a When In Use background session | none yet; 14e adds a `location` foreground service started from the Start tap |
-| Motion | 14e adds `NSMotionUsageDescription` | none: Play's Health apps policy covers `ACTIVITY_RECOGNITION`, so the app doesn't declare it |
+| Motion | 14e adds `NSMotionUsageDescription` | 14e adds `ACTIVITY_RECOGNITION` |
 | Dawarich credentials | 18 opens them on demand, in memory | same |
 | Queue | 13a's `mutations` table and handler registry | same |
 
@@ -121,7 +121,7 @@ Run only the steps that are still undecided:
    - iOS: if precise location is off, a sheet `backgroundLocation.precise.*` with Open Settings. `requestTemporaryFullAccuracyAuthorization` lasts one session, which isn't enough for all-day recording.
    - Android: if only coarse is held, ask for `ACCESS_FINE_LOCATION` again, which shows the upgrade.
    - Approximate fixes (kilometres wide) make stays and routes meaningless.
-5. **Motion**, iOS only, for recording only: iOS's motion prompt on the first `CMMotionActivityManager` query, which 14e may already have shown. Android has no motion step (*Android*).
+5. **Motion**, for recording only: iOS's motion prompt on the first `CMMotionActivityManager` query; Android `ACTIVITY_RECOGNITION`. Both may already be granted by 14e.
 6. **Notifications** (Android 13+): `POST_NOTIFICATIONS`, for the foreground service's notification while moving or sharing.
 
 ### Outcomes
@@ -192,20 +192,21 @@ Run only the steps that are still undecided:
 
 | Piece | API | Role |
 |---|---|---|
-| Leaving a stay | [Geofencing API](https://developer.android.com/develop/sensors-and-location/location/geofencing), one 150 m geofence around the current stay, `GEOFENCE_TRANSITION_EXIT`, `PendingIntent` | The departure signal, an exemption. Needs background location. |
-| Stays (both modes) | Location alone: 5 min of fixes within 100 m → arrival; departure at a fix outside 150 m, a coarse fix 200 m from the stay, or the geofence exit | The stay detector (*Stays*), because Android has no visit API. Activity Recognition would need `ACTIVITY_RECOGNITION`, which Play now treats as a health permission. |
+| Activity | [Activity Recognition Transition API](https://developer.android.com/develop/sensors-and-location/location/transitions) (`ActivityRecognitionClient.requestActivityTransitionUpdates`, `PendingIntent`) for `STILL`, `WALKING`, `RUNNING`, `ON_BICYCLE`, `IN_VEHICLE`, enter and exit | The low-power "started moving" and "stopped" signal. Its events are an [exemption](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start) that lets the app start a foreground service from the background. |
+| Leaving a stay | [Geofencing API](https://developer.android.com/develop/sensors-and-location/location/geofencing), one 150 m geofence around the current stay, `GEOFENCE_TRANSITION_EXIT`, `PendingIntent` | The fallback departure signal, also an exemption. Needs background location. |
+| Stays (both modes) | `STILL` enter, then a balanced-power fix after 3 min still → arrival at the time `STILL` began; departure at the next moving enter or geofence exit | The stay detector (*Stays*), because Android has no visit API |
 | Coarse points (Places only) | `FusedLocationProviderClient.requestLocationUpdates(request, pendingIntent)`, `PRIORITY_BALANCED_POWER_ACCURACY`, interval 15 min, minimum distance 500 m | Batched background fixes, the counterpart of iOS's significant change |
-| Routes (Places and routes only) | Foreground service `BackgroundLocationService`, type `location`, from a departure until the next stay; fused `PRIORITY_HIGH_ACCURACY`, interval 5 s, minimum distance 10 m | The detailed track |
+| Routes (Places and routes only) | Foreground service `BackgroundLocationService`, type `location`, from a moving transition until the next stay; fused `PRIORITY_HIGH_ACCURACY`, interval 5 s walking or cycling and 2 s in a vehicle, minimum distance 10 m | The detailed track |
 
 - **Starting the service from the background is allowed here**, on two counts:
-  - The geofence or location `PendingIntent` event exempts the start from Android 12's background-start ban.
+  - The transition or geofence event exempts the start from Android 12's background-start ban.
   - Holding `ACCESS_BACKGROUND_LOCATION` exempts a `location`-type service from Android 14's [while-in-use check](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start#wiu-restrictions).
 
-  Catch `ForegroundServiceStartNotAllowedException` and `SecurityException` anyway, and fall back to coarse points until the next departure.
+  Catch `ForegroundServiceStartNotAllowedException` and `SecurityException` anyway, and fall back to coarse points until the next transition.
 - **One service, several reasons.** The same `BackgroundLocationService` serves recording while moving and 20e's sharing. It runs while either needs it, with one notification (*Notification*). It's `START_STICKY`: a system restart comes from a system component, which background location covers. On restart, if no reason holds any more, it stops itself.
-- **Reboot and update:** geofences and location registrations are cleared on reboot and on reinstall. A receiver for `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` (`RECEIVE_BOOT_COMPLETED`) re-registers the geofence and the coarse request when recording is on and background location is held. If a route or a share was in progress, it starts the service. `location` isn't one of the types Android 15 bars from `BOOT_COMPLETED` (`dataSync`, `camera`, `mediaPlayback`, `phoneCall`, `mediaProjection`, `microphone`). Not `LOCKED_BOOT_COMPLETED`: the account database and the Keystore-wrapped secrets need the user's first unlock.
-- **Doze:** a running foreground service keeps sensor and network access. Between routes, the app relies on coarse location and geofence `PendingIntent`s, which Doze delivers. No wake locks, no `AlarmManager`, no `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
-- **Manifest:** `ACCESS_BACKGROUND_LOCATION`, `RECEIVE_BOOT_COMPLETED`, plus 14e's `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`; the service with `foregroundServiceType="location"`; the boot receiver, not exported.
+- **Reboot and update:** geofences and transition registrations are cleared on reboot and on reinstall. A receiver for `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` (`RECEIVE_BOOT_COMPLETED`) re-registers transitions, the geofence and the coarse request when recording is on and background location is held. If a route or a share was in progress, it starts the service. `location` isn't one of the types Android 15 bars from `BOOT_COMPLETED` (`dataSync`, `camera`, `mediaPlayback`, `phoneCall`, `mediaProjection`, `microphone`). Not `LOCKED_BOOT_COMPLETED`: the account database and the Keystore-wrapped secrets need the user's first unlock.
+- **Doze:** a running foreground service keeps sensor and network access. Between routes, the app relies on transition and geofence `PendingIntent`s, which Doze delivers. No wake locks, no `AlarmManager`, no `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+- **Manifest:** `ACCESS_BACKGROUND_LOCATION`, `ACTIVITY_RECOGNITION`, `RECEIVE_BOOT_COMPLETED`, plus 14e's `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`; the service with `foregroundServiceType="location"`; the boot receiver, not exported.
 
 **Notification** (Android, while the service runs): channel `background-location` (`backgroundLocation.channel.name` / `.description`), `IMPORTANCE_LOW`, ongoing, `location_on` small icon.
 
@@ -225,7 +226,7 @@ A **stay** is the user staying within 100 m for at least 5 min:
 
 - On iOS, a `CLVisit`, or a route ended by 3 min of `stationary`.
 - On Android, the stay detector above.
-- Without motion (iOS without motion permission, and Android always), location alone decides: a stay begins once 5 min of fixes fall within 100 m of their centroid, and ends when a fix lands outside 150 m.
+- Without motion permission, both platforms fall back to location alone: a stay begins once 5 min of fixes fall within 100 m of their centroid, and ends when a fix lands outside 150 m.
 
 A stay is recorded as two points, uploaded in order:
 
@@ -276,7 +277,7 @@ Each kept point is buffered as one Overland feature, the exact JSON that gets up
 
 - Coordinates in degrees, 5 decimals (about 1 m). `timestamp` in ISO 8601 UTC, whole seconds. Distances in metres, speed in m/s, course in degrees from north.
 - Unknown values are **left out**: negative `speed` or `course` on iOS, a missing `hasSpeed()` on Android.
-- `motion`: one of `stationary`, `walking`, `running`, `cycling`, `driving`, from the platform's activity. Android sends `stationary` for stays and no `motion` otherwise.
+- `motion`: one of `stationary`, `walking`, `running`, `cycling`, `driving`, from the platform's activity.
 - `battery_state`: `unknown`, `charging`, `full`, `unplugged`. `battery_level` 0–1.
 - `device_id`: `parchment-<ios|android>-` plus the first 8 hex characters of 11's device id. It's Dawarich's tracker id, so the user can tell the phone's points from other trackers. It never includes the device name.
 - Nothing else: no Wi-Fi name, no address, no place name. Dawarich keeps the raw feature.
@@ -491,21 +492,22 @@ Present it the way Google Maps' Timeline settings and Android's location setting
 
 - **Files:** `lib/locationhistory/` (`RecordingPoint`: thinning, the location-only stay detector, the Overland encoder, the upload result table and the 422 halves; `BackgroundLocationSteps`), `components/location/BackgroundLocationFlow` (the shared flow and Play's disclosure sheet), `services/locationhistory/` (`LocationRecorder`, `BackgroundLocationService`, `RecordingReceiver`, `RecordingBuffer`, `DawarichUploader`, `RecordingUploadWorker`, `RecordingResumeWorker`), `stores/locationhistory/` (`LocationRecordingStore`, `BackgroundPermissionStore`), `components/settings/LocationRecordingSection` on the Behavior page, and Timeline's "Record on this phone" menu. New dependencies: `play-services-location` and WorkManager.
 - **Schema:** the account database is at version 3, matching iOS: Room migrations 1→2 (`recording_points`) and 2→3 (`friends`, `friend_invitations`, run now so Android's numbering stays in step for 20). Points are vault-sealed with record id `recording_points:<seq>`.
-- **Flow:** only undecided steps run, each once per turn-on: When In Use, then the precise upgrade (before background, so "Allow all the time" isn't approximate), Play's disclosure (once per device, `background-location-explainer`), `ACCESS_BACKGROUND_LOCATION`, notifications. A refusal turns the switch on with the reason as its status line and an inline Open Settings row; swiping the disclosure away leaves it off.
-- **Recorder:** the location-only stay detector over every fix, and a 150 m exit geofence and coarse balanced-power fixes (every 15 min / 500 m) through `PendingIntent`s to `RecordingReceiver`; the `location` service records routes at 5 s and 10 m. Boot and `MY_PACKAGE_REPLACED` re-apply everything. The notification's tap opens the section (`MainActivity.EXTRA_OPEN_PATH`), and Pause pauses for an hour. A timed pause ends through a one-time WorkManager request.
+- **Flow:** only undecided steps run, each once per turn-on: When In Use, then the precise upgrade (before background, so "Allow all the time" isn't approximate), Play's disclosure (once per device, `background-location-explainer`), `ACCESS_BACKGROUND_LOCATION`, activity recognition, notifications. A refusal turns the switch on with the reason as its status line and an inline Open Settings row; swiping the disclosure away leaves it off.
+- **Recorder:** activity transitions (STILL, walking, running, cycling, vehicle) and a 150 m exit geofence through `PendingIntent`s to `RecordingReceiver`; coarse balanced-power fixes every 15 min / 500 m; the `location` service records routes at 5 s (2 s in a vehicle) and 10 m. Boot and `MY_PACKAGE_REPLACED` re-apply everything. The notification's tap opens the section (`MainActivity.EXTRA_OPEN_PATH`), and Pause pauses for an hour. A timed pause ends through a one-time WorkManager request.
 - **Differences from the plan above, to revisit on a device:**
-  - While a route records, 3 minutes of slow fixes also end it in a stay.
+  - In Places only, a STILL transition records the stay at once at a balanced fix, without waiting 3 minutes; Places and routes waits 3 minutes of slow fixes as specified.
   - The current stay's centre is kept in memory, not in a sealed settings row, so a process restart forgets it until the next stay.
   - 11's Battery saver doesn't exist on Android yet, so Battery Saver, the location power-save mode and a battery under 15 % switch to Places only.
   - Signing out or switching accounts both close the store and stop recording, since `AccountScope` doesn't tell them apart.
   - A 401 batch stays `failed` in the queue; Upload now clears the refusal and retries it.
-- **Not run live:** no real Dawarich, so no upload reached a tracker. Thinning, stays, the encoder, batching, the result table, the 422 split, the steps and the sealed buffer are covered by `LocationRecordingTest`, `RecordingBufferTest` and `SchemaTest` (v1 fixture migrating to v3). Seen on emulator-5554 through the throwaway proxy: the whole permission flow (system prompt, disclosure, "Allow all the time", notifications), the section on and off, the foreground service with its notification, emulator fixes buffered as points ("8 points" waiting), no plaintext coordinates in the account database, the notification path opening the section, and the Timeline menu.
+- **Debug:** `adb shell am broadcast -a app.parchment.recording.DEBUG_TRANSITION --es activity walking -p app.parchment.debug` fakes a transition (debug manifest only).
+- **Not run live:** no real Dawarich, so no upload reached a tracker. Thinning, stays, the encoder, batching, the result table, the 422 split, the steps and the sealed buffer are covered by `LocationRecordingTest`, `RecordingBufferTest` and `SchemaTest` (v1 fixture migrating to v3). Seen on emulator-5554 through the throwaway proxy: the whole permission flow (system prompt, disclosure, "Allow all the time", activity, notifications), the section on and off, a faked walking transition starting the foreground service with its notification, emulator fixes buffered as points ("8 points" waiting), no plaintext coordinates in the account database, the notification path opening the section, and the Timeline menu.
 
 ## Acceptance checks
 
 ### Simulator and emulator
 
-Drive location from outside the app with *Dependencies* 3's GPX files: on iOS, an Xcode scheme location or `xcrun simctl location booted start --speed=<m/s> <waypoints>`; on Android, Extended controls → Location → Routes.
+Drive location from outside the app with *Dependencies* 3's GPX files: on iOS, an Xcode scheme location or `xcrun simctl location booted start --speed=<m/s> <waypoints>`; on Android, Extended controls → Location → Routes. On the emulator, fake activity transitions with `adb shell am broadcast` to the transition receiver (a debug-only intent; gate it per CLAUDE.md's dev-only rule).
 
 1. **Permission, already When In Use.** Turning recording on shows iOS's "Change to Always Allow" prompt directly, or on Android the disclosure and then the location page. Choosing Always (or "Allow all the time") turns it on. A second turn-on, or turning on sharing (20e), asks nothing.
 2. **Permission, never asked (iOS).** One When In Use prompt; recording starts with provisional Always. The confirmation prompt appears at the first background visit or significant change. "Keep Only While Using" turns recording off with `needsAlways`.
@@ -519,7 +521,7 @@ Drive location from outside the app with *Dependencies* 3's GPX files: on iOS, a
 10. **Tracker errors.** A revoked key gives `trackerRefused`, keeps the buffer and marks Dawarich degraded in Timeline. Fixing the key on the web and tapping Upload now drains it. A 422 batch is split and only the bad point is dropped.
 11. **Pause.** Pause for 1 hour records nothing (Android: `dumpsys location` shows no requests for the app; iOS: only significant-change monitoring) and resumes by itself.
 12. **Battery rules.** Low Power Mode / Battery Saver switches to Places only and the status says so. Turning it off goes back.
-13. **Android reboot.** `adb reboot` with recording on: after unlock, `dumpsys activity broadcasts` shows the boot receiver ran, the geofence and coarse request are re-registered, and a GPX drive starts the service.
+13. **Android reboot.** `adb reboot` with recording on: after unlock, `dumpsys activity broadcasts` shows the boot receiver ran, the geofence and transitions are re-registered, and a GPX drive starts the service.
 14. **Android update.** `adb install -r` re-registers through `MY_PACKAGE_REPLACED`.
 15. **Delete.** Delete clears the buffer and the queue entries; nothing uploads afterwards.
 16. **Sign-out.** Signing out stops recording, unregisters everything and deletes `recording_points`.
@@ -531,7 +533,7 @@ Drive location from outside the app with *Dependencies* 3's GPX files: on iOS, a
 - [ ] A full day in Places only: within budget.
 - [ ] iOS: force quit, then travel 2 km. The app relaunches (a point appears) through visits or significant change.
 - [ ] iOS: the periodic "has been using your location in the background" prompt, answered with "Change to While Using", turns recording off with `needsAlways`.
-- [ ] Android on a Samsung (OEM battery manager): the geofence, coarse fixes and the service survive a day; note any OEM setting needed in the docs page.
+- [ ] Android on a Samsung (OEM battery manager): transitions and the service survive a day; note any OEM setting needed in the docs page.
 - [ ] A walk with the phone in a pocket, a drive in a mount and a train ride: all recorded with plausible motion.
 - [ ] Airplane mode for a flight: points buffer, nothing drains, and they upload on landing.
 - [ ] Recording and a 20e share at once on Android: one notification showing both.
@@ -554,7 +556,7 @@ There's no web route to compare against, so compare iOS with Android only.
 ## Platform differences
 
 - **Native only.** The web has no recording and no equivalent screen (*Parity exception*). Timeline on the web shows the recorded history like any other Dawarich data.
-- **Stays:** iOS uses the system's `CLVisit`. Android detects stays from location alone. Both record a stay as the same two points.
+- **Stays:** iOS uses the system's `CLVisit`. Android detects stays from activity transitions and a fix. Both record a stay as the same two points.
 - **What the user sees while recording:** iOS shows the status-bar location arrow, with no blue pill for an Always app. Android shows a notification only while a route is being recorded, because a foreground service must have one, and nothing between routes.
 - **Asking:** iOS's prompt is a system alert (and possibly a later confirmation). Android shows Play's disclosure, then opens a Settings page where the user picks "Allow all the time".
 - **Relaunch:** iOS relaunches through visits, significant change and `CLMonitor`. Android re-registers on boot and update and restarts its sticky service.

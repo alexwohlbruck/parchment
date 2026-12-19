@@ -392,7 +392,7 @@ One flow, run from the Start tap. Directions ([14](14-directions.md)) asks for W
 1. **Location:** iOS `requestWhenInUseAuthorization()`; Android `ACCESS_FINE_LOCATION` with `ACCESS_COARSE_LOCATION` in one `RequestMultiplePermissions`.
 2. **Precise location**, when the grant is approximate: iOS `requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Guidance")`; Android asks for `ACCESS_FINE_LOCATION` again, which the system shows as an upgrade to precise.
 3. **Notifications**, Android 13+ only: `POST_NOTIFICATIONS`. iOS Live Activities need no notification permission.
-4. **Motion**, iOS only: the motion prompt on first `CMMotionActivityManager` / `CMPedometer` use (*Dependencies* 3).
+4. **Motion:** iOS's motion prompt on first `CMMotionActivityManager` / `CMPedometer` use; Android `ACTIVITY_RECOGNITION` (*Dependencies* 3).
 
 Outcomes:
 
@@ -500,7 +500,7 @@ Background guidance also uses `guidance.background.*` and `systemPermissions.*`,
 
 1. **04b P7–P8** (engine route overlay: `setDeckRoute`, `setDeckRouteTravelled`, laid-route events; `deckStandOn` for the puck's lift) for the deck overlay: done in the native fork at terrain.27/28. The engine also raises and clips the bridge labels itself, so the apps never call `setSymbolClip` for bridges.
 2. **`line-rounded-corner-distance`, `line-gradient`, `line-offset`** in the native fork: done (FORK.md). `line-elevation-profile` is done on iOS only.
-3. **Motion permission:** iOS `NSMotionUsageDescription` in `project.yml` (new, text from `systemPermissions.motion`). Android needs none: its pedometer reads the accelerometer.
+3. **Motion permission:** iOS `NSMotionUsageDescription` in `project.yml` (new, text from `systemPermissions.motion`). Android `ACTIVITY_RECOGNITION` for the step detector (new, runtime permission).
 4. **Web i18n:** `guidance.settings.speechFallback` says "browser", so the apps don't use it. Done: the picker strings under `guidance.settings.voice.*` (qualities, online, automaticUses, automaticOnline, getMore, getMoreDescription, getMoreSteps, numbered).
 5. **Fixtures:** `nav-routes.ts` ported to each app's test resources by the export script. For simulator and emulator runs, the script also writes timestamped `.gpx` files from `route-drive.ts` + `fix-model.ts` for each fixture route (a drive, a walk, a ride, a wrong turn via `synthesizeDetour`, and a tunnel dropout), since none are committed on the web.
 6. **Web i18n for background guidance** (a later web change, per [00b](00b-i18n.md); the apps hard-code none of it). Add to `en-US.json` and `es-ES.json`:

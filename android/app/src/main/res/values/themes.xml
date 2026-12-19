@@ -17,4 +17,11 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:backgroundDimEnabled">false</item>
     </style>
+
+    <style name="Theme.Parchment.Car" parent="">
+        <item name="carColorPrimary">@android:color/system_accent1_600</item>
+        <item name="carColorPrimaryDark">@android:color/system_accent1_200</item>
+        <item name="carColorSecondary">@android:color/system_accent2_600</item>
+        <item name="carColorSecondaryDark">@android:color/system_accent2_200</item>
+    </style>
 </resources>

@@ -305,6 +305,7 @@
         </receiver>
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="7" />
+        <meta-data android:name="androidx.car.app.theme" android:resource="@style/Theme.Parchment.Car" />
         <service
             android:name=".services.car.ParchmentCarAppService"
             android:exported="true">

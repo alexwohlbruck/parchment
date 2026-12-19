@@ -5,8 +5,7 @@ import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import app.parchment.lib.directions.getSegmentCaseColor
-import app.parchment.lib.directions.getSegmentColor
+import app.parchment.lib.directions.segmentColors
 import app.parchment.lib.guidance.DeckProfile
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.RouteSpan
@@ -88,11 +87,12 @@ internal class GuidanceDeckRoute(
 }
 
 /** Colours the deck route by the segment being travelled and greys what's behind. */
-internal fun MapLibreMap.paintDeckRoute(drawing: GuidanceDrawing) {
+internal fun MapLibreMap.paintDeckRoute(drawing: GuidanceDrawing, accent: String? = null) {
     val route = drawing.route
     val segment = segmentAt(route, drawing.travelled)
     val mode = segment?.mode ?: travelModeAt(route, drawing.travelled)
-    setDeckRouteColors(parseColor(getSegmentColor(mode, segment?.lineColor)), parseColor(getSegmentCaseColor(mode, segment?.lineColor)))
+    val colors = segmentColors(mode, segment?.lineColor, accent)
+    setDeckRouteColors(parseColor(colors.main), parseColor(colors.case))
     setDeckRouteTravelled(drawing.travelled)
 }
 

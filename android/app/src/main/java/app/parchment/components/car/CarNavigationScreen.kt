@@ -125,7 +125,7 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
             Action.Builder().setTitle(t.t("guidance.arrival.continue")).setOnClickListener { store.startNextLeg() }
         }
         return arrivalTemplate(carTitle(state.destinationLabel ?: t.t("guidance.arrival.destination")), t.t("guidance.banner.arrived"),
-            CarGlyphs.maneuver(ManeuverKind.Arrive), done, next, mapActions(carContext, session))
+            CarGlyphs.maneuver(ManeuverKind.Arrive), done, next, mapActions(carContext, session), carAccent(carContext, session))
     }
 
     /** A line in place of the maneuver: the phone banner's headline, the walk after parking, or another mode's guidance. */
@@ -266,10 +266,18 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
 }
 
 /** Arrived: where, then Continue to the next stop or Done, which ends guidance and returns to the map. */
-fun arrivalTemplate(destination: CarText, headline: String, icon: CarIcon, done: Action.Builder, next: Action.Builder?, mapActions: ActionStrip): Template {
+fun arrivalTemplate(
+    destination: CarText,
+    headline: String,
+    icon: CarIcon,
+    done: Action.Builder,
+    next: Action.Builder?,
+    mapActions: ActionStrip,
+    accent: CarColor = CarColor.PRIMARY,
+): Template {
     val message = MessageTemplate.Builder(headline).setHeader(Header.Builder().setTitle(destination).build()).setIcon(icon)
-    next?.let { message.addAction(it.setFlags(Action.FLAG_PRIMARY).build()) }
-    message.addAction((if (next == null) done.setFlags(Action.FLAG_PRIMARY) else done).build())
+    next?.let { message.addAction(it.setFlags(Action.FLAG_PRIMARY).setBackgroundColor(accent).build()) }
+    message.addAction((if (next == null) done.setFlags(Action.FLAG_PRIMARY).setBackgroundColor(accent) else done).build())
     return MapWithContentTemplate.Builder().setContentTemplate(message.build())
         .setMapController(MapController.Builder().setMapActionStrip(mapActions).build()).build()
 }

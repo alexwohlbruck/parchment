@@ -7,8 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import app.parchment.components.map.markers.NavigationMarker
 import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.platform.LocalContext
-import app.parchment.lib.directions.getSegmentCaseColor
-import app.parchment.lib.directions.getSegmentColor
+import app.parchment.lib.directions.segmentColors
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.RouteSpan
 import app.parchment.types.Coordinates
@@ -114,11 +113,11 @@ private fun guidanceLine(id: String, width: Expression, offset: Expression?) = L
     *listOfNotNull(offset?.let(PropertyFactory::lineOffset)).toTypedArray(),
 )
 
-internal fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>) {
+internal fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>, accent: String? = null) {
     val route = drawing.route
     val progress = route.laneLine?.let(::drawnProgress)
-    val main = routeGradient(route, drawing.travelled, { getSegmentColor(it.mode, it.lineColor) }, TRAVELLED_COLOR, progress, hidden)
-    val case = routeGradient(route, drawing.travelled, { getSegmentCaseColor(it.mode, it.lineColor) }, TRAVELLED_CASE_COLOR, progress, hidden)
+    val main = routeGradient(route, drawing.travelled, { segmentColors(it.mode, it.lineColor, accent).main }, TRAVELLED_COLOR, progress, hidden)
+    val case = routeGradient(route, drawing.travelled, { segmentColors(it.mode, it.lineColor, accent).case }, TRAVELLED_CASE_COLOR, progress, hidden)
     getLayer(LINE_LAYER)?.setProperties(PropertyFactory.lineGradient(step(main)))
     getLayer(CASE_LAYER)?.setProperties(PropertyFactory.lineGradient(step(case)))
 }

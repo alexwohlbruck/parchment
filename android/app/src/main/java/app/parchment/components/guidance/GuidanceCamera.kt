@@ -22,7 +22,7 @@ import app.parchment.lib.guidance.holdBearing
 import app.parchment.lib.guidance.FramingSpeed
 import app.parchment.lib.guidance.GuidanceCameraState
 import app.parchment.lib.guidance.NavPowerBudget
-import app.parchment.lib.guidance.Spring
+import app.parchment.lib.guidance.CameraSprings
 import app.parchment.lib.guidance.drawnPoint
 import app.parchment.lib.guidance.drawnVehicle
 import app.parchment.lib.guidance.vehicleChoice
@@ -32,16 +32,11 @@ import app.parchment.lib.guidance.holdZoom
 import app.parchment.lib.guidance.navCameraMode
 import app.parchment.lib.guidance.navPowerBudget
 import app.parchment.lib.guidance.previewOverview
-import app.parchment.lib.guidance.stepAngleSpring
-import app.parchment.lib.guidance.stepSpring
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.stores.guidance.GuidanceStore
 import kotlinx.coroutines.flow.drop
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private const val ZOOM_SMOOTH_SEC = 1.2
-private const val PITCH_SMOOTH_SEC = 1.0
-private const val BEARING_SMOOTH_SEC = 0.5
 private const val OVERVIEW_FIT_MS = 900
 private const val ARRIVAL_FLY_MS = 1500
 
@@ -119,7 +114,7 @@ fun GuidanceCameraDriver(
             val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
             val travelMode = travelModeAt(route, puck.s)
             val facing = facingService.sample()
-            drawGuidancePuck(canvas, drawnVehicle(vehicleChoice(vehicle(), travelMode), budget.allow3d), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
+            canvas.drawGuidancePuck(drawnVehicle(vehicleChoice(vehicle(), travelMode), budget.allow3d), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
             heldFacing = facing?.compass?.let { holdBearing(heldFacing, it) }
             if (camera.state != CameraState.Following) continue
             val height = ((area.bottom - area.top) / area.density).toDouble().coerceAtLeast(1.0)
@@ -137,28 +132,4 @@ fun GuidanceCameraDriver(
             canvas.placeGuidanceCamera(shown, zoom, pitch, heading, area.top + target.focal * (area.bottom - area.top))
         }
     }
-}
-
-/** The zoom, pitch and bearing springs; a reset jumps them to their next target, as on returning to the app. */
-private class CameraSprings {
-    var zoom: Spring? = null
-    var pitch: Spring? = null
-    var bearing: Spring? = null
-
-    fun reset() {
-        zoom = null
-        pitch = null
-        bearing = null
-    }
-
-    fun zoom(target: Double, dt: Double) = step(zoom ?: Spring(target).also { zoom = it }, target, ZOOM_SMOOTH_SEC, dt)
-
-    fun pitch(target: Double, dt: Double) = step(pitch ?: Spring(target).also { pitch = it }, target, PITCH_SMOOTH_SEC, dt)
-
-    fun bearing(target: Double, dt: Double): Double {
-        val spring = bearing ?: Spring(target).also { bearing = it }
-        return if (dt <= 0) spring.value else stepAngleSpring(spring, target, BEARING_SMOOTH_SEC, dt)
-    }
-
-    private fun step(spring: Spring, target: Double, smooth: Double, dt: Double) = if (dt <= 0) spring.value else stepSpring(spring, target, smooth, dt)
 }

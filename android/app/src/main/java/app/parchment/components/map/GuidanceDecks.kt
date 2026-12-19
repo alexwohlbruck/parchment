@@ -35,44 +35,65 @@ internal fun GuidanceDeckEffect(state: MapCanvasState, mapView: MapView) {
     val route = state.guidance?.route
     DisposableEffect(map, mapView, route) {
         if (map == null || route == null) return@DisposableEffect onDispose {}
-        val handler = Handler(Looper.getMainLooper())
-        var pending = false
-        val rebuild = Runnable {
-            pending = false
-            state.deckProfile = sampleDecks(map, route)
-        }
-        val decksChanged = MapView.OnDecksChangedListener {
-            if (!pending) {
-                pending = true
-                handler.postDelayed(rebuild, REBUILD_DELAY_MS)
-            }
-        }
-        val laid = MapView.OnDeckRouteLaidListener { id, spans ->
-            if (id == DECK_ROUTE) state.deckHidden = spans.toList().chunked(2).map { RouteSpan(it[0], it[1]) }
-        }
-        rebuild.run()
-        mapView.addOnDecksChangedListener(decksChanged)
-        mapView.addOnDeckRouteLaidListener(laid)
-        map.setDeckRoute(DECK_ROUTE, deckRoute(route))
-        onDispose {
-            handler.removeCallbacks(rebuild)
-            mapView.removeOnDecksChangedListener(decksChanged)
-            mapView.removeOnDeckRouteLaidListener(laid)
-            map.setDeckRoute(DECK_ROUTE, null)
-            map.resetDeckRouteColors()
-            state.deckProfile = null
-            state.deckHidden = emptyList()
-        }
+        val decks = GuidanceDeckRoute(map, mapView, route, onProfile = { state.deckProfile = it }, onHidden = { state.deckHidden = it })
+        onDispose { decks.remove() }
     }
     val drawing = state.guidance
     LaunchedEffect(map, drawing) {
         if (map == null || drawing == null) return@LaunchedEffect
-        val r = drawing.route
-        val segment = segmentAt(r, drawing.travelled)
-        val mode = segment?.mode ?: travelModeAt(r, drawing.travelled)
-        map.setDeckRouteColors(parseColor(getSegmentColor(mode, segment?.lineColor)), parseColor(getSegmentCaseColor(mode, segment?.lineColor)))
-        map.setDeckRouteTravelled(drawing.travelled)
+        map.paintDeckRoute(drawing)
     }
+}
+
+/** A guided route laid over one map's decks: [onProfile] gets its height over the ground, [onHidden] the stretches the decks draw. */
+internal class GuidanceDeckRoute(
+    private val map: MapLibreMap,
+    private val mapView: MapView,
+    route: NavRoute,
+    private val onProfile: (DeckProfile?) -> Unit,
+    private val onHidden: (List<RouteSpan>) -> Unit,
+) {
+    private val handler = Handler(Looper.getMainLooper())
+    private var pending = false
+    private val rebuild = Runnable {
+        pending = false
+        onProfile(sampleDecks(map, route))
+    }
+    private val decksChanged = MapView.OnDecksChangedListener {
+        if (!pending) {
+            pending = true
+            handler.postDelayed(rebuild, REBUILD_DELAY_MS)
+        }
+    }
+    private val laid = MapView.OnDeckRouteLaidListener { id, spans ->
+        if (id == DECK_ROUTE) onHidden(spans.toList().chunked(2).map { RouteSpan(it[0], it[1]) })
+    }
+
+    init {
+        rebuild.run()
+        mapView.addOnDecksChangedListener(decksChanged)
+        mapView.addOnDeckRouteLaidListener(laid)
+        map.setDeckRoute(DECK_ROUTE, deckRoute(route))
+    }
+
+    fun remove() {
+        handler.removeCallbacks(rebuild)
+        mapView.removeOnDecksChangedListener(decksChanged)
+        mapView.removeOnDeckRouteLaidListener(laid)
+        map.setDeckRoute(DECK_ROUTE, null)
+        map.resetDeckRouteColors()
+        onProfile(null)
+        onHidden(emptyList())
+    }
+}
+
+/** Colours the deck route by the segment being travelled and greys what's behind. */
+internal fun MapLibreMap.paintDeckRoute(drawing: GuidanceDrawing) {
+    val route = drawing.route
+    val segment = segmentAt(route, drawing.travelled)
+    val mode = segment?.mode ?: travelModeAt(route, drawing.travelled)
+    setDeckRouteColors(parseColor(getSegmentColor(mode, segment?.lineColor)), parseColor(getSegmentCaseColor(mode, segment?.lineColor)))
+    setDeckRouteTravelled(drawing.travelled)
 }
 
 private fun deckRoute(route: NavRoute): DeckRoute {

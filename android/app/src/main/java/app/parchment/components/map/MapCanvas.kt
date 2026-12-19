@@ -113,7 +113,9 @@ import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.GlobeSkyOptions
-import org.maplibre.android.maps.VehiclePuck
+import app.parchment.components.map.markers.GuidancePuck
+import app.parchment.lib.guidance.PuckState
+import app.parchment.lib.guidance.VehicleChoice
 import app.parchment.lib.guidance.DeckProfile
 import app.parchment.lib.guidance.RouteSpan
 import app.parchment.lib.guidance.liftAt
@@ -130,7 +132,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
-private const val LOCATE_ZOOM = 15.0
 private const val USER_DOT_HIT_DP = 30f
 private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
@@ -353,19 +354,19 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var showGuidancePuck: ((app.parchment.components.map.markers.NavigationPose?) -> Unit)? = null
         internal set
 
-    private var vehiclePuck: VehiclePuck? = null
+    private var puck: GuidancePuck? = null
 
-    /** Draws the guidance vehicle at a pose ([model] a `VehiclePuck.MODEL_*`), or clears it with null. */
-    fun showVehiclePuck(model: Int?, color: Int, lat: Double, lng: Double, bearing: Double, lift: Double = 0.0) {
-        val map = map ?: return
-        if (model == null) {
-            if (vehiclePuck != null) map.setVehiclePuck(null)
-            vehiclePuck = null
-            return
-        }
-        val puck = vehiclePuck?.let { if (it.model != model || it.color != color) it.withModel(model, color) else it } ?: VehiclePuck(model, color, lat, lng, bearing)
-        vehiclePuck = puck
-        map.setVehiclePuck(puck.withPose(lat, lng, bearing).withLift(lift))
+    private fun puck(): GuidancePuck? {
+        val map = map ?: return null
+        return puck?.takeIf { it.map === map } ?: GuidancePuck(map) { showGuidancePuck?.invoke(it) }.also { puck = it }
+    }
+
+    /** Draws the traveller at [at], turned to [facing], as [choice] asks; [lift] metres above the ground on a deck. */
+    fun drawGuidancePuck(choice: VehicleChoice, puck: PuckState, at: Coordinates, facing: Double?, lift: Double) =
+        puck()?.draw(choice, puck, at, facing, lift)
+
+    fun clearVehiclePuck() {
+        puck?.clearVehicle()
     }
 
     /** Called when a pan, pinch or rotate starts, which frees the guidance camera. */
@@ -1284,16 +1285,7 @@ private class FrameCap(private val view: MapView, private val lowEnd: Boolean) {
         val quality = if (carConnected) phone.lowered() else phone
         if (quality != appliedQuality) {
             appliedQuality = quality
-            map.setRenderQuality(
-                when (quality) {
-                    RenderQuality.High -> MapLibreMap.RENDER_QUALITY_HIGH
-                    RenderQuality.Balanced -> MapLibreMap.RENDER_QUALITY_BALANCED
-                    RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
-                },
-            )
-            map.setTerrainLoadMode(
-                if (quality == RenderQuality.Battery) TerrainLoadMode.PERFORMANCE else TerrainLoadMode.BALANCED,
-            )
+            map.applyRenderQuality(quality)
         }
         val placementMs = mapPlacementIntervalMs(quality, thermal)
         if (placementMs != appliedPlacementMs) {
@@ -1340,7 +1332,19 @@ private fun rememberThermalTier(): ThermalTier {
     return tier
 }
 
-private fun Context.isLowEndDevice(): Boolean {
+/** The engine's render quality and the terrain's load mode for [quality]. */
+internal fun MapLibreMap.applyRenderQuality(quality: RenderQuality) {
+    setRenderQuality(
+        when (quality) {
+            RenderQuality.High -> MapLibreMap.RENDER_QUALITY_HIGH
+            RenderQuality.Balanced -> MapLibreMap.RENDER_QUALITY_BALANCED
+            RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
+        },
+    )
+    setTerrainLoadMode(if (quality == RenderQuality.Battery) TerrainLoadMode.PERFORMANCE else TerrainLoadMode.BALANCED)
+}
+
+internal fun Context.isLowEndDevice(): Boolean {
     val activity = getSystemService(ActivityManager::class.java)
     val memory = ActivityManager.MemoryInfo().also(activity::getMemoryInfo)
     val performanceClass = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0

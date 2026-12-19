@@ -40,3 +40,34 @@ fun stepAngleSpring(spring: Spring, target: Double, smoothTime: Double, dt: Doub
     spring.value = normalizeDeg(spring.value)
     return spring.value
 }
+
+private const val ZOOM_SMOOTH_SEC = 1.2
+private const val PITCH_SMOOTH_SEC = 1.0
+private const val BEARING_SMOOTH_SEC = 0.5
+
+/** The guidance camera's zoom, pitch and bearing springs; each starts at its first target, and [reset] jumps them again. */
+class CameraSprings {
+    var zoom: Spring? = null
+        private set
+    var pitch: Spring? = null
+        private set
+    var bearing: Spring? = null
+        private set
+
+    fun reset() {
+        zoom = null
+        pitch = null
+        bearing = null
+    }
+
+    fun zoom(target: Double, dt: Double) = step(zoom ?: Spring(target).also { zoom = it }, target, ZOOM_SMOOTH_SEC, dt)
+
+    fun pitch(target: Double, dt: Double) = step(pitch ?: Spring(target).also { pitch = it }, target, PITCH_SMOOTH_SEC, dt)
+
+    fun bearing(target: Double, dt: Double): Double {
+        val spring = bearing ?: Spring(target).also { bearing = it }
+        return if (dt <= 0) spring.value else stepAngleSpring(spring, target, BEARING_SMOOTH_SEC, dt)
+    }
+
+    private fun step(spring: Spring, target: Double, smooth: Double, dt: Double) = if (dt <= 0) spring.value else stepSpring(spring, target, smooth, dt)
+}

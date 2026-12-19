@@ -30,4 +30,22 @@ class SpringTest {
         assertTrue(seen.all { it >= 340 || it <= 10.001 })
         assertEquals(0.0, angleDelta(spring.value, 10.0), 0.5)
     }
+
+    @Test
+    fun `camera springs start on their first target, then ease toward the next`() {
+        val springs = CameraSprings()
+        assertEquals(16.0, springs.zoom(16.0, 0.0), 0.0)
+        val eased = springs.zoom(18.0, 0.1)
+        assertTrue(eased > 16.0 && eased < 18.0)
+        springs.reset()
+        assertEquals(18.0, springs.zoom(18.0, 0.1), 0.0)
+    }
+
+    @Test
+    fun `camera bearing turns across north the short way`() {
+        val springs = CameraSprings()
+        springs.bearing(350.0, 0.0)
+        val turned = springs.bearing(10.0, 0.1)
+        assertTrue(turned > 350.0 || turned < 10.0)
+    }
 }

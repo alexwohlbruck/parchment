@@ -35,12 +35,14 @@ export interface MapRenderBudget {
   maxPixelRatio: number
   /** Shortest interval between drawn frames; 0 leaves it to the display. */
   minFrameMs: number
+  /** Multisampled edges on 3D buildings, terrain and lines; fixed when the map is created. */
+  antialias: boolean
 }
 
 const MAP_RENDER: Record<PowerSaver, MapRenderBudget> = {
-  off: { maxPixelRatio: 2, minFrameMs: 0 },
-  normal: { maxPixelRatio: 1.5, minFrameMs: 33 },
-  extreme: { maxPixelRatio: 1, minFrameMs: 33 },
+  off: { maxPixelRatio: 2, minFrameMs: 0, antialias: true },
+  normal: { maxPixelRatio: 1.5, minFrameMs: 33, antialias: true },
+  extreme: { maxPixelRatio: 1, minFrameMs: 33, antialias: false },
 }
 
 export function mapRenderBudget(saver: PowerSaver): MapRenderBudget {

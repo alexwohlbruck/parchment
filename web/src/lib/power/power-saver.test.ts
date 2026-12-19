@@ -65,6 +65,12 @@ describe('mapRenderBudget', () => {
     expect(extreme.maxPixelRatio).toBeLessThan(normal.maxPixelRatio)
     expect(normal.minFrameMs).toBeGreaterThan(0)
   })
+
+  it('smooths edges until the strongest saver', () => {
+    expect(mapRenderBudget('off').antialias).toBe(true)
+    expect(mapRenderBudget('normal').antialias).toBe(true)
+    expect(mapRenderBudget('extreme').antialias).toBe(false)
+  })
 })
 
 describe('pollInterval', () => {

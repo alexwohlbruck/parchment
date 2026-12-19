@@ -5,7 +5,7 @@ import { permissions } from '../../server/src/constants/permissions'
 import { sessionAccessSchema, sessionUserSchema } from '../../server/src/controllers/auth/auth.schemas'
 import { identitySchema } from '../../server/src/controllers/user/user.schemas'
 import { categorySearchResponseSchema } from '../../server/src/controllers/search/search.schemas'
-import { personalBlobSchema } from '../../server/src/controllers/identity/identity.schemas'
+import { personalBlobSchema, wrapSecretSchema } from '../../server/src/controllers/identity/identity.schemas'
 import { deviceListSchema } from '../../server/src/controllers/devices/devices.schemas'
 import { blockSchema, reportPageSchema } from '../../server/src/controllers/moderation/moderation.schemas'
 import {
@@ -68,6 +68,13 @@ describe('account', () => {
     const identity = await json('/users/me/identity')
     expectShape(identitySchema, identity)
     expect(importPublicKey(identity.signingKey)).toEqual(deriveAllKeys(fixtureSeed).signing.publicKey)
+  })
+
+  test('each device keeps its own wrap secret, so restoring identity can seal the seed', async () => {
+    const secret = await json('/users/me/devices/device-a1b2c3d4/wrap-secret')
+    expectShape(wrapSecretSchema, secret)
+    expect(await json('/users/me/devices/device-a1b2c3d4/wrap-secret')).toEqual(secret)
+    expect(await json('/users/me/devices/device-e5f6a7b8/wrap-secret')).not.toEqual(secret)
   })
 
   test('sessions include a watch', async () => {

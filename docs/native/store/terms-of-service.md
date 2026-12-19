@@ -1,109 +1,171 @@
-# Terms of service
+# Terms of Service
 
-Last updated: **[Alex: date they take effect]**
+Effective date: December 19, 2026
 
-These terms are an agreement between you and **[Alex: legal name of the operator]** ("Parchment", "we") for the
-hosted Parchment service: the website at `parchment.app` and `map.parchment.app`, the API at `api.parchment.app`, and
-the Parchment apps for iPhone, iPad, Mac, Apple Watch, Android and Wear OS. By creating an account or using the
-service, you agree to them and to our [privacy policy](/privacy).
+These Terms of Service ("Terms") govern your access to and use of the Parchment Maps service operated by Alex
+Wohlbruck ("Parchment", "we", "us" or "our"), including the websites at `parchment.app` and `map.parchment.app`, the
+API at `api.parchment.app`, and the Parchment applications for iOS, iPadOS, macOS, watchOS, Android and Wear OS
+(together, the "Service"). By creating an account or using the Service, you agree to these Terms and to our
+[Privacy Policy](/privacy). If you do not agree, do not use the Service.
 
-## Who can use Parchment
+## 1. Eligibility
 
-You must be at least 13, or older where your country requires it, to create an account. If you use Parchment for an
-organisation, you agree to these terms for it.
+You must be at least 13 years old, or the minimum age required in your country, to create an account. If you use the
+Service on behalf of an organization, you represent that you are authorized to accept these Terms on its behalf, and
+"you" includes that organization.
 
-## Your account
+## 2. Accounts and security
 
-Keep your devices, passkeys and recovery words safe: they're how you sign in and how your encrypted data is unlocked.
-We can't recover encrypted data if you lose all of them. Tell us if you think someone else is using your account.
+2.1. You are responsible for your account and for safeguarding the devices, passkeys and recovery phrase used to access
+it. You must notify us promptly of any unauthorized use of your account.
 
-You can delete your account at any time in **Settings → Account → Delete account**.
+2.2. Certain data in the Service is end-to-end encrypted with keys held only on your devices. We cannot access or
+recover that data. If you lose access to all of your devices, passkeys and your recovery phrase, your encrypted data
+will be permanently unrecoverable.
 
-## Plans and payments
+2.3. You may delete your account at any time in **Settings → Account → Delete account**, or as described at
+[Delete your account](/delete-account).
 
-Parchment has a free plan and paid plans. Paid plans are sold on our website through Polar, our payment provider, and
-renew until you cancel. You can cancel from **Settings → Account → Billing** on the web, and keep access until the
-end of the period you paid for. **[Alex: refund policy.]** Prices and plan features may change; we'll tell you before a
-change affects a plan you pay for.
+## 3. Subscriptions and payments
 
-The iPhone, iPad, Mac and Apple Watch apps don't sell subscriptions.
+3.1. The Service is offered under a free plan and paid subscription plans. Paid subscriptions renew automatically at the
+end of each billing period until cancelled. You may cancel at any time; cancellation takes effect at the end of the
+current billing period, and you retain access until then.
 
-## Directions and map data are guidance
+3.2. Subscriptions purchased on our website are processed by Polar, which acts as merchant of record. You may request a
+full refund within 14 days of your first charge. Subscriptions purchased through the Apple App Store or Google Play are
+subject to the refund policies of those stores.
 
-Maps, directions, transit times, traffic, weather and place details come from many sources and can be wrong or out of
-date. Always follow road signs, traffic laws and local conditions, and pay attention to your surroundings. Don't
-handle your phone while driving. You're responsible for how you travel.
+3.3. We may change prices or plan features. We will give you reasonable advance notice of any change that affects a
+paid subscription, and the change will apply from your next billing period.
 
-## Your content
+## 4. Use of maps, directions and other information
 
-Your content is what you create in Parchment: saved places, collections, routes, canvases, notes, reviews, feedback
-and so on. You keep ownership of it. You give us permission to store, process, back up and display it as needed to run
-the service for you, and to show it to the people you share it with.
+4.1. Maps, directions, transit schedules, traffic, weather, place information and other content in the Service are
+derived from third-party and community-maintained sources, including OpenStreetMap, and may be inaccurate,
+incomplete or out of date. Such content is provided for general planning purposes only.
 
-Some content is published outside Parchment under your own accounts there, under their terms:
+4.2. You are solely responsible for your conduct while traveling. You must obey traffic laws, road signs and local
+conditions at all times, and must not operate a device in a manner that distracts you from driving or otherwise
+endangers you or others.
 
-- reviews go to **Mangrove** under the CC BY 4.0 licence;
-- map notes and edits go to **OpenStreetMap** under the Open Database License.
+4.3. Ask, the Service's question-answering feature, generates responses using artificial intelligence. Responses may be
+inaccurate and do not constitute medical, legal, financial or emergency advice.
 
-Only post content you have the right to share.
+## 5. Your content
 
-## Acceptable use
+5.1. "Your Content" means any content you create, upload or submit through the Service, including saved places,
+collections, routes, canvases, notes, reviews and feedback. As between you and us, you retain all rights in Your
+Content.
 
-Don't use Parchment to:
+5.2. You grant us a worldwide, non-exclusive, royalty-free license to host, store, reproduce, process and display Your
+Content solely to the extent necessary to operate and provide the Service to you and to the persons with whom you
+choose to share it. This license ends when Your Content is deleted from the Service, except for residual copies in
+backups, which are deleted in the ordinary course.
 
-- harass, threaten, impersonate or spam anyone, or share someone's location without their consent;
-- post content that is illegal, hateful, sexually explicit, or that infringes someone else's rights;
-- add false information to maps or reviews on purpose;
-- break the law, or help someone else break it;
-- get around limits, scrape the service, overload it, or access accounts or data that aren't yours;
-- reverse-engineer the service to attack it or its users.
+5.3. If you choose to publish reviews or map edits, they are submitted to third-party open projects under your accounts
+with those projects and are governed by their terms: reviews are published to Mangrove under the Creative Commons
+Attribution 4.0 license, and map notes and edits are contributed to OpenStreetMap under the Open Database License.
+Content published in this way is public and is not removed by deleting your Parchment account.
 
-You can **report** reviews, map notes, Ask answers and users from their menu, and **block** a user to hide their
-content from you. We review reports and may remove content, or suspend or close accounts that break these terms. We
-aim to act on reports of objectionable content within 24 hours **[Alex: confirm the moderation commitment]**.
+5.4. You represent that you have all rights necessary to submit Your Content and that it does not violate these Terms
+or applicable law.
 
-## Ask
+## 6. Our commitments regarding your data
 
-Ask answers questions with an AI model. Its answers can be wrong; check anything important before you rely on it.
-Don't use Ask for medical, legal, financial or emergency advice.
+6.1. We do not sell or rent your personal data, use it for advertising, or permit third parties to use it for
+advertising.
 
-## Other services
+6.2. The Service does not display advertising and does not include third-party analytics or tracking software.
 
-Parchment shows data from, and links to, services we don't control, such as OpenStreetMap, Mangrove, transit
-agencies, Dawarich and map data providers. Their terms apply to your use of them, and we're not responsible for them.
+6.3. You may export your data at any time from **Settings → Account → Export**.
 
-## The software
+6.4. We will not amend these Terms to remove or weaken the commitments in this Section 6.
 
-Parchment's source code is available under the Apache License 2.0 with the Commons Clause. These terms cover the
-hosted service; the licence covers the code. Our name and logo aren't licensed to you.
+## 7. Sharing and federation
 
-## Ending your use
+You control what you share and with whom, and may stop sharing at any time. The Service can exchange data with other
+Parchment servers so that you can share with users on those servers. Data shared with such users is encrypted for the
+recipient before it leaves your device. Other Parchment servers are operated independently, and we are not responsible
+for them.
 
-You can stop using Parchment and delete your account at any time. We may suspend or close your account if you break
-these terms or the law, or if we must to protect other users. If we stop offering the service, we'll give you
-reasonable notice so you can export your data.
+## 8. Acceptable use
 
-## Disclaimers
+You must not use the Service to:
 
-Parchment is provided "as is" and "as available". To the extent the law allows, we make no warranties, express or
-implied, including that the service will be accurate, uninterrupted or error-free.
+(a) harass, threaten, stalk, impersonate or send unsolicited messages to any person;
 
-## Limitation of liability
+(b) track any person, or disclose any person's location, without their consent;
 
-To the extent the law allows, Parchment isn't liable for indirect, incidental, special or consequential damages, or
-for lost data, profits or revenue. Our total liability for any claim is limited to the greater of what you paid us in
-the 12 months before the claim and USD 50. Nothing in these terms limits liability that can't be limited by law.
+(c) upload or share content that is unlawful, defamatory, hateful, sexually explicit, or that infringes the rights of
+others;
 
-## Governing law
+(d) knowingly submit false or misleading information to maps or reviews;
 
-These terms are governed by the laws of **[Alex: state and country]**, and disputes go to the courts there, unless the
-law where you live gives you the right to bring them locally.
+(e) violate any applicable law or regulation, or facilitate another's violation;
 
-## Changes
+(f) access accounts or data that are not yours, circumvent usage limits or access controls, scrape the Service, or
+place an unreasonable load on our infrastructure; or
 
-We may update these terms. We'll tell you in the app before a significant change takes effect. If you keep using
-Parchment after that, you accept the new terms.
+(g) interfere with, disrupt, or test the vulnerability of the Service without our prior written permission.
 
-## Contact
+Please report suspected security vulnerabilities to us at the address in Section 17 before disclosing them publicly.
 
-**[Alex: support email]**
+## 9. Reporting and enforcement
+
+Users may report content and other users, and may block other users, from within the Service. We review reports and
+may remove content or restrict, suspend or terminate accounts that we reasonably believe violate these Terms. Where
+permitted by law, we will notify you of the reason for any such action.
+
+## 10. Third-party services
+
+The Service displays data from and links to services that we do not control, including OpenStreetMap, Mangrove,
+public transit agencies, Dawarich and map data providers. Your use of those services is governed by their own terms,
+and we are not responsible for their content or practices.
+
+## 11. Software license and intellectual property
+
+The source code of Parchment is made available under the Apache License, Version 2.0, with the Commons Clause License
+Condition. These Terms govern your use of the hosted Service; that license governs your use of the source code. Except
+as expressly provided in that license, no rights are granted to the Parchment name, logos or other trademarks.
+
+## 12. Termination
+
+12.1. You may stop using the Service and delete your account at any time.
+
+12.2. We may suspend or terminate your access to the Service if you materially breach these Terms, if required by law,
+or where necessary to protect the Service or other users.
+
+12.3. If we discontinue the Service, we will give you at least 90 days' notice, during which you may export your data.
+
+12.4. Sections 4, 5.3, 5.4 and 13 through 15 survive termination.
+
+## 13. Disclaimer of warranties
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTIES OF ANY
+KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE,
+ACCURACY, NON-INFRINGEMENT, OR THAT THE SERVICE WILL BE UNINTERRUPTED OR ERROR-FREE.
+
+## 14. Limitation of liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, PARCHMENT SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL,
+CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF DATA, PROFITS OR REVENUE, ARISING OUT OF OR RELATING TO THE
+SERVICE. OUR TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE SERVICE SHALL NOT EXCEED THE GREATER OF THE AMOUNTS YOU PAID
+US IN THE 12 MONTHS PRECEDING THE CLAIM AND USD 50. NOTHING IN THESE TERMS LIMITS ANY LIABILITY OR CONSUMER RIGHT THAT
+CANNOT BE LIMITED OR EXCLUDED UNDER APPLICABLE LAW.
+
+## 15. Governing law and disputes
+
+These Terms are governed by the laws of the State of New York, USA, without regard to its conflict-of-laws rules.
+Disputes shall be brought exclusively in the state or federal courts located in New York, except where the law of your
+country of residence entitles you to bring proceedings in your local courts.
+
+## 16. Changes to these Terms
+
+We may amend these Terms from time to time. We will notify you in the Service at least 30 days before a material
+amendment takes effect. Your continued use of the Service after the effective date constitutes acceptance of the
+amended Terms. If you do not agree, you may export your data and delete your account before that date.
+
+## 17. Contact
+
+Questions about these Terms may be sent to [alexwohlbruck@gmail.com](mailto:alexwohlbruck@gmail.com).

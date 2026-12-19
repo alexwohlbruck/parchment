@@ -33,9 +33,10 @@ We also tell the other Parchment servers you were connected to, so they remove y
 ## What's kept
 
 - Reviews on Mangrove and edits and notes on OpenStreetMap, which are public under your accounts there.
+- Copies on another Parchment server you were connected to, only if we can't reach it for 6 days to tell it.
 - Feedback posts you sent. Email us to have them removed.
 - Reports you filed, without your name.
 - Payment records our payment provider must keep by law.
-- Server logs and backups, until they expire (logs after up to 30 days, backups after up to 30 days).
+- Server logs and encrypted backups, until they expire (logs after up to 30 days, backups after up to a year).
 
 Export your data first from **Settings → Account → Export** if you want a copy.

@@ -20,6 +20,20 @@ export function isPublicRead(method: string, path: string): boolean {
 
 const FORWARDED_HEADERS = ['accept', 'accept-language', 'range', 'if-none-match', 'if-modified-since']
 
+/** A read-only search that takes a POST body, such as `POST /search/category`; sent with no token or cookies. */
+export async function upstreamSearch(path: string, body: unknown): Promise<Response> {
+  try {
+    const res = await fetch(UPSTREAM + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': 'parchment-native-test-server' },
+      body: JSON.stringify(body),
+    })
+    return new Response(res.body, { status: res.status === 401 ? 404 : res.status, headers: { 'content-type': 'application/json' } })
+  } catch {
+    return Response.json({ message: 'Upstream unreachable' }, { status: 502 })
+  }
+}
+
 /** Never sends the app's token or cookies upstream, and never anything but a GET or HEAD. */
 export async function proxy(req: Request, url: URL): Promise<Response> {
   const headers = new Headers({ 'user-agent': 'parchment-native-test-server' })

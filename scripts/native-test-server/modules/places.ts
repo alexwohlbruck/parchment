@@ -1,7 +1,7 @@
 import { get, PASS, post, type Context, type Route } from '../router'
 import { findRecordedPlace, recordedCategorySearch, recordedRelated, recordedSearch, recordedTrips } from '../fixtures/places'
 import { placeFields, type PlaceFieldSet } from '../../../server/src/lib/place/watch-fields'
-import { proxy } from '../upstream'
+import { proxy, upstreamSearch } from '../upstream'
 import { trailsCategory, withElevation } from '../watch-outdoors'
 import { convertToAutocompleteResult } from '../../../server/src/lib/search/search-result'
 import type { SearchResult } from '../../../server/src/types/search.types'
@@ -32,6 +32,12 @@ async function details(ctx: Context) {
   if (recorded) return placeFields(recorded, fields)
   const res = await proxy(ctx.req, ctx.url)
   return res.ok && fields ? placeFields(await res.json(), fields) : res
+}
+
+/** Recorded places of the preset, else production's, so every category the apps offer finds something. */
+function categorySearch(body: Parameters<typeof recordedCategorySearch>[0]) {
+  const recorded = recordedCategorySearch(body)
+  return recorded.results.length || body.offset ? recorded : upstreamSearch('/search/category', body)
 }
 
 /** The recorded search, slimmed to the autocomplete shape when asked, as the server does. */
@@ -146,7 +152,7 @@ export const routes: Route[] = [
   get('/places/widgets/related_places', relatedPlaces),
   get('/search/along-route/categories', () => alongRouteCategories('en-US')),
   get('/search', search),
-  post('/search/category', ({ body }) => trailsCategory(body) ?? recordedCategorySearch(body)),
+  post('/search/category', ({ body }) => trailsCategory(body) ?? categorySearch(body)),
   post('/directions', directions),
   post('/directions/estimates', estimates),
   post('/directions/reroute', reroute),

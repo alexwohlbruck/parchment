@@ -253,8 +253,20 @@ describe('places and trips', () => {
     expect(await post('/search/category', { presetId: 'group/coffee_shop', bounds })).toMatchObject({ results: coffee.results })
     const page = await post('/search/category', { presetId: 'amenity/cafe', bounds, maxResults: 2 })
     expect(page).toMatchObject({ hasMore: true, results: [{}, {}] })
-    expect((await post('/search/category', { presetId: 'shop/supermarket', bounds })).results).toEqual([])
     expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  test('category search asks production, read-only, for a preset with no recorded places', async () => {
+    const fuel = { presetId: 'amenity/fuel', results: [{ id: 'node/1' }], hasMore: false }
+    const fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(fuel))
+    const body = { presetId: 'amenity/fuel', bounds: { north: 35.25, south: 35.2, east: -80.8, west: -80.87 }, maxResults: 5 }
+    expect(await post('/search/category', body)).toEqual(fuel)
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://api.parchment.app/search/category')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual(body)
+    expect(new Headers(init.headers).get('authorization')).toBeNull()
     fetchSpy.mockRestore()
   })
 

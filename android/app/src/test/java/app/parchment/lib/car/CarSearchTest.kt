@@ -41,6 +41,12 @@ class CarSearchTest {
     }
 
     @Test
+    fun `an unnamed place with no address is titled by its kind`() {
+        val charger = place("ev", null).copy(placeType = AttributedValue("Charging Station"))
+        assertEquals("Charging Station", carPlace(charger)?.title)
+    }
+
+    @Test
     fun `an address with no name is titled by its street`() {
         val found = carPlace(place("addr", null, "522 Hawthorne Ln"))!!
         assertEquals("522 Hawthorne Ln, Charlotte", found.title)

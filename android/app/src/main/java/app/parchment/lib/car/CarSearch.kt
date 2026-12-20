@@ -58,6 +58,6 @@ fun carPlace(result: SearchResult): CarPlace? {
 fun carPlace(place: Place): CarPlace? {
     val center = place.geometry?.value?.center ?: return null
     val address = formatAddress(place).ifBlank { null }
-    val title = place.name?.value?.ifBlank { null } ?: address ?: return null
+    val title = place.name?.value?.ifBlank { null } ?: address ?: place.placeType?.value?.ifBlank { null } ?: return null
     return CarPlace(place.id, title, address.takeIf { it != title }, center, icon = place.icon?.let { CarPlaceIcon(it.icon, it.iconPack, it.category) })
 }

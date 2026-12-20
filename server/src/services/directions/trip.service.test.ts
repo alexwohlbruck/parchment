@@ -4,6 +4,7 @@ import * as waypointTimingModule from '../../lib/directions/trip/waypoint-timing
 import * as scoringModule from '../../lib/directions/trip/scoring'
 import * as rankingModule from '../../lib/directions/trip/ranking'
 import { modesToGenerate } from '../../lib/directions/trip/request'
+import * as arrivalPointsModule from '../place/arrival-points.service'
 
 // ── Mock dependencies before imports ─────────────────────────────────────────
 
@@ -1880,6 +1881,25 @@ describe('TripService — scoring', () => {
       })
 
       expect(response.trips.some((t) => t.trip.segments.some((s) => s.mode === 'driving'))).toBe(true)
+    })
+
+    test('drives to the door of a home without looking for a lot', async () => {
+      const areas = spyOn(arrivalPointsModule, 'containingAreas')
+        .mockImplementation(async () => [{ tags: { landuse: 'residential' } }] as any)
+      mockSearchByCategory.mockImplementation(async () => mockParking)
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))
+
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'driving',
+        routingPreferences: { useKnownParkingLocations: true },
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+      areas.mockRestore()
+
+      expect(mockSearchByCategory).not.toHaveBeenCalled()
+      const drive = response.trips.find((t) => t.trip.segments.some((s) => s.mode === 'driving'))
+      expect(drive?.trip.segments.map((s) => s.mode)).toEqual(['driving'])
     })
 
     test('does not search parking when useKnownParkingLocations is false', async () => {

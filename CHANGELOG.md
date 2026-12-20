@@ -100,6 +100,6 @@
 
 ### Fixed
 ** Android Auto: suggestions appear as you type an address or place, and drive times fill in once your connection comes back.
-* iPhone and Android: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.
+* Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.
  Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
 * Android Auto: Gas, EV charging, Parking and Restrooms find places nearby, each with its own icon.

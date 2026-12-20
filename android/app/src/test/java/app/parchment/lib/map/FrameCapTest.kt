@@ -55,6 +55,13 @@ class FrameCapTest {
         assertEquals(RenderQuality.Battery, RenderQuality.Battery.lowered())
     }
 
+    @Test
+    fun antialiasingHalvesOnlyAtTheBatteryTier() {
+        assertEquals(4, RenderQuality.High.antialiasingSamples)
+        assertEquals(4, RenderQuality.Balanced.antialiasingSamples)
+        assertEquals(2, RenderQuality.Battery.antialiasingSamples)
+    }
+
     @Test fun qualityAndPlacementStepDownWithPowerSaveLowEndAndThermals() {
         assertEquals(RenderQuality.Battery, mapRenderQuality(powerSave = true, lowEnd = true))
         assertEquals(RenderQuality.Balanced, mapRenderQuality(powerSave = false, lowEnd = true))

@@ -16,6 +16,7 @@ import app.parchment.lib.map.dragMotion
 import app.parchment.lib.map.scrollAction
 import app.parchment.lib.map.trackpadZoomLevels
 import app.parchment.lib.map.wheelZoomLevels
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import kotlin.math.hypot
 
@@ -26,7 +27,7 @@ import kotlin.math.hypot
  * turns and tilts instead, and the click opens the menu only if the mouse didn't move.
  */
 @SuppressLint("ViewConstructor")
-internal class MapInputView(context: Context) : MapView(context) {
+internal class MapInputView(context: Context, options: MapLibreMapOptions) : MapView(context, options) {
     var startedByMouse = false
         private set
     var inDoubleTap = false

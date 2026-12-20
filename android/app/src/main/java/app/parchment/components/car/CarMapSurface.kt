@@ -82,6 +82,7 @@ import app.parchment.lib.imagery.imageryLayers
 import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.map.Map3d
 import app.parchment.lib.map.RenderQuality
+import app.parchment.lib.map.antialiasingSamples
 import app.parchment.lib.map.camera.LOCATE_ZOOM
 import app.parchment.lib.map.carFrameCap
 import app.parchment.lib.map.decksWanted
@@ -258,7 +259,9 @@ class CarMapSurface(
         displaySize = size
         val shown = Presentation(carContext, virtual.display)
         val surface = container.themeStore.accent.value.carPalette(carContext).surface.at(dark)
-        val view = MapView(shown.context, MapLibreMapOptions.createFromAttributes(shown.context).textureMode(true).foregroundLoadColor(surface))
+        val options = MapLibreMapOptions.createFromAttributes(shown.context).textureMode(true).foregroundLoadColor(surface)
+            .antialiasingSampleCount(currentQuality().antialiasingSamples)
+        val view = MapView(shown.context, options)
         shown.setContentView(view)
         shown.show()
         presentation = shown
@@ -530,9 +533,16 @@ class CarMapSurface(
         val thermal = thermalTierOf(power.currentThermalStatus)
         val saving = container.powerStore.saving.value
         mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain))
-        val quality = mapRenderQuality(saving, lowEnd, thermal)
+        val quality = currentQuality()
         map.applyRenderQuality(quality)
         map.setPlacementInterval(mapPlacementIntervalMs(quality, thermal))
+    }
+
+    /** The cluster's map is always at the battery tier; the main screen's steps down with battery saver and heat. */
+    private fun currentQuality(): RenderQuality {
+        if (cluster) return RenderQuality.Battery
+        val thermal = thermalTierOf(carContext.getSystemService(PowerManager::class.java).currentThermalStatus)
+        return mapRenderQuality(container.powerStore.saving.value, lowEnd, thermal)
     }
 
     // Preview

@@ -94,6 +94,7 @@
 * iPhone, iPad, Mac and Android: a transfer whose walking time is a guess says it's estimated, as on the web.
 * iPhone, iPad and Mac: signed-in devices and passkeys show icons, and settings rows line up.
 * Android Auto opens on the map. Tap Search for Home and Work with drive times, nearby gas, food and parking, and your recent and saved places.
+* Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
 
 ### Fixed
 * Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.

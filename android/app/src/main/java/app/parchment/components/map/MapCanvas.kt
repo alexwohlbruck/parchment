@@ -30,8 +30,10 @@ import app.parchment.lib.map.SourceUpdateWindow
 import app.parchment.lib.map.replayCameraTrace
 import app.parchment.lib.map.startCameraRecording
 import android.app.Activity
+import app.parchment.BuildConfig
 import java.io.File
 import app.parchment.lib.map.RenderQuality
+import app.parchment.lib.map.antialiasingSamples
 import app.parchment.lib.map.ThermalTier
 import app.parchment.lib.map.isLowEndDevice
 import app.parchment.lib.map.mapPlacementIntervalMs
@@ -120,6 +122,7 @@ import app.parchment.lib.guidance.DeckProfile
 import app.parchment.lib.guidance.RouteSpan
 import app.parchment.lib.guidance.liftAt
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.NearFarZ
 import org.maplibre.android.maps.Style
@@ -790,11 +793,17 @@ fun MapCanvas(
     val currentVisibility by rememberUpdatedState(layerVisibility)
     val currentBuildings3d by rememberUpdatedState(buildings3d)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val mapView = remember { MapInputView(context).apply { onCreate(null) } }
-    val settler = remember { Handler(Looper.getMainLooper()) }
-    val frameCap = remember(mapView) { FrameCap(mapView, lowEnd = context.isLowEndDevice()) }
     val powerSave by LocalAppContainer.current.powerStore.saving.collectAsStateWithLifecycle()
     val thermal = rememberThermalTier()
+    val lowEnd = remember { context.isLowEndDevice() }
+    val mapView = remember {
+        // `--es antialias <samples>` overrides the tier in debug builds, for side-by-side captures.
+        val asked = if (BuildConfig.DEBUG) (context as? Activity)?.intent?.getStringExtra("antialias")?.toIntOrNull() else null
+        val samples = asked ?: mapRenderQuality(powerSave, lowEnd, thermal).antialiasingSamples
+        MapInputView(context, MapLibreMapOptions.createFromAttributes(context).antialiasingSampleCount(samples)).apply { onCreate(null) }
+    }
+    val settler = remember { Handler(Looper.getMainLooper()) }
+    val frameCap = remember(mapView) { FrameCap(mapView, lowEnd) }
     val carConnected by LocalAppContainer.current.carConnected.collectAsStateWithLifecycle()
     val mapSettings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
     SideEffect { mapView.pointerGestures = mapSettings.pointerGesture }

@@ -380,6 +380,8 @@ struct MapCanvas: UIViewRepresentable {
             case .battery: .battery
             }
             if mapView.renderQuality != quality { mapView.renderQuality = quality }
+            let samples = LaunchOptions.antialias ?? tier.antialiasingSamples
+            if mapView.antialiasingSampleCount != samples { mapView.antialiasingSampleCount = samples }
             let loadMode: MLNTerrainLoadMode = quality == .battery ? .performance : .balanced
             if mapView.terrainLoadMode != loadMode { mapView.terrainLoadMode = loadMode }
             let placementInterval = FrameCap.placementInterval(quality: tier, thermal: thermal)

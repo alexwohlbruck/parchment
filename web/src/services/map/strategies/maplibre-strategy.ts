@@ -291,6 +291,7 @@ export class MaplibreStrategy extends MapStrategy {
     this.currentBasemap = options.basemap ?? 'standard'
     const { center, zoom, bearing, pitch } = options.camera || {}
 
+    const budget = mapRenderBudget(usePowerStore().saver)
     this.mapInstance = new MaplibreMap({
       container,
       style: this.buildCurrentStyle(),
@@ -303,7 +304,8 @@ export class MaplibreStrategy extends MapStrategy {
       // A 3× display renders 2.25× the fragments of a 2× cap for sharpness
       // the eye can't use on a moving map — a large GPU/battery cost on
       // phones for no visible gain.
-      pixelRatio: Math.min(window.devicePixelRatio || 1, mapRenderBudget(usePowerStore().saver).maxPixelRatio),
+      pixelRatio: Math.min(window.devicePixelRatio || 1, budget.maxPixelRatio),
+      canvasContextAttributes: { antialias: budget.antialias },
       // The default 300ms symbol crossfade keeps the map repainting for
       // ~20 frames after every camera change.
       fadeDuration: 100,
@@ -327,7 +329,7 @@ export class MaplibreStrategy extends MapStrategy {
     })
 
     this.frameCap = createFrameCap(this.mapInstance)
-    this.budgetFrameMs = mapRenderBudget(usePowerStore().saver).minFrameMs
+    this.budgetFrameMs = budget.minFrameMs
     this.applyFrameCap()
 
     // A console handle for poking the live map — camera, transform, layers —

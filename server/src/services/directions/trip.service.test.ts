@@ -1868,6 +1868,20 @@ describe('TripService — scoring', () => {
       expect(drives).toHaveLength(1)
     })
 
+    test('drives to the door when there is nowhere to park', async () => {
+      mockSearchByCategory.mockImplementation(async () => [])
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))
+
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'driving',
+        routingPreferences: { useKnownParkingLocations: true },
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+
+      expect(response.trips.some((t) => t.trip.segments.some((s) => s.mode === 'driving'))).toBe(true)
+    })
+
     test('does not search parking when useKnownParkingLocations is false', async () => {
       mockSearchByCategory.mockImplementation(async () => mockParking)
       mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))

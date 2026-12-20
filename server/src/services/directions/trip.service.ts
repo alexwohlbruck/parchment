@@ -195,24 +195,10 @@ export class TripService {
 
     if (useParking) {
       if (modes.includes('driving') && drivingIsPlausible) {
-        modePromises.push(
-          this.planDrivingWithParkingTrip(request, dataSources)
-            .then((trip) => trip ? [trip] : [])
-            .catch((error) => {
-              logError('Parking-aware driving failed', error)
-              return []
-            }),
-        )
+        modePromises.push(this.planParkedOrDirect(request, 'driving', dataSources))
       }
       if (modes.includes('biking')) {
-        modePromises.push(
-          this.planBikingWithParkingTrip(request, dataSources)
-            .then((trip) => trip ? [trip] : [])
-            .catch((error) => {
-              logError('Parking-aware biking failed', error)
-              return []
-            }),
-        )
+        modePromises.push(this.planParkedOrDirect(request, 'biking', dataSources))
       }
     }
 
@@ -875,6 +861,27 @@ export class TripService {
       logError('Direct driving failed', error)
       return null
     }
+  }
+
+  /** The ride ending at a parking spot, or straight to the door when there's none to park in. */
+  private async planParkedOrDirect(
+    request: TripRequest,
+    mode: 'driving' | 'biking',
+    dataSources: DataSource[],
+  ): Promise<TripResponse[]> {
+    const parked = await (mode === 'driving'
+      ? this.planDrivingWithParkingTrip(request, dataSources)
+      : this.planBikingWithParkingTrip(request, dataSources)
+    ).catch((error) => {
+      logError(`Parking-aware ${mode} failed`, error)
+      return null
+    })
+    if (parked) return [parked]
+    const direct = await this.planModeTrip(request, mode, dataSources).catch((error) => {
+      logError(`Failed to plan ${mode} trip`, error)
+      return null
+    })
+    return direct ? [direct] : []
   }
 
   /** Search radius for parking lots near a destination (meters). */

@@ -45,14 +45,18 @@ class CarPlanner(private val context: Context, private val container: AppContain
     /** Driving trips from here to [place], as the planner returns them. */
     suspend fun plan(place: CarPlace): List<TripOption> {
         val here = here ?: throw if (location.permitted) NoFix() else NoLocation()
-        if (container.connectivity.isOffline) throw Offline()
         val stops = listOf(Waypoint(point = here), Waypoint(point = place.coordinates))
         val request = tripRequest(stops, TripRequestInputs(
             selectedMode = DRIVING, sort = "balanced", excludedModes = emptyList(),
             routingPreferences = container.navigationPreferencesStore.routing.value.forMode(DRIVING),
             departureTime = null, requestId = tripRequestId(),
         ))
-        return tripsResponse(container.directionsService.plan(request), stops).trips.map { carDestinationNamed(it, place.title) }
+        val response = try {
+            container.directionsService.plan(request)
+        } catch (e: IOException) {
+            throw Offline()
+        }
+        return tripsResponse(response, stops).trips.map { carDestinationNamed(it, place.title) }
     }
 
     /** The fastest drive to [place], from a 5 min cache. */

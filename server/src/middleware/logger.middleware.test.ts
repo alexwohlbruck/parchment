@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { Elysia } from 'elysia'
+import { Elysia, t } from 'elysia'
 import { trace, type Span, type Tracer } from '@opentelemetry/api'
 import * as logger from '../lib/logger'
 import { loggerMiddleware } from './logger.middleware'
@@ -44,6 +44,10 @@ const app = new Elysia().use(loggerMiddleware).get('/fail', ({ set }) => {
   return 'nope'
 })
 
+const validated = new Elysia()
+  .use(loggerMiddleware)
+  .post('/sessions', () => 'ok', { body: t.Object({ email: t.String(), code: t.String(), deviceName: t.String() }) })
+
 const http = () => records[0]!.http as { query: Record<string, string>; ip: string }
 
 describe('loggerMiddleware', () => {
@@ -69,5 +73,19 @@ describe('loggerMiddleware', () => {
     )
 
     expect(http().ip).toBe('1.2.3.4')
+  })
+
+  test('names the fields a body failed validation on, never the values sent', async () => {
+    await validated.handle(
+      new Request('http://localhost/sessions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'reviewer@example.com', code: '48151623' }),
+      }),
+    )
+
+    const logged = JSON.stringify(records)
+    expect(logged).not.toContain('48151623')
+    expect(logged).toContain('deviceName')
   })
 })

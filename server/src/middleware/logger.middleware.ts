@@ -8,7 +8,7 @@ import {
   type Span,
 } from '@opentelemetry/api'
 import { emitLogRecord } from '../lib/logger'
-import { redactSensitiveKeys, redactUrl, redactedQuery } from '../lib/logging/redact'
+import { redactSensitiveKeys, redactUrl, redactedQuery, validationSummary } from '../lib/logging/redact'
 import { requestIp } from '../lib/http/client-ip'
 
 const MAX_BODY_LOG_SIZE = 4096
@@ -231,15 +231,18 @@ export const loggerMiddleware = new Elysia({ name: 'parchment-logger' })
 
     logEvent.http.status = status
     logEvent.http.duration_ms = duration_ms
-    logEvent.error = {
-      type: error instanceof Error ? error.name : String(code),
-      message: error instanceof Error ? error.message : String(error),
-      ...(error instanceof Error && error.stack && { stack: error.stack }),
-    }
+    const validation = code === 'VALIDATION' && error instanceof Error && 'all' in error
+    logEvent.error = validation
+      ? { type: error.name, message: validationSummary((error as { all: { path?: string; summary?: string }[] }).all) }
+      : {
+          type: error instanceof Error ? error.name : String(code),
+          message: error instanceof Error ? error.message : String(error),
+          ...(error instanceof Error && error.stack && { stack: error.stack }),
+        }
 
     meta.span.setAttribute('http.status_code', status)
     meta.span.setAttribute('http.duration_ms', duration_ms)
-    meta.span.recordException(error instanceof Error ? error : new Error(String(error)))
+    meta.span.recordException(validation ? new Error(logEvent.error.message) : error instanceof Error ? error : new Error(String(error)))
     meta.span.setStatus({ code: SpanStatusCode.ERROR, message: logEvent.error.message })
     meta.span.end()
 

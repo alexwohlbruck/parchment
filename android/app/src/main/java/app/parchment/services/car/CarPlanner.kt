@@ -66,19 +66,18 @@ class CarPlanner(private val context: Context, private val container: AppContain
         driveTimes[place.id]?.takeIf { now - it.second < DRIVE_TIME_TTL_MS }?.let { return it.first }
         driveTimes[place.id] = null to now
         val seconds = runCatching { plan(place) }.getOrNull()?.minOfOrNull { it.totalDuration }
-        driveTimes[place.id] = seconds to now
+        if (seconds == null) driveTimes.remove(place.id) else driveTimes[place.id] = seconds to now
         return seconds
     }
 
     /**
      * Places for the text, biased to [center]: autocomplete while typing, a full search once [submitted]. The server is
-     * asked whenever there's a network, even while it reads as unreachable; the saved areas answer only without one, or
-     * marked as a fallback when the server fails.
+     * always asked, whatever the connectivity flags say; the saved areas answer, marked as a fallback, when it can't be
+     * reached.
      */
     suspend fun search(query: String, center: Coordinates, submitted: Boolean): CarSearchResults {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return CarSearchResults()
-        if (!container.connectivity.pathAvailable) return savedAreas(trimmed, center)
         return try {
             if (submitted) carSearchResults(container.searchService.fullSearch(trimmed, center, FULL_SEARCH_MAX_RESULTS, allowOffline = true))
             else CarSearchResults(container.searchService.autocomplete(trimmed, center, allowOffline = true).results.mapNotNull(::carPlace))

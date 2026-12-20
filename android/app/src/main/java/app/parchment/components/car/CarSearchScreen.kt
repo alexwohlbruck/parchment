@@ -20,6 +20,7 @@ import app.parchment.lib.car.carPlace
 import app.parchment.lib.car.carSearchNotices
 import app.parchment.lib.place.CommonCategory
 import app.parchment.types.Coordinates
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -72,11 +73,21 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
         }
         searching = lifecycleScope.launch {
             if (!submitted) delay(DEBOUNCE_MS)
-            loading = true
-            invalidate()
-            val found = container.carPlanner.search(text, searchCenter(session), submitted)
+            // Earlier suggestions stay up while the next load; a blank list reads as nothing found.
+            if (results.places.isEmpty()) {
+                loading = true
+                invalidate()
+            }
+            val found = try {
+                container.carPlanner.search(text, searchCenter(session), submitted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                CarSearchResults(failed = true)
+            } finally {
+                loading = false
+            }
             results = found
-            loading = false
             if (submitted) {
                 found.match?.let { return@launch screenManager.push(CarPreviewScreen(carContext, session, it)) }
                 driveTimes.fetch(found.places.take(limit))

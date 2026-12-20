@@ -18,8 +18,9 @@ class CarDriveTimes(private val screen: Screen, private val planner: CarPlanner)
     fun fetch(places: List<CarPlace>) {
         places.filter { asked.add(it.id) }.forEach { place ->
             screen.lifecycleScope.launch {
-                planner.driveTime(place)?.let {
-                    seconds[place.id] = it
+                val drive = planner.driveTime(place)
+                if (drive == null) asked.remove(place.id) else {
+                    seconds[place.id] = drive
                     screen.invalidate()
                 }
             }

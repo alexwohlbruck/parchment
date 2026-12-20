@@ -6,6 +6,7 @@
 
 ### Fixed
 
+* Long-distance directions no longer slow down or fail for everyone; trips too far to walk or cycle skip those options.
 * Ask can find a new business's address in articles about it when the business's own page doesn't list one.
 
 ## [0.31.0] - 2026-12-19

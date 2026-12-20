@@ -48,6 +48,7 @@ import app.parchment.components.map.savedPlaces
 import app.parchment.components.map.savedPlacesVisibility
 import app.parchment.lib.car.CLUSTER_FPS
 import app.parchment.lib.car.CarArea
+import app.parchment.lib.car.contains
 import app.parchment.lib.car.CarPlace
 import app.parchment.lib.car.carPlace
 import app.parchment.lib.place.poiPartialPlace
@@ -228,7 +229,8 @@ class CarMapSurface(
 
     override fun onClick(x: Float, y: Float) {
         onTouch()
-        if (guided == null) placeAt(PointF(x, y))?.let(onPlaceTap)
+        // The host passes a tap on its faded controls through to the map; outside the stable area it only wakes them.
+        if (guided == null && (stable ?: visible).contains(x, y)) placeAt(PointF(x, y))?.let(onPlaceTap)
     }
 
     /** The phone map's hit-test: a saved place's marker first, then the basemap's POIs. */

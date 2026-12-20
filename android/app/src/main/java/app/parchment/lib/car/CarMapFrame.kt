@@ -5,6 +5,9 @@ package app.parchment.lib.car
 /** A host-reported area of the car surface, in surface pixels. */
 data class CarArea(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
+/** Whether a point falls inside [this]; with no area known, everywhere does. */
+fun CarArea?.contains(x: Float, y: Float): Boolean = this == null || (x >= left && x < right && y >= top && y < bottom)
+
 /** Map padding (left, top, right, bottom) that keeps the camera's focus inside [area] of a [width]×[height] surface. */
 fun carMapPadding(width: Int, height: Int, area: CarArea?): IntArray {
     if (area == null || area.right <= area.left || area.bottom <= area.top) return intArrayOf(0, 0, 0, 0)

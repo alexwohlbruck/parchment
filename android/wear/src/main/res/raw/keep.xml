@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- translate() resolves strings by name, which the resource shrinker can't see. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/*" />

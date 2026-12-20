@@ -99,6 +99,8 @@
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
 
 ### Fixed
+* Wear OS: the app opens again instead of closing straight away.
+* Wear OS: tiles, complications and notifications show their labels instead of placeholder text.
 ** Android Auto: parking and EV charging lists include places with no name, such as many chargers, shown by what they are.
 * Android Auto: suggestions appear as you type an address or place, and drive times fill in once your connection comes back.
 * Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.

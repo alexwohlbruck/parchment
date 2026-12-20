@@ -14,7 +14,7 @@ native strings check, the Android unit tests and lint, and the iOS unit tests.
 The release jobs are off until the repository variable `NATIVE_RELEASE` is `true` (Settings → Secrets and variables →
 Actions → Variables). Before turning it on:
 
-1. Publish a release of the MapLibre Native fork and pin it (below). Done: `parchment-v13.8.0-transit.1-terrain.55`.
+1. Publish a release of the MapLibre Native fork and pin it (below). Done: `parchment-v13.8.0-transit.1-terrain.56`.
 2. Add the secrets below.
 3. Make sure the App Store Connect app `app.parchment` and the Play app `app.parchment` both exist. They do already,
    from the retired Tauri apps.

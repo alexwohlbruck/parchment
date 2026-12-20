@@ -136,7 +136,11 @@ export class TripService {
     const dataSources: DataSource[] = []
 
     const excluded = activeExclusions(request.excludedModes, request.selectedMode)
-    const tabModes = this.getModesToGenerate(request.selectedMode)
+    const tripDistanceM = metersBetween(
+      request.waypoints[0].location,
+      request.waypoints[request.waypoints.length - 1].location,
+    )
+    const tabModes = modesToGenerate(request.selectedMode, tripDistanceM)
     const modes = tabModes.filter((mode) => !(excluded as ReadonlySet<string>).has(mode))
     const offersBikeshare = tabModes.includes('biking') && !excluded.has('bikeshare')
 
@@ -187,10 +191,7 @@ export class TripService {
     // routed drive and walk for every candidate space, which is most of the
     // routing a short trip does. An explicit driving request still gets it.
     const drivingIsPlausible = request.selectedMode === 'driving'
-      || metersBetween(
-        request.waypoints[0].location,
-        request.waypoints[request.waypoints.length - 1].location,
-      ) >= TripService.WALKABLE_TRIP_M
+      || tripDistanceM >= TripService.WALKABLE_TRIP_M
 
     if (useParking) {
       if (modes.includes('driving') && drivingIsPlausible) {
@@ -418,10 +419,6 @@ export class TripService {
    * Determine which modes to generate based on user selection
    * Walking is always included as it can be combined with any mode
    */
-  private getModesToGenerate(selectedMode?: SelectedMode): Mode[] {
-    return modesToGenerate(selectedMode)
-  }
-
   /**
    * Narrow each transit leg's interchangeable routes to those running at both
    * of its stops around the time it is ridden.
@@ -884,6 +881,9 @@ export class TripService {
   private static readonly PARKING_SEARCH_RADIUS = 500
   /** Maximum parking results to evaluate. */
   private static readonly PARKING_MAX_CANDIDATES = 3
+  /** Past this, each candidate costs a full long-distance drive, and the
+   *  nearest lot is the one worth pricing. */
+  private static readonly PARKING_SINGLE_CANDIDATE_TRIP_M = 50_000
   /**
    * Max gap (m) allowed between where the drive ends and where the walk
    * begins. A larger gap means GraphHopper snapped them to opposite sides of
@@ -952,7 +952,9 @@ export class TripService {
         }
       })
       .sort((a, b) => a.distToDest - b.distToDest)
-      .slice(0, TripService.PARKING_MAX_CANDIDATES)
+      .slice(0, metersBetween(from.location, to.location) > TripService.PARKING_SINGLE_CANDIDATE_TRIP_M
+        ? 1
+        : TripService.PARKING_MAX_CANDIDATES)
 
     // Evaluate each candidate parking spot concurrently and pick the best
     // total time. Previously a serial loop: the drive+walk route calls within

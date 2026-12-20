@@ -156,6 +156,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         if role != .main {
             mapView.preferredFramesPerSecond = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.carSecondaryFps)
             mapView.renderQuality = .battery
+            mapView.antialiasingSampleCount = RenderTier.carSecondary.antialiasingSamples
             return
         }
         let lowPower = PowerStore.shared.saving
@@ -164,8 +165,10 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
                                   heavy3d: settings.terrain3d)
         let preferred = MLNMapViewPreferredFramesPerSecond(rawValue: fps)
         if mapView.preferredFramesPerSecond != preferred { mapView.preferredFramesPerSecond = preferred }
-        let quality: MLNRenderQuality = RenderTier.car(lowPower: lowPower, thermal: thermal) == .battery ? .battery : .balanced
+        let tier = RenderTier.car(lowPower: lowPower, thermal: thermal)
+        let quality: MLNRenderQuality = tier == .battery ? .battery : .balanced
         if mapView.renderQuality != quality { mapView.renderQuality = quality }
+        if mapView.antialiasingSampleCount != tier.antialiasingSamples { mapView.antialiasingSampleCount = tier.antialiasingSamples }
     }
 
     private var frameSeconds: Double { 1 / Double(max(mapView.preferredFramesPerSecond.rawValue, 30)) }

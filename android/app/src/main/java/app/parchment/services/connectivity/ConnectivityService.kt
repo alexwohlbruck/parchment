@@ -58,7 +58,7 @@ class ConnectivityService(
             if (!available) stopProbing()
         }
         publish()
-        if (available) checkNow()
+        if (available) checkNow() else scheduleProbe()
     }
 
     override fun reportReachable() {
@@ -94,12 +94,12 @@ class ConnectivityService(
 
     private fun scheduleProbe() {
         synchronized(lock) {
-            if (probeJob != null || !path) return
+            if (probeJob != null) return
             val wait = probeDelayMs(probeAttempts)
             probeJob = scope.launch {
                 delay(wait)
                 synchronized(lock) { probeJob = null }
-                if (synchronized(lock) { serverReachable }) return@launch
+                if (synchronized(lock) { path && serverReachable }) return@launch
                 if (runProbe()) {
                     reportReachable()
                 } else {

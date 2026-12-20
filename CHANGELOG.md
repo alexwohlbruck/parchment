@@ -62,6 +62,8 @@
 
 ### Changed
 
+* Android Auto: the route line is wider with a darker edge, and place icons use the same colours as on your phone's map.
+* Long distances read as whole numbers, like "533 mi" instead of "533.0 mi".
 * Android Auto: the car's map now looks like your phone's, with 3D terrain and buildings, detailed roads, your basemap, your chosen vehicle and the same route colours.
 * Mac: the sidebar toggle, weather, map controls and your account sit in the window's toolbar as native Mac buttons, and stay put whatever page is open.
 * The weather on the map is a glass chip with a full-colour icon. On Mac, map info moves to the bottom left.
@@ -97,5 +99,7 @@
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
 
 ### Fixed
-* Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
+** Android Auto: suggestions appear as you type an address or place, and drive times fill in once your connection comes back.
+* iPhone and Android: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.
+ Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
 * Android Auto: Gas, EV charging, Parking and Restrooms find places nearby, each with its own icon.

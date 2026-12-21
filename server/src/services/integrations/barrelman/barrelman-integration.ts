@@ -12,6 +12,7 @@ import type {
   BrandSummary,
   PlaceInfoCapability,
   SpatialParentsCapability,
+  BuildingAtPoint,
   SpatialChildrenCapability,
   SearchAlongRouteCapability,
   GeocodingCapability,
@@ -243,6 +244,7 @@ export class BarrelmanIntegration
     } as PlaceInfoCapability,
     spatialParents: {
       getContainingAreas: this.getContainingAreas.bind(this),
+      getBuildingAt: this.getBuildingAt.bind(this),
     } as SpatialParentsCapability,
     spatialChildren: {
       getChildren: this.getChildren.bind(this),
@@ -1187,6 +1189,22 @@ export class BarrelmanIntegration
       timeout: 10000,
     })
     return (response.data || []).map((r: any) => this.adaptPlace(r, options?.language))
+  }
+
+  async getBuildingAt(lat: number, lng: number): Promise<BuildingAtPoint | null> {
+    const { data } = await barrelmanSearchHttp.get(`${this.config.host}/building`, {
+      params: { lat, lng },
+      headers: this.headers,
+      timeout: 5000,
+    })
+    if (!data) return null
+    return {
+      id: data.id,
+      tags: data.tags ?? {},
+      areaM2: data.area_m2 ?? null,
+      distanceM: data.distance_m,
+      detached: data.detached === true,
+    }
   }
 
   async getChildren(

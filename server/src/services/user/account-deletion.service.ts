@@ -8,7 +8,7 @@ import { plannedTrips } from '../../schema/planned-trips.schema'
 import { billing } from '../../config'
 import { logger } from '../../lib/logger'
 import { purgeHandle } from '../identity/handle-references.service'
-import { queueAccountDeletionNotices } from '../federation/account-deletion-notices.service'
+import { accountDeletionNoticeSweep, queueAccountDeletionNotices } from '../federation/account-deletion-notices.service'
 import { closeUserConnections } from '../realtime/registry.service'
 import { getPolar } from '../billing/polar.service'
 import { osmAccountToken, revokeOsmToken } from '../osm/osm-account.service'
@@ -56,6 +56,7 @@ export async function deleteAccount(userId: string): Promise<AccountDeletionResu
     return true
   })
   if (!deleted) return 'last-admin'
+  accountDeletionNoticeSweep.dueBy(Date.now())
 
   closeUserConnections(userId)
   await cleanUpExternal(userId, { ...user, osmToken })

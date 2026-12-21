@@ -1,8 +1,9 @@
-import { and, eq, lt, ne, or } from 'drizzle-orm'
+import { and, eq, lt, min, ne, or } from 'drizzle-orm'
 import { db } from '../../db'
 import { pushTokens, type PushTokenRow } from '../../schema/push-tokens.schema'
 import { generateId } from '../../lib/id'
 import { logger } from '../../lib/logger'
+import { dueSweep } from '../system/due-sweep.service'
 import type {
   PushCapability,
   PushEnvironment,
@@ -10,7 +11,6 @@ import type {
 } from '../../types/devices.types'
 
 export const PUSH_TOKEN_MAX_IDLE_MS = 60 * 24 * 60 * 60_000
-const SWEEP_INTERVAL_MS = 24 * 60 * 60_000
 
 export interface PushTokenInput {
   kind: PushTokenKind
@@ -105,17 +105,21 @@ export async function sweepStalePushTokens(now = new Date()): Promise<number> {
   return removed.length
 }
 
-let sweepTimer: ReturnType<typeof setInterval> | null = null
+async function nextStaleToken(): Promise<Date | null> {
+  const [row] = await db.select({ oldest: min(pushTokens.updatedAt) }).from(pushTokens)
+  return row?.oldest ? new Date(row.oldest.getTime() + PUSH_TOKEN_MAX_IDLE_MS) : null
+}
+
+const pushTokenSweep = dueSweep({
+  name: 'Push token sweep',
+  run: async (now) => {
+    const count = await sweepStalePushTokens(now)
+    if (count > 0) logger.info({ count }, 'Swept stale push tokens')
+    return nextStaleToken()
+  },
+})
 
 export function startPushTokenSweep(): void {
-  if (process.env.NODE_ENV === 'test' || sweepTimer) return
-  const run = () =>
-    sweepStalePushTokens()
-      .then((count) => {
-        if (count > 0) logger.info({ count }, 'Swept stale push tokens')
-      })
-      .catch((err) => logger.error({ err }, 'Push token sweep failed'))
-  void run()
-  sweepTimer = setInterval(run, SWEEP_INTERVAL_MS)
-  sweepTimer.unref?.()
+  if (process.env.NODE_ENV === 'test') return
+  pushTokenSweep.start()
 }

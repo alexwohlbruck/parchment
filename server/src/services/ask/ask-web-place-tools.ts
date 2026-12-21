@@ -18,6 +18,7 @@ import {
 const STAGE_LABELS: Record<WebPlaceStage, string> = {
   site: 'Finding the website',
   read: 'Reading the website',
+  press: 'Checking articles about it',
   classify: 'Figuring out what kind of place it is',
   images: 'Checking its photos for an address',
   fields: 'Getting the details',
@@ -82,7 +83,7 @@ const findPlaceOnWebTool: AskTool<{ query: string; near?: PointArg; website?: st
   detail: ({ query }) => query,
   async run({ query, near, website, address }, context) {
     if (address && context.userText !== undefined && !mentionsAddress(context.userText, address)) {
-      throw new AskToolError("Pass an address only when the user typed it, never one from a web search. Leave it out to use the site's own.")
+      throw new AskToolError("Pass an address only when the user typed it. Leave it out: the lookup reads one from the business's site or articles about it.")
     }
     const origin = await centre(near, context)
     const steps = stageSteps(context)

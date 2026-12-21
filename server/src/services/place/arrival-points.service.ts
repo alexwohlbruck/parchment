@@ -1,4 +1,5 @@
 import type { Place } from '../../types/place.types'
+import type { BuildingAtPoint } from '../../types/integration/search-capabilities.types'
 import { IntegrationCapabilityId } from '../../types/integration.enums'
 import { integrationManager } from '../integrations'
 import { searchByCategory } from '../search/search.service'
@@ -48,6 +49,12 @@ async function listChildren(parent: Place): Promise<Place[]> {
 export async function containingAreas(lat: number, lng: number): Promise<Place[]> {
   const parents = barrelman(IntegrationCapabilityId.SPATIAL_PARENTS)?.capabilities.spatialParents
   return (await parents?.getContainingAreas(lat, lng)) ?? []
+}
+
+/** The building at a point, when the place provider can tell. */
+export async function buildingAt(lat: number, lng: number): Promise<BuildingAtPoint | null> {
+  const parents = barrelman(IntegrationCapabilityId.SPATIAL_PARENTS)?.capabilities.spatialParents
+  return (await parents?.getBuildingAt?.(lat, lng)) ?? null
 }
 
 function qualifies(place: Place | null | undefined): boolean {

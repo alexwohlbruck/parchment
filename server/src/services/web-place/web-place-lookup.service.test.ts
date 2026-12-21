@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { Place } from '../../types/place.types'
 
 let site: unknown = null
+let press: unknown = null
 
-mock.module('./site-reader.service', () => ({ SITE_TOKENS: 0, readSite: async () => site }))
+mock.module('./site-reader.service', () => ({ SITE_TOKENS: 0, readSite: async () => site, readPress: async () => press }))
 mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({
     results: [
@@ -25,13 +26,14 @@ const website = 'https://www.instagram.com/jyuuni.clt'
 describe('findPlaceOnWeb on a page it cannot read', () => {
   beforeEach(() => {
     site = null
+    press = null
   })
 
   test('says the page is walled off rather than that it lists no address', async () => {
     const lookup = await findPlaceOnWeb('Jyuuni, Charlotte', { near, website })
     expect(lookup).toEqual({
       status: 'not-found',
-      reason: 'instagram.com only shows the page to signed-in visitors. Its street address would place it.',
+      reason: 'instagram.com only shows the page to signed-in visitors, and no article about it gives a street address.',
     })
   })
 
@@ -47,5 +49,18 @@ describe('findPlaceOnWeb on a page it cannot read', () => {
     site = { url: website, names: [] }
     const lookup = await findPlaceOnWeb('Jyuuni, Charlotte', { near, website, address: '300 Camp Road' })
     expect(lookup.status).toBe('found')
+  })
+
+  test('takes the address from an article about it, crediting the article', async () => {
+    press = {
+      business: { name: 'Jyuuni', types: [], preset: 'amenity/cafe', address: { street: '300 Camp Rd', locality: 'Charlotte' } },
+      url: 'https://www.qcitymetro.com/we-tried-it/jyuuni',
+    }
+    const lookup = await findPlaceOnWeb('Jyuuni, Charlotte', { near, website: 'https://www.instagram.com/jyuuni.clt' })
+    expect(lookup.status).toBe('found')
+    if (lookup.status !== 'found') return
+    expect(lookup.place.geometry.value.center).toEqual({ lat: 35.2468, lng: -80.8139 })
+    expect(lookup.place.unmapped?.presetId).toBe('amenity/cafe')
+    expect(lookup.corroboratedBy).toEqual(['qcitymetro.com'])
   })
 })

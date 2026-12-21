@@ -116,3 +116,23 @@ describe('continuingLegRequest', () => {
     expect(leg.routingPreferences?.useKnownVehicleLocations).toBe(true)
   })
 })
+
+describe('modesToGenerate', () => {
+  const { modesToGenerate, MAX_WALKING_TRIP_M, MAX_BIKING_TRIP_M } = requestModule
+
+  test('a trip of any length keeps the tab modes that can make it', () => {
+    expect(modesToGenerate('multi', 5_000)).toEqual(['walking', 'driving', 'biking', 'transit'])
+  })
+
+  test('a trip too long to walk drops walking from every tab', () => {
+    const far = MAX_WALKING_TRIP_M + 1
+    expect(modesToGenerate('driving', far)).toEqual(['driving'])
+    expect(modesToGenerate('multi', far)).toEqual(['driving', 'biking', 'transit'])
+    expect(modesToGenerate('walking', far)).toEqual([])
+  })
+
+  test('a trip too long to cycle drops biking too', () => {
+    expect(modesToGenerate('multi', MAX_BIKING_TRIP_M + 1)).toEqual(['driving', 'transit'])
+    expect(modesToGenerate('biking', MAX_BIKING_TRIP_M + 1)).toEqual([])
+  })
+})

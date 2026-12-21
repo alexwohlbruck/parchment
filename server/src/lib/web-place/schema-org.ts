@@ -21,7 +21,7 @@ export interface SiteBusiness {
   /** Further tags read off its pages that the preset's schema allows. */
   tags?: Record<string, string>
   /** Where the address came from when its pages' text doesn't give one. */
-  addressFrom?: 'image' | 'you'
+  addressFrom?: 'image' | 'you' | 'press'
   /** One location's own name, when the site lists several. */
   branch?: string
   /** Its pages say it hasn't opened yet. */

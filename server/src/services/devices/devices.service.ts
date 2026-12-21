@@ -245,9 +245,16 @@ export async function reportLocation(
   return 'stored'
 }
 
-export async function touchLastSeen(userId: string, deviceId: string): Promise<void> {
+const LAST_SEEN_RESOLUTION_MS = 5 * 60_000
+const lastSeenWrites = new Map<string, number>()
+
+/** Records that a device was seen, at most once per LAST_SEEN_RESOLUTION_MS. */
+export async function touchLastSeen(userId: string, deviceId: string, now = Date.now()): Promise<void> {
+  const last = lastSeenWrites.get(deviceId)
+  if (last !== undefined && now - last < LAST_SEEN_RESOLUTION_MS) return
+  lastSeenWrites.set(deviceId, now)
   await db
     .update(devices)
-    .set({ lastSeenAt: new Date() })
+    .set({ lastSeenAt: new Date(now) })
     .where(and(eq(devices.userId, userId), eq(devices.id, deviceId)))
 }

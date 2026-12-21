@@ -31,6 +31,7 @@ import {
   getLocationSharingConfigs,
 } from './location-e2ee.service'
 import { getNotifyOnLook, heldOnRequestLocations } from './location-settings.service'
+import { dueSweep } from '../system/due-sweep.service'
 
 const tracker = new LocationRequestTracker()
 
@@ -202,24 +203,28 @@ export async function notifySharesChanged(userId: string): Promise<void> {
 }
 
 /** Drop locations answered for on-request sharers 5 min after the viewer last asked. */
-export async function sweepOnRequestHolds(now = Date.now()): Promise<number> {
+export async function sweepOnRequestHolds(now = Date.now()): Promise<{ removed: number; next: Date | null }> {
   let removed = 0
+  let next: number | null = null
   for (const row of await heldOnRequestLocations()) {
     const lastAsked = tracker.lastAsked(row.userId, row.forFriendHandle)
-    const since = Math.max(lastAsked ?? 0, row.updatedAt.getTime())
-    if (now - since < ON_REQUEST_HOLD_MS) continue
+    const releaseAt = Math.max(lastAsked ?? 0, row.updatedAt.getTime()) + ON_REQUEST_HOLD_MS
+    if (now < releaseAt) {
+      next = next === null ? releaseAt : Math.min(next, releaseAt)
+      continue
+    }
     await clearStoredLocation(row.userId, row.forFriendHandle)
     removed++
   }
-  return removed
+  return { removed, next: next === null ? null : new Date(next) }
 }
 
-let holdTimer: ReturnType<typeof setInterval> | null = null
+export const onRequestHoldSweep = dueSweep({
+  name: 'On-request hold sweep',
+  run: async (now) => (await sweepOnRequestHolds(now.getTime())).next,
+})
 
 export function startOnRequestHoldSweep(): void {
-  if (process.env.NODE_ENV === 'test' || holdTimer) return
-  holdTimer = setInterval(() => {
-    sweepOnRequestHolds().catch((err) => logger.error({ err }, 'On-request hold sweep failed'))
-  }, 60_000)
-  holdTimer.unref?.()
+  if (process.env.NODE_ENV === 'test') return
+  onRequestHoldSweep.start()
 }

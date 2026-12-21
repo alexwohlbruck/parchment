@@ -10,7 +10,7 @@
  * handle, once the inbox has checked the sender hosts it.
  */
 
-import { asc, eq, lte, or } from 'drizzle-orm'
+import { asc, eq, lte, min, or } from 'drizzle-orm'
 import { db, type Tx } from '../../db'
 import { accountDeletionNotices } from '../../schema/account-deletion-notices.schema'
 import { friendships } from '../../schema/friendships.schema'
@@ -28,9 +28,9 @@ import { generateId } from '../../lib/id'
 import { logger } from '../../lib/logger'
 import { purgeHandle } from '../identity/handle-references.service'
 import { publish } from '../realtime/event-bus.service'
+import { dueSweep } from '../system/due-sweep.service'
 import { getServerDomain, postSignedToPeer } from './federation.service'
 
-const SWEEP_INTERVAL_MS = 60_000
 const SWEEP_BATCH = 50
 
 /** Every handle on the other side of one of the user's relationships. */
@@ -118,14 +118,22 @@ export async function deliverDueNotices(
   }
 }
 
-let sweepTimer: ReturnType<typeof setInterval> | undefined
+async function nextNoticeAttempt(): Promise<Date | null> {
+  const [row] = await db.select({ next: min(accountDeletionNotices.nextAttemptAt) }).from(accountDeletionNotices)
+  return row?.next ?? null
+}
+
+export const accountDeletionNoticeSweep = dueSweep({
+  name: 'Account deletion notice sweep',
+  run: async (now) => {
+    await deliverDueNotices(sendAccountDeletedNotice, now)
+    return nextNoticeAttempt()
+  },
+})
 
 export function startAccountDeletionNoticeSweep() {
   if (process.env.NODE_ENV === 'test') return
-  const run = () =>
-    deliverDueNotices().catch((err) => logger.error({ err }, 'Account deletion notice sweep failed'))
-  sweepTimer ??= setInterval(run, SWEEP_INTERVAL_MS)
-  sweepTimer.unref?.()
+  accountDeletionNoticeSweep.start()
 }
 
 export type AccountDeletedResult = 'purged' | 'not-hosted-by-sender'

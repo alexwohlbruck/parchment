@@ -37,6 +37,11 @@ export function redactedQuery(params: URLSearchParams): Record<string, string> {
   return query
 }
 
+/** Which fields failed validation and why, never the values sent: a validation message quotes the whole body. */
+export function validationSummary(errors: { path?: string; summary?: string }[]): string {
+  return errors.map((error) => `${error.path || '/'}: ${error.summary ?? 'invalid'}`).join('; ')
+}
+
 /** The URL with every sensitive query value replaced; unparseable input is dropped whole. */
 export function redactUrl(input: string | URL): string {
   let url: URL

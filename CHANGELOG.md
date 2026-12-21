@@ -63,6 +63,8 @@
 * Wear OS: during directions the map turns with you and looks ahead into the next turn, or stays north up. Tap to see the rest of the route.
 * Wear OS: lane arrows before driving turns, and the exit number at roundabouts.
 * Wear OS: directions stay on screen when the watch dims, and pick up where you were if the app closes mid-trip.
+* CarPlay: your speed and the speed limit show on the map, following the speed display setting in Navigation.
+* CarPlay: lane guidance shows which lanes to use before a turn, including at junctions read from the map's painted arrows.
 
 ### Changed
 
@@ -105,10 +107,15 @@
 * Android Auto: the zoom buttons keep following your car instead of leaving the map behind.
 * Android Auto: the camera moves in close for each turn and back out after, like on your phone.
 * Wear OS: the steps list during directions starts at your next turn.
+* CarPlay: when you're not getting directions, the map follows you heading-up. North-up is still a tap away.
+* CarPlay: directions use the same camera as your iPhone, zooming in as you approach a turn and back out after it.
 
 ### Fixed
 * Wear OS: the app opens again instead of closing straight away.
 * Wear OS: tiles, complications and notifications show their labels instead of placeholder text.
+* CarPlay: zooming in or out keeps the map following you. Only moving the map lets go.
+* CarPlay and iPhone: roundabout arrows show the exit you'll take and which way the traffic goes round, and U-turns follow the side of the road you drive on.
+* CarPlay and iPhone: leave the route, say into a parking lot, and the map shows where you really are and which way you face, then reroutes sooner.
 ** Android Auto: parking and EV charging lists include places with no name, such as many chargers, shown by what they are.
 * Android Auto: suggestions appear as you type an address or place, and drive times fill in once your connection comes back.
 * Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.

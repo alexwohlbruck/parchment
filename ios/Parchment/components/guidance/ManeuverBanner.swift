@@ -26,7 +26,7 @@ struct ManeuverBanner: View {
                 Divider().overlay(.white.opacity(0.2))
                 HStack(spacing: 8) {
                     Text("guidance.banner.then").font(dash ? .headline : .subheadline.weight(.semibold))
-                    ManeuverIconView(kind: then.instruction.kind, exit: then.instruction.exitNumber, size: dash ? 28 : 22)
+                    if let route = store.followed { ManeuverIconView(step: then, on: route, size: dash ? 28 : 22) }
                     Spacer()
                 }
                 .padding(.horizontal, dash ? 24 : 20)
@@ -87,7 +87,7 @@ struct ManeuverBanner: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if let cue = store.turnAround {
             HStack(alignment: .center, spacing: dash ? 20 : 16) {
-                ManeuverIconView(kind: .uturn, exit: nil, size: dash ? 64 : 48)
+                ManeuverIconView(kind: .uturn, drivingSide: store.followed?.drivingSide ?? .right, size: dash ? 64 : 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("guidance.banner.turnAround").scaledFont(dash ? 32 : 28, weight: .bold, relativeTo: .title, cap: .accessibility2).lineLimit(2)
                     Text(verbatim: Self.headText(cue)).font(dash ? .title3 : .body).lineLimit(1).opacity(0.85)
@@ -96,7 +96,7 @@ struct ManeuverBanner: View {
             }
         } else if let next = store.summary?.next, let session = store.session {
             HStack(alignment: .top, spacing: dash ? 20 : 16) {
-                ManeuverIconView(kind: next.instruction.kind, exit: next.instruction.exitNumber, size: dash ? 64 : 48)
+                ManeuverIconView(step: next, on: session.route, size: dash ? 64 : 48)
                 VStack(alignment: .leading, spacing: 2) {
                     if let meters = store.summary?.distanceToNext {
                         let distance = GuidanceDisplay.bannerDistance(meters, metric: metric)

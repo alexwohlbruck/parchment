@@ -52,8 +52,8 @@ struct GuidanceReturnBar: View {
                         Text(verbatim: detail).font(.subheadline).lineLimit(1).opacity(0.9)
                     }
                 }
-            } else if let next = store.summary?.next, store.status == .navigating, !store.isOffRoute {
-                ManeuverIconView(kind: next.instruction.kind, exit: next.instruction.exitNumber, size: 30)
+            } else if let next = store.summary?.next, let route = store.followed, store.status == .navigating, !store.isOffRoute {
+                ManeuverIconView(step: next, on: route, size: 30)
                 VStack(alignment: .leading, spacing: 0) {
                     if let meters = store.summary?.distanceToNext {
                         Text(verbatim: GuidanceText.distance(GuidanceDisplay.bannerDistance(meters, metric: app.unitSystem == .metric)))

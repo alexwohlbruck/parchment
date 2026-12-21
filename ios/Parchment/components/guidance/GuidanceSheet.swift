@@ -180,7 +180,7 @@ struct GuidanceSteps: View {
                 let s = store.puck?.s ?? 0
                 ForEach(session.route.steps.filter { $0.startDistance > s }, id: \.index) { step in
                     HStack(spacing: 12) {
-                        ManeuverIconView(kind: step.instruction.kind, exit: step.instruction.exitNumber, size: 28)
+                        ManeuverIconView(step: step, on: session.route, size: 28)
                             .foregroundStyle(.primary)
                         Text(verbatim: InstructionText.listedStepText(session.route, step, rich: session.richGuidance)).lineLimit(2)
                         Spacer(minLength: 8)

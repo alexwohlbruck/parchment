@@ -44,10 +44,10 @@ struct RoutePreviewView: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let index = preview.stepIndex, preview.steps.indices.contains(index) {
-                let step = preview.steps[index]
+            if let route = preview.route, let index = preview.stepIndex, route.steps.indices.contains(index) {
+                let step = route.steps[index]
                 HStack(alignment: .top, spacing: 14) {
-                    ManeuverIconView(kind: step.instruction.kind, exit: step.instruction.exitNumber, size: 40)
+                    ManeuverIconView(step: step, on: route, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: InstructionText.stepText(step.instruction)).font(.title3.weight(.semibold)).lineLimit(3)
                         if step.instruction.distance > 0 {

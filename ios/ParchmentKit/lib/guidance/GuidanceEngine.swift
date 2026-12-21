@@ -28,6 +28,7 @@ public nonisolated struct PuckState: Equatable, Sendable {
     public var bearing: Double
     public var s: Double
     public var speed: Double
+    /// `s` places the traveller on the route. While the fixes diverge from it, `position` and `bearing` are still theirs.
     public var snapped: Bool
     public var stepIndex: Int
     /// No usable fix lately: placed by dead reckoning.
@@ -171,7 +172,7 @@ public nonisolated final class GuidanceEngine {
         if isOff {
             updateOffRoute(fix)
         } else {
-            offRoutePosition = nil
+            if offRoute.isDiverging { trackFree(fix) } else { offRoutePosition = nil }
             updateOnRoute(fix, match, now: at)
         }
         settle(fix)
@@ -184,8 +185,17 @@ public nonisolated final class GuidanceEngine {
         return offRoute.update(OffRouteInput(
             offset: match.offset, accuracy: fix.accuracy, speed: fix.speed,
             courseError: fix.heading.map { Bearing.delta(match.bearing, $0) }, s: match.s,
-            distanceToManeuver: step.map { $0.startDistance - match.s } ?? .infinity
+            distanceToManeuver: step.map { $0.startDistance - match.s } ?? .infinity,
+            travelled: travelled(to: fix)
         ))
+    }
+
+    /// Metres moved since the last fix: the reported speed over the gap, else the straight line.
+    private func travelled(to fix: Fix) -> Double {
+        guard let last = lastFix, fix.t > last.t else { return 0 }
+        let dt = min(5, fix.t - last.t)
+        if let speed = fix.speed { return speed < stillSpeed ? 0 : speed * dt }
+        return min(Geodesy.distanceMeters(last.position, fix.position), DeadReckoning.plausibleSpeed(route, lastMatch?.s ?? 0) * dt)
     }
 
     /// The filter's window: around the prediction, never past what the traveller can have reached.
@@ -352,15 +362,22 @@ public nonisolated final class GuidanceEngine {
             correction = before - next.predict(now).s
             correctionAt = now
         }
-        heading.correct(match.bearing, gain: 1)
+        if offRoutePosition == nil { heading.correct(match.bearing, gain: 1) }
     }
 
     private func updateOffRoute(_ fix: Fix) {
-        if (fix.speed ?? 0) > 3, let course = fix.heading { heading.correct(course, gain: 0.3) }
-        let rendered = offRoutePosition != nil ? offRoutePoint(fix.t) : fix.position
+        trackFree(fix)
+        filter = nil
+    }
+
+    /// Draws the traveller at their fix on their own course, eased from where the puck was.
+    private func trackFree(_ fix: Fix) {
+        if (fix.speed ?? 0) > offRoute.options.looseSpeed, let course = fix.heading {
+            heading.correct(course, gain: offRoutePosition == nil ? 1 : 0.3)
+        }
+        let rendered = offRoutePosition != nil ? offRoutePoint(fix.t) : (renderedAt != nil ? RouteLine.drawnPoint(route, renderedS) : fix.position)
         offRoutePosition = (fix.position, fix.t,
                             Coordinates(lat: rendered.lat - fix.position.lat, lng: rendered.lng - fix.position.lng))
-        filter = nil
     }
 
     private func offRoutePoint(_ t: Double) -> Coordinates {
@@ -432,6 +449,11 @@ public nonisolated final class GuidanceEngine {
         }
         renderedS = s
         renderedAt = t
+        if offRoute.isDiverging, offRoutePosition != nil {
+            // Still placed along the route for progress, but drawn where the fixes are.
+            return PuckState(position: offRoutePoint(t), bearing: heading.value ?? puck(at: s, speed: speed).bearing, s: s, speed: speed,
+                             snapped: true, stepIndex: route.stepIndex(at: s), estimated: estimated)
+        }
         return puck(at: s, speed: speed)
     }
 

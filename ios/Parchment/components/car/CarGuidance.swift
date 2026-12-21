@@ -166,7 +166,9 @@ final class CarGuidance {
             if let cue = store.turnAround {
                 upcoming.append(turnAroundManeuver(cue))
             } else if let next {
-                upcoming.append(maneuver(next, session))
+                let turn = maneuver(next, session)
+                if let lanes { turn.linkedLaneGuidance = lanes.guidance }
+                upcoming.append(turn)
                 if let lanes { upcoming.append(lanes.card) } else if let then { upcoming.append(maneuver(then, session)) }
             }
             maneuver = upcoming.first
@@ -188,7 +190,9 @@ final class CarGuidance {
         let named = rich != nil || instruction.kind == .arrive || CarManeuvers.namesRoad(session.route, step, s: s)
         let action = t("guidance.voice.maneuvers.\(instruction.kind.rawValue)")
         let variants = CarManeuvers.instructionVariants(road: road, named: named, action: action)
-        let symbol = CarGlyphs.maneuver(instruction.kind, exit: instruction.exitNumber)
+        let roundabout = Roundabouts.shape(session.route, step)
+        let symbol = CarGlyphs.maneuver(instruction.kind, exit: instruction.exitNumber, roundabout: roundabout,
+                                        drivingSide: session.route.drivingSide)
         maneuver.instructionVariants = variants
         maneuver.symbolImage = symbol
         maneuver.dashboardInstructionVariants = variants
@@ -196,7 +200,7 @@ final class CarGuidance {
         maneuver.maneuverType = CarManeuvers.type(instruction)
         maneuver.trafficSide = CarManeuvers.trafficSide(session.route.drivingSide)
         maneuver.junctionType = instruction.kind == .roundabout ? .roundabout : .intersection
-        if let exit = CarManeuvers.exitAngle(session.route, at: step.startDistance) {
+        if let exit = roundabout?.exitAngle ?? CarManeuvers.exitAngle(session.route, at: step.startDistance) {
             maneuver.junctionExitAngle = Measurement(value: exit, unit: .degrees)
             maneuver.junctionElementAngles = [Measurement(value: CarManeuvers.entryAngle, unit: .degrees)]
         }
@@ -212,7 +216,7 @@ final class CarGuidance {
     private func turnAroundManeuver(_ cue: TurnAroundCue) -> CPManeuver {
         let maneuver = CPManeuver()
         maneuver.instructionVariants = [t("guidance.banner.turnAround")]
-        maneuver.symbolImage = CarGlyphs.maneuver(.uturn)
+        maneuver.symbolImage = CarGlyphs.maneuver(.uturn, drivingSide: store.followed?.drivingSide ?? .right)
         maneuver.dashboardInstructionVariants = maneuver.instructionVariants
         maneuver.dashboardSymbolImage = maneuver.symbolImage
         maneuver.maneuverType = .uTurnWhenPossible
@@ -230,6 +234,7 @@ final class CarGuidance {
         card.cardBackgroundColor = Self.cardColor
         let guidance = CPLaneGuidance()
         guidance.lanes = CarManeuvers.lanes(plan, kind: next.instruction.kind).map(Self.lane)
+        guidance.instructionVariants = [t("guidance.voice.maneuvers.\(next.instruction.kind.rawValue)")]
         card.linkedLaneGuidance = guidance
         return (card, guidance)
     }

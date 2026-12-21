@@ -1883,9 +1883,10 @@ describe('TripService — scoring', () => {
       expect(response.trips.some((t) => t.trip.segments.some((s) => s.mode === 'driving'))).toBe(true)
     })
 
-    test('drives to the door of a home without looking for a lot', async () => {
-      const areas = spyOn(arrivalPointsModule, 'containingAreas')
-        .mockImplementation(async () => [{ tags: { landuse: 'residential' } }] as any)
+    test('drives to the door of a house without looking for a lot', async () => {
+      const areas = spyOn(arrivalPointsModule, 'buildingAt').mockImplementation(async () => ({
+        id: 'way/1', tags: { building: 'yes' }, areaM2: 190, distanceM: 0, detached: true,
+      }))
       mockSearchByCategory.mockImplementation(async () => mockParking)
       mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))
 

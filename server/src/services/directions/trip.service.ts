@@ -59,8 +59,8 @@ import {
 import { expectedMissPenaltySec } from '../../lib/directions/connection-risk'
 import { waypointLocation } from '../../lib/directions/street-hint'
 import { isPublicParking } from '../../lib/directions/parking-access'
-import { isHomeDestination } from '../../lib/directions/home-destination'
-import { containingAreas } from '../place/arrival-points.service'
+import { isSingleFamilyHome } from '../../lib/directions/home-destination'
+import { buildingAt } from '../place/arrival-points.service'
 import { isRiddenVehicle } from '../../lib/directions/vehicle-routing-mode'
 import {
   CO2_PER_METER,
@@ -865,7 +865,7 @@ export class TripService {
     }
   }
 
-  /** The ride ending at a parking spot, or straight to the door at a home or where there's none to park in. */
+  /** The ride ending at a parking spot, or straight to the door of a house or where there's none to park in. */
   private async planParkedOrDirect(
     request: TripRequest,
     mode: 'driving' | 'biking',
@@ -892,11 +892,11 @@ export class TripService {
   }
 
   private async isHome(location: Coordinate): Promise<boolean> {
-    const areas = await containingAreas(location.lat, location.lng).catch((error) => {
-      logError('Destination area lookup failed', error)
-      return []
+    const building = await buildingAt(location.lat, location.lng).catch((error) => {
+      logError('Destination building lookup failed', error)
+      return null
     })
-    return isHomeDestination(areas)
+    return isSingleFamilyHome(building)
   }
 
   /** Search radius for parking lots near a destination (meters). */

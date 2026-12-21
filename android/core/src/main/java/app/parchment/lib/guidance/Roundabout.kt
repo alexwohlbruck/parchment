@@ -24,16 +24,41 @@ fun roundaboutExitAngle(turn: Double, clockwise: Boolean): Double {
     return if (angle < 1) 360.0 else angle
 }
 
-/** [step]'s roundabout, from the route's own approach and exit, or null for any other step. */
+/** [step]'s roundabout, from the route's own approach and the road it leaves the ring by, or null for any other step. */
 fun roundaboutShape(route: NavRoute, step: NavStep): RoundaboutShape? {
     if (step.kind != ManeuverKind.Roundabout) return null
     val entry = step.startDistance
-    val exit = if (step.instruction.distance > 0) entry + step.instruction.distance
+    val end = if (step.instruction.distance > 0) entry + step.instruction.distance
     else route.steps.getOrNull(step.index + 1)?.startDistance ?: return null
+    val exit = ringExit(route, entry, min(route.length, end))
     val into = bearingAt(route, max(0.0, entry - ROUNDABOUT_PROBE_METERS))
     val out = bearingAt(route, min(route.length, exit + ROUNDABOUT_PROBE_METERS))
     val clockwise = route.drivingSide == DrivingSide.Left
     return RoundaboutShape(roundaboutExitAngle(angleDelta(into, out), clockwise), clockwise)
+}
+
+private const val RING_SCAN_METERS = 5.0
+/** Turning faster than this, degrees per scan step, is still going round the ring. */
+private const val RING_TURN_DEG = 7.5
+/** Straight road this long after the turning means the ring is behind. */
+private const val RING_CLEAR_METERS = 20.0
+private const val RING_MAX_METERS = 300.0
+
+/**
+ * Where the route leaves the ring: the last turning before a straight run. A step's distance often runs on down the exit
+ * road to the next instruction, so its end would read a later bend as the exit.
+ */
+private fun ringExit(route: NavRoute, entry: Double, end: Double): Double {
+    val limit = min(end, entry + RING_MAX_METERS)
+    var s = max(0.0, entry - RING_SCAN_METERS)
+    var turnedAt: Double? = null
+    while (s + RING_SCAN_METERS <= limit) {
+        val turn = kotlin.math.abs(angleDelta(bearingAt(route, s), bearingAt(route, s + RING_SCAN_METERS)))
+        if (turn > RING_TURN_DEG) turnedAt = s + RING_SCAN_METERS
+        else if (turnedAt != null && s - turnedAt >= RING_CLEAR_METERS) break
+        s += RING_SCAN_METERS
+    }
+    return turnedAt ?: limit
 }
 
 /** What a maneuver's icon shows: its kind, a roundabout's shape and exit number, and the side traffic keeps to. */

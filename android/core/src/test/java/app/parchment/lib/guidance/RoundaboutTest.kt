@@ -78,4 +78,16 @@ class RoundaboutTest {
         assertEquals(false, ManeuverLook(ManeuverKind.UTurn).glyph.mirrored)
         assertEquals(true, ManeuverLook(ManeuverKind.UTurn, side = DrivingSide.Left).glyph.mirrored)
     }
+
+    @Test
+    fun `a step running on down the exit road reads the exit where the ring ends, not a later bend`() {
+        val geometry = polyline(0.0 to 200.0, 45.0 to 20.0, 90.0 to 100.0, 0.0 to 200.0)
+        val instructions = listOf(
+            instruction("start", geometry[0], 200.0),
+            instruction("roundabout", geometry[20], 320.0).copy(exitNumber = 1),
+            instruction("destination", geometry.last()),
+        )
+        val r = buildNavRoute(listOf(NavSegmentInput(mode = "driving", geometry = geometry, instructions = instructions)))
+        assertEquals(90.0, roundaboutShape(r, r.steps.first { it.kind == ManeuverKind.Roundabout })!!.exitAngle, 2.0)
+    }
 }

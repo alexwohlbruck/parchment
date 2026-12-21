@@ -380,7 +380,11 @@ struct MapCanvas: UIViewRepresentable {
             case .battery: .battery
             }
             if mapView.renderQuality != quality { mapView.renderQuality = quality }
+            #if DEBUG
             let samples = LaunchOptions.antialias ?? tier.antialiasingSamples
+            #else
+            let samples = tier.antialiasingSamples
+            #endif
             if mapView.antialiasingSampleCount != samples { mapView.antialiasingSampleCount = samples }
             let loadMode: MLNTerrainLoadMode = quality == .battery ? .performance : .balanced
             if mapView.terrainLoadMode != loadMode { mapView.terrainLoadMode = loadMode }

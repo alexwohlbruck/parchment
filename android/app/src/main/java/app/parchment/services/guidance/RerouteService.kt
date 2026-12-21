@@ -2,6 +2,7 @@ package app.parchment.services.guidance
 
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.api.networkErrorKind
+import app.parchment.lib.guidance.serverRouteMode
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.offline.OfflineTrips
 import app.parchment.services.directions.worded
@@ -16,12 +17,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 // The web's services/guidance/reroute.service.ts: `requestReroute` and `requestAlternatives`.
-
-private val SERVER_ROUTE_MODES = mapOf("walking" to "walking", "cycling" to "cycling", "biking" to "cycling", "driving" to "driving")
-
-fun canReroute(mode: String): Boolean = mode in SERVER_ROUTE_MODES
-
-fun serverRouteMode(mode: String): String = SERVER_ROUTE_MODES[mode] ?: mode
 
 class RerouteService(
     private val api: ApiClient,

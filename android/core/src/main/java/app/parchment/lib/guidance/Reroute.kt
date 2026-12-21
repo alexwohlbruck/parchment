@@ -15,6 +15,13 @@ import kotlinx.serialization.json.put
 
 // Patches are the server's segment fields as JSON, laid over a segment the way the web spreads `{ ...segment, ...fresh }`.
 
+private val SERVER_ROUTE_MODES = mapOf("walking" to "walking", "cycling" to "cycling", "biking" to "cycling", "driving" to "driving")
+
+/** Whether the server can route a segment in [mode] again; a ride can't be rerouted, only replanned. */
+fun canReroute(mode: String): Boolean = mode in SERVER_ROUTE_MODES
+
+fun serverRouteMode(mode: String): String = SERVER_ROUTE_MODES[mode] ?: mode
+
 /** Start the new route where the traveller will be, so it doesn't open behind them. */
 const val REROUTE_LEAD_SECONDS = 8.0
 

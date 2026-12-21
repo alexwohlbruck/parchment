@@ -78,7 +78,7 @@ import app.parchment.lib.i18n.Translate
 import app.parchment.lib.preferences.forMode
 import app.parchment.lib.preferences.runPaceFactor
 import app.parchment.services.guidance.TransitGuidanceService
-import app.parchment.services.guidance.canReroute
+import app.parchment.lib.guidance.canReroute
 import app.parchment.services.speech.SpeechOptions
 import app.parchment.stores.preferences.NavigationPreferencesStore
 import app.parchment.types.Coordinates

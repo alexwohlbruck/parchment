@@ -67,6 +67,10 @@ private fun mapSegment(seg: JsonObject, id: String, legIndex: Int, now: Instant)
     )
 }
 
+/** Segments kept as the planner's objects (a saved trip, a route handed over), read back as a plan's are. */
+fun timelineSegments(raw: List<JsonObject>, now: Instant = Instant.now()): List<TimelineSegment> =
+    raw.mapIndexed { i, seg -> mapSegment(seg, "segment-$i", seg.num("legIndex")?.toInt() ?: 0, now) }
+
 /** Multimodal segments flatten into their parts. */
 private fun flattenSegments(segments: List<JsonObject>, now: Instant): List<TimelineSegment> = segments.flatMap { segment ->
     val index = segment.num("segmentIndex")?.toInt() ?: 0

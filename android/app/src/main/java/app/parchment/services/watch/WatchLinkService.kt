@@ -227,7 +227,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
             routeSent = route
             val steps = route.steps.map { WatchStep(it.kind.id, stepText(it.instruction, container.strings), it.instruction.distance) }
             val base = WatchRouteSteps("${System.identityHashCode(route)}", steps, thinLine(route.points.map { listOf(it.lng, it.lat) }), state.trip?.id)
-            val message = base.copy(geometry = routeGeometry(state.segments.map(::navSegmentInput), { base.copy(geometry = it).let(WatchCodec::steps) }))
+            val message = base.copy(geometry = routeGeometry(state.segments.map(::navSegmentInput), { base.copy(geometry = it).let(WatchCodec::steps) }, segments = state.segments))
             runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(message)).setUrgent()).await() }
         }
     }

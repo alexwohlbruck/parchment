@@ -86,6 +86,19 @@ sealed interface TransitStage {
     data class MissedStop(override val segmentIndex: Int, val alight: String) : TransitStage
 }
 
+/**
+ * Seconds left while a ride is ahead or under way: until its run reaches the stop to get off at, then the plan's time for
+ * each segment after it, so the arrival follows a late run. Null once a ride is missed or has no time to go by.
+ */
+fun rideRemainingSeconds(stage: TransitStage, rideEndMs: Double?, durations: List<Double>, nowMs: Double): Double? {
+    val end = when (stage) {
+        is TransitStage.Riding -> stage.arrivalMs ?: rideEndMs
+        is TransitStage.ToStop, is TransitStage.Wait -> rideEndMs
+        else -> null
+    } ?: return null
+    return max(0.0, (end - nowMs) / 1000) + durations.drop(stage.segmentIndex + 1).sum()
+}
+
 /** Within this of the stop counts as there, waiting. */
 const val AT_STOP_METERS = 40.0
 

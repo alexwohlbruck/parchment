@@ -3,6 +3,8 @@ import * as statsModule from '../../lib/directions/trip/stats'
 import * as waypointTimingModule from '../../lib/directions/trip/waypoint-timing'
 import * as scoringModule from '../../lib/directions/trip/scoring'
 import * as rankingModule from '../../lib/directions/trip/ranking'
+import { modesToGenerate } from '../../lib/directions/trip/request'
+import * as arrivalPointsModule from '../place/arrival-points.service'
 
 // ── Mock dependencies before imports ─────────────────────────────────────────
 
@@ -263,12 +265,12 @@ beforeEach(() => {
 describe('TripService — mode generation', () => {
   test('transit mode generates only transit', () => {
     // Access private method via prototype
-    const modes = (tripService as any).getModesToGenerate('transit')
+    const modes = modesToGenerate('transit')
     expect(modes).toEqual(['transit'])
   })
 
   test('multi mode includes transit', () => {
-    const modes = (tripService as any).getModesToGenerate('multi')
+    const modes = modesToGenerate('multi')
     expect(modes).toContain('transit')
     expect(modes).toContain('walking')
     expect(modes).toContain('driving')
@@ -276,12 +278,12 @@ describe('TripService — mode generation', () => {
   })
 
   test('walking mode does not include transit', () => {
-    const modes = (tripService as any).getModesToGenerate('walking')
+    const modes = modesToGenerate('walking')
     expect(modes).not.toContain('transit')
   })
 
   test('default mode (undefined) does not include transit', () => {
-    const modes = (tripService as any).getModesToGenerate(undefined)
+    const modes = modesToGenerate(undefined)
     expect(modes).not.toContain('transit')
   })
 
@@ -1851,6 +1853,56 @@ describe('TripService — scoring', () => {
       expect(walkSeg.mode).toBe('walking')
     })
 
+    test('prices only the nearest lot on a long drive', async () => {
+      mockSearchByCategory.mockImplementation(async () => mockParking)
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))
+      const raleigh = { ...CHARLOTTE_ORIGIN, location: { lat: 35.7796, lng: -78.6382 } }
+
+      await tripService.planTrip({
+        waypoints: [raleigh, CHARLOTTE_DEST],
+        selectedMode: 'driving',
+        routingPreferences: { useKnownParkingLocations: true },
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+
+      const drives = mockGetRoute.mock.calls.filter(([, profile]) => profile === 'auto')
+      expect(drives).toHaveLength(1)
+    })
+
+    test('drives to the door when there is nowhere to park', async () => {
+      mockSearchByCategory.mockImplementation(async () => [])
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))
+
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'driving',
+        routingPreferences: { useKnownParkingLocations: true },
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+
+      expect(response.trips.some((t) => t.trip.segments.some((s) => s.mode === 'driving'))).toBe(true)
+    })
+
+    test('drives to the door of a house without looking for a lot', async () => {
+      const areas = spyOn(arrivalPointsModule, 'buildingAt').mockImplementation(async () => ({
+        id: 'way/1', tags: { building: 'yes' }, areaM2: 190, distanceM: 0, detached: true,
+      }))
+      mockSearchByCategory.mockImplementation(async () => mockParking)
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))
+
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'driving',
+        routingPreferences: { useKnownParkingLocations: true },
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+      areas.mockRestore()
+
+      expect(mockSearchByCategory).not.toHaveBeenCalled()
+      const drive = response.trips.find((t) => t.trip.segments.some((s) => s.mode === 'driving'))
+      expect(drive?.trip.segments.map((s) => s.mode)).toEqual(['driving'])
+    })
+
     test('does not search parking when useKnownParkingLocations is false', async () => {
       mockSearchByCategory.mockImplementation(async () => mockParking)
       mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 240))
@@ -2946,7 +2998,7 @@ describe('TripService — planTrip error handling', () => {
 
 describe('TripService — mode generation edge cases', () => {
   test('biking mode generates walking + biking', () => {
-    const modes = (tripService as any).getModesToGenerate('biking')
+    const modes = modesToGenerate('biking')
     expect(modes).toContain('biking')
     expect(modes).toContain('walking')
     expect(modes).not.toContain('driving')
@@ -2954,7 +3006,7 @@ describe('TripService — mode generation edge cases', () => {
   })
 
   test('driving mode generates walking + driving', () => {
-    const modes = (tripService as any).getModesToGenerate('driving')
+    const modes = modesToGenerate('driving')
     expect(modes).toContain('driving')
     expect(modes).toContain('walking')
     expect(modes).not.toContain('biking')

@@ -129,8 +129,18 @@ export interface BrandCatalogCapability {
   ): Promise<Place[]>
 }
 
+/** The building at a point; `detached` means no other building, outbuildings aside, touches it. */
+export interface BuildingAtPoint {
+  id: string
+  tags: Record<string, string>
+  areaM2: number | null
+  distanceM: number
+  detached: boolean
+}
+
 export interface SpatialParentsCapability {
   getContainingAreas(lat: number, lng: number): Promise<Place[]>
+  getBuildingAt?(lat: number, lng: number): Promise<BuildingAtPoint | null>
 }
 
 export interface SpatialChildrenCapability {

@@ -52,7 +52,7 @@ class WatchGuidanceBuilderTest {
         val puck = PuckState(route.points[40], 0.0, 400.0, 10.0, snapped = true, stepIndex = 0, estimated = false)
         val progress = GuidanceProgress(puck, summarizeProgress(route, puck, listOf(150.0)), null)
         val guiding = GuidanceState(route = route, progress = progress, lanePlans = mapOf(1 to LanePlan(lanes)))
-        val content = GuidanceNotificationContent(ManeuverKind.Roundabout, "Main St", "200 m", false, 30, "200 m")
+        val content = GuidanceNotificationContent(ManeuverLook(ManeuverKind.Roundabout), "Main St", "200 m", false, 30, "200 m")
         val state = watchGuidanceState(guiding, content, muted = false, t = t, cue = null)
         assertEquals(3, state.exit)
         assertEquals(listOf(listOf("through"), listOf("right")), state.lanes!!.map { it.arrows })

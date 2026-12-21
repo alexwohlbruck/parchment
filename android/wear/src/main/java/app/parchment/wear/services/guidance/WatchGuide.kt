@@ -14,6 +14,7 @@ import app.parchment.lib.watch.VoiceMode
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchReply
 import app.parchment.lib.watch.navInputs
+import app.parchment.lib.watch.planSegments
 import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.guidance.BatteryLevel
 import app.parchment.wear.lib.guidance.TAKE_OVER_AFTER_MS
@@ -122,7 +123,10 @@ class WatchGuide(
             val inputs = navInputs(command.route.geometry)
             if (inputs.isEmpty()) WatchReply(false)
             else {
-                val trip = GuideTrip(inputs, store.guidance.value?.state?.destinationName, command.planId, command.startedAt, startAlong = command.progress.distanceAlong)
+                val trip = GuideTrip(
+                    inputs, store.guidance.value?.state?.destinationName, command.planId, command.startedAt, planSegments(command.route.geometry),
+                    startAlong = command.progress.distanceAlong,
+                )
                 begin(trip, tookOver = false, voice = command.voice)
                 WatchReply(true)
             }
@@ -189,7 +193,7 @@ class WatchGuide(
             val route = store.steps.value
             if (phone.phone.value != null || session.isActive || route == null) return@collectLatest
             if (!takeOverDue(since, now(), settings.values.value.continuesOnWatch(state.mode), route.geometry.isNotEmpty())) return@collectLatest
-            val trip = GuideTrip(navInputs(route.geometry), state.destinationName, route.planId, now())
+            val trip = GuideTrip(navInputs(route.geometry), state.destinationName, route.planId, now(), planSegments(route.geometry))
             begin(trip, tookOver = true)
             tapOnce()
         }

@@ -44,6 +44,7 @@ import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.LocalContentColor
@@ -61,6 +62,9 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.foundation.pager.VerticalPager
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.lib.watch.WatchHandoff
+import app.parchment.wear.components.modeIcon
+import app.parchment.wear.lib.directions.TravelMode
 import app.parchment.wear.components.t
 import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
@@ -121,11 +125,12 @@ fun GuidanceScreen(
     val pager = rememberPagerState(pageCount = { 3 })
     val away = local == null && isPhoneAway(received, now)
     if (LocalAmbient.current?.ambient == true) return TurnPage(state, away, now, local, headings, metric, ambient = true)
+    val onGo = if (local != null) model::settleHandoff else null
     VerticalPagerScaffold(pagerState = pager, pageIndicator = { VerticalPageIndicator(pager, Modifier.clipToBounds()) }) {
         VerticalPager(state = pager) { page ->
             AnimatedPage(page, pager) {
                 when (page) {
-                    0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local, headings, metric)
+                    0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local, headings, metric, onGo = onGo)
                     1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice, metric, arrival)
                     else -> map(route, state.mode)
                 }
@@ -139,6 +144,7 @@ fun GuidanceScreen(
 private fun TurnPage(
     state: WatchGuidanceState, away: Boolean, nowMs: Long, local: WatchGuidanceSession.Local?, headings: () -> Flow<Float?>, metric: Boolean,
     ambient: Boolean = false,
+    onGo: (() -> Unit)? = null,
 ) {
     ScreenScaffold(
         if (ambient) Modifier else Modifier.background(MaterialTheme.colorScheme.primaryContainer),
@@ -147,8 +153,10 @@ private fun TurnPage(
         CompositionLocalProvider(LocalContentColor provides if (ambient) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer) {
             val inset = Modifier.fillMaxSize().padding(padding).padding(horizontal = (LocalConfiguration.current.screenWidthDp * ROUND_INSET).dp)
             val back = local?.backToRoute
+            val handoff = state.handoff
             if (state.arrived) Text(stringResource(R.string.guidance__banner__arrived), inset.wrapContentHeight(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             else if (back != null && !state.rerouting) BackToRouteContent(back, headings, metric, inset)
+            else if (handoff != null) HandoffContent(handoff, inset, onGo.takeIf { !ambient })
             else TurnContent(state, away, nowMs, local?.scheduled == true, inset, showProgress = !ambient)
         }
     }
@@ -167,6 +175,23 @@ private fun BackToRouteContent(back: BackToRoute, headings: () -> Flow<Float?>, 
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
+    }
+}
+
+/** A change of mode (14e's handoff card): the next mode's icon, the card's words, and Go while the watch guides. */
+@Composable
+private fun HandoffContent(handoff: WatchHandoff, modifier: Modifier, onGo: (() -> Unit)?) {
+    Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        TravelMode.of(handoff.nextMode)?.let { Icon(modeIcon(it), contentDescription = null, modifier = Modifier.size(40.dp)) }
+        Text(
+            handoff.text,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        onGo?.let { CompactButton(onClick = it, modifier = Modifier.padding(top = 4.dp), label = { Text(stringResource(R.string.guidance__handoff__go)) }) }
     }
 }
 

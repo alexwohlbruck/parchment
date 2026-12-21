@@ -13,7 +13,10 @@ class FakeGuideDevice : GuideDevice {
     val taps = mutableListOf<WatchCue>()
     val spoken = mutableListOf<String>()
     var reroutes = 0
+    val rerouteModes = mutableListOf<String>()
     var offline = false
+    /** What a reroute answers from where the watch is to the segment's end; none by default. */
+    var fresh: ((Coordinates, Coordinates, String) -> List<NavSegmentInput>?)? = null
 
     override fun startLocation(intervalMs: Long, settle: Boolean, onFix: (Fix) -> Unit) {
         intervals += intervalMs
@@ -36,8 +39,9 @@ class FakeGuideDevice : GuideDevice {
 
     override suspend fun reroute(from: Coordinates, heading: Double?, to: Coordinates, mode: String): List<NavSegmentInput>? {
         reroutes++
+        rerouteModes += mode
         if (offline) throw IOException("offline")
-        return null
+        return fresh?.invoke(from, to, mode)
     }
 
     var departures: List<NearbyDeparture> = emptyList()

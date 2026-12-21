@@ -10,6 +10,7 @@ import app.parchment.lib.guidance.summarizeProgress
 import app.parchment.lib.i18n.webTranslate
 import app.parchment.lib.watch.VoiceMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -106,5 +107,12 @@ class LocalGuidanceTest {
         assertEquals(listOf("arrive"), remainingSteps(steps, 2))
         assertEquals(listOf("arrive"), remainingSteps(steps, 3))
         assertEquals(steps, remainingSteps(steps, null))
+    }
+
+    @Test
+    fun progressCountsWhatARerouteLeftBehind() {
+        assertEquals(50, tripPercent(travelled = 0.0, along = 500.0, length = 1_000.0))
+        assertEquals(75, tripPercent(travelled = 1_000.0, along = 500.0, length = 1_000.0))
+        assertNull(tripPercent(0.0, 0.0, 0.0))
     }
 }

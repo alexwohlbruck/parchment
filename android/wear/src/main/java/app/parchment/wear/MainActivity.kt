@@ -234,6 +234,7 @@ private fun SignedIn(
             override val active get() = container.guide.session.isActive
             override fun toggleMute() = container.guide.session.toggleMute()
             override fun end() = container.guide.end()
+            override fun settleHandoff() = container.guide.session.settleHandoff()
             override fun setVoice(voice: VoiceMode) {
                 container.guide.session.setVoice(voice)
                 container.guide.settings.setVoice(voice)

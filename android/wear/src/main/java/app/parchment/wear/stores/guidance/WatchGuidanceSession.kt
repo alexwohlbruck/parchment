@@ -226,9 +226,8 @@ class WatchGuidanceSession(
     /** What to keep so the trip can pick up again after the app is stopped. */
     fun saved(): SavedTrip? {
         val trip = trip ?: return null
-        val route = shared ?: return null
         val along = engine?.sample(nowSec)?.s
-        return SavedTrip(route, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile, along)
+        return SavedTrip(trip.inputs, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile, along)
     }
 
     /** What the phone needs to take this trip over without asking the server. */

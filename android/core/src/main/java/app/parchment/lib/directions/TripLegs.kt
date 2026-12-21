@@ -1,5 +1,6 @@
 package app.parchment.lib.directions
 
+import kotlinx.serialization.Serializable
 import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
 import java.time.Instant
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.doubleOrNull
 // The parts of a segment the trip page reads, decoded from its raw object: server/src/types/unified-routing.types.ts
 // `RouteInstruction`, `RouteEdgeSegment` and `RouteHazard`, and trip.types.ts `SharedMobilityDetails` and `TransitDetails`.
 
+@Serializable
 data class RouteInstruction(
     val type: String,
     val text: String,
@@ -34,8 +36,10 @@ data class RouteInstruction(
 )
 
 /** A station entrance an edge starts at. */
+@Serializable
 data class RouteEntrance(val name: String? = null, val ref: String? = null)
 
+@Serializable
 data class RouteEdgeSegment(
     val startDistance: Double,
     val endDistance: Double,
@@ -75,6 +79,7 @@ data class RouteEdgeSegment(
     val elevator: Boolean? = null,
 )
 
+@Serializable
 data class RouteHazard(
     val kind: String,
     /** `low`, `medium` or `high`. */
@@ -86,6 +91,7 @@ data class RouteHazard(
     val premium: Boolean = false,
 )
 
+@Serializable
 enum class DrivingSide(val id: String) {
     Left("left"), Right("right");
 
@@ -95,15 +101,18 @@ enum class DrivingSide(val id: String) {
 }
 
 /** [arrows] are `left`, `slight-left`, `through`, `slight-right`, `right` or `uturn`. */
+@Serializable
 data class Lane(val arrows: List<String>, val valid: Boolean, val recommended: Boolean)
 
 /** The approach lanes at a maneuver, left to right as the driver sees them. */
 data class LanePlan(val lanes: List<Lane>)
 
 /** A lane plan for one of a segment's instructions. */
+@Serializable
 data class InstructionLanePlan(val instruction: Int, val lanes: List<Lane>)
 
 /** A driven route drawn in its lanes; `measures[i]` is the distance along the segment's geometry that coordinate stands for. */
+@Serializable
 data class LaneGeometry(val coordinates: List<Coordinates>, val measures: List<Double>)
 
 data class RentalPricing(val currency: String, val unlockPrice: Double, val perMinuteRate: Double, val estimatedCost: Double)

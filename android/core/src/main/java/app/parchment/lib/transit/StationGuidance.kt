@@ -1,5 +1,6 @@
 package app.parchment.lib.transit
 
+import kotlinx.serialization.Serializable
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.time.formatDurationShort
@@ -65,6 +66,7 @@ data class BoardingPosition(
 )
 
 /** A walking segment's station entrance or exit (`segment.stationEntrance`). */
+@Serializable
 data class StationEntrance(
     val role: String? = null,
     val name: String? = null,

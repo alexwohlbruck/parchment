@@ -272,7 +272,7 @@ class WatchGuideTest {
     @Test
     fun aTripStoppedLongAgoIsLetGo() = runTest {
         val saved = SavedTripStore(null)
-        saved.save(SavedTrip(route, "Work", "plan-1", startedAt = 0, voice = VoiceMode.taps, savedAt = 0))
+        saved.save(SavedTrip(listOf(walk), "Work", "plan-1", startedAt = 0, voice = VoiceMode.taps, savedAt = 0))
         val rig = rig(saved)
         advanceTimeBy(SavedTrip.RESTORE_WITHIN_MS + 1)
         assertFalse(rig.guide.restore(startService = false))

@@ -2,8 +2,7 @@ package app.parchment.wear.stores.guidance
 
 import app.parchment.lib.outdoors.RouteElevation
 import app.parchment.lib.watch.VoiceMode
-import app.parchment.lib.watch.WatchRouteSteps
-import app.parchment.lib.watch.navInputs
+import app.parchment.lib.guidance.NavSegmentInput
 import app.parchment.services.storage.SecureStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -11,7 +10,8 @@ import kotlinx.serialization.json.Json
 /** The trip the watch guides, kept so guidance picks up again when the system stops the app mid-trip. */
 @Serializable
 data class SavedTrip(
-    val route: WatchRouteSteps,
+    /** The leg exactly as the engine guides it: the hand-off's thinned form drops what words a walk's steps. */
+    val inputs: List<NavSegmentInput>,
     val destinationName: String? = null,
     val planId: String? = null,
     val startedAt: Long,
@@ -22,10 +22,10 @@ data class SavedTrip(
     val along: Double? = null,
 ) {
     /** Picked up only while the trip is still likely under way. */
-    fun restorable(nowMs: Long): Boolean = nowMs - savedAt <= RESTORE_WITHIN_MS && route.geometry.isNotEmpty()
+    fun restorable(nowMs: Long): Boolean = nowMs - savedAt <= RESTORE_WITHIN_MS && inputs.isNotEmpty()
 
-    /** Guided again from where the watch is: the route's geometry, as a hand-off carries it, so a ride's stages don't return. */
-    fun trip(): GuideTrip = GuideTrip(navInputs(route.geometry), destinationName, planId, startedAt, retrace = retrace, profile = profile, startAlong = along)
+    /** Guided again from where it was; a ride's stages need the plan's own segments, so they don't return. */
+    fun trip(): GuideTrip = GuideTrip(inputs, destinationName, planId, startedAt, retrace = retrace, profile = profile, startAlong = along)
 
     companion object {
         const val RESTORE_WITHIN_MS = 30 * 60_000L

@@ -1,5 +1,6 @@
 package app.parchment.lib.guidance
 
+import kotlinx.serialization.Serializable
 import app.parchment.lib.directions.DrivingSide
 import app.parchment.lib.directions.InstructionLanePlan
 import app.parchment.lib.directions.LaneGeometry
@@ -21,6 +22,7 @@ import kotlin.math.min
 // The web's lib/guidance/nav-route.ts: one polyline per leg, indexed by distance along it (`s`). Every per-frame
 // lookup is a binary search over cumulative distances.
 
+@Serializable
 data class NavSegmentInput(
     val mode: String,
     val lineColor: String? = null,

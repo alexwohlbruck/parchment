@@ -220,6 +220,13 @@ class WatchGuidanceSession(
         return WatchProgress(0, puck?.stepIndex ?: 0, puck?.s ?: 0.0)
     }
 
+    /** What to keep so the trip can pick up again after the app is stopped. */
+    fun saved(): SavedTrip? {
+        val trip = trip ?: return null
+        val route = shared ?: return null
+        return SavedTrip(route, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile)
+    }
+
     /** What the phone needs to take this trip over without asking the server. */
     fun handoff(): WatchCommand.Handoff? {
         val trip = trip ?: return null

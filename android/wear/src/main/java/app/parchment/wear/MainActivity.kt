@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         container.scope.launch { container.phone.send(WatchCommand.WatchActive(true)) }
+        if (container.sessions.session.value != null) container.guide.restore()
         if (container.sessions.session.value != null) container.scope.launch { container.library.refresh(maxAgeMs = REOPEN_REFRESH_MS) }
     }
 

@@ -19,6 +19,8 @@ import app.parchment.wear.services.link.PhoneChannel
 import app.parchment.wear.stores.WatchStore
 import app.parchment.wear.stores.guidance.FakeGuideDevice
 import app.parchment.wear.stores.guidance.GuidanceSettings
+import app.parchment.wear.stores.guidance.SavedTrip
+import app.parchment.wear.stores.guidance.SavedTripStore
 import app.parchment.wear.stores.guidance.WatchGuidanceSession
 import com.google.android.gms.wearable.Node
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,17 +71,17 @@ class WatchGuideTest {
     private val route = base.copy(geometry = routeGeometry(listOf(walk), { base.copy(geometry = it).let(WatchCodec::steps) }))
     private val context: Context = RuntimeEnvironment.getApplication()
 
-    private class Rig(val guide: WatchGuide, val session: WatchGuidanceSession, val phone: FakePhone, val store: WatchStore)
+    private class Rig(val guide: WatchGuide, val session: WatchGuidanceSession, val phone: FakePhone, val store: WatchStore, val saved: SavedTripStore)
 
-    private fun TestScope.rig(): Rig {
+    private fun TestScope.rig(saved: SavedTripStore = SavedTripStore(null)): Rig {
         val session = WatchGuidanceSession(backgroundScope, FakeGuideDevice(), webTranslate(), metric = { true }, clock = { "9:14" }, now = { testScheduler.currentTime })
         val phone = FakePhone()
         val store = WatchStore(null)
         val settings = GuidanceSettings(context.getSharedPreferences("guidance-test", Context.MODE_PRIVATE).also { it.edit().clear().commit() })
-        val guide = WatchGuide(context, backgroundScope, session, settings, store, phone, WatchSpeech(context), now = { testScheduler.currentTime })
+        val guide = WatchGuide(context, backgroundScope, session, settings, store, phone, WatchSpeech(context), saved, now = { testScheduler.currentTime })
         guide.start()
         runCurrent()
-        return Rig(guide, session, phone, store)
+        return Rig(guide, session, phone, store, saved)
     }
 
     /** The phone guides a walk and has sent its route. */
@@ -235,5 +237,46 @@ class WatchGuideTest {
         runCurrent()
         assertTrue(rig.phone.sent.single() is WatchCommand.Handoff)
         assertFalse(rig.session.isActive)
+    }
+
+    @Test
+    fun aTripGuidedHereIsKeptUntilItEnds() = runTest {
+        val rig = rig()
+        assertEquals(WatchReply(true), rig.guide.handle(handoff()))
+        runCurrent()
+        val kept = rig.saved.read()
+        assertNotNull(kept)
+        assertEquals(VoiceMode.taps, kept!!.voice)
+        assertEquals(5L, kept.startedAt)
+        rig.guide.end()
+        runCurrent()
+        assertNull(rig.saved.read())
+    }
+
+    @Test
+    fun aStoppedAppPicksTheTripUpAgain() = runTest {
+        val first = rig()
+        first.guide.handle(handoff())
+        runCurrent()
+        first.guide.pause()
+        runCurrent()
+        assertFalse(first.session.isActive)
+
+        val after = rig(first.saved)
+        assertTrue(after.guide.restore(startService = false))
+        runCurrent()
+        assertTrue(after.session.isActive)
+        assertEquals(5L, after.session.saved()!!.startedAt)
+    }
+
+    @Test
+    fun aTripStoppedLongAgoIsLetGo() = runTest {
+        val saved = SavedTripStore(null)
+        saved.save(SavedTrip(route, "Work", "plan-1", startedAt = 0, voice = VoiceMode.taps, savedAt = 0))
+        val rig = rig(saved)
+        advanceTimeBy(SavedTrip.RESTORE_WITHIN_MS + 1)
+        assertFalse(rig.guide.restore(startService = false))
+        assertFalse(rig.session.isActive)
+        assertNull(saved.read())
     }
 }

@@ -21,12 +21,21 @@ class WatchGuidanceService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val session = container.guide.session
+        // Restarted by the system after it stopped the app mid-trip: pick the trip up again.
+        if (intent == null) container.guide.restore(startService = false)
         val local = session.state.value
         if (local == null) {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(OngoingSurfaces.GUIDANCE_ID, container.ongoing.guidanceNotification(local.state), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        try {
+            startForeground(OngoingSurfaces.GUIDANCE_ID, container.ongoing.guidanceNotification(local.state), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        } catch (_: RuntimeException) {
+            // Location can't start from the background; the trip stays saved and picks up when the app opens.
+            container.guide.pause()
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (job == null) {
             job = container.scope.launch {
                 session.state.map { it?.state }.distinctUntilChanged { a, b -> a?.let(::shown) == b?.let(::shown) }.collect { state ->
@@ -39,7 +48,7 @@ class WatchGuidanceService : Service() {
                 }
             }
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     override fun onDestroy() {

@@ -5,7 +5,7 @@ import app.parchment.lib.guidance.Announcement
 import app.parchment.lib.guidance.AnnouncementPhase
 import app.parchment.lib.guidance.TransitEvent
 
-/** The wrist tap for an announcement: the prepare and now of each turn, getting off, arriving and rerouting. */
+/** The wrist tap for an announcement: the prepare and now of each turn, a change of mode, getting off, arriving and rerouting. */
 fun watchCue(announcement: Announcement, id: String): WatchCue? = when (announcement) {
     is Announcement.Maneuver -> when (announcement.phase) {
         AnnouncementPhase.Prepare -> WatchCue(CueKind.Prepare, cueTurn(announcement.step.kind), id)
@@ -14,6 +14,7 @@ fun watchCue(announcement: Announcement, id: String): WatchCue? = when (announce
     }
     is Announcement.Arrived -> WatchCue(CueKind.Arrive, CueTurn.Other, id)
     is Announcement.Transit -> if (announcement.event == TransitEvent.AlightNow) WatchCue(CueKind.GetOff, CueTurn.Other, id) else null
+    is Announcement.Handoff -> WatchCue(CueKind.Now, CueTurn.Other, id)
     Announcement.Reroute -> WatchCue(CueKind.Reroute, CueTurn.Other, id)
     else -> null
 }

@@ -135,6 +135,7 @@ fun RouteOverviewScreen(
                             )
                         }
                         plan.arriveAt?.let { at -> item { ListText(t(R.string.guidance__background__eta, "time" to clock(at)), spec) } }
+                        plan.tripType?.let { type -> item { ListText(t("directions.tripTypes.$type"), spec, small = true) } }
                     }
                     plan.profile?.let { profile ->
                         item { ListText(climbText(profile, metric), spec, small = true) }
@@ -202,7 +203,8 @@ private fun TransformingLazyColumnItemScope.RouteChoice(plan: RoutePlan, index: 
     val time = duration(plan.durationSeconds)
     val via = plan.via?.let { t("guidance.alternatives.via", "street" to it) }
     val arrive = plan.arriveAt?.let { t(R.string.guidance__background__eta, "time" to clock(it)) }
-    val spoken = listOfNotNull(t(R.string.watch__route__choice, "n" to index + 1, "total" to total), time, via ?: plan.lines.joinToString(", ") { it.name }.ifEmpty { null }, arrive).joinToString(", ")
+    val type = plan.tripType?.let { t("directions.tripTypes.$it") }
+    val spoken = listOfNotNull(t(R.string.watch__route__choice, "n" to index + 1, "total" to total), time, type, via ?: plan.lines.joinToString(", ") { it.name }.ifEmpty { null }, arrive).joinToString(", ")
     RadioButton(
         selected = selected,
         onSelect = choose,
@@ -220,11 +222,12 @@ private fun TransformingLazyColumnItemScope.RouteChoice(plan: RoutePlan, index: 
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
+                    type?.let { Text(it, maxLines = 1) }
                     plan.lines.forEach { LineBullet(it.name, it.colour, it.textColour) }
                     arrive?.let { Text(it, maxLines = 1) }
                 }
             } else {
-                Text(listOfNotNull(via, arrive).joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(type, via, arrive).joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         },
         label = { Text(time) },

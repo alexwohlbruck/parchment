@@ -24,7 +24,7 @@ import app.parchment.lib.guidance.segmentAt
 import app.parchment.lib.guidance.shouldCheckAlternatives
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.services.guidance.RerouteService
-import app.parchment.services.guidance.canReroute
+import app.parchment.lib.guidance.canReroute
 import app.parchment.stores.guidance.GuidanceStatus
 import app.parchment.stores.guidance.GuidanceStore
 import app.parchment.stores.guidance.RouteOfferEvent

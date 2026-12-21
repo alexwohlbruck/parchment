@@ -14,6 +14,7 @@ import app.parchment.lib.guidance.ProgressSummary
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.TransitSegmentInput
 import app.parchment.lib.guidance.TransitStage
+import app.parchment.lib.guidance.rideRemainingSeconds
 import app.parchment.lib.guidance.stageNotice
 import app.parchment.lib.guidance.bannerDistance
 import app.parchment.lib.guidance.bannerRoad
@@ -26,6 +27,7 @@ import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.watch.VoiceMode
 import app.parchment.lib.watch.WatchCue
 import app.parchment.lib.watch.WatchGuidanceState
+import app.parchment.lib.watch.WatchHandoff
 import app.parchment.lib.watch.WatchLine
 import app.parchment.lib.watch.WatchTransit
 import app.parchment.lib.watch.watchStageId
@@ -89,6 +91,11 @@ data class LocalTick(
     val ride: TransitSegmentInput? = null,
     val bar: LiveProgress? = null,
     val lanePlans: Map<Int, LanePlan> = emptyMap(),
+    val handoff: WatchHandoff? = null,
+    /** Each segment's planned seconds, for the arrival after a ride. */
+    val durations: List<Double> = emptyList(),
+    /** Metres of the trip a reroute left behind the route's start. */
+    val travelled: Double = 0.0,
 )
 
 /** The watch's own guidance in 31c's shape, worded by the same formatters as the phone's banner, so the screens don't change. */
@@ -101,14 +108,14 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
     val distance = summary?.distanceToNext?.takeIf { next != null }?.let { bannerDistance(it, tick.metric) }
     val unit = distance?.let { t("guidance.units.${it.unit.id}") }
     val distanceText = distance?.let { "${it.value} $unit" }
-    val remaining = summary?.remainingSeconds
     val stage = tick.stage
+    val remaining = stage?.let { rideRemainingSeconds(it, tick.ride?.endMs, tick.durations, tick.nowMs.toDouble()) } ?: summary?.remainingSeconds
     val notice = stage?.let { stageNotice(it, tick.ride?.lineName, tick.nowMs.toDouble(), t) }
     return WatchGuidanceState(
         active = !tick.arrived,
         mode = puck?.let { travelModeAt(tick.route, it.s) } ?: tick.route.segments.firstOrNull()?.mode ?: "walking",
         destinationName = tick.destinationName,
-        headline = notice?.first ?: road ?: if (puck == null) t("guidance.waitingForLocation") else tick.destinationName.orEmpty(),
+        headline = notice?.first ?: tick.handoff?.text ?: road ?: if (puck == null) t("guidance.waitingForLocation") else tick.destinationName.orEmpty(),
         road = notice?.second ?: road,
         distanceText = distanceText,
         distanceMeters = summary?.distanceToNext,
@@ -120,8 +127,9 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         arrivalTime = remaining?.let { t("guidance.background.eta", mapOf("time" to clock(tick.nowMs + (it * 1000).toLong()))) },
         arrivesAt = remaining?.let { tick.nowMs + (it * 1000).toLong() },
         remainingText = remaining?.let { formatDurationLong(it, t("directions.duration.hoursLong"), t("directions.duration.minutes")) },
-        progress = puck?.let { p -> tick.route.length.takeIf { it > 0 }?.let { ((p.s / it) * 100).toInt().coerceIn(0, 100) } },
+        progress = puck?.let { tripPercent(tick.travelled, it.s, tick.route.length) },
         transit = stage?.let { localTransit(it, tick.ride) },
+        handoff = tick.handoff,
         bar = tick.bar,
         chip = if (stage != null) (stageChip(stage, t) as? LiveChip.Text)?.text else distance?.let { distanceChip(it.value, unit!!) },
         muted = tick.voice == VoiceMode.off,
@@ -131,6 +139,13 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         cue = tick.cue,
         sentAt = tick.nowMs,
     )
+}
+
+/** How far along the whole trip, in percent: what a reroute left behind counts as travelled. */
+fun tripPercent(travelled: Double, along: Double, length: Double): Int? {
+    val total = travelled + length
+    if (total <= 0) return null
+    return (((travelled + along) / total) * 100).toInt().coerceIn(0, 100)
 }
 
 /** 31c's transit stage, from the watch's own: the countdown runs to the boarding run's departure. */

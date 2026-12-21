@@ -96,7 +96,7 @@ import app.parchment.lib.guidance.vehicleChoice
 import app.parchment.lib.guidance.withVehicle
 import app.parchment.lib.guidance.puckMode
 import app.parchment.lib.guidance.modeProfile
-import app.parchment.services.guidance.canReroute
+import app.parchment.lib.guidance.canReroute
 import app.parchment.lib.guidance.upcomingHazard
 import app.parchment.components.guidance.bannerContent
 import app.parchment.components.guidance.rememberPowerBudget

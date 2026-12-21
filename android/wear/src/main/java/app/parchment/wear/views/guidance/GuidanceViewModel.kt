@@ -24,6 +24,7 @@ class GuidanceViewModel(
         fun toggleMute()
         fun end()
         fun setVoice(voice: VoiceMode)
+        fun settleHandoff() {}
     }
 
     fun setMuted(muted: Boolean) {
@@ -39,5 +40,10 @@ class GuidanceViewModel(
 
     fun setVoice(voice: VoiceMode) {
         local?.setVoice(voice)
+    }
+
+    /** Go on a handoff card the watch's own session shows; the phone's card is answered on the phone. */
+    fun settleHandoff() {
+        if (local?.active == true) local.settleHandoff()
     }
 }

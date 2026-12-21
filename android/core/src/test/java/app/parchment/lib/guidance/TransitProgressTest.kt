@@ -164,4 +164,17 @@ class TransitProgressTest {
         assertNull(minutesUntil(departure - 60_000, departure))
         assertNull(minutesUntil(null, departure))
     }
+
+    @Test
+    fun theArrivalFollowsTheRideNotThePlansEstimate() {
+        val durations = listOf(240.0, 600.0, 150.0)
+        val wait = TransitStage.Wait(1, "36th St", departureMs = 1_000_000.0)
+        assertEquals(500.0 + 150.0, rideRemainingSeconds(wait, rideEndMs = 1_500_000.0, durations, nowMs = 1_000_000.0)!!, 0.0)
+        val toStop = TransitStage.ToStop(1, "36th St", departureMs = 1_000_000.0)
+        assertEquals(800.0 + 150.0, rideRemainingSeconds(toStop, rideEndMs = 1_500_000.0, durations, nowMs = 700_000.0)!!, 0.0)
+        val riding = TransitStage.Riding(1, 3, 2, "Ninth", "7th St", arrivalMs = 1_620_000.0, remaining = 900.0, alighting = false)
+        assertEquals(120.0 + 150.0, rideRemainingSeconds(riding, rideEndMs = 1_500_000.0, durations, nowMs = 1_500_000.0)!!, 0.0)
+        assertNull(rideRemainingSeconds(TransitStage.MissedVehicle(1, "36th St", 1_000_000.0), 1_500_000.0, durations, 1_200_000.0))
+        assertNull(rideRemainingSeconds(wait, rideEndMs = null, durations, nowMs = 1_000_000.0))
+    }
 }

@@ -17,7 +17,14 @@ import app.parchment.lib.guidance.NavSegmentInput
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.SoundMode
 import app.parchment.lib.guidance.announcementText
+import app.parchment.lib.guidance.Handoff
 import app.parchment.lib.guidance.buildNavRoute
+import app.parchment.lib.guidance.canReroute
+import app.parchment.lib.guidance.dueHandoff
+import app.parchment.lib.guidance.handoffSegment
+import app.parchment.lib.guidance.handoffTransition
+import app.parchment.lib.guidance.slowDuration
+import app.parchment.lib.guidance.spliceReroute
 import app.parchment.lib.guidance.hasArrived
 import app.parchment.lib.guidance.isSpoken
 import app.parchment.lib.guidance.segmentAt
@@ -34,7 +41,9 @@ import app.parchment.lib.watch.WatchProgress
 import app.parchment.lib.watch.WatchRouteSteps
 import app.parchment.lib.watch.WatchStep
 import app.parchment.lib.watch.routeGeometry
+import app.parchment.lib.watch.planSegment
 import app.parchment.lib.watch.thinLine
+import app.parchment.lib.watch.toWatch
 import app.parchment.lib.watch.watchCue
 import app.parchment.types.Coordinates
 import app.parchment.types.NearbyDeparture
@@ -56,6 +65,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** What the session needs from the watch: Android services in the app, fakes in tests. */
 interface GuideDevice {
@@ -88,7 +100,12 @@ data class GuideTrip(
     val profile: RouteElevation? = null,
     /** Metres along the route already travelled, when picking a trip up part-way, so a route that doubles back matches ahead. */
     val startAlong: Double? = null,
-)
+    /** Metres of the trip behind its first segment, dropped by a reroute, so progress counts the whole trip. */
+    val travelled: Double = 0.0,
+) {
+    /** The plan's segments when they line up with [inputs], for stages and handoffs; none for a route without them. */
+    val planned: List<TimelineSegment> get() = segments.takeIf { it.size == inputs.size }.orEmpty()
+}
 
 /**
  * 31k: turn-by-turn run on the watch itself, a subset of the phone's `GuidanceStore` over the same engine. It publishes
@@ -147,6 +164,9 @@ class WatchGuidanceSession(
     private var cueCount = 0
     private var tookOver = false
     private var shared: WatchRouteSteps? = null
+    private var handoff: Handoff? = null
+    private var settledHandoffs = mutableSetOf<Int>()
+    private var slowSec = 0.0
     private val transit = WatchTransitStages(scope, device, now)
 
     private val nowSec get() = now() / 1000.0
@@ -169,7 +189,7 @@ class WatchGuidanceSession(
         follow(next.inputs)
         next.startAlong?.let { engine?.relocate(it, nowSec) }
         isTrailWalk = route?.let(TrailWalk::matches) ?: false
-        route?.let { transit.start(it, next.segments) }
+        route?.let { transit.start(it, next.planned) }
         intervalMs = 0
         applyInterval(settle = true)
         ticker = scope.launch {
@@ -208,6 +228,13 @@ class WatchGuidanceSession(
 
     val batteryLevel: BatteryLevel get() = battery
 
+    /** Go on the handoff card: done with this change of mode. */
+    fun settleHandoff() {
+        handoff?.let { settledHandoffs += it.from }
+        handoff = null
+        publish()
+    }
+
     /** End on the watch, the ongoing activity or the phone's banner. */
     fun end() = stop()
 
@@ -227,7 +254,10 @@ class WatchGuidanceSession(
     fun saved(): SavedTrip? {
         val trip = trip ?: return null
         val along = engine?.sample(nowSec)?.s
-        return SavedTrip(trip.inputs, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile, along)
+        return SavedTrip(
+            trip.inputs, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile, along,
+            trip.planned.map(::planSegment), trip.travelled,
+        )
     }
 
     /** What the phone needs to take this trip over without asking the server. */
@@ -253,6 +283,9 @@ class WatchGuidanceSession(
         announcer = null
         shared = null
         cue = null
+        handoff = null
+        settledHandoffs = mutableSetOf()
+        slowSec = 0.0
         attempting = false
         offline = false
         mutedFrom = null
@@ -261,6 +294,8 @@ class WatchGuidanceSession(
     private fun follow(inputs: List<NavSegmentInput>) {
         val built = buildNavRoute(inputs)
         route = built
+        handoff = null
+        settledHandoffs = mutableSetOf()
         bar = liveProgress(built.segments)
         lanePlans = routeLanePlans(built)
         trip = trip?.copy(inputs = inputs)
@@ -277,7 +312,7 @@ class WatchGuidanceSession(
         val steps = built.steps.map { WatchStep(it.kind.id, stepText(it.instruction, t), it.instruction.distance, it.instruction.exitNumber) }
         val line = thinLine(built.points.map { listOf(it.lng, it.lat) })
         val base = WatchRouteSteps(id, steps, line, trip?.planId)
-        return base.copy(geometry = routeGeometry(inputs, { base.copy(geometry = it).let(WatchCodec::steps) }))
+        return base.copy(geometry = routeGeometry(inputs, { base.copy(geometry = it).let(WatchCodec::steps) }, segments = trip?.planned.orEmpty()))
     }
 
     private fun applyInterval(settle: Boolean) {
@@ -304,11 +339,29 @@ class WatchGuidanceSession(
         if (puck.snapped) {
             offline = false
             if (!transit.holdsTurns) announcer?.update(puck)?.forEach(::announce)
+            updateHandoff(route, puck)
         }
         if (hasArrived(route, puck, engine.diagnostics.lastFix, nowSec)) return arrive(puck)
         if (!puck.snapped && trip?.retrace == true) offline = true
-        if (!puck.snapped && !attempting && !transit.holdsTurns && trip?.retrace != true) scope.launch { reroute(route, puck) }
+        val reroutable = canReroute(travelModeAt(route, puck.s))
+        if (!puck.snapped && !attempting && !transit.holdsTurns && trip?.retrace != true && reroutable) scope.launch { reroute(route, puck) }
         publish(puck)
+    }
+
+    /** The phone's handoff card (14e): shown near the end of a segment whose mode changes, spoken once, gone on moving on. */
+    private fun updateHandoff(route: NavRoute, puck: PuckState) {
+        val trip = trip ?: return
+        slowSec = slowDuration(slowSec, puck.speed, TICK_MS / 1000.0)
+        val segments = trip.planned.map(::handoffSegment).ifEmpty { trip.inputs.map(::handoffSegment) }
+        val transition = handoffTransition(handoff, dueHandoff(route, puck.s, segments, slowSec), settledHandoffs)
+        transition.settle?.let {
+            settledHandoffs += it
+            handoff = null
+        }
+        transition.show?.let {
+            handoff = it
+            announce(Announcement.Handoff(it))
+        }
     }
 
     private fun arrive(puck: PuckState) {
@@ -326,6 +379,7 @@ class WatchGuidanceSession(
         val inputs = trip?.inputs ?: return
         val index = segmentAt(from, puck.s)?.index ?: 0
         val segment = inputs.getOrNull(index) ?: return
+        if (!canReroute(segment.mode)) return
         val destination = segment.geometry.lastOrNull() ?: return
         val fix = engine?.diagnostics?.lastFix ?: return
         attempting = true
@@ -337,6 +391,7 @@ class WatchGuidanceSession(
             if (fresh != null && route === from) {
                 device.stopSpeech()
                 transit.rerouted(index, fresh)
+                trip = trip?.let { it.copy(segments = splicedSegments(it, index, fresh), travelled = it.travelled + puck.s) }
                 follow(fresh + inputs.drop(index + 1))
             }
         } catch (e: CancellationException) {
@@ -348,6 +403,17 @@ class WatchGuidanceSession(
             lastRerouteAt = now()
             publish()
         }
+    }
+
+    /** The plan's segments after segment [index] became [fresh], as the phone splices them; none when they no longer line up. */
+    private fun splicedSegments(trip: GuideTrip, index: Int, fresh: List<NavSegmentInput>): List<TimelineSegment> {
+        val one = fresh.singleOrNull() ?: return emptyList()
+        if (trip.planned.isEmpty()) return emptyList()
+        val patch = buildJsonObject {
+            put("geometry", JsonArray(one.geometry.map { buildJsonObject { put("lat", it.lat); put("lng", it.lng) } }))
+            one.duration?.let { put("duration", it) }
+        }
+        return spliceReroute(trip.planned, index, patch)
     }
 
     private fun announce(announcement: Announcement) {
@@ -362,9 +428,13 @@ class WatchGuidanceSession(
     private fun publish(puck: PuckState? = engine?.sample(nowSec)) {
         val route = route ?: return
         val trip = trip ?: return
-        val summary = puck?.let { summarizeProgress(route, it, trip.inputs.map { input -> input.duration ?: 0.0 }) }
+        val durations = trip.inputs.map { input -> input.duration ?: 0.0 }
+        val summary = puck?.let { summarizeProgress(route, it, durations) }
         val state = localGuidanceState(
-            LocalTick(route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride, bar, lanePlans),
+            LocalTick(
+                route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride, bar, lanePlans,
+                handoff = handoff?.toWatch(t), durations = durations, travelled = trip.travelled,
+            ),
             t, clock,
         )
         val back = if (offline && puck != null && !puck.snapped) engine?.diagnostics?.lastFix?.let { backToRoute(route, it.position, puck.s) } else null

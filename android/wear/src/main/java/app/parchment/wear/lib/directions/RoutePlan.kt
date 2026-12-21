@@ -5,6 +5,8 @@ import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.directions.mapCandidate
 import app.parchment.lib.directions.maneuverKind
+import app.parchment.lib.directions.tripType
+import app.parchment.lib.directions.typeSegments
 import app.parchment.lib.directions.viaStreet
 import app.parchment.lib.guidance.NavSegmentInput
 import app.parchment.lib.guidance.legSegments
@@ -61,7 +63,12 @@ data class RoutePlan(
     val via: String? = null,
     /** Heights along a walk or ride (31n). */
     val profile: RouteElevation? = null,
+    /** The `directions.tripTypes` key of a trip that mixes modes the picked one doesn't name, such as park and ride. */
+    val tripType: String? = null,
 )
+
+/** Trip types the mode picker already names: one mode, or transit with walks to and from it. */
+private val PLAIN_TRIP_TYPES = setOf("walking", "cycling", "driving", "transit", "transitWalking")
 
 /** The first trip of a `POST /directions/` answer, or null when it found none. */
 fun parseRoutePlan(response: JsonObject): RoutePlan? = parseRoutePlans(response).firstOrNull()
@@ -103,6 +110,7 @@ private fun routePlan(candidate: JsonObject, option: TripOption, mode: TravelMod
         legSegments = leg,
         via = if (rides.isEmpty()) viaStreet(option, mode?.id?.takeIf(option::travels) ?: option.mode) else null,
         profile = RouteElevation.from(candidate),
+        tripType = tripType(option.typeSegments()).key.takeUnless { it in PLAIN_TRIP_TYPES },
     )
 }
 

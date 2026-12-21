@@ -32,11 +32,12 @@ fun watchGuidanceState(
     val then = summary?.then?.takeIf { content.maneuver != null }
     val stage = state.transit
     val notice = stage?.let { stageNotice(it, content.line?.name, nowMs.toDouble(), t) }
+    val handoff = state.handoff?.toWatch(t)
     return WatchGuidanceState(
         active = state.isActive,
         mode = state.travelMode,
         destinationName = state.destinationLabel,
-        headline = notice?.first ?: content.title,
+        headline = notice?.first ?: handoff?.text ?: content.title,
         road = notice?.second ?: content.title.takeIf { content.maneuver != null },
         distanceText = content.shortText.takeIf { content.maneuver != null },
         distanceMeters = summary?.distanceToNext,
@@ -62,6 +63,7 @@ fun watchGuidanceState(
                 alightStop = (s as? TransitStage.Riding)?.alight,
             )
         },
+        handoff = handoff,
         bar = content.bar,
         chip = content.shortText,
         muted = muted,

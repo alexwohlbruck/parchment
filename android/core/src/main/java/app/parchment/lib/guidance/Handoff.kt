@@ -105,6 +105,9 @@ fun handoffTransition(shown: Handoff?, due: Handoff?, settled: Set<Int>): Handof
     return HandoffTransition(settle, show)
 }
 
+/** A segment as the engine guides it, for a route that came without the plan's own segments. */
+fun handoffSegment(input: NavSegmentInput): HandoffSegment = HandoffSegment(mode = input.mode, duration = input.duration)
+
 private fun JsonObject.str(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 fun handoffSegment(segment: TimelineSegment): HandoffSegment {

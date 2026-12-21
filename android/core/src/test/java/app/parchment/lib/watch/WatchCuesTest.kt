@@ -4,6 +4,8 @@ import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.RouteInstruction
 import app.parchment.lib.guidance.Announcement
 import app.parchment.lib.guidance.AnnouncementPhase
+import app.parchment.lib.guidance.Handoff
+import app.parchment.lib.guidance.HandoffKind
 import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.TransitEvent
 import org.junit.Assert.assertEquals
@@ -29,6 +31,12 @@ class WatchCuesTest {
         assertEquals(CueKind.GetOff, watchCue(Announcement.Transit(TransitEvent.AlightNow, "Blue", stop = "7th St"), "b")?.kind)
         assertNull(watchCue(Announcement.Transit(TransitEvent.AlightNext, "Blue", stop = "7th St"), "c"))
         assertEquals(CueKind.Reroute, watchCue(Announcement.Reroute, "d")?.kind)
+    }
+
+    @Test
+    fun aChangeOfModeTapsOnce() {
+        val park = Announcement.Handoff(Handoff(0, HandoffKind.Park, "walking", 120.0))
+        assertEquals(WatchCue(CueKind.Now, CueTurn.Other, "e"), watchCue(park, "e"))
     }
 
     @Test

@@ -37,7 +37,7 @@ class WatchTransitStagesTest {
     private val inputs = listOf(
         NavSegmentInput("walking", geometry = toStop, instructions = listOf(instruction("depart", toStop[0], 300.0, 214.0), instruction("arrive", toStop.last()))),
         NavSegmentInput("transit", geometry = ride, duration = 200.0),
-        NavSegmentInput("walking", geometry = onFoot, instructions = listOf(instruction("depart", onFoot[0], 200.0, 140.0), instruction("arrive", onFoot.last()))),
+        NavSegmentInput("walking", geometry = onFoot, duration = 140.0, instructions = listOf(instruction("depart", onFoot[0], 200.0, 140.0), instruction("arrive", onFoot.last()))),
     )
 
     private fun at(ms: Long) = Instant.ofEpochMilli(ms)
@@ -148,5 +148,51 @@ class WatchTransitStagesTest {
         move(device, toStop, 0.0, 300.0, 1.4)
         assertEquals(null, session.state.value!!.state.transit)
         assertTrue(device.departureAsks.isEmpty())
+    }
+
+    @Test
+    fun whileWaitingTheArrivalFollowsTheLateRun() = runTest {
+        val device = FakeGuideDevice().apply { departures = listOf(live(minutesLate = 2)) }
+        val session = session(device)
+        session.start(GuideTrip(inputs, "Uptown", "plan", 0, segments), VoiceMode.taps)
+        runCurrent()
+        move(device, toStop, 0.0, 300.0, 1.4)
+        waitFor(device, 4_000)
+        assertEquals(arrives + 120_000 + 140_000, session.state.value!!.state.arrivesAt)
+    }
+
+    @Test
+    fun offTheLineOnARideWithoutStagesNothingIsRerouted() = runTest {
+        val device = FakeGuideDevice()
+        val session = session(device)
+        session.start(GuideTrip(inputs, "Uptown", null, 0, startAlong = 500.0), VoiceMode.taps)
+        runCurrent()
+        for (i in 30..60 step 3) {
+            device.onFix?.invoke(Fix(testScheduler.currentTime / 1000.0, app.parchment.lib.geo.projectLatLng(ride[i], 150.0, 90.0, 1.0), 5.0, 10.0, 0.0))
+            advanceTimeBy(3_000)
+            runCurrent()
+        }
+        assertEquals(0, device.reroutes)
+    }
+
+    @Test
+    fun aTripPickedUpAfterAKillWaitsForItsRideAgain() = runTest {
+        val device = FakeGuideDevice().apply { departures = listOf(live(minutesLate = 2)) }
+        val first = session(device)
+        first.start(GuideTrip(inputs, "Uptown", "plan", 0, segments), VoiceMode.taps)
+        runCurrent()
+        move(device, toStop, 0.0, 300.0, 1.4)
+        val kept = Json.decodeFromString(SavedTrip.serializer(), Json.encodeToString(SavedTrip.serializer(), first.saved()!!))
+        first.stop()
+
+        val again = session(device)
+        again.start(kept.trip(), kept.voice)
+        runCurrent()
+        assertEquals(3, kept.trip().planned.size)
+        waitFor(device, 4_000)
+        val waiting = again.state.value!!.state.transit
+        assertEquals("wait", waiting?.stage)
+        assertEquals("7", waiting?.line?.name)
+        assertEquals(departs + 120_000, waiting?.departureAt)
     }
 }

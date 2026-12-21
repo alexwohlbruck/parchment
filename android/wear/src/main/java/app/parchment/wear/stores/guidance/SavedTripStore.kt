@@ -6,6 +6,8 @@ import app.parchment.lib.guidance.NavSegmentInput
 import app.parchment.services.storage.SecureStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import app.parchment.lib.watch.planSegments
 
 /** The trip the watch guides, kept so guidance picks up again when the system stops the app mid-trip. */
 @Serializable
@@ -20,12 +22,18 @@ data class SavedTrip(
     val retrace: Boolean = false,
     val profile: RouteElevation? = null,
     val along: Double? = null,
+    /** The plan's segments without their lines (`planSegment`), so a ride's stages and handoffs come back too. */
+    val plans: List<JsonObject> = emptyList(),
+    val travelled: Double = 0.0,
 ) {
     /** Picked up only while the trip is still likely under way. */
     fun restorable(nowMs: Long): Boolean = nowMs - savedAt <= RESTORE_WITHIN_MS && inputs.isNotEmpty()
 
-    /** Guided again from where it was; a ride's stages need the plan's own segments, so they don't return. */
-    fun trip(): GuideTrip = GuideTrip(inputs, destinationName, planId, startedAt, retrace = retrace, profile = profile, startAlong = along)
+    /** Guided again from where it was, with the plan's segments for a ride's stages and handoffs. */
+    fun trip(): GuideTrip = GuideTrip(
+        inputs, destinationName, planId, startedAt, planSegments(plans, inputs.map { it.geometry }),
+        retrace = retrace, profile = profile, startAlong = along, travelled = travelled,
+    )
 
     companion object {
         const val RESTORE_WITHIN_MS = 30 * 60_000L

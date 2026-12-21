@@ -2,10 +2,15 @@ package app.parchment.lib.watch
 
 import app.parchment.lib.directions.Lane
 import app.parchment.lib.directions.LanePlan
+import app.parchment.lib.directions.canonicalMode
+import app.parchment.lib.guidance.Handoff
 import app.parchment.lib.guidance.LiveProgress
+import app.parchment.lib.guidance.handoffText
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.guidance.TransitStage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /** The phone's guidance as the watch mirrors it (31c), in the banner's own words. */
 @Serializable
@@ -33,6 +38,8 @@ data class WatchGuidanceState(
     /** Percent travelled, 0–100. */
     val progress: Int? = null,
     val transit: WatchTransit? = null,
+    /** A change of mode on the way, as 14e's handoff card words it. */
+    val handoff: WatchHandoff? = null,
     /** The phone's segmented bar (23c), drawn by the watch's Live Update on Wear OS 7. */
     val bar: LiveProgress? = null,
     /** The status chip's text, when it fits whole. */
@@ -52,6 +59,12 @@ data class WatchLane(val arrows: List<String>, val valid: Boolean, val recommend
 fun LanePlan.toWatch(): List<WatchLane> = lanes.map { WatchLane(it.arrows, it.valid, it.recommended) }
 
 fun List<WatchLane>.toPlan(): LanePlan = LanePlan(map { Lane(it.arrows, it.valid, it.recommended) })
+
+/** A handoff (14e): its [kind] (`park`, `get-on-bike`, …), the mode that follows, and the card's words, also spoken. */
+@Serializable
+data class WatchHandoff(val kind: String, val nextMode: String, val text: String)
+
+fun Handoff.toWatch(t: Translate): WatchHandoff = WatchHandoff(kind.id, canonicalMode(nextMode), handoffText(this, t))
 
 /** A transit stage: [departureAt] counts down on the watch, so the phone needn't resend every minute. */
 @Serializable
@@ -110,6 +123,8 @@ data class WatchGuideSegment(
     val points: List<List<Double>>,
     val instructions: List<WatchInstruction> = emptyList(),
     val duration: Double? = null,
+    /** The plan's own segment without its line or steps: a ride's stops and times, a dock, where it ends. */
+    val plan: JsonObject? = null,
 )
 
 @Serializable

@@ -72,6 +72,7 @@ import app.parchment.wear.views.account.AccountScreen
 import app.parchment.wear.views.friends.FriendScreen
 import app.parchment.wear.views.friends.FriendsScreen
 import app.parchment.wear.views.guidance.GuidanceScreen
+import app.parchment.wear.views.guidance.GuidanceMapPage
 import app.parchment.wear.views.guidance.GuidanceViewModel
 import app.parchment.wear.views.guidance.VoiceScreen
 import app.parchment.wear.views.settings.ContinueOnWatchScreen
@@ -501,7 +502,14 @@ private fun SignedIn(
         composable(GUIDANCE) {
             val guided = local?.route ?: routeSteps
             GuidanceScreen(
-                received, local, guidance, guided?.route.orEmpty(), mapSlot, hasSteps = !guided?.steps.isNullOrEmpty(),
+                received, local, guidance, guided?.route.orEmpty(),
+                map = { line, mode ->
+                    GuidanceMapPage(
+                        line, local, mode, fixes = { if (deps.mapLocationGranted()) deps.fixes() else emptyFlow() },
+                        guideSettings.camera, container.guide.settings::setCamera, mapStyle, container.images, metric,
+                    )
+                },
+                hasSteps = !guided?.steps.isNullOrEmpty(),
                 headings = container.location::headings, metric = metric,
                 openSteps = { nav.navigate(GUIDANCE_STEPS) },
                 openVoice = { nav.navigate(VOICE) },

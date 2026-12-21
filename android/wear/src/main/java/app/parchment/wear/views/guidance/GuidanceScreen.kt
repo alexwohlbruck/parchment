@@ -69,9 +69,6 @@ import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.maneuverKindOf
 import app.parchment.wear.stores.WatchStore
-import app.parchment.wear.components.map.MapContent
-import app.parchment.wear.components.map.MapSlot
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.automirrored.filled.List
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -98,7 +95,7 @@ fun GuidanceScreen(
     local: WatchGuidanceSession.Local?,
     model: GuidanceViewModel,
     route: List<List<Double>>,
-    map: MapSlot,
+    map: @Composable (route: List<List<Double>>, travelMode: String) -> Unit,
     hasSteps: Boolean,
     headings: () -> Flow<Float?>,
     metric: Boolean,
@@ -127,7 +124,7 @@ fun GuidanceScreen(
                 when (page) {
                     0 -> if (state.arrived) ArrivedPage(done) else TurnPage(state, away, now, local, headings, metric)
                     1 -> TripPage(state, local, model, hasSteps, openSteps, openVoice, metric, arrival)
-                    else -> MapPage(route, map)
+                    else -> map(route, state.mode)
                 }
             }
         }
@@ -315,17 +312,6 @@ private fun TripPage(
                     label = { Text(stringResource(R.string.guidance__exitShort)) },
                 )
             }
-        }
-    }
-}
-
-/** Page 3: the route around the user's dot, following it (31i); a tap opens the full map. */
-@Composable
-private fun MapPage(route: List<List<Double>>, map: MapSlot) {
-    val content = remember(route) { MapContent(route = route, follow = true) }
-    ScreenScaffold { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            map(content, Modifier)
         }
     }
 }

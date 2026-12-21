@@ -115,6 +115,9 @@ class WatchGuidanceSession(
         val retrace: Boolean = false,
         /** The step being travelled; the next maneuver is the one after it. */
         val stepIndex: Int = 0,
+        /** The route and where the dot is on it, for the map's camera. */
+        val nav: NavRoute? = null,
+        val puck: PuckState? = null,
     )
 
     private val _state = MutableStateFlow<Local?>(null)
@@ -357,7 +360,7 @@ class WatchGuidanceSession(
         val back = if (offline && puck != null && !puck.snapped) engine?.diagnostics?.lastFix?.let { backToRoute(route, it.position, puck.s) } else null
         _state.value = Local(
             state, voice, battery != BatteryLevel.Normal, back, shared ?: return, tookOver, transit.stage != null && transit.live == false,
-            trip.profile, puck?.s ?: 0.0, trip.retrace, puck?.stepIndex ?: 0,
+            trip.profile, puck?.s ?: 0.0, trip.retrace, puck?.stepIndex ?: 0, route, puck,
         )
     }
 

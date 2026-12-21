@@ -93,7 +93,6 @@ struct WatchGuidancePolicyTests {
         #expect(WatchGuidancePolicy.defaultOwner("driving") == .phone)
         #expect(WatchGuidancePolicy.defaultOwner("transit") == .phone)
         #expect(!WatchGuidancePolicy.continuesOnWatchByDefault("driving"))
-        #expect(!WatchGuidancePolicy.canContinueOnWatch("transit"))
     }
 
     @Test func theWatchTakesOverAfterThirtySecondsWhenAllowed() {

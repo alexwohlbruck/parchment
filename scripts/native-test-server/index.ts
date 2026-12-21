@@ -4,6 +4,8 @@ import { DEFAULT_TOKEN, revokedPermissions } from './account'
 import { FIXTURE_SEED_HEX } from './identity'
 import { handle } from './server'
 import { configurePhotorealistic } from './modules/photorealistic'
+import { usePlanVariant } from './fixtures/places'
+import { PLAN_VARIANTS, type PlanVariant } from './fixtures/multimodal'
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -17,6 +19,7 @@ const { values } = parseArgs({
     'google-key-file': { type: 'string' },
     'google-root-limit': { type: 'string', default: '3' },
     revoke: { type: 'string' },
+    plan: { type: 'string' },
   },
 })
 
@@ -25,6 +28,9 @@ configurePhotorealistic({
   googleKey: googleKeyFile ? await Bun.file(googleKeyFile).text() : null,
   googleRootLimit: Number(values['google-root-limit']),
 })
+
+if (values.plan && !PLAN_VARIANTS.includes(values.plan as PlanVariant)) throw new Error(`--plan is one of ${PLAN_VARIANTS.join(', ')}`)
+usePlanVariant(values.plan as PlanVariant | undefined)
 
 for (const id of values.revoke?.split(',') ?? []) revokedPermissions.add(id.trim())
 

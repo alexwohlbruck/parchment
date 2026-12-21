@@ -2,6 +2,7 @@ import type { Place } from '../../../server/src/types/place.types'
 import type { MultimodalTripResponse } from '../../../server/src/types/trip.types'
 import type { Serialized } from '../../../server/src/types/wire.types'
 import { SEARCH_QUERIES } from './locations'
+import { variantPlan, type PlanVariant } from './multimodal'
 import { shiftTimes } from './time'
 
 type Trips = Serialized<MultimodalTripResponse>
@@ -23,8 +24,16 @@ export function recordedSearch(query: string) {
 }
 
 /** A recorded plan with its times moved so the earliest trip leaves in 4 minutes. */
+let planVariant: PlanVariant | undefined
+
+/** `--plan <variant>`: that mixed-mode plan answers its mode in place of the recording. */
+export function usePlanVariant(variant: PlanVariant | undefined) {
+  planVariant = variant
+}
+
 export function recordedTrips(mode: string): Trips {
-  const response = trips[mode] ?? trips.multi
+  const variant = planVariant ? variantPlan(planVariant, trips.transit, trips.driving) : undefined
+  const response = (variant?.mode === mode ? (variant.plan as Trips) : undefined) ?? trips[mode] ?? trips.multi
   const starts = response.trips.map((option) => Date.parse(option.trip.earliestStartTime))
   const offset = starts.length ? Date.now() + 4 * 60_000 - Math.min(...starts) : 0
   return shiftTimes(response, offset)

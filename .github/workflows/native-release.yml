@@ -165,7 +165,7 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          ls -l build/export
+          ls -l build/export 2>/dev/null || true
 
       # The Mac Catalyst app: the same project and bundle identifiers, uploaded as the app's macOS build.
       - name: Archive for Mac
@@ -194,7 +194,7 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          ls -l build/export-mac
+          ls -l build/export-mac 2>/dev/null || true
 
       - name: Set What to Test
         if: env.UPLOAD == 'true'

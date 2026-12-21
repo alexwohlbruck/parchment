@@ -109,6 +109,8 @@
 * Wear OS: the steps list during directions starts at your next turn.
 * CarPlay: when you're not getting directions, the map follows you heading-up. North-up is still a tap away.
 * CarPlay: directions use the same camera as your iPhone, zooming in as you approach a turn and back out after it.
+* CarPlay and Android Auto give driving directions only. If your phone has a walking, cycling, transit or park-and-ride trip, the car offers to drive you there instead.
+* CarPlay and Android Auto: drives planned in the car take you to the door instead of to a car park.
 
 ### Fixed
 * Wear OS: the app opens again instead of closing straight away.

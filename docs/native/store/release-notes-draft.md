@@ -53,11 +53,10 @@ Your places and friends
 • Bring your saved places from Google Takeout or an Apple Maps guide
 
 Apple Watch
-• A live map, search, nearby departures and turn-by-turn directions on your wrist, even with your iPhone at home
+• Search, nearby departures and turn-by-turn directions on your wrist, even with your iPhone at home
 • Bus and train trips guided on the watch, with a tap when it's time to get off
 • Complications and Smart Stack widgets for when to leave, the way home and the next departures
 • Record the path you walk and retrace it back, even with no signal
-• Save map areas to the watch for when you're out of range
 
 Around your iPhone
 • Widgets for when to leave, nearby departures, line delays, friends, places to try and your week

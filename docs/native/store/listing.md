@@ -106,7 +106,7 @@ Timeline
 Record where you go and look back on each day: where you stayed, how you got around and how far you moved.
 
 On your wrist
-On Apple Watch, a live map, search, nearby departures and turn-by-turn directions, even with your iPhone left at home. Complications and Smart Stack widgets show when to leave and the next departures. Record the path you walk and retrace it, even with no signal.
+On Apple Watch, search, nearby departures and turn-by-turn directions, even with your iPhone left at home. Complications and Smart Stack widgets show when to leave and the next departures. Record the path you walk and retrace it, even with no signal.
 
 Around your iPhone
 • Widgets for when to leave, nearby departures, line delays, friends, places to try and your week

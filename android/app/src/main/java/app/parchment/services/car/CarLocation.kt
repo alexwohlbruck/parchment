@@ -6,6 +6,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import app.parchment.services.system.hasLocationPermission
 import app.parchment.services.system.lastKnownLocation
+import app.parchment.lib.car.courseBetween
 import app.parchment.types.Coordinates
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,11 +20,16 @@ class CarLocation(private val context: Context) {
     private val fix = MutableStateFlow(lastKnown())
     private val moving = MutableStateFlow<CarMotion?>(null)
     private var watchers = 0
-    private val listener = LocationListener {
-        fix.value = Coordinates(it.latitude, it.longitude)
+    private val listener = LocationListener { location ->
+        val at = Coordinates(location.latitude, location.longitude)
+        val now = System.currentTimeMillis()
+        val derived = moving.value?.let { last -> courseBetween(last.position, last.atMs / 1000.0, at, now / 1000.0) }
+        fix.value = at
         moving.value = CarMotion(
-            fix.value!!, it.speed.toDouble().takeIf { _ -> it.hasSpeed() }, it.bearing.toDouble().takeIf { _ -> it.hasBearing() },
-            it.accuracy.toDouble(), System.currentTimeMillis(),
+            at,
+            if (location.hasSpeed()) location.speed.toDouble() else derived?.first,
+            if (location.hasBearing()) location.bearing.toDouble() else derived?.second,
+            location.accuracy.toDouble(), now,
         )
     }
 

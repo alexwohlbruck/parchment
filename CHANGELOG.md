@@ -123,6 +123,7 @@
 
 ### Fixed
 * Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.
+* CarPlay: drag the map with your finger, and it coasts when you flick it. In Move map, Done takes you back to your buttons.
 * Wear OS: while you wait for a late bus or train, the arrival time moves with it, and progress no longer resets after a reroute.
 * Wear OS: the app opens again instead of closing straight away.
 * Wear OS: tiles, complications and notifications show their labels instead of placeholder text.

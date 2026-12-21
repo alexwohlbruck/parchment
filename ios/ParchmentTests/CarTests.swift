@@ -341,6 +341,73 @@ struct CarCameraTests {
         #expect(CarCamera.buttons(following: true) == [.view, .pan, .zoomIn, .zoomOut])
         #expect(CarCamera.buttons(following: false) == [.recenter, .pan, .zoomIn, .zoomOut])
     }
+
+    @Test func theArrowsKeepZoomInTheTwoButtonsTheyLeave() {
+        #expect(CarCamera.buttons(following: false, panning: true) == [.zoomIn, .zoomOut])
+    }
+}
+
+struct CarGestureTests {
+    @Test func aDragMovesTheMapByEachChangeAgainstTheFinger() {
+        var drag = CarDrag()
+        drag.begin()
+        #expect(drag.update(CGPoint(x: 10, y: 0), at: 0) == CGVector(dx: -10, dy: 0))
+        #expect(drag.update(CGPoint(x: 30, y: -5), at: 0.016) == CGVector(dx: -20, dy: 5))
+    }
+
+    @Test func aDragWithNoBeginStillMovesFromItsFirstUpdate() {
+        var drag = CarDrag()
+        #expect(drag.update(CGPoint(x: 0, y: 12), at: 5) == CGVector(dx: 0, dy: -12))
+        #expect(drag.update(CGPoint(x: 0, y: 20), at: 5.016) == CGVector(dx: 0, dy: -8))
+    }
+
+    @Test func withNoBeginOrEndANewDragStartsWhenTheTranslationRestarts() {
+        var drag = CarDrag()
+        _ = drag.update(CGPoint(x: 200, y: 0), at: 1)
+        #expect(drag.update(CGPoint(x: 5, y: 0), at: 2) == CGVector(dx: -5, dy: 0))
+    }
+
+    @Test func aFingerHeldStillMidDragDoesNotJump() {
+        var drag = CarDrag()
+        drag.begin()
+        _ = drag.update(CGPoint(x: 200, y: 0), at: 1)
+        #expect(drag.update(CGPoint(x: 205, y: 0), at: 3) == CGVector(dx: -5, dy: 0))
+
+        var unannounced = CarDrag()
+        _ = unannounced.update(CGPoint(x: 200, y: 0), at: 1)
+        #expect(unannounced.update(CGPoint(x: 205, y: 0), at: 3) == CGVector(dx: -5, dy: 0))
+    }
+
+    @Test func aPinchZoomsByTheChangeInItsScale() {
+        var pinch = CarPinch()
+        pinch.begin()
+        #expect(pinch.update(scale: 2, at: 0) == 1)
+        #expect(pinch.update(scale: 4, at: 0.016) == 1)
+        pinch.end()
+        #expect(pinch.update(scale: 0.5, at: 0.05) == -1)
+    }
+
+    @Test func aFlingCoastsTheWayTheFingerWentAndSlowsToAStop() {
+        var fling = CarFling(velocity: CGPoint(x: 1000, y: 0))!
+        let first = fling.step(1.0 / 60)
+        #expect(first.dx < 0 && first.dy == 0)
+        var travelled = -first.dx
+        var frames = 1
+        while fling.isMoving {
+            let step = fling.step(1.0 / 60)
+            #expect(-step.dx < -first.dx)
+            travelled -= step.dx
+            frames += 1
+        }
+        #expect(abs(travelled - (1000 - CarFling.stopSpeed) / -log(CarFling.decay)) < 2)
+        #expect(frames < 200)
+    }
+
+    @Test func aSlowReleaseDoesNotCoastAndAWildOneIsCapped() {
+        #expect(CarFling(velocity: CGPoint(x: 20, y: 20)) == nil)
+        let capped = CarFling(velocity: CGPoint(x: 0, y: 50000))!
+        #expect(abs(capped.velocity.dy - CarFling.maxSpeed) < 0.001)
+    }
 }
 
 struct SpeedReadoutTests {

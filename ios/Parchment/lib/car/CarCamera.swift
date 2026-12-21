@@ -27,8 +27,9 @@ nonisolated struct CarCamera: Equatable, Sendable {
 
     var idleMode: CameraMode { idleNorthUp ? .northUp : .headingUp }
 
-    /// CarPlay shows four at most: the view button turns into Recenter while the map is free.
-    static func buttons(following: Bool) -> [CarMapButton] {
-        [following ? .view : .recenter, .pan, .zoomIn, .zoomOut]
+    /// CarPlay shows four at most: the view button turns into Recenter while the map is free. Its arrows leave room
+    /// for two, so they keep zoom.
+    static func buttons(following: Bool, panning: Bool = false) -> [CarMapButton] {
+        panning ? [.zoomIn, .zoomOut] : [following ? .view : .recenter, .pan, .zoomIn, .zoomOut]
     }
 }

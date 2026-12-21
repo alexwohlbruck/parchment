@@ -23,6 +23,20 @@ public nonisolated enum HandoffKind: String, Equatable, Sendable {
     case `continue`
 }
 
+nonisolated extension HandoffKind {
+    /// The SF Symbol for the card where the turn arrow would be.
+    public var symbol: String {
+        switch self {
+        case .park: "parkingsign"
+        case .lockBike: "lock.fill"
+        case .unlockBike: "lock.open.fill"
+        case .dockBike, .getOnBike: "bicycle"
+        case .getInCar: "car.fill"
+        case .continue: "figure.walk"
+        }
+    }
+}
+
 public nonisolated struct Handoff: Equatable, Sendable {
     /// Index of the segment being left.
     public var from: Int

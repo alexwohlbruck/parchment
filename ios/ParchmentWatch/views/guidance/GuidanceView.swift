@@ -53,6 +53,8 @@ private struct TurnPage: View {
                 switch WatchGuidanceDisplay.card(state) {
                 case .transit(let transit):
                     TransitCard(state: state, transit: transit)
+                case .handoff(let kind):
+                    HandoffCard(state: state, kind: kind)
                 case .turn, .arrived:
                     ManeuverGlyph(maneuver: state.maneuver, exit: state.roundaboutExit, relativeTo: .title, base: 44)
                     Text(verbatim: WatchGuidanceDisplay.title(state))
@@ -112,6 +114,28 @@ private struct BackToRouteCard: View {
             .monospacedDigit()
         Text(t("watch.guidance.backToRoute"))
             .lineLimit(2)
+    }
+}
+
+/// One segment giving way to the next: *Park*, *Unlock a bike at …*, *Get in your car*, then what follows.
+private struct HandoffCard: View {
+    let state: WatchGuidanceState
+    let kind: HandoffKind
+
+    var body: some View {
+        Image(systemName: kind.symbol)
+            .font(.title)
+            .accessibilityHidden(true)
+        if let action = state.headline {
+            Text(verbatim: action)
+                .font(.title3)
+                .lineLimit(2)
+        }
+        if let then = state.road {
+            Text(verbatim: then)
+                .font(.footnote)
+                .lineLimit(2)
+        }
     }
 }
 

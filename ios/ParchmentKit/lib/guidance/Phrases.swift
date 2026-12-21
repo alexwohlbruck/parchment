@@ -48,6 +48,12 @@ public nonisolated enum Phrases {
 
     /// The words on the handoff card, which are also what's spoken.
     public static func handoffText(_ handoff: Handoff, translate: Translator = appTranslate) -> String {
+        let parts = handoffParts(handoff, translate: translate)
+        return "\(parts.action), \(parts.then)"
+    }
+
+    /// The handoff card's two lines: what to do now, and what comes after it.
+    public static func handoffParts(_ handoff: Handoff, translate: Translator = appTranslate) -> (action: String, then: String) {
         func unit(_ key: String) -> String { translate("directions.duration.\(key)", [:]) }
         let units = DurationUnits(minutes: unit("minutes"), hours: unit("hours"), hourMinutes: unit("hourMinutes"), hoursLong: unit("hoursLong"))
         let duration = DurationFormat.long(handoff.nextDuration, units: units)
@@ -58,7 +64,7 @@ public nonisolated enum Phrases {
         } else {
             translate("guidance.handoff.then", ["mode": mode, "duration": duration])
         }
-        return "\(base), \(then)"
+        return (base, then)
     }
 
     /// "Board near the front for the Canal St exit", or the walk there while the train is a few minutes off.

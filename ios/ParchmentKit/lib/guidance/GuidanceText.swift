@@ -38,6 +38,17 @@ public nonisolated enum GuidanceActivityContent {
     }
 }
 
+nonisolated extension GuidanceActivityContent {
+    /// A segment giving way to the next (park, unlock a bike, get in the car) takes the turn's place on the card.
+    public static func addHandoff(_ content: inout GuidanceActivityAttributes.ContentState, _ handoff: Handoff) {
+        let parts = Phrases.handoffParts(handoff)
+        content.handoff = handoff.kind.rawValue
+        content.headline = parts.action
+        content.road = parts.then
+        content.distance = ""
+    }
+}
+
 /// The banner's words for a distance and a road.
 public nonisolated enum GuidanceText {
     public static func distance(_ distance: SpokenDistance) -> String {

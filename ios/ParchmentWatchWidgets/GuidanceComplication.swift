@@ -94,9 +94,14 @@ private struct GuidanceComplicationView: View {
 
     @ViewBuilder
     private func glyph(_ state: WatchGuidanceState, size: CGFloat) -> some View {
-        if case .transit(let transit) = WatchGuidanceDisplay.card(state) {
+        switch WatchGuidanceDisplay.card(state) {
+        case .transit(let transit):
             RouteBullet(label: transit.line.name, color: transit.line.color, textColor: transit.line.textColor, size: .sm)
-        } else {
+        case .handoff(let kind):
+            Image(systemName: kind.symbol)
+                .font(.system(size: size * 0.6, weight: .semibold))
+                .frame(width: size, height: size)
+        default:
             ManeuverIconView(kind: ManeuverKind(rawValue: state.maneuver) ?? .straight, exit: state.roundaboutExit, size: size)
         }
     }

@@ -451,12 +451,14 @@ final class GuidanceStore {
             GuidanceActivityContent.addTransit(&content, stage: transit, segments: transitInputs, worded: status == .navigating,
                                                nowMs: Date.now.timeIntervalSince1970 * 1000)
         }
+        if let handoff, status == .navigating { GuidanceActivityContent.addHandoff(&content, handoff) }
         liveActivity.update(content)
         let then = summary?.then.map {
             ($0.instruction.kind.rawValue, GuidanceText.nextRoad(session.route, $0, s: puck?.s ?? 0, destination: session.destination))
         }
         WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
-                                                then: then, lanes: turnAround == nil ? lanesAhead : nil)
+                                                then: content.handoff == nil ? then : nil,
+                                                lanes: turnAround == nil && content.handoff == nil ? lanesAhead : nil)
         WatchLinkService.shared.publishRoute(session, stepIndex: puck?.stepIndex ?? 0)
     }
 

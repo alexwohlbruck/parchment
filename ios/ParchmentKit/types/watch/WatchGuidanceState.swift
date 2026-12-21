@@ -40,6 +40,8 @@ public nonisolated struct WatchGuidanceState: Codable, Equatable, Sendable {
     public var transit: GuidanceActivityAttributes.TransitState?
     /// The approach lanes at the next turn, once it's close enough to show them.
     public var lanes: LanePlan?
+    /// `HandoffKind`'s raw value while one segment gives way to the next.
+    public var handoff: String?
     /// The ride's times are the timetable's: no live run answered.
     public var scheduled: Bool?
     public var muted: Bool
@@ -77,6 +79,7 @@ public nonisolated struct WatchGuidanceState: Codable, Equatable, Sendable {
                   road: content.road, distance: content.distance, maneuver: content.maneuver, roundaboutExit: content.roundaboutExit,
                   thenManeuver: then?.maneuver, thenRoad: then?.road, arrival: content.arrival, remaining: content.remaining,
                   progress: content.progress, transit: content.transit, lanes: lanes, muted: content.muted, cue: cue, sentAt: sentAt)
+        handoff = content.handoff
     }
 
     /// Guidance ended on the phone.

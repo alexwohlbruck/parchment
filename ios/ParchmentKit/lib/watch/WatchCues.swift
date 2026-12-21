@@ -52,6 +52,8 @@ public nonisolated enum WatchCues {
             return .init(kind: .getOff, id: "getOff:\(prompt.stop)")
         case .arrived:
             return .init(kind: .arrive, id: "arrive")
+        case .handoff(let handoff):
+            return .init(kind: .now, turn: .other, id: "handoff:\(handoff.from)")
         case .reroute:
             return .init(kind: .reroute, id: "reroute:\(UUID().uuidString)")
         default:

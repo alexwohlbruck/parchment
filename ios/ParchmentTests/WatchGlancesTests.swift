@@ -17,7 +17,6 @@ struct WatchProtocolTests {
         let messages: [WatchMessage] = [
             .hello(WatchHello(deviceId: "d", model: "Watch7,1", appVersion: "1.0")),
             .steps([WatchRoute.Step(id: 2, maneuver: "left", text: "Turn left onto E 34th St", distance: 650)]),
-            .routeLine([here, Coordinates(lat: 40.7484, lng: -73.9857)]),
             .command(.addRecent(.init(kind: .search, title: "coffee", query: "coffee"))),
         ]
         for message in messages {

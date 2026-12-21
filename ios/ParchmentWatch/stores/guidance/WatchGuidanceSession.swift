@@ -33,8 +33,6 @@ final class WatchGuidanceSession {
     private(set) var tookOver = false
     /// The route as the phone link carries it, for a hand-off.
     private(set) var route: WatchGuideRoute?
-    private(set) var line: [Coordinates] = []
-    private(set) var end: Coordinates?
     /// The steps still ahead, for the trip page's Steps.
     private(set) var steps: [WatchRoute.Step] = []
     /// Metres along the trip so far, for the profile's position.
@@ -113,7 +111,6 @@ final class WatchGuidanceSession {
         poller = nil
         polling = nil
         guard trip != nil else { return }
-        RouteCorridor.shared.clear()
         isTrailWalk = false
         location.stop()
         speech.stop()
@@ -123,8 +120,6 @@ final class WatchGuidanceSession {
         announcer = nil
         state = nil
         route = nil
-        line = []
-        end = nil
         steps = []
         along = 0
         cue = nil
@@ -179,9 +174,6 @@ final class WatchGuidanceSession {
         routeCount += 1
         route = WatchGuideRoutes.make(segments, route: built, routeId: "watch-\(Int(trip.startedAt.timeIntervalSince1970))-\(routeCount)",
                                       planId: trip.planId)
-        line = RouteThinning.thin(built.points)
-        RouteCorridor.shared.prefetch(built.points, guiding: true)
-        end = built.points.last
         if !arrived, let start = announcer?.start() { announce(start) }
     }
 

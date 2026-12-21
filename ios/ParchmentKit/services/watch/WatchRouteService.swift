@@ -20,8 +20,6 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
 
     public var plan: LeavePlan
     public var steps: [Step]
-    /// The line to draw on the watch's map, thinned.
-    public var path: [Coordinates]
     /// The whole trip as the planner sent it, for guiding on the watch (31k).
     public var trip: TripOption?
     /// The road it spends longest on, for telling choices apart (31o).
@@ -29,11 +27,9 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
     /// Heights along a walk or ride (31n).
     public var profile: RouteElevation?
 
-    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = [], trip: TripOption? = nil, via: String? = nil,
-                profile: RouteElevation? = nil) {
+    public init(plan: LeavePlan, steps: [Step], trip: TripOption? = nil, via: String? = nil, profile: RouteElevation? = nil) {
         self.plan = plan
         self.steps = steps
-        self.path = path
         self.trip = trip
         self.via = via
         self.profile = profile
@@ -69,7 +65,7 @@ public enum WatchRouteService {
             let option = options.indices.contains(index) ? options[index] : nil
             let via = option.flatMap { RouteVia.street($0, mode: TravelMode.canonical(mode)) }
             let profile = RouteElevation.from(data["trips"]?.arrayValue.flatMap { $0.indices.contains(index) ? $0[index] : nil })
-            return WatchRoute(plan: plan, steps: steps(trip), path: path(trip), trip: option, via: via, profile: profile)
+            return WatchRoute(plan: plan, steps: steps(trip), trip: option, via: via, profile: profile)
         }
     }
 
@@ -89,11 +85,6 @@ public enum WatchRouteService {
             WatchRoute.Step(id: index, maneuver: ManeuverKind(type: instruction.type, modifier: instruction.modifier).rawValue,
                             text: instruction.text, distance: instruction.distance)
         }
-    }
-
-    /// Every leg's geometry joined, thinned for drawing.
-    static func path(_ trip: LeavePlan.Response.Trip) -> [Coordinates] {
-        RouteThinning.thin(leaves(trip).flatMap { $0.geometry ?? [] })
     }
 
     private static func leaves(_ trip: LeavePlan.Response.Trip) -> [LeavePlan.Response.Segment] {

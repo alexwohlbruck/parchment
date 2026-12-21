@@ -36,7 +36,7 @@ struct CollectionsView: View {
     }
 }
 
-/// One collection: its places as pins on a map, then as a list; a place opens its page.
+/// One collection: its places as a list; a place opens its page.
 struct CollectionView: View {
     let id: String
     @State private var contexts = WatchContextStore.shared
@@ -44,10 +44,6 @@ struct CollectionView: View {
     var body: some View {
         List {
             if let collection = contexts.collections.first(where: { $0.id == id }) {
-                Section {
-                    MapPreview(Self.target(collection), size: MapPreview.rowSize)
-                        .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
-                }
                 ForEach(collection.places) { place in
                     NavigationLink(value: WatchPage.place(WatchPlaceRef(place))) {
                         VStack(alignment: .leading) {
@@ -66,11 +62,5 @@ struct CollectionView: View {
             }
         }
         .navigationTitle(Text(verbatim: contexts.collections.first { $0.id == id }?.name ?? ""))
-    }
-
-    static func target(_ collection: WatchCollection) -> WatchMapTarget {
-        WatchMapTarget(overlays: MapOverlays(pins: collection.places.map {
-            MapPin.place($0.name, at: $0.coordinates, path: $0.path)
-        }))
     }
 }

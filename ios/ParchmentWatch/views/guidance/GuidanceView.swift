@@ -1,19 +1,14 @@
 import ParchmentKit
 import SwiftUI
 
-/// Guidance on the wrist (31c): the turn, the trip, then a live map following you (31i), a page each, turned with the
-/// Digital Crown. It shows the watch's own session when the watch guides (31k), else the phone's, mirrored.
+/// Guidance on the wrist (31c): the turn, then the trip, a page each, turned with the Digital Crown. It shows the watch's own session when the watch guides (31k), else the phone's, mirrored.
 struct GuidanceView: View {
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var local = WatchGuidanceSession.shared
     @State private var page = {
         #if DEBUG
         if UserDefaults.standard.object(forKey: "watch-guidance-page") != nil { return UserDefaults.standard.integer(forKey: "watch-guidance-page") }
-        return switch LaunchFixture.screen {
-        case "trip": 1
-        case "guidance-map": 2
-        default: 0
-        }
+        return LaunchFixture.screen == "trip" ? 1 : 0
         #else
         0
         #endif
@@ -32,24 +27,11 @@ struct GuidanceView: View {
                             .tag(0)
                         TripPage(state: state)
                             .tag(1)
-                        MapPreview(mapTarget, size: WatchMapTarget.screen)
-                            .ignoresSafeArea()
-                            .tag(2)
                     }
                     .tabViewStyle(.verticalPage)
                 }
             }
         }
-    }
-
-    /// Follows the dot along the route to the destination.
-    private var mapTarget: WatchMapTarget {
-        if local.isActive {
-            let pins = local.end.map { [MapPin.place(local.state?.destination ?? "", at: $0)] } ?? []
-            return WatchMapTarget(overlays: MapOverlays(pins: pins, route: local.line), follows: true)
-        }
-        let pins = mirror.routeDestination.map { [MapPin.place($0.name, at: $0.coordinates)] } ?? []
-        return WatchMapTarget(overlays: MapOverlays(pins: pins, route: mirror.routeLine), follows: true)
     }
 }
 

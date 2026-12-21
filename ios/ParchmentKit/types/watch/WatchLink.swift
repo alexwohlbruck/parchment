@@ -83,8 +83,6 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
     case reply(WatchReply)
     /// The guidance route's steps still ahead, sent when they change rather than with every state.
     case steps([WatchRoute.Step])
-    /// The guidance route's thinned line, sent once per route for the map page.
-    case routeLine([Coordinates])
     /// 31k: the guided leg with its geometry, at the start and on every reroute, so the watch can take over alone.
     case route(WatchGuideRoute)
     /// 31k: guidance moving to the receiver, answered with a reply.
@@ -99,7 +97,7 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
     static let kindKey = "kind"
     static let payloadKey = "payload"
 
-    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps, routeLine, route, handoff, ownership, keys, keysRevoked }
+    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply, steps, route, handoff, ownership, keys, keysRevoked }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -123,7 +121,6 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .command(let command): (.command, try Self.encoder.encode(command))
         case .reply(let reply): (.reply, try Self.encoder.encode(reply))
         case .steps(let steps): (.steps, try Self.encoder.encode(steps))
-        case .routeLine(let line): (.routeLine, try Self.encoder.encode(line))
         case .route(let route): (.route, try Self.encoder.encode(route))
         case .handoff(let handoff): (.handoff, try Self.encoder.encode(handoff))
         case .ownership(let ownership): (.ownership, try Self.encoder.encode(ownership))
@@ -149,7 +146,6 @@ public nonisolated enum WatchMessage: Equatable, Sendable {
         case .command: guard let value = decode(WatchCommand.self) else { return nil }; self = .command(value)
         case .reply: guard let value = decode(WatchReply.self) else { return nil }; self = .reply(value)
         case .steps: guard let value = decode([WatchRoute.Step].self) else { return nil }; self = .steps(value)
-        case .routeLine: guard let value = decode([Coordinates].self) else { return nil }; self = .routeLine(value)
         case .route: guard let value = decode(WatchGuideRoute.self) else { return nil }; self = .route(value)
         case .handoff: guard let value = decode(WatchHandoff.self) else { return nil }; self = .handoff(value)
         case .ownership: guard let value = decode(WatchOwnership.self) else { return nil }; self = .ownership(value)

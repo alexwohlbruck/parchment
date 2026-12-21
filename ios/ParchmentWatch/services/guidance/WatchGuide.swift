@@ -75,8 +75,9 @@ final class WatchGuide {
             return .ok
         case .handoff(let handoff):
             guard let segments = WatchGuideRoutes.segments(handoff.route) else { return .error(.refused) }
+            let destination = mirror.destination?.name ?? mirror.state?.destination ?? ""
             mirror.clear()
-            session.start(.init(segments: segments, destination: mirror.routeDestination?.name ?? "", planId: handoff.planId,
+            session.start(.init(segments: segments, destination: destination, planId: handoff.planId,
                                 startedAt: Date(timeIntervalSince1970: Double(handoff.startedAt) / 1000)), muted: handoff.muted)
             return .ok
         default:

@@ -28,7 +28,6 @@ nonisolated enum WatchContextBuilder {
         /// The widgets' friends, for each one's place name and picture.
         var known: [WidgetFriend] = []
         var trips: [LeaveByDestination] = []
-        var offlineAreas: [WatchOfflineArea] = []
     }
 
     /// Further than this from where their place was named, a friend's place name is dropped rather than shown wrong.
@@ -57,7 +56,6 @@ nonisolated enum WatchContextBuilder {
             tripMemory: inputs.tripMemory,
             upcomingTrips: inputs.trips,
             phoneLocation: inputs.phoneLocation,
-            offlineAreas: Array(inputs.offlineAreas.prefix(WatchContext.maxOfflineAreas)),
             sentAt: now
         )
         return WatchContextTrim.trimmed(context)

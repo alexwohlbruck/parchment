@@ -21,9 +21,6 @@ struct ParchmentWatchApp: App {
             ImageStore.shared.wipe()
             WatchNotifications.wipe()
             GlanceService.wipe()
-            MapTileStore.shared.wipe()
-            RouteCorridor.shared.clear()
-            OfflineAreasStore.shared.wipe()
             MarkedLocationsStore.shared.wipe()
             BacktrackStore.shared.wipe()
         }
@@ -40,6 +37,7 @@ struct ParchmentWatchApp: App {
         if LaunchFixture.screen != nil { WatchRouter.shared.path = LaunchFixture.path }
         #endif
         PhoneLink.shared.start()
+        Task.detached(priority: .background) { RetiredMapFiles.remove() }
     }
 
     var body: some Scene {
@@ -64,9 +62,6 @@ struct ParchmentWatchApp: App {
         .backgroundTask(.appRefresh(Self.backgroundRefresh)) {
             await Self.refreshInBackground()
         }
-        .backgroundTask(.urlSession(OfflineDownloads.identifier)) {
-            await withCheckedContinuation { done in OfflineDownloads.shared.handleBackgroundEvents { done.resume() } }
-        }
     }
 
     /// The server's places and settings, on open and when a session arrives.
@@ -75,7 +70,6 @@ struct ParchmentWatchApp: App {
         let session = WatchSessionStore.shared
         guard session.isSignedIn else { return }
         Task { await WatchContextStore.shared.refresh(api: session.api, maxAge: 60) }
-        OfflineDownloads.shared.run()
         scheduleBackgroundRefresh()
     }
 
@@ -84,7 +78,6 @@ struct ParchmentWatchApp: App {
         let session = WatchSessionStore.shared
         guard session.isSignedIn else { return }
         await WatchContextStore.shared.refresh(api: session.api, maxAge: WatchServerSync.refreshGap / 2)
-        OfflineDownloads.shared.run()
         scheduleBackgroundRefresh()
     }
 

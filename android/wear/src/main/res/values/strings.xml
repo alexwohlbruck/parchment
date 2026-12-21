@@ -4411,6 +4411,7 @@
     <string name="watch__home__collections">Collections</string>
     <string name="watch__home__map">Map</string>
     <string name="watch__home__noPlaces">Save places on your phone to see them here</string>
+    <string name="watch__home__outdoors">Outdoors</string>
     <string name="watch__home__saved">Saved places</string>
     <string name="watch__keys__detail">Your watch can show them without your phone. If you lose your watch, reset your keys</string>
     <string name="watch__keys__noLock">Set a screen lock to use this</string>

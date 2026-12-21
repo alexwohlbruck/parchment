@@ -20,9 +20,6 @@ enum LaunchFixture {
 
     private static var submitted: Set<String> = []
 
-    /// `-watch-tiles-offline YES`: tile requests fail as with no connection and only saved areas draw from disk.
-    static var tilesOffline: Bool { UserDefaults.standard.bool(forKey: "watch-tiles-offline") }
-
     /// True the first time a boolean launch argument is set, so a debug action runs once per launch.
     static func once(_ key: String) -> Bool {
         guard UserDefaults.standard.bool(forKey: key), !submitted.contains(key) else { return false }
@@ -38,14 +35,12 @@ enum LaunchFixture {
         return [home] + north + east
     }
 
-    /// The map's debug actions, for screenshots the simulator can't tap to: `-watch-map-options YES` opens the options,
-    /// `-watch-mark YES` marks where the watch is and opens its page, `-watch-backtrack record|retrace`.
-    static func drive(map markHere: @escaping () -> Void, options: @escaping () -> Void) async {
-        if once("watch-map-options") { options() }
+    /// Outdoors' debug actions, for screenshots the simulator can't tap to: `-watch-mark YES` marks where the watch is
+    /// and opens its page, `-watch-backtrack record|retrace|fixture`.
+    static func driveOutdoors(markHere: @escaping () -> Void) async {
         if once("watch-mark") {
-            while MapLocationService.shared.fix == nil { try? await Task.sleep(for: .milliseconds(500)) }
+            while LiveLocationService.shared.fix == nil { try? await Task.sleep(for: .milliseconds(500)) }
             markHere()
-            if let marked = MarkedLocationsStore.shared.locations.first { WatchRouter.shared.path.append(.marked(marked.id)) }
         }
         switch UserDefaults.standard.string(forKey: "watch-backtrack") {
         case "record" where !submitted.contains("watch-backtrack"):
@@ -76,7 +71,7 @@ enum LaunchFixture {
         case "route": [.route(work, subtitle: "350 5th Ave")]
         case "route-transit": [.route(WatchDestination(name: "Home", coordinates: Coordinates(lat: 40.6782, lng: -73.9442)), subtitle: "Crown Heights")]
         case "steps": [.route(work, subtitle: "350 5th Ave"), .steps(WatchFixture.route(to: work, mode: "walking").steps)]
-        case "guidance", "trip", "guidance-map": [.guidance]
+        case "guidance", "trip": [.guidance]
         case "account": [.account]
         case "nearby": [.nearby]
         case "line": [.nearby, .line(station: station, line: station.lines[2])]
@@ -90,9 +85,7 @@ enum LaunchFixture {
         case "friends": [.friends]
         case "friend": [.friends, .friend("sam")]
         case "route-charlotte": [.route(WatchDestination(name: "Discovery Place Science", coordinates: Coordinates(lat: 35.229578, lng: -80.840986)), subtitle: nil)]
-        case "map": [.map(.here)]
-        case "map-place": [.map(.place(work))]
-        case "map-route": [.map(.place(work, route: WatchFixture.route(to: work, mode: "walking").path))]
+        case "outdoors": [.outdoors]
         case let name? where name.hasPrefix("collection:"): [.collections, .collection(String(name.dropFirst("collection:".count)))]
         default: []
         }

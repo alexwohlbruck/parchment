@@ -86,7 +86,6 @@ final class PhoneLink: NSObject {
         case .context(let context): WatchContextStore.shared.receive(context)
         case .guidance(let state): GuidanceMirrorStore.shared.receive(state)
         case .steps(let steps): GuidanceMirrorStore.shared.steps = steps
-        case .routeLine(let line): GuidanceMirrorStore.shared.phoneLine = line
         case .route(let route): WatchGuide.shared.received(route)
         case .keys(let envelope): Task { await WatchKeysStore.shared.receive(envelope) }
         case .keysRevoked: WatchKeysStore.shared.wipe(.turnedOff)
@@ -103,7 +102,6 @@ final class PhoneLink: NSObject {
         }
         if let guidance = (payload["guidance"] as? [String: Any]).flatMap(WatchMessage.init) { receive(guidance) }
         if let steps = (payload["steps"] as? [String: Any]).flatMap(WatchMessage.init) { receive(steps) }
-        if let line = (payload["routeLine"] as? [String: Any]).flatMap(WatchMessage.init) { receive(line) }
         if let route = (payload["route"] as? [String: Any]).flatMap(WatchMessage.init) { receive(route) }
     }
 

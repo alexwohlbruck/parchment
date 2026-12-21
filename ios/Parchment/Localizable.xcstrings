@@ -74988,6 +74988,23 @@
         }
       }
     },
+    "watch.home.outdoors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outdoors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aire libre"
+          }
+        }
+      }
+    },
     "watch.home.saved": {
       "extractionState": "manual",
       "localizations": {

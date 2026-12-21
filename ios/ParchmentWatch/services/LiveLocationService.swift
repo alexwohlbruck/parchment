@@ -2,10 +2,10 @@ import CoreLocation
 import Observation
 import ParchmentKit
 
-/// The live dot for the map (31i): a fix a second and the heading at 5°, only while a map is on screen and the wrist is up.
+/// A fix a second and the heading at 5°, only while a bearing arrow or Mark location is on screen (31n).
 @Observable
-final class MapLocationService: NSObject, CLLocationManagerDelegate {
-    static let shared = MapLocationService()
+final class LiveLocationService: NSObject, CLLocationManagerDelegate {
+    static let shared = LiveLocationService()
 
     struct Fix: Equatable {
         var coordinates: Coordinates
@@ -27,7 +27,7 @@ final class MapLocationService: NSObject, CLLocationManagerDelegate {
         manager.headingFilter = 5
     }
 
-    /// Each map calls `start` when it appears and `stop` when it leaves or the screen dims.
+    /// Each screen calls `start` when it appears and `stop` when it leaves.
     func start() {
         users += 1
         guard users == 1 else { return }

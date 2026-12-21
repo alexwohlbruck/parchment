@@ -15,7 +15,6 @@ final class BacktrackStore {
 
     var isRecording: Bool { path?.isRecording == true }
     var canRetrace: Bool { path?.canRetrace == true }
-    var line: [Coordinates] { path?.line ?? [] }
 
     @ObservationIgnored private let location = GuideLocation()
     private static let file = "backtrack.json"

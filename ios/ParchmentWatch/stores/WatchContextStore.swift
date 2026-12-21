@@ -56,7 +56,6 @@ final class WatchContextStore {
         if let wipedAt = UserDefaults.standard.object(forKey: Self.wipedAtKey) as? Date, context.sentAt <= wipedAt { return }
         needsPhoneUpdate = false
         guard context != phone else { return }
-        if context.offlineAreas != phone?.offlineAreas { OfflineAreasStore.shared.sync(phone: context.offlineAreas) }
         phone = context
         try? AppGroup.write(encoder.encode(context), to: Self.phoneFile)
         rebuild()

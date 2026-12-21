@@ -5,7 +5,7 @@ import SwiftUI
 struct MarkedLocationView: View {
     let id: String
     @State private var store = MarkedLocationsStore.shared
-    @State private var location = MapLocationService.shared
+    @State private var location = LiveLocationService.shared
     @State private var contexts = WatchContextStore.shared
     @Environment(\.dismiss) private var dismiss
 

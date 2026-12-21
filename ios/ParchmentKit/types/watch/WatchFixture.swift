@@ -112,8 +112,7 @@ public nonisolated enum WatchFixture {
                 .init(id: 1, maneuver: "right", text: "Turn right onto Park Ave", distance: 420),
                 .init(id: 2, maneuver: "left", text: "Turn left onto E 34th St", distance: 650),
                 .init(id: 3, maneuver: "arrive", text: "Arrive at \(destination.name)", distance: 0),
-            ],
-            path: path(to: destination.coordinates)
+            ]
         )
     }
 
@@ -142,12 +141,6 @@ public nonisolated enum WatchFixture {
                   path: "/place/osm/node/3"),
         ], sharedBy: "maya", writable: false),
     ]
-
-    /// A street-grid line from Grand Central, for the map's route overlay.
-    static func path(to destination: Coordinates) -> [Coordinates] {
-        let middle = (here.lat + destination.lat) / 2
-        return [here, Coordinates(lat: middle, lng: here.lng), Coordinates(lat: middle, lng: destination.lng), destination]
-    }
 
     /// The steps still ahead while guiding to Work.
     public static let guidanceSteps: [WatchRoute.Step] = [

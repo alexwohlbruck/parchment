@@ -9,7 +9,7 @@ nonisolated final class WatchPrivateDataUITests: XCTestCase {
 
     @MainActor func testPairedWatch() {
         let app = XCUIApplication()
-        app.launchArguments = ["-watch-server", server, "-watch-tile-manifest", "\(server)/tiles/raster/manifest",
+        app.launchArguments = ["-watch-server", server,
                                "-watch-typed-email", "magellan@parchment.test", "-watch-typed-code", "12345678"]
         if let screen = ProcessInfo.processInfo.environment["WATCH_SCREEN"] { app.launchArguments += ["-watch-screen", screen] }
         app.launch()

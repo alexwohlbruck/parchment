@@ -88,7 +88,7 @@ There are no Ultra (422×514 / 410×502) captures. Series 10/11 46 mm (416×496)
 | Guidance | `pm-31k-final/31k-turn-on-watch-46mm.png`, `31k-trip-46mm.png` | Red "phone disconnected" glyph by the clock |
 | Transit guidance | `pm31kf-shots/31k-transit-riding-46mm.png`, `31k-transit-get-off-next-46mm.png`, `31k-transit-waiting-live-46mm.png` | Good; odd clock times (6:55, 8:14) |
 | Friends / share arrival | `watch-31m/ios-31m-friends-phone-off.png`, `ios-31o-share-arrival-trip.png` | Clock reads 1:49 / 2:26 |
-| Map | `pm-render/shots/watchos-real-tiles.png` | Only clean map. **Every other watch map shot shows the debug tile grid** ("z16", tile coordinates, "Test tiles"): `pm31lo-shots/31l-map-*`, `wp-polish-after/watch-map-46mm.png`, `layout-batch/watch46-*` |
+| Map | None | The Apple Watch has no map since 2026-12-20; don't use any watch map shot |
 | Avoid | `31j-nearby-46mm.png` ("No stops nearby"), `31j-signed-out/email/code-*`, `watch-31m/ios-31m-signout-*` | Empty states and sign-in |
 
 `*-42mm.png` (374×446) files in `pm-31j-final`, `pm31kf-shots`, `pm-31k-final`, `pm31lo-shots` and `layout-batch` fit no App Store slot. There are no complication or Smart Stack captures on a watch face.
@@ -155,7 +155,7 @@ Small-round (384×384) equivalents of most of these sit beside them in `wrm/shot
 | iPhone Duo | from Apr 2027 (iOS 27.1 SDK) | `duo-audit/closed-after/*` (1398×2034), `duo-audit/open/*` (2853×2007): audit captures, not 9:41 | Needs a curated set before the first 27.1-SDK build after April 2027 |
 | iPad 13" | 1 (up to 10) | 6 landscape (3 scenes) + 7 portrait audit captures | **Met**, but thin. Add search, guidance, library, timeline and collection in one orientation |
 | Mac | 1 (up to 10) | **0** | **Blocking.** All captures are 4:3 2048×1536 with transparency, and one shows "localhost". Needs 2880×1800 (or 2560×1600) captures, or the window placed on an opaque 16:10 canvas |
-| Apple Watch | 1 (up to 10), one size | ~15 good 416×496 shots | **Met** for Series 11. No Ultra 422×514 (optional). Pick around 8, avoid debug-grid maps and empty states. No complication or face shots |
+| Apple Watch | 1 (up to 10), one size | ~15 good 416×496 shots | **Met** for Series 11. No Ultra 422×514 (optional). Pick around 8, avoid map shots and empty states. No complication or face shots |
 | Play phone | 2–8; ≥4 at ≥1080 px for promotion | 36 good files (18 scenes) | **Met**. Flatten alpha, drop the notification shot; status bar clocks are inconsistent |
 | Play 10" tablet | ≥4 for featuring, up to 8 | 4 (2 scenes, 16:10) + 6 desktop 16:9 (3 scenes) | Only 2 tablet scenes, and those are 16:10. Use the 1920×1080 desktop set or recapture at 16:9 |
 | Play 7" tablet | optional | 0 | Reuse the 10" set or skip |

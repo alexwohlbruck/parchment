@@ -15,19 +15,8 @@ final class GuidanceMirrorStore {
     var steps: [WatchRoute.Step] = []
     /// The phone couldn't start guidance on its own.
     var needsPhone = false
-    /// The guided route's line, sent by the phone once per route.
-    var phoneLine: [Coordinates] = []
-    /// Where guidance started from the watch is going, and its line, for the map page.
+    /// Where guidance started from the watch is going.
     private(set) var destination: WatchDestination?
-    private(set) var path: [Coordinates] = []
-
-    /// The map page's line: the phone's route, else the one the watch planned when it started the trip.
-    var routeLine: [Coordinates] { phoneLine.isEmpty ? path : phoneLine }
-
-    /// Where the map page's pin goes: the watch's destination, else the end of the phone's route.
-    var routeDestination: WatchDestination? {
-        destination ?? phoneLine.last.map { WatchDestination(name: state?.destination ?? "", coordinates: $0) }
-    }
 
     @ObservationIgnored private var ledger = WatchCueLedger()
     @ObservationIgnored private let log = Logger(subsystem: "app.parchment.watch", category: "cues")
@@ -49,9 +38,7 @@ final class GuidanceMirrorStore {
     func clear() {
         state = nil
         steps = []
-        phoneLine = []
         destination = nil
-        path = []
     }
 
     func setMuted(_ muted: Bool) async {
@@ -66,12 +53,11 @@ final class GuidanceMirrorStore {
     }
 
     /// Start (31b): the phone plans and guides; the guidance screen shows once its first state arrives.
-    func start(_ destination: WatchDestination, mode: String, path: [Coordinates]) async -> Bool {
+    func start(_ destination: WatchDestination, mode: String) async -> Bool {
         needsPhone = false
         switch await PhoneLink.shared.send(.startGuidance(destination: destination, mode: mode)) {
         case .ok?:
             self.destination = destination
-            self.path = path
             return true
         case .error(.needsPhone)?:
             needsPhone = true
@@ -87,9 +73,7 @@ final class GuidanceMirrorStore {
         self.state = state
         receivedAt = state.sentAt
         steps = WatchFixture.guidanceSteps
-        let work = WatchDestination(name: state.destination, coordinates: WatchFixture.work)
-        destination = work
-        path = WatchFixture.route(to: work, mode: state.mode).path
+        destination = WatchDestination(name: state.destination, coordinates: WatchFixture.work)
     }
     #endif
 }

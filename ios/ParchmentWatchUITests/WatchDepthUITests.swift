@@ -1,6 +1,6 @@
 import XCTest
 
-/// Place pages, route choices, collections (31o) and offline maps (31l) with no phone, against the native test server.
+/// Place pages, route choices and collections (31o) with no phone, against the native test server.
 /// Signs in by email, then follows the host's commands in `WATCH_CONTROL` (`WatchControl`), so the host can cut the
 /// server and replay walks between steps.
 nonisolated final class WatchDepthUITests: XCTestCase {
@@ -10,7 +10,7 @@ nonisolated final class WatchDepthUITests: XCTestCase {
 
     @MainActor func testDrive() {
         let app = XCUIApplication()
-        app.launchArguments = ["-watch-server", server, "-watch-tile-manifest", "\(server)/tiles/raster/manifest", "-offline-any-network", "YES",
+        app.launchArguments = ["-watch-server", server,
                                "-watch-typed-email", "magellan@parchment.test", "-watch-typed-code", "12345678"]
             + (ProcessInfo.processInfo.environment["WATCH_ALTITUDE"].map { ["-watch-altitude", $0] } ?? [])
         app.launch()

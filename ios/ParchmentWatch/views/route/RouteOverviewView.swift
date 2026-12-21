@@ -36,11 +36,6 @@ struct RouteOverviewView: View {
                 start
                     .listRowBackground(Color.clear)
             }
-            Section {
-                MapPreview(.place(model.destination, route: model.path), size: MapPreview.rowSize)
-                    .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
-                    .id(model.path)
-            }
             if let route = model.route {
                 NavigationLink(value: WatchPage.steps(route.steps)) {
                     Label(t("guidance.menu.steps"), systemImage: "list.bullet")
@@ -60,9 +55,6 @@ struct RouteOverviewView: View {
             if duration != nil, LaunchFixture.once("watch-start") { startHere() }
         }
         #endif
-        .onChange(of: model.path) { _, path in
-            if !WatchGuidanceSession.shared.isActive { RouteCorridor.shared.prefetch(path, guiding: false) }
-        }
     }
 
     /// The plan in the first glance: how long, or why there's no time.
@@ -104,7 +96,7 @@ struct RouteOverviewView: View {
             }
             starting = true
             Task {
-                if await mirror.start(model.destination, mode: model.mode, path: model.path) { WatchRouter.shared.showGuidance() }
+                if await mirror.start(model.destination, mode: model.mode) { WatchRouter.shared.showGuidance() }
                 starting = false
             }
         } label: {

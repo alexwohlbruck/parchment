@@ -3,12 +3,12 @@ import Foundation
 import Observation
 import ParchmentKit
 
-/// The height the barometer reads while the map is open, for marking where you stand (31n).
+/// The height the barometer reads while Outdoors is open, for marking where you stand (31n).
 @Observable
 final class AltimeterStore {
     static let shared = AltimeterStore()
 
-    /// Metres above sea level, while a map wants it.
+    /// Metres above sea level, while a screen wants it.
     private(set) var elevation: Double?
 
     @ObservationIgnored private let altimeter = CMAltimeter()

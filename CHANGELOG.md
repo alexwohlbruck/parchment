@@ -58,6 +58,8 @@
 * Android: moderators can resolve, dismiss and reopen reports in Settings → Reports.
 * iPhone, iPad and Mac: change the map style or the app's language from the command palette.
 * iPhone, iPad, Mac and Android: choose a battery saver level in Behavior settings, or have it turn on as your battery runs low. Extreme goes dark and stops animations.
+* Android Auto: when you're not navigating, the map follows you heading-up, like Google Maps. The view button switches to north-up or 3D.
+* Android Auto: see the speed limit and your speed on the map, following your Speed display setting.
 
 ### Changed
 
@@ -97,6 +99,8 @@
 * iPhone, iPad and Mac: signed-in devices and passkeys show icons, and settings rows line up.
 * Android Auto opens on the map. Tap Search for Home and Work with drive times, nearby gas, food and parking, and your recent and saved places.
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
+* Android Auto: the zoom buttons keep following your car instead of leaving the map behind.
+* Android Auto: the camera moves in close for each turn and back out after, like on your phone.
 
 ### Fixed
 * Wear OS: the app opens again instead of closing straight away.
@@ -106,3 +110,6 @@
 * Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.
  Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
 * Android Auto: Gas, EV charging, Parking and Restrooms find places nearby, each with its own icon.
+* Roundabout icons show the roundabout's shape, the exit you take and its number, on your phone and in the car.
+* Android Auto: lane guidance shows on the car screen even while your phone is locked.
+* When you leave the route, like cutting through a car park, the map shows where you are and which way you're heading, and reroutes sooner.

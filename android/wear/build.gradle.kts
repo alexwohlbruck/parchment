@@ -119,6 +119,7 @@ dependencies {
     implementation(libs.wear.remote.interactions)
     implementation(libs.wear.phone.interactions)
     implementation(libs.wear.ongoing)
+    implementation(libs.wear.ambient)
     implementation(libs.wear.input)
     implementation(libs.wear.tiles)
     implementation(libs.wear.protolayout)

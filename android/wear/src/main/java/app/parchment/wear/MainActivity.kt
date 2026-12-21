@@ -18,6 +18,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +73,9 @@ import app.parchment.wear.views.account.AccountScreen
 import app.parchment.wear.views.friends.FriendScreen
 import app.parchment.wear.views.friends.FriendsScreen
 import app.parchment.wear.views.guidance.GuidanceScreen
+import app.parchment.wear.components.AmbientSupport
+import app.parchment.wear.components.LocalAmbient
+import app.parchment.wear.views.guidance.GuidanceMapPage
 import app.parchment.wear.views.guidance.GuidanceViewModel
 import app.parchment.wear.views.guidance.VoiceScreen
 import app.parchment.wear.views.settings.ContinueOnWatchScreen
@@ -86,6 +90,7 @@ import app.parchment.wear.views.home.modeFor
 import app.parchment.wear.views.route.RouteOverviewScreen
 import app.parchment.wear.views.route.RouteViewModel
 import app.parchment.wear.views.route.StepsScreen
+import app.parchment.wear.lib.guidance.remainingSteps
 import app.parchment.wear.views.search.SearchScreen
 import app.parchment.wear.views.search.SearchViewModel
 import app.parchment.wear.views.signin.SignInScreen
@@ -104,6 +109,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     /** Where a tile, complication or notification asked to open. */
     private val opened = MutableStateFlow<String?>(null)
+    private val ambient = AmbientSupport(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,7 +121,9 @@ class MainActivity : ComponentActivity() {
         opened.value = intent.getStringExtra(EXTRA_OPEN)
         setContent {
             val context by container.store.context.collectAsStateWithLifecycle()
-            WearTheme(light = context?.settings?.light == true) { WatchApp(container, fixture, opened) }
+            CompositionLocalProvider(LocalAmbient provides ambient) {
+                WearTheme(light = context?.settings?.light == true && !ambient.ambient) { WatchApp(container, fixture, opened) }
+            }
         }
     }
 
@@ -127,6 +135,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         container.scope.launch { container.phone.send(WatchCommand.WatchActive(true)) }
+        if (container.sessions.session.value != null) container.guide.restore()
         if (container.sessions.session.value != null) container.scope.launch { container.library.refresh(maxAgeMs = REOPEN_REFRESH_MS) }
     }
 
@@ -298,6 +307,8 @@ private fun SignedIn(
         stop = NearbyViewModel(scope, { Coordinates(saved.lat, saved.lng) }, deps::boards, deps::alerts, translate, WatchTransitService.STOP_RADIUS_M, maxStations = 1, bullets = deps::bullets)
         nav.navigate(STOP)
     }
+    val ambient = LocalAmbient.current
+    LaunchedEffect(shownGuidance?.let { it.active || it.arrived }) { ambient?.guiding(shownGuidance?.let { it.active || it.arrived } == true) }
     // Guidance started, on the phone or here: show it, from wherever the user is.
     LaunchedEffect(shownGuidance?.active) {
         if (shownGuidance?.active == true && nav.currentDestination?.route !in setOf(GUIDANCE, GUIDANCE_STEPS, VOICE)) {
@@ -500,7 +511,14 @@ private fun SignedIn(
         composable(GUIDANCE) {
             val guided = local?.route ?: routeSteps
             GuidanceScreen(
-                received, local, guidance, guided?.route.orEmpty(), mapSlot, hasSteps = !guided?.steps.isNullOrEmpty(),
+                received, local, guidance, guided?.route.orEmpty(),
+                map = { line, mode ->
+                    GuidanceMapPage(
+                        line, local, mode, fixes = { if (deps.mapLocationGranted()) deps.fixes() else emptyFlow() },
+                        guideSettings.camera, container.guide.settings::setCamera, mapStyle, container.images, metric,
+                    )
+                },
+                hasSteps = !guided?.steps.isNullOrEmpty(),
                 headings = container.location::headings, metric = metric,
                 openSteps = { nav.navigate(GUIDANCE_STEPS) },
                 openVoice = { nav.navigate(VOICE) },
@@ -534,7 +552,8 @@ private fun SignedIn(
         composable(GUIDE_ON) { GuideOnScreen(guideSettings, container.guide.settings::setGuideOnWatch) }
         composable(CONTINUE_ON_WATCH) { ContinueOnWatchScreen(guideSettings, container.guide.settings::setContinueOnWatch) }
         composable(GUIDANCE_STEPS) {
-            val steps = (local?.route ?: routeSteps)?.steps.orEmpty().map { RouteStep(maneuverKindOf(it.maneuverIcon) ?: app.parchment.lib.directions.ManeuverKind.Straight, it.text, it.distanceMeters) }
+            val all = (local?.route ?: routeSteps)?.steps.orEmpty()
+            val steps = remainingSteps(all, local?.stepIndex).map { RouteStep(maneuverKindOf(it.maneuverIcon) ?: app.parchment.lib.directions.ManeuverKind.Straight, it.text, it.distanceMeters, it.exit) }
             StepsScreen(steps, context?.settings?.metric ?: true)
         }
         composable(ACCOUNT) {

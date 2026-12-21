@@ -45,6 +45,7 @@ import app.parchment.wear.services.transit.WatchTransitService
 import app.parchment.wear.stores.GlanceStore
 import app.parchment.wear.stores.ImageStore
 import app.parchment.wear.services.guidance.WatchGuide
+import app.parchment.wear.stores.guidance.SavedTripStore
 import app.parchment.wear.services.guidance.WatchGuideDevice
 import app.parchment.wear.services.guidance.WatchSpeech
 import app.parchment.wear.services.location.GuidanceLocation
@@ -119,7 +120,7 @@ class WearContainer(context: Context) {
             clock = { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) },
         ),
         GuidanceSettings(context.getSharedPreferences("guidance", Context.MODE_PRIVATE)),
-        store, phone, speech,
+        store, phone, speech, SavedTripStore(sealed),
     )
     val library = WatchLibraryService(api, store, translate)
     val offlineAreas = OfflineAreasService(context, api, offline, regions, scope, translate)

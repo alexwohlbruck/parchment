@@ -9,7 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.graphics.drawable.IconCompat
+import android.graphics.drawable.Icon
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import app.parchment.lib.directions.ManeuverKind
@@ -50,7 +50,7 @@ class OngoingSurfaces(private val context: Context) {
         channel(GUIDANCE_CHANNEL, t("guidance.background.channel.name"))
         val (lead, road) = ongoingParts(state)
         val kind = maneuverKindOf(state.maneuverIcon) ?: ManeuverKind.Straight
-        val icon = maneuverIconBitmap(kind)
+        val icon = Icon.createWithResource(context, maneuverDrawable(kind))
         val open = activity(MainActivity.OPEN_GUIDANCE, REQUEST_OPEN_GUIDANCE)
         val mute = broadcast(if (state.muted) ACTION_UNMUTE else ACTION_MUTE, REQUEST_MUTE)
         val end = broadcast(ACTION_END, REQUEST_END)
@@ -81,7 +81,7 @@ class OngoingSurfaces(private val context: Context) {
                 .build()
         } else {
             val builder = NotificationCompat.Builder(context, GUIDANCE_CHANNEL)
-                .setSmallIcon(IconCompat.createFromIcon(context, icon) ?: IconCompat.createWithResource(context, R.drawable.ic_launcher_monochrome))
+                .setSmallIcon(maneuverDrawable(kind))
                 .setContentTitle(lead)
                 .setContentText(road)
                 .setContentIntent(open)

@@ -109,4 +109,29 @@ class WatchGuidanceSessionTest {
         session.toggleMute()
         assertEquals(VoiceMode.all, session.state.value!!.voice)
     }
+
+    @Test
+    fun aTripPickedUpPartWayMatchesAheadOnARouteThatDoublesBack() = runTest {
+        val line = NavRouteFixtures.polyline(0.0 to 400.0, 180.0 to 400.0)
+        val back = walk.copy(
+            geometry = line,
+            instructions = listOf(
+                NavRouteFixtures.instruction("start", line[0], 400.0, 300.0),
+                NavRouteFixtures.instruction("turn", line[40], 400.0, 300.0, modifier = "uturn"),
+                NavRouteFixtures.instruction("destination", line.last()),
+            ),
+        )
+        val device = FakeGuideDevice()
+        val session = session(device)
+        session.start(GuideTrip(listOf(back), "Home", "plan-1", 0, startAlong = 600.0), VoiceMode.taps)
+        runCurrent()
+        for (i in 60..64) {
+            device.onFix?.invoke(Fix(testScheduler.currentTime / 1000.0, line[i], 5.0, 1.4, 180.0))
+            advanceTimeBy(7_000)
+            runCurrent()
+        }
+        val along = session.state.value!!.along
+        assertTrue("along $along", along > 600.0)
+    }
 }
+

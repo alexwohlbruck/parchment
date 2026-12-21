@@ -2,7 +2,9 @@ package app.parchment.wear.stores.guidance
 
 import app.parchment.lib.outdoors.RouteElevation
 import app.parchment.lib.outdoors.TrailWalk
+import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.guidance.LiveProgress
+import app.parchment.lib.guidance.routeLanePlans
 import app.parchment.lib.guidance.liveProgress
 import app.parchment.lib.guidance.Announcement
 import app.parchment.lib.guidance.Announcer
@@ -84,6 +86,8 @@ data class GuideTrip(
     val retrace: Boolean = false,
     /** Heights along the trip, for the trip page's profile (31n). */
     val profile: RouteElevation? = null,
+    /** Metres along the route already travelled, when picking a trip up part-way, so a route that doubles back matches ahead. */
+    val startAlong: Double? = null,
 )
 
 /**
@@ -111,6 +115,11 @@ class WatchGuidanceSession(
         /** Metres along the trip so far. */
         val along: Double = 0.0,
         val retrace: Boolean = false,
+        /** The step being travelled; the next maneuver is the one after it. */
+        val stepIndex: Int = 0,
+        /** The route and where the dot is on it, for the map's camera. */
+        val nav: NavRoute? = null,
+        val puck: PuckState? = null,
     )
 
     private val _state = MutableStateFlow<Local?>(null)
@@ -119,6 +128,7 @@ class WatchGuidanceSession(
     private var trip: GuideTrip? = null
     private var route: NavRoute? = null
     private var bar: LiveProgress? = null
+    private var lanePlans: Map<Int, LanePlan> = emptyMap()
     private var engine: GuidanceEngine? = null
     private var announcer: Announcer? = null
     private val cadence = GpsCadence()
@@ -157,6 +167,7 @@ class WatchGuidanceSession(
         this.tookOver = tookOver
         arrived = false
         follow(next.inputs)
+        next.startAlong?.let { engine?.relocate(it, nowSec) }
         isTrailWalk = route?.let(TrailWalk::matches) ?: false
         route?.let { transit.start(it, next.segments) }
         intervalMs = 0
@@ -212,6 +223,13 @@ class WatchGuidanceSession(
         return WatchProgress(0, puck?.stepIndex ?: 0, puck?.s ?: 0.0)
     }
 
+    /** What to keep so the trip can pick up again after the app is stopped. */
+    fun saved(): SavedTrip? {
+        val trip = trip ?: return null
+        val along = engine?.sample(nowSec)?.s
+        return SavedTrip(trip.inputs, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile, along)
+    }
+
     /** What the phone needs to take this trip over without asking the server. */
     fun handoff(): WatchCommand.Handoff? {
         val trip = trip ?: return null
@@ -230,6 +248,7 @@ class WatchGuidanceSession(
         trip = null
         route = null
         bar = null
+        lanePlans = emptyMap()
         engine = null
         announcer = null
         shared = null
@@ -243,6 +262,7 @@ class WatchGuidanceSession(
         val built = buildNavRoute(inputs)
         route = built
         bar = liveProgress(built.segments)
+        lanePlans = routeLanePlans(built)
         trip = trip?.copy(inputs = inputs)
         engine?.setRoute(built) ?: run { engine = GuidanceEngine(built) }
         announcer?.setRoute(built) ?: run { announcer = Announcer(built, inputs.lastOrNull()?.geometry?.lastOrNull()) }
@@ -254,7 +274,7 @@ class WatchGuidanceSession(
 
     private fun sharedRoute(built: NavRoute, inputs: List<NavSegmentInput>): WatchRouteSteps {
         val id = "watch-${trip?.planId ?: trip?.startedAt}-${cueCount++}"
-        val steps = built.steps.map { WatchStep(it.kind.id, stepText(it.instruction, t), it.instruction.distance) }
+        val steps = built.steps.map { WatchStep(it.kind.id, stepText(it.instruction, t), it.instruction.distance, it.instruction.exitNumber) }
         val line = thinLine(built.points.map { listOf(it.lng, it.lat) })
         val base = WatchRouteSteps(id, steps, line, trip?.planId)
         return base.copy(geometry = routeGeometry(inputs, { base.copy(geometry = it).let(WatchCodec::steps) }))
@@ -344,13 +364,13 @@ class WatchGuidanceSession(
         val trip = trip ?: return
         val summary = puck?.let { summarizeProgress(route, it, trip.inputs.map { input -> input.duration ?: 0.0 }) }
         val state = localGuidanceState(
-            LocalTick(route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride, bar),
+            LocalTick(route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride, bar, lanePlans),
             t, clock,
         )
         val back = if (offline && puck != null && !puck.snapped) engine?.diagnostics?.lastFix?.let { backToRoute(route, it.position, puck.s) } else null
         _state.value = Local(
             state, voice, battery != BatteryLevel.Normal, back, shared ?: return, tookOver, transit.stage != null && transit.live == false,
-            trip.profile, puck?.s ?: 0.0, trip.retrace,
+            trip.profile, puck?.s ?: 0.0, trip.retrace, puck?.stepIndex ?: 0, route, puck,
         )
     }
 

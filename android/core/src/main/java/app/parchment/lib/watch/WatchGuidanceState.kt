@@ -1,5 +1,7 @@
 package app.parchment.lib.watch
 
+import app.parchment.lib.directions.Lane
+import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.TransitStage
 import kotlinx.serialization.SerialName
@@ -17,6 +19,10 @@ data class WatchGuidanceState(
     val distanceMeters: Double? = null,
     /** A `ManeuverKind` id, drawn from the shared glyph paths. */
     val maneuverIcon: String? = null,
+    /** A roundabout's exit, drawn inside its glyph. */
+    val exit: Int? = null,
+    /** The approach lanes once a driving turn is close, left to right. */
+    val lanes: List<WatchLane>? = null,
     val nextHeadline: String? = null,
     val nextDistanceText: String? = null,
     val nextManeuverIcon: String? = null,
@@ -38,6 +44,14 @@ data class WatchGuidanceState(
     val cue: WatchCue? = null,
     val sentAt: Long,
 )
+
+/** One approach lane, as `Lane`. */
+@Serializable
+data class WatchLane(val arrows: List<String>, val valid: Boolean, val recommended: Boolean = false)
+
+fun LanePlan.toWatch(): List<WatchLane> = lanes.map { WatchLane(it.arrows, it.valid, it.recommended) }
+
+fun List<WatchLane>.toPlan(): LanePlan = LanePlan(map { Lane(it.arrows, it.valid, it.recommended) })
 
 /** A transit stage: [departureAt] counts down on the watch, so the phone needn't resend every minute. */
 @Serializable
@@ -111,4 +125,4 @@ data class WatchInstruction(
 )
 
 @Serializable
-data class WatchStep(val maneuverIcon: String? = null, val text: String, val distanceMeters: Double? = null)
+data class WatchStep(val maneuverIcon: String? = null, val text: String, val distanceMeters: Double? = null, val exit: Int? = null)

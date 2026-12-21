@@ -45,6 +45,7 @@ import app.parchment.lib.watch.WatchDestination
 import app.parchment.lib.watch.WatchError
 import app.parchment.lib.watch.WatchGuidanceState
 import app.parchment.lib.watch.WatchLine
+import app.parchment.lib.watch.WatchLane
 import app.parchment.lib.watch.WatchPlace
 import app.parchment.lib.watch.WatchReply
 import app.parchment.lib.watch.WatchSession
@@ -282,6 +283,15 @@ object WatchFixtures {
             "account" -> Fixture(Deps(), start = "account").also { signedIn() }
             "guidance-turn" -> Fixture(Deps(), start = "guidance").also { mirror(guidance()) }
             "guidance-then" -> Fixture(Deps(), start = "guidance").also { mirror(guidance(then = true)) }
+            "guidance-lanes" -> Fixture(Deps(), start = "guidance").also {
+                mirror(
+                    guidance("Hawthorne Ln", ManeuverKind.Roundabout).copy(
+                        mode = "driving",
+                        exit = 2,
+                        lanes = listOf(WatchLane(listOf("left"), false), WatchLane(listOf("through"), true), WatchLane(listOf("through", "right"), true)),
+                    ),
+                )
+            }
             "guidance-home" -> Fixture(Deps()).also { mirror(guidance()) }
             "transit-waiting" -> Fixture(Deps(), start = "guidance").also {
                 mirror(guidance("Board the 6", icon = null, road = "Grand Central–42 St", transit = WatchTransit("wait", WatchLine("6", "00933C", "FFFFFF", "1"), departureAt = now + 4 * 60_000 + 30_000, boardStop = "Grand Central–42 St")))

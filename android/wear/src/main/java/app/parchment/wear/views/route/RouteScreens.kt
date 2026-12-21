@@ -259,7 +259,7 @@ fun StepsScreen(steps: List<RouteStep>, metric: Boolean) {
             items(steps.size) { index ->
                 val step = steps[index]
                 Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    ManeuverGlyph(step.kind, contentDescription = null, Modifier.size(24.dp).align(Alignment.CenterHorizontally))
+                    ManeuverGlyph(step.kind, contentDescription = null, Modifier.size(24.dp).align(Alignment.CenterHorizontally), exit = step.exit)
                     Text(step.text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     step.distanceMeters?.takeIf { it > 0 }?.let {
                         Text(

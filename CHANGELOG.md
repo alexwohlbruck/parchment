@@ -60,6 +60,9 @@
 * iPhone, iPad, Mac and Android: choose a battery saver level in Behavior settings, or have it turn on as your battery runs low. Extreme goes dark and stops animations.
 * Android Auto: when you're not navigating, the map follows you heading-up, like Google Maps. The view button switches to north-up or 3D.
 * Android Auto: see the speed limit and your speed on the map, following your Speed display setting.
+* Wear OS: during directions the map turns with you and looks ahead into the next turn, or stays north up. Tap to see the rest of the route.
+* Wear OS: lane arrows before driving turns, and the exit number at roundabouts.
+* Wear OS: directions stay on screen when the watch dims, and pick up where you were if the app closes mid-trip.
 
 ### Changed
 
@@ -101,6 +104,7 @@
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
 * Android Auto: the zoom buttons keep following your car instead of leaving the map behind.
 * Android Auto: the camera moves in close for each turn and back out after, like on your phone.
+* Wear OS: the steps list during directions starts at your next turn.
 
 ### Fixed
 * Wear OS: the app opens again instead of closing straight away.
@@ -113,3 +117,5 @@
 * Roundabout icons show the roundabout's shape, the exit you take and its number, on your phone and in the car.
 * Android Auto: lane guidance shows on the car screen even while your phone is locked.
 * When you leave the route, like cutting through a car park, the map shows where you are and which way you're heading, and reroutes sooner.
+* Wear OS: the next turn shows on the watch face during directions.
+* Wear OS: spoken prompts like "Keep right" are read properly instead of as code.

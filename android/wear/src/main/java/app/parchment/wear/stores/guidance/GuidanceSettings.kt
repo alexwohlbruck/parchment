@@ -3,7 +3,9 @@ package app.parchment.wear.stores.guidance
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.parchment.lib.directions.canonicalMode
+import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.watch.VoiceMode
+import app.parchment.wear.lib.guidance.WATCH_CAMERA_MODES
 import app.parchment.wear.lib.guidance.watchGuidesByDefault
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,8 @@ class GuidanceSettings(private val prefs: SharedPreferences) {
         val voice: VoiceMode? = null,
         val guideOnWatch: Map<String, Boolean> = emptyMap(),
         val continueOnWatch: Map<String, Boolean> = emptyMap(),
+        /** The guidance map's view: heading up, as Google Maps on the watch, until changed. */
+        val camera: CameraMode = CameraMode.HeadingUp,
     ) {
         fun guidesOnWatch(mode: String) = guideOnWatch[canonicalMode(mode)] ?: watchGuidesByDefault(mode)
         fun continuesOnWatch(mode: String) = continueOnWatch[canonicalMode(mode)] ?: watchGuidesByDefault(mode)
@@ -30,6 +34,8 @@ class GuidanceSettings(private val prefs: SharedPreferences) {
 
     fun setContinueOnWatch(mode: String, on: Boolean) = write { putBoolean(CONTINUE + canonicalMode(mode), on) }
 
+    fun setCamera(mode: CameraMode) = write { putString(CAMERA, mode.id) }
+
     private fun write(change: SharedPreferences.Editor.() -> Unit) {
         prefs.edit(action = change)
         _values.value = read()
@@ -39,6 +45,7 @@ class GuidanceSettings(private val prefs: SharedPreferences) {
         voice = prefs.getString(VOICE, null)?.let { runCatching { VoiceMode.valueOf(it) }.getOrNull() },
         guideOnWatch = MODES.filter { prefs.contains(GUIDE_ON + it) }.associateWith { prefs.getBoolean(GUIDE_ON + it, false) },
         continueOnWatch = MODES.filter { prefs.contains(CONTINUE + it) }.associateWith { prefs.getBoolean(CONTINUE + it, false) },
+        camera = prefs.getString(CAMERA, null)?.let(CameraMode::of)?.takeIf { it in WATCH_CAMERA_MODES } ?: CameraMode.HeadingUp,
     )
 
     companion object {
@@ -47,5 +54,6 @@ class GuidanceSettings(private val prefs: SharedPreferences) {
         private const val VOICE = "voice"
         private const val GUIDE_ON = "guideOn."
         private const val CONTINUE = "continueOnWatch."
+        private const val CAMERA = "camera"
     }
 }

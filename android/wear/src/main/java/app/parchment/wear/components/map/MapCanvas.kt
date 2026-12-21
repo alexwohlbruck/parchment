@@ -64,6 +64,7 @@ import app.parchment.wear.components.placeIcon
 import app.parchment.wear.components.t
 import app.parchment.wear.services.location.MapFix
 import app.parchment.wear.stores.ImageStore
+import app.parchment.wear.lib.guidance.GuideCamera
 import kotlin.math.roundToInt
 import org.maplibre.android.MapLibre
 import org.maplibre.android.geometry.LatLng
@@ -93,6 +94,8 @@ fun MapCanvas(
     select: (String?) -> Unit = {},
     /** Touch and hold (31n). */
     longPress: (() -> Unit)? = null,
+    /** Guidance's camera: while following, the map turns and glides with it instead of centring on [fix]. */
+    guide: GuideCamera? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -193,18 +196,28 @@ fun MapCanvas(
             name to { drawn.pinBitmap(MapOverlays.pinColour(pin, accent), onAccent, icons[pin.kind], picture) }
         }
     }
-    LaunchedEffect(overlays, content.route, fix, state.following) {
+    val dot = guide?.let { MapFix(it.lat, it.lng, headingDeg = it.heading?.toFloat()) } ?: fix
+    LaunchedEffect(overlays, content.route, dot, state.following) {
         val drawn = overlays ?: return@LaunchedEffect
-        val walked = fix?.takeIf { state.following }?.let { f ->
+        val walked = dot?.takeIf { state.following || guide != null }?.let { f ->
             content.route.indices.minByOrNull { i -> distanceMeters(Coordinates(f.lat, f.lng), Coordinates(content.route[i][1], content.route[i][0])) }
         } ?: 0
         drawn.route(content.route, walked)
     }
     LaunchedEffect(overlays, content.trail) { overlays?.trail(content.trail) }
-    LaunchedEffect(overlays, fix) { overlays?.user(fix) }
+    LaunchedEffect(overlays, dot) { overlays?.user(dot) }
+    var guided by remember { mutableStateOf(false) }
+    LaunchedEffect(guide, state.following, map) {
+        val camera = guide ?: return@LaunchedEffect
+        val engine = map ?: return@LaunchedEffect
+        if (!state.following) return@LaunchedEffect
+        state.guideTo(camera, mapView.height.toDouble(), if (guided && !reduceMotion) GUIDE_GLIDE_MS else 0)
+        guided = true
+        engine.triggerRepaint()
+    }
     LaunchedEffect(fix, state.following, map) {
         val here = fix ?: return@LaunchedEffect
-        if (!state.following || map == null) return@LaunchedEffect
+        if (!state.following || map == null || guide != null) return@LaunchedEffect
         val zoom = if (state.placed) state.zoom else MapContent.FOCUS_ZOOM
         state.moveTo(WorldCamera.centredOn(here.lat, here.lng, zoom))
     }
@@ -356,6 +369,8 @@ private val CREDIT_SPLIT = Regex("(?=©)")
 private const val LOW_RES_ROTARY = "android.hardware.rotaryencoder.lowres"
 private const val ANTIALIAS_SAMPLES = 4
 private const val BEZEL_MS = 150
+/** Guidance moves once a second; each glide lasts about as long, so the map moves without stopping. */
+private const val GUIDE_GLIDE_MS = 950
 private const val PADDING_DP = 28
 private const val TILE_DP = 256
 private const val PIN_HIT_DP = MapOverlays.PIN_HIT_DP

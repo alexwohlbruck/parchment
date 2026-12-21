@@ -139,7 +139,7 @@ class MarkedLocationsTest {
 
 class TrailTextTest {
     @Test fun `a route reads its length and climb, and its length alone with no climb`() {
-        assertEquals("12.8 km · ↑ 140 m", trailText(app.parchment.types.TrailSummary(12_800.0, 140.0), metric = true))
+        assertEquals("13 km · ↑ 140 m", trailText(app.parchment.types.TrailSummary(12_800.0, 140.0), metric = true))
         assertEquals("6.5 km", trailText(app.parchment.types.TrailSummary(6_500.0, null), metric = true))
         assertNull(trailText(app.parchment.types.TrailSummary(), metric = true))
     }

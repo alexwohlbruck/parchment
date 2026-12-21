@@ -23,12 +23,14 @@ import app.parchment.wear.services.link.PhoneChannel
 import app.parchment.wear.stores.WatchStore
 import app.parchment.wear.stores.guidance.GuideTrip
 import app.parchment.wear.stores.guidance.GuidanceSettings
+import app.parchment.wear.stores.guidance.SavedTripStore
 import app.parchment.wear.stores.guidance.WatchGuidanceSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -44,10 +46,12 @@ class WatchGuide(
     private val store: WatchStore,
     private val phone: PhoneChannel,
     private val speech: WatchSpeech,
+    private val saved: SavedTripStore,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private var batteryWatched = false
     private var handingToPhone = false
+    private var keepSaved = false
 
     private val battery = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -61,6 +65,15 @@ class WatchGuide(
         scope.launch { watchForTakeOver() }
         scope.launch { session.state.map { it != null }.distinctUntilChanged().collect(::sessionRunning) }
         scope.launch {
+            session.state.map { it?.takeUnless { local -> local.state.arrived }?.let { local -> Triple(local.route.routeId, local.voice, (local.along / SAVE_EVERY_M).toInt()) } }
+                .distinctUntilChanged().drop(1)
+                .collect { running ->
+                    if (running != null) session.saved()?.let(saved::save)
+                    else if (!keepSaved) saved.clear()
+                    keepSaved = false
+                }
+        }
+        scope.launch {
             phone.phone.map { it != null }.distinctUntilChanged().collect { reachable -> if (reachable && session.isActive && !session.isRetrace) claim() }
         }
     }
@@ -72,6 +85,24 @@ class WatchGuide(
         if (plan.guide.isEmpty()) return false
         begin(GuideTrip(plan.guide, destinationName, plan.planId, now(), plan.legSegments, profile = plan.profile), tookOver = false)
         return true
+    }
+
+    /**
+     * Picks up a trip the system stopped mid-way, guided again from where the watch is now. [startService] is false
+     * when the guidance service itself is the one restarting.
+     */
+    fun restore(startService: Boolean = true): Boolean {
+        if (session.isActive) return true
+        val trip = saved.read()?.takeIf { it.restorable(now()) } ?: return false.also { saved.clear() }
+        session.start(trip.trip(), trip.voice)
+        if (startService) WatchGuidanceService.start(context)
+        return true
+    }
+
+    /** Stops guiding here but keeps the trip, to pick up when the app next opens. */
+    fun pause() {
+        keepSaved = true
+        session.stop()
     }
 
     /** Backtrack's way back (31n): guided here only, with no phone and no server. */
@@ -91,7 +122,7 @@ class WatchGuide(
             val inputs = navInputs(command.route.geometry)
             if (inputs.isEmpty()) WatchReply(false)
             else {
-                val trip = GuideTrip(inputs, store.guidance.value?.state?.destinationName, command.planId, command.startedAt)
+                val trip = GuideTrip(inputs, store.guidance.value?.state?.destinationName, command.planId, command.startedAt, startAlong = command.progress.distanceAlong)
                 begin(trip, tookOver = false, voice = command.voice)
                 WatchReply(true)
             }
@@ -170,5 +201,7 @@ class WatchGuide(
 
     private companion object {
         const val TOOK_OVER_TAP_MS = 250L
+        /** The saved trip's progress is brought up to date this often along the route. */
+        const val SAVE_EVERY_M = 250.0
     }
 }

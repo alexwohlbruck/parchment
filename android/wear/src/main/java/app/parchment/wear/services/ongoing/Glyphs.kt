@@ -1,31 +1,26 @@
 package app.parchment.wear.services.ongoing
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.drawable.Icon
-import androidx.core.graphics.PathParser
-import app.parchment.lib.directions.MANEUVER_ICON_SIZE
-import app.parchment.lib.directions.MANEUVER_ICON_STROKE
+import androidx.annotation.DrawableRes
 import app.parchment.lib.directions.ManeuverKind
-import app.parchment.lib.directions.maneuverIcon
+import app.parchment.wear.R
 
-/** Exception E3 as a monochrome bitmap icon, for the ongoing chip and the notification. */
-fun maneuverIconBitmap(kind: ManeuverKind, sizePx: Int = 96): Icon {
-    val glyph = maneuverIcon(kind)
-    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    val scale = sizePx / MANEUVER_ICON_SIZE
-    if (glyph.mirrored) canvas.translate(sizePx.toFloat(), 0f)
-    canvas.scale(if (glyph.mirrored) -scale else scale, scale)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = Color.WHITE
-        strokeWidth = MANEUVER_ICON_STROKE
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-    canvas.drawPath(PathParser.createPathFromPathData(glyph.d), paint)
-    return Icon.createWithBitmap(bitmap)
+/**
+ * Exception E3 as a vector resource, for the ongoing chip and the notification: the watch face draws only resource
+ * icons. Generated from the shared paths; `ManeuverDrawablesTest` keeps them in step.
+ */
+@DrawableRes
+fun maneuverDrawable(kind: ManeuverKind): Int = when (kind) {
+    ManeuverKind.Straight -> R.drawable.ic_maneuver_straight
+    ManeuverKind.SlightLeft -> R.drawable.ic_maneuver_slight_left
+    ManeuverKind.SlightRight -> R.drawable.ic_maneuver_slight_right
+    ManeuverKind.Left -> R.drawable.ic_maneuver_left
+    ManeuverKind.Right -> R.drawable.ic_maneuver_right
+    ManeuverKind.SharpLeft -> R.drawable.ic_maneuver_sharp_left
+    ManeuverKind.SharpRight -> R.drawable.ic_maneuver_sharp_right
+    ManeuverKind.KeepLeft -> R.drawable.ic_maneuver_keep_left
+    ManeuverKind.KeepRight -> R.drawable.ic_maneuver_keep_right
+    ManeuverKind.UTurn -> R.drawable.ic_maneuver_uturn
+    ManeuverKind.Roundabout -> R.drawable.ic_maneuver_roundabout
+    ManeuverKind.Arrive -> R.drawable.ic_maneuver_arrive
+    ManeuverKind.Board -> R.drawable.ic_maneuver_board
 }

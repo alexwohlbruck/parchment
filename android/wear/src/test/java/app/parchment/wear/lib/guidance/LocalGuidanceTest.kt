@@ -1,6 +1,9 @@
 package app.parchment.wear.lib.guidance
 
+import app.parchment.lib.directions.InstructionLanePlan
+import app.parchment.lib.directions.Lane
 import app.parchment.lib.guidance.NavRouteFixtures
+import app.parchment.lib.guidance.routeLanePlans
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.buildNavRoute
 import app.parchment.lib.guidance.summarizeProgress
@@ -64,5 +67,44 @@ class LocalGuidanceTest {
         val back = backToRoute(route, east, 200.0)!!
         assertEquals(60.0, back.distanceMeters, 2.0)
         assertEquals(270.0, back.bearingDeg, 2.0)
+    }
+
+    private fun drive(type: String = "turn", exit: Int? = null): app.parchment.lib.guidance.NavRoute {
+        val input = NavRouteFixtures.cityDrive()
+        val turn = input.instructions[1].copy(type = type, exitNumber = exit)
+        val lanes = listOf(Lane(listOf("left", "through"), valid = false, recommended = false), Lane(listOf("right"), valid = true, recommended = true))
+        return buildNavRoute(listOf(input.copy(instructions = input.instructions.toMutableList().also { it[1] = turn }, lanePlan = listOf(InstructionLanePlan(1, lanes)))))
+    }
+
+    private fun stateAt(route: app.parchment.lib.guidance.NavRoute, s: Double) = PuckState(route.points[(s / 10).toInt()], 0.0, s, 1.4, snapped = true, stepIndex = 0, estimated = false).let { puck ->
+        localGuidanceState(
+            LocalTick(route, puck, summarizeProgress(route, puck, listOf(1_000.0)), "Home", VoiceMode.taps, false, false, null, metric = true, nowMs = 0, lanePlans = routeLanePlans(route)),
+            webTranslate(),
+        ) { "9:14" }
+    }
+
+    @Test
+    fun aDrivingTurnShowsItsLanesOnceItIsClose() {
+        val route = drive()
+        assertEquals(null, stateAt(route, 0.0).lanes)
+        val lanes = stateAt(route, 200.0).lanes!!
+        assertEquals(listOf(listOf("left", "through"), listOf("right")), lanes.map { it.arrows })
+        assertEquals(listOf(false, true), lanes.map { it.valid })
+    }
+
+    @Test
+    fun aRoundaboutCarriesItsExitAndOtherTurnsDont() {
+        assertEquals(2, stateAt(drive("roundabout", exit = 2), 200.0).exit)
+        assertEquals("roundabout", stateAt(drive("roundabout", exit = 2), 200.0).maneuverIcon)
+        assertEquals(null, stateAt(drive(exit = 2), 200.0).exit)
+    }
+
+    @Test
+    fun theStepsListStartsAtTheNextTurn() {
+        val steps = listOf("depart", "right", "left", "arrive")
+        assertEquals(listOf("right", "left", "arrive"), remainingSteps(steps, 0))
+        assertEquals(listOf("arrive"), remainingSteps(steps, 2))
+        assertEquals(listOf("arrive"), remainingSteps(steps, 3))
+        assertEquals(steps, remainingSteps(steps, null))
     }
 }

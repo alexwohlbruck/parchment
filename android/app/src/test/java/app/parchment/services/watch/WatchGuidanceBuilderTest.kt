@@ -1,6 +1,13 @@
 package app.parchment.services.watch
 
+import app.parchment.lib.directions.Lane
+import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.guidance.NavRouteFixtures
+import app.parchment.lib.guidance.PuckState
+import app.parchment.lib.guidance.buildNavRoute
+import app.parchment.lib.guidance.summarizeProgress
+import app.parchment.stores.guidance.GuidanceProgress
 import app.parchment.lib.i18n.Translate
 import app.parchment.services.guidance.GuidanceNotificationContent
 import app.parchment.stores.guidance.GuidanceState
@@ -33,5 +40,20 @@ class WatchGuidanceBuilderTest {
         assertEquals("Rerouting…", state.headline)
         assertNull(state.distanceText)
         assertNull(state.road)
+    }
+
+    @Test
+    fun aCloseRoundaboutSendsItsExitAndLanes() {
+        val input = NavRouteFixtures.cityDrive()
+        val turn = input.instructions[1].copy(type = "roundabout", modifier = null, exitNumber = 3)
+        val lanes = listOf(Lane(listOf("through"), valid = false, recommended = false), Lane(listOf("right"), valid = true, recommended = true))
+        val route = buildNavRoute(listOf(input.copy(instructions = input.instructions.toMutableList().also { it[1] = turn })))
+        val puck = PuckState(route.points[40], 0.0, 400.0, 10.0, snapped = true, stepIndex = 0, estimated = false)
+        val progress = GuidanceProgress(puck, summarizeProgress(route, puck, listOf(150.0)), null)
+        val guiding = GuidanceState(route = route, progress = progress, lanePlans = mapOf(1 to LanePlan(lanes)))
+        val content = GuidanceNotificationContent(ManeuverKind.Roundabout, "Main St", "200 m", false, 30, "200 m")
+        val state = watchGuidanceState(guiding, content, muted = false, t = t, cue = null)
+        assertEquals(3, state.exit)
+        assertEquals(listOf(listOf("through"), listOf("right")), state.lanes!!.map { it.arrows })
     }
 }

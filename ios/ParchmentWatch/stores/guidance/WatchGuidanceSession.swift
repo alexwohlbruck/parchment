@@ -62,6 +62,10 @@ final class WatchGuidanceSession {
     @ObservationIgnored private var offline = false
     @ObservationIgnored private var lastRerouteAt = Date.distantPast
     @ObservationIgnored private var arrived = false
+    /// One segment giving way to the next: park, unlock a bike, get in the car.
+    @ObservationIgnored private var segmentHandoff: Handoff?
+    @ObservationIgnored private var settledHandoffs: Set<Int> = []
+    @ObservationIgnored private var slowFor = 0.0
     /// The announcer and the arrival check can both say it; it's said once.
     @ObservationIgnored private var arrivalAnnounced = false
     @ObservationIgnored private var lastFix: Fix?
@@ -127,6 +131,7 @@ final class WatchGuidanceSession {
         poller?.cancel()
         poller = nil
         polling = nil
+        WatchFiles.remove(Self.snapshotFile)
         guard trip != nil else { return }
         isTrailWalk = false
         location.stop()
@@ -190,7 +195,11 @@ final class WatchGuidanceSession {
         if let announcer { announcer.setRoute(built) } else { announcer = Announcer(built, destination: built.points.last) }
         if let lastFix { engine?.pushFix(lastFix, now: Date.now.timeIntervalSince1970) }
         stages.start(built, segments: segments)
+        segmentHandoff = nil
+        settledHandoffs = []
+        slowFor = 0
         routeCount += 1
+        saveSnapshot()
         route = WatchGuideRoutes.make(segments, route: built, routeId: "watch-\(Int(trip.startedAt.timeIntervalSince1970))-\(routeCount)",
                                       planId: trip.planId)
         if !arrived, let start = announcer?.start() { announce(start) }
@@ -214,6 +223,7 @@ final class WatchGuidanceSession {
         let summary = GuidanceDisplay.summarize(nav, puck, durations: trip?.segments.map(\.duration) ?? [])
         updateCadence(nav, puck, distanceToManeuver: summary.distanceToNext)
         if GuidanceDisplay.hasArrived(nav, puck, fix: lastFix, nowSec: now.timeIntervalSince1970) { return arrive() }
+        if let segments = trip?.segments { updateHandoff(nav, puck, segments: segments, holding: holding) }
         if trip?.retrace == true, engine.isOffRoute { offline = true }
         if !holding, trip?.retrace != true, engine.isOffRoute, !rerouting, now.timeIntervalSince(lastRerouteAt) >= Self.rerouteGap {
             Task { await reroute(nav, puck) }
@@ -224,11 +234,42 @@ final class WatchGuidanceSession {
         publish(puck)
     }
 
+    /// As the phone: near a segment's end, or stopped close to it, the card says what to do next, once.
+    private func updateHandoff(_ nav: NavRoute, _ puck: PuckState, segments: [TimelineSegment], holding: Bool) {
+        slowFor = Handoffs.slowDuration(slowFor, speed: puck.speed, dtSec: 1)
+        let due = holding ? nil : Handoffs.due(nav, puck, segments.map(HandoffSegment.init), slowForSec: slowFor)
+        let change = Handoffs.transition(shown: segmentHandoff, due: due, settled: settledHandoffs)
+        if let settle = change.settle {
+            settledHandoffs.insert(settle)
+            segmentHandoff = nil
+        }
+        if let show = change.show {
+            segmentHandoff = show
+            announce(.handoff(show))
+        }
+    }
+
     private func arrive() {
         arrived = true
+        WatchFiles.remove(Self.snapshotFile)
         location.stop()
         announce(.arrived(side: nav.flatMap { Announcer.destinationSide($0, $0.points.last) }))
         publish()
+    }
+
+    // MARK: Restoring
+
+    private static let snapshotFile = "guidance-trip.json"
+
+    private func saveSnapshot() {
+        guard let trip, !trip.retrace else { return }
+        WatchFiles.write(WatchTripSnapshot(segments: trip.segments, destination: trip.destination, planId: trip.planId,
+                                           startedAt: trip.startedAt, muted: muted, writtenAt: .now), to: Self.snapshotFile)
+    }
+
+    /// The trip a relaunch cut short, when there's one recent enough to carry on.
+    static func resumable(now: Date = .now) -> WatchTripSnapshot? {
+        WatchFiles.read(WatchTripSnapshot.self, from: snapshotFile).flatMap { $0.isResumable(now: now) ? $0 : nil }
     }
 
     // MARK: Transit
@@ -367,7 +408,8 @@ final class WatchGuidanceSession {
         if ahead != steps { steps = ahead }
         if let s = puck?.s, abs(s - along) >= 5 { along = s }
         state = WatchLocalGuidance.state(.init(route: nav, puck: puck, summary: summary, destination: trip.destination, mode: mode, status: status,
-                                               muted: voice == .off, cue: cue, metric: metric, now: .now, transit: stages))
+                                               muted: voice == .off, cue: cue, metric: metric, now: .now, transit: stages,
+                                               handoff: segmentHandoff))
         if trip.retrace, let next = ahead.first, next.maneuver != ManeuverKind.arrive.rawValue { state?.road = next.text }
         GuidanceGlance.publish(state)
         cue = nil
@@ -384,13 +426,15 @@ final class WatchGuidanceSession {
     private static var replaying: Bool { UserDefaults.standard.double(forKey: "watch-replay") > 0 }
 
     /// `-watch-replay <m/s>`: walks the route being guided, following each reroute from where it starts.
-    /// `-watch-replay-detour <m>` leaves the first route there at right angles until a reroute comes.
+    /// `-watch-replay-detour <m>` leaves the first route there at right angles until a reroute comes; `-watch-replay-from <m>`
+    /// starts that far along, as after a relaunch.
     private func replayIfAsked() {
         let speed = UserDefaults.standard.double(forKey: "watch-replay")
         guard speed > 0 else { return }
         let detourAt = UserDefaults.standard.object(forKey: "watch-replay-detour") != nil ? UserDefaults.standard.double(forKey: "watch-replay-detour") : nil
+        let from = UserDefaults.standard.double(forKey: "watch-replay-from")
         replayer = Task { [weak self] in
-            var s = 0.0
+            var s = from
             var following = 0
             var detour: (from: Coordinates, heading: Double, out: Double)?
             var detoured = false

@@ -11,11 +11,10 @@ import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import app.parchment.lib.directions.LanePlan
-import app.parchment.lib.directions.MANEUVER_FAINT_OPACITY
 import app.parchment.lib.directions.MANEUVER_ICON_SIZE
-import app.parchment.lib.directions.MANEUVER_ICON_STROKE
 import app.parchment.lib.directions.ManeuverKind
-import app.parchment.lib.directions.maneuverIcon
+import app.parchment.components.directions.maneuverBitmap
+import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.guidance.laneStrokes
 
 /** The phone banner's maneuver arrow and lane strip as car icons, drawn white for the host to tint. */
@@ -24,16 +23,10 @@ object CarGlyphs {
     private const val LANE_STROKE = 2.6f
 
     /** White for the turn card; a [tint] where it sits on the host's own card instead. */
-    fun maneuver(kind: ManeuverKind, tint: CarColor? = null): CarIcon {
-        val icon = maneuverIcon(kind)
-        val bitmap = createBitmap(SIZE_PX, SIZE_PX)
-        val canvas = Canvas(bitmap)
-        canvas.concat(unit(icon.mirrored, SIZE_PX.toFloat()))
-        val paint = stroke(MANEUVER_ICON_STROKE)
-        icon.faint?.let { canvas.drawPath(PathParser.createPathFromPathData(it), Paint(paint).apply { alpha = (255 * MANEUVER_FAINT_OPACITY).toInt() }) }
-        canvas.drawPath(PathParser.createPathFromPathData(icon.d), paint)
-        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).apply { tint?.let(::setTint) }.build()
-    }
+    fun maneuver(look: ManeuverLook, tint: CarColor? = null): CarIcon =
+        CarIcon.Builder(IconCompat.createWithBitmap(maneuverBitmap(look, SIZE_PX, Color.WHITE))).apply { tint?.let(::setTint) }.build()
+
+    fun maneuver(kind: ManeuverKind, tint: CarColor? = null): CarIcon = maneuver(ManeuverLook(kind), tint)
 
     /** One slot per lane, the arrows the maneuver uses bright and the rest dimmed, as `LaneStrip`. */
     fun lanes(plan: LanePlan, kind: ManeuverKind): CarIcon {

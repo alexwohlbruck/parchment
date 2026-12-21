@@ -2,6 +2,7 @@ package app.parchment.lib.car
 
 import androidx.car.app.navigation.model.LaneDirection
 import androidx.car.app.navigation.model.Maneuver
+import app.parchment.lib.directions.DrivingSide
 import app.parchment.lib.directions.Lane
 import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.ManeuverKind
@@ -9,6 +10,7 @@ import app.parchment.lib.directions.RouteInstruction
 import app.parchment.lib.directions.maneuverKind
 import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.DistanceUnit
+import app.parchment.lib.guidance.RoundaboutShape
 import app.parchment.lib.guidance.legDestination
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.recents.RecentPlaceEntry
@@ -54,6 +56,26 @@ class CarManeuverTest {
         assertEquals(Maneuver.TYPE_DESTINATION_LEFT, type("destination", "left"))
         assertEquals(Maneuver.TYPE_DESTINATION, type("destination"))
         assertEquals(Maneuver.TYPE_DEPART, type("depart"))
+    }
+
+    @Test fun aRoundaboutWithItsShapeGoesWithItsExitAngleAndTurnsTheWayTrafficDoes() {
+        val instruction = RouteInstruction(type = "roundabout", text = "", modifier = "right", exitNumber = 2)
+        val right = carManeuver(instruction, ManeuverKind.Roundabout, DrivingSide.Right, RoundaboutShape(92.4, clockwise = false))
+        assertEquals(CarManeuverSpec(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE, 2, 92), right)
+        val left = carManeuver(instruction, ManeuverKind.Roundabout, DrivingSide.Left, RoundaboutShape(270.0, clockwise = true))
+        assertEquals(CarManeuverSpec(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW_WITH_ANGLE, 2, 270), left)
+    }
+
+    @Test fun withoutAnExitNumberARoundaboutIsOnlyEntered() {
+        val instruction = RouteInstruction(type = "roundabout", text = "", modifier = "right")
+        assertEquals(CarManeuverSpec(Maneuver.TYPE_ROUNDABOUT_ENTER_CW), carManeuver(instruction, ManeuverKind.Roundabout, DrivingSide.Left, RoundaboutShape(90.0, true)))
+    }
+
+    @Test fun leftHandTrafficTurnsRoundaboutExitsAndUTurnsTheOtherWay() {
+        val exit = RouteInstruction(type = "exit roundabout", text = "")
+        assertEquals(Maneuver.TYPE_ROUNDABOUT_EXIT_CW, carManeuverType(exit, ManeuverKind.Straight, DrivingSide.Left))
+        assertEquals(Maneuver.TYPE_U_TURN_RIGHT, carManeuverType(ManeuverKind.UTurn, DrivingSide.Left))
+        assertEquals(LaneDirection.SHAPE_U_TURN_RIGHT, laneShape("uturn", DrivingSide.Left))
     }
 }
 

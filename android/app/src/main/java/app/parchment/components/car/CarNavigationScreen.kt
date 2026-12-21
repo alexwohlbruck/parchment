@@ -35,11 +35,12 @@ import app.parchment.lib.car.CarShownEstimate
 import app.parchment.lib.car.CarTimeColor
 import app.parchment.lib.car.carDistance
 import app.parchment.lib.car.carLanes
+import app.parchment.lib.car.carManeuver
 import app.parchment.lib.car.carManeuverType
-import app.parchment.lib.car.carRoundaboutExit
 import app.parchment.lib.car.carShownEstimate
 import app.parchment.lib.car.carStepSeconds
 import app.parchment.lib.car.carTimeColor
+import app.parchment.lib.directions.DrivingSide
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.guidance.DistanceUnit
@@ -48,6 +49,8 @@ import app.parchment.lib.guidance.lanesAhead
 import app.parchment.lib.guidance.offerHeadline
 import app.parchment.lib.guidance.roadLabel
 import app.parchment.lib.guidance.roadText
+import app.parchment.lib.guidance.ManeuverLook
+import app.parchment.lib.guidance.maneuverLook
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.stores.UnitSystem
 import app.parchment.stores.guidance.GuidanceState
@@ -152,8 +155,9 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         val progress = state.progress ?: return null
         val loading = state.status == GuidanceStatus.Rerouting
         if (progress.turnAround != null) {
+            val side = state.route?.drivingSide ?: DrivingSide.Right
             val step = Step.Builder(t.t("guidance.banner.turnAround"))
-                .setManeuver(Maneuver.Builder(Maneuver.TYPE_U_TURN_LEFT).setIcon(CarGlyphs.maneuver(ManeuverKind.UTurn)).build()).build()
+                .setManeuver(Maneuver.Builder(carManeuverType(ManeuverKind.UTurn, side)).setIcon(CarGlyphs.maneuver(ManeuverLook(ManeuverKind.UTurn, side = side))).build()).build()
             return RoutingInfo.Builder().setCurrentStep(step, distance(0.0)).build()
         }
         val next = progress.summary.next ?: return null
@@ -167,14 +171,17 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
 
     private fun step(next: NavStep, state: GuidanceState, lanes: Boolean): Step {
         val kind = next.kind
-        val maneuver = Maneuver.Builder(carManeuverType(next.instruction, kind)).setIcon(CarGlyphs.maneuver(kind))
-        carRoundaboutExit(next.instruction)?.takeIf { next.instruction.type == "roundabout" || next.instruction.type == "rotary" }
-            ?.let(maneuver::setRoundaboutExitNumber)
+        val side = state.route?.drivingSide ?: DrivingSide.Right
+        val look = state.route?.let { maneuverLook(it, next) } ?: ManeuverLook(kind)
+        val spec = carManeuver(next.instruction, kind, side, look.shape)
+        val maneuver = Maneuver.Builder(spec.type).setIcon(CarGlyphs.maneuver(look))
+        spec.exitNumber?.let(maneuver::setRoundaboutExitNumber)
+        spec.exitAngle?.let(maneuver::setRoundaboutExitAngle)
         val road = app.parchment.lib.guidance.bannerRoad(next.instruction, kind, state.destinationLabel, t)
         val step = Step.Builder(carTitle(road)).setManeuver(maneuver.build()).setRoad(road)
         val plan = state.lanePlans[next.index]
         if (lanes && plan != null) {
-            carLanes(plan, kind).forEach { directions ->
+            carLanes(plan, kind, side).forEach { directions ->
                 step.addLane(Lane.Builder().apply { directions.forEach { addDirection(LaneDirection.create(it.shape, it.recommended)) } }.build())
             }
             step.setLanesImage(CarGlyphs.lanes(plan, kind))

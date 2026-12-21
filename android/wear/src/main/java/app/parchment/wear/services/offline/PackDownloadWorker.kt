@@ -23,25 +23,20 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.parchment.wear.MainActivity
 import app.parchment.wear.container
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Fetches saved areas' packs on the charger and on an unmetered network (31l *Downloading*), holding a high-bandwidth
+ * Fetches saved areas on the charger and on an unmetered network (31l *Downloading*), holding a high-bandwidth
  * network while it runs and showing its progress in a notification.
  */
 class PackDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val container = applicationContext.container
         setForeground(foreground(0))
-        val outcome = withFastNetwork(applicationContext) { network ->
-            try {
-                container.offlineDownloads.run(network?.socketFactory) { _, percent -> setForegroundAsync(foreground(percent)) }
-            } catch (e: IOException) {
-                DownloadRun.Later
-            }
+        val outcome = withFastNetwork(applicationContext) {
+            container.offlineDownloads.run { _, percent -> setForegroundAsync(foreground(percent)) }
         }
         return if (outcome == DownloadRun.Done) Result.success() else Result.retry()
     }
@@ -95,7 +90,7 @@ class PackDownloadWorker(context: Context, params: WorkerParameters) : Coroutine
             WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
-        /** A daily look for packs drawn from an older map, kept only while any area is saved. */
+        /** A daily look for areas due a refresh, kept only while any area is saved. */
         fun keepFresh(context: Context, any: Boolean) {
             val work = WorkManager.getInstance(context)
             if (!any) {
@@ -114,10 +109,11 @@ class PackDownloadWorker(context: Context, params: WorkerParameters) : Coroutine
 }
 
 /**
- * Runs [block] on a Wi-Fi network asked for just for it, released afterwards (Google's network guidance for bulk
- * transfers); on the default network when none is granted within 10 s.
+ * Runs [block] with the app bound to a Wi-Fi network asked for just for it, released afterwards (Google's network
+ * guidance for bulk transfers): the engine's offline downloads take no socket factory. On the default network when
+ * none is granted within 10 s.
  */
-private suspend fun <T> withFastNetwork(context: Context, block: suspend (Network?) -> T): T {
+private suspend fun <T> withFastNetwork(context: Context, block: suspend () -> T): T {
     val connectivity = context.getSystemService(ConnectivityManager::class.java)
     val granted = CompletableDeferred<Network>()
     val callback = object : ConnectivityManager.NetworkCallback() {
@@ -131,9 +127,12 @@ private suspend fun <T> withFastNetwork(context: Context, block: suspend (Networ
         .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
         .build()
     val requested = runCatching { connectivity.requestNetwork(request, callback) }.isSuccess
+    val network = if (requested) withTimeoutOrNull(NETWORK_WAIT_MS) { granted.await() } else null
+    network?.let(connectivity::bindProcessToNetwork)
     return try {
-        block(if (requested) withTimeoutOrNull(NETWORK_WAIT_MS) { granted.await() } else null)
+        block()
     } finally {
+        if (network != null) connectivity.bindProcessToNetwork(null)
         if (requested) runCatching { connectivity.unregisterNetworkCallback(callback) }
     }
 }

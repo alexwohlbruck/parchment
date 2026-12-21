@@ -24,16 +24,14 @@ import app.parchment.wear.services.link.PhoneLink
 import app.parchment.wear.services.location.WatchLocation
 import app.parchment.types.Coordinates
 import app.parchment.wear.services.device.DeviceConditions
-import app.parchment.wear.services.map.OfflineTiles
+import app.parchment.wear.services.map.OfflineRegions
 import app.parchment.wear.services.map.RouteCorridor
-import app.parchment.wear.services.map.TileDiskCache
+import app.parchment.wear.services.map.WatchMapStyle
 import app.parchment.wear.services.offline.OfflineAreasService
 import app.parchment.wear.services.offline.OfflineDownloads
-import app.parchment.wear.services.offline.PackClient
+import app.parchment.wear.lib.offline.AreaPhase
 import app.parchment.wear.services.offline.PackDownloadWorker
 import app.parchment.wear.stores.OfflineStore
-import app.parchment.wear.services.map.TileLoader
-import app.parchment.wear.services.map.TileSource
 import app.parchment.wear.stores.SessionStore
 import app.parchment.wear.stores.WatchStore
 import app.parchment.wear.lib.i18n.translate
@@ -95,15 +93,13 @@ class WearContainer(context: Context) {
     val haptics = HapticPlayer(context)
     val images = ImageStore(File(context.filesDir, "images"))
 
-    /** Where map tiles come from: the API, unless a debug launch points at a test tile server (`--es tile-server`). */
+    /** Whose proxy serves the map's tiles: the API, unless a debug launch names another server (`--es tile-server`). */
     @Volatile var tileServer: String? = null
     val conditions = DeviceConditions(context)
-    private val offlineRoot = File(context.filesDir, "offline")
-    val offlineTiles = OfflineTiles(offlineRoot)
-    private val tileSource = TileSource({ tileServer ?: api.baseUrl }, sessions::token)
-    private val tileCache = TileDiskCache(File(context.cacheDir, "tiles"))
-    val tiles = TileLoader(tileSource, tileCache, scope, offlineTiles, File(offlineRoot, "manifest.json"))
-    val corridor = RouteCorridor(tiles, tileSource, offlineTiles, tileCache, conditions, scope)
+    val mapStyle = WatchMapStyle(context)
+    suspend fun mapStyleUrl(): String = mapStyle.url(tileServer ?: api.baseUrl)
+    private val regions = OfflineRegions(context, ::mapStyleUrl)
+    val corridor = RouteCorridor(regions, conditions, scope)
     val offline = OfflineStore(sealed)
     val altimeter = AltimeterStore(context.getSystemService(SensorManager::class.java)) { runCatching { LocationServices.getFusedLocationProviderClient(context).lastLocation.await() }.getOrNull() }
     val marked = MarkedLocationsStore(sealed, phone)
@@ -125,8 +121,8 @@ class WearContainer(context: Context) {
         store, phone, speech,
     )
     val library = WatchLibraryService(api, store, translate)
-    val offlineAreas = OfflineAreasService(context, api, offline, offlineTiles, translate)
-    val offlineDownloads = OfflineDownloads(offline, offlineTiles, PackClient({ tileServer ?: api.baseUrl }, sessions::token), tiles::loadManifest)
+    val offlineAreas = OfflineAreasService(context, api, offline, regions, scope, translate)
+    val offlineDownloads = OfflineDownloads(offline, regions)
     val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, library, translate)
     private val push = WatchPushService(context, api, BuildConfig.VERSION_NAME)
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
@@ -146,16 +142,25 @@ class WearContainer(context: Context) {
         arrival.wipe()
         guide.session.stop()
         images.clear()
-        tiles.wipe()
         corridor.clear()
         PackDownloadWorker.cancel(context)
         offline.clear()
-        offlineTiles.clear()
+        scope.launch { regions.wipe() }
         marked.clear()
         backtrack.clear()
         glance.clear()
         ongoing.guidance(null)
         ongoing.stopCountdown()
+    }
+
+    /** Areas saved before the watch drew the vector map held raster packs: drop the files and fetch each area again. */
+    private fun retireRasterPacks(context: Context) {
+        val raster = File(context.filesDir, "offline")
+        if (!raster.exists()) return
+        raster.deleteRecursively()
+        File(context.cacheDir, "tiles").deleteRecursively()
+        offline.update { areas -> areas.map { it.copy(phase = AreaPhase.Pending, progress = 0f, bytes = 0) } }
+        if (offline.areas.value.isNotEmpty()) PackDownloadWorker.schedule(context)
     }
 
     init {
@@ -192,15 +197,14 @@ class WearContainer(context: Context) {
                 }
             }
         }
-        scope.launch { offline.areas.collect(offlineTiles::use) }
+        retireRasterPacks(context)
         scope.launch {
             offline.areas.map { it.isNotEmpty() }.distinctUntilChanged().dropWhile { !it }.collect { any -> PackDownloadWorker.keepFresh(context, any) }
         }
         scope.launch {
             store.phone.map { it?.offlineAreas }.distinctUntilChanged().collect { areas ->
                 if (areas == null || sessions.session.value == null) return@collect
-                val manifest = tiles.loadManifest() ?: return@collect
-                offlineAreas.syncFromPhone(areas, tiles.style?.first ?: manifest.variant(dark = true), tiles.style?.second ?: manifest.scales.max())
+                offlineAreas.syncFromPhone(areas)
             }
         }
         // The corridor follows the trip the watch guides, and goes when it ends.

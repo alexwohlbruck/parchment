@@ -18,11 +18,9 @@ import androidx.compose.material.icons.filled.LocationSearching
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,10 +43,10 @@ import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.DownloadForOffline
 import app.parchment.lib.map.GeoBounds
 import app.parchment.lib.map.WorldCamera
-import app.parchment.lib.map.TileId
-import app.parchment.lib.map.TilePyramid
 import app.parchment.lib.map.Viewport
 import app.parchment.lib.map.saveAreaBounds
+import app.parchment.lib.map.WorldPoint
+import app.parchment.lib.map.coordinatesOf
 import app.parchment.types.Coordinates
 import app.parchment.wear.R
 import app.parchment.wear.components.map.MapCameraState
@@ -58,11 +56,9 @@ import app.parchment.wear.components.map.MapCreditsButton
 import app.parchment.wear.components.map.MapPin
 import app.parchment.wear.components.map.UNPLACED_ZOOM
 import app.parchment.wear.services.location.MapFix
-import app.parchment.wear.services.map.TileLoader
 import app.parchment.wear.stores.ImageStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.launch
 
 /**
  * The full map (31i *The map screen*): the canvas edge to edge under the scaffold's time, Recentre at the end edge,
@@ -71,7 +67,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MapScreen(
     content: MapContent,
-    loader: TileLoader,
+    styleUrl: String?,
     fixes: () -> Flow<MapFix>,
     locationGranted: () -> Boolean,
     lastKnown: Coordinates?,
@@ -80,6 +76,8 @@ fun MapScreen(
     swipeState: SwipeToDismissBoxState,
     search: () -> Unit,
     offline: Boolean = false,
+    /** Whether a saved area or the route's corridor holds this point. */
+    covered: (Coordinates) -> Boolean = { false },
     saved: (GeoBounds) -> Boolean = { false },
     saveArea: ((WorldCamera, Viewport) -> Unit)? = null,
     openOptions: (() -> Unit)? = null,
@@ -88,7 +86,6 @@ fun MapScreen(
     open: (MapPin) -> Unit,
 ) {
     val view = LocalView.current
-    val scope = rememberCoroutineScope()
     var granted by remember { mutableStateOf(locationGranted()) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted = locationGranted() }
     LaunchedEffect(Unit) { if (!granted) ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
@@ -99,15 +96,13 @@ fun MapScreen(
     }
     var selected by remember { mutableStateOf(content.focus) }
     val pin = content.pins.firstOrNull { it.id == selected }
-    val manifest by loader.manifest.collectAsState()
     ScreenScaffold {
         Box(Modifier.fillMaxSize()) {
             MapCanvas(
-                state, content, loader, fix, images, metric,
+                state, content, styleUrl, fix, images, metric,
                 modifier = Modifier.fillMaxSize().edgeSwipeToDismiss(swipeState),
                 selected = selected,
                 select = { selected = it },
-                offline = offline,
                 longPress = markHere?.let { mark ->
                     {
                         fix?.let { here ->
@@ -118,10 +113,7 @@ fun MapScreen(
                 },
             )
             val viewport = state.viewport
-            val centre = TilePyramid.idealZoom(state.camera.zoom).coerceIn(0, MAX_TILE_ZOOM).let { z ->
-                TileId(z, (state.camera.x * (1 shl z)).toInt(), (state.camera.y * (1 shl z)).toInt())
-            }
-            val notSaved = offline && !loader.offlineCovers(centre)
+            val notSaved = offline && state.placed && !covered(coordinatesOf(WorldPoint(state.camera.x, state.camera.y)))
             if (saveArea != null && viewport != null) {
                 val already = saved(saveAreaBounds(state.camera, viewport, marginM = 0.0))
                 FilledTonalIconButton(
@@ -148,14 +140,14 @@ fun MapScreen(
                     state.following = true
                     fix?.let { here ->
                         val zoom = if (state.camera.zoom < RECENTRE_BELOW) MapContent.FOCUS_ZOOM else state.camera.zoom
-                        scope.launch { state.animateTo(WorldCamera.centredOn(here.lat, here.lng, zoom)) }
+                        state.moveTo(WorldCamera.centredOn(here.lat, here.lng, zoom), MapCameraState.ZOOM_MS)
                     }
                 },
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
             ) {
                 Icon(if (state.following) Icons.Filled.MyLocation else Icons.Filled.LocationSearching, stringResource(R.string.watch__map__recentre))
             }
-            if (!notSaved) MapCreditsButton(manifest?.creditLines.orEmpty())
+            if (!notSaved) MapCreditsButton(state.credits)
             Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (notSaved) {
                     Text(
@@ -176,7 +168,6 @@ fun MapScreen(
 }
 
 private const val RECENTRE_BELOW = 13.0
-private const val MAX_TILE_ZOOM = 18
 /** A side button with its edge margin and 4 dp of air. */
 private val SIDE_BUTTONS_WIDTH = 8.dp + IconButtonDefaults.DefaultButtonSize + 4.dp
 /** The face narrows above the middle, so the upper of two stacked buttons sits further in. */

@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -213,6 +214,8 @@ private fun SignedIn(
     val received by container.store.guidance.collectAsStateWithLifecycle()
     val routeSteps by container.store.steps.collectAsStateWithLifecycle()
     val glance by container.glance.data.collectAsStateWithLifecycle()
+    val session by container.sessions.session.collectAsStateWithLifecycle()
+    val mapStyleUrl by produceState<String?>(null, session?.server) { value = container.mapStyleUrl() }
     val here = suspend { deps.here()?.let { Coordinates(it.lat, it.lng) } }
     val home = remember { HomeViewModel(scope, deps::here, deps::estimate) }
     val local by container.guide.session.state.collectAsStateWithLifecycle()
@@ -250,7 +253,7 @@ private fun SignedIn(
     }
     val mapSlot: MapSlot = { content, modifier ->
         val live by remember(content.follow) { if (content.follow && deps.mapLocationGranted()) deps.fixes() else emptyFlow() }.collectAsStateWithLifecycle(null)
-        MapPreview(content, container.tiles, live, container.images, metric, open = { openMap(content) }, modifier)
+        MapPreview(content, mapStyleUrl, live, container.images, metric, open = { openMap(content) }, modifier)
     }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun routeTo(place: WatchPlace, mode: TravelMode = modeFor(container.store.context.value, place)) =
@@ -367,15 +370,12 @@ private fun SignedIn(
             }
             val content = mapContent.copy(pins = mapContent.pins + markedLocations.map { MapPin.marked(it, markedName) }, trail = recorded?.line.orEmpty())
             MapScreen(
-                content, container.tiles, deps::fixes, deps::mapLocationGranted, fix, container.images, metric, swipe,
+                content, mapStyleUrl, deps::fixes, deps::mapLocationGranted, fix, container.images, metric, swipe,
                 search = { nav.navigate(SEARCH) },
                 offline = !online,
+                covered = { at -> container.corridor.covers(at.lat, at.lng) || areas.any { it.phase == AreaPhase.Ready && it.bounds.contains(at.lat, at.lng) } },
                 saved = { screen -> areas.any { it.phase != AreaPhase.Failed && it.bounds.encloses(screen) } },
-                saveArea = { camera, viewport ->
-                    container.tiles.style?.let { (variant, scale) ->
-                        container.scope.launch { container.offlineAreas.save(saveAreaBounds(camera, viewport), variant, scale) }
-                    }
-                },
+                saveArea = { camera, viewport -> container.scope.launch { container.offlineAreas.save(saveAreaBounds(camera, viewport)) } },
                 openOptions = { nav.navigate(MAP_OPTIONS) },
                 markHere = { here -> MapPin.marked(container.marked.mark(here.lat, here.lng, elevation), markedName).id.also { scope.launch { container.marked.flush() } } },
             ) { pin ->

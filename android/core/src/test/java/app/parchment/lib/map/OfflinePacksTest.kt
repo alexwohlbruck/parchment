@@ -42,12 +42,10 @@ class OfflinePacksTest {
     }
 
     @Test
-    fun refreshesOnlyOldPacksFromAnOlderMap() {
+    fun refreshesAreasKeptOver60Days() {
         val day = 24L * 60 * 60 * 1000
-        assertTrue(packNeedsRefresh("a", "b", 0, 61 * day))
-        assertFalse(packNeedsRefresh("a", "b", 0, 59 * day))
-        assertFalse(packNeedsRefresh("a", "a", 0, 100 * day))
-        assertFalse(packNeedsRefresh("a", null, 0, 100 * day))
+        assertTrue(packNeedsRefresh(0, 61 * day))
+        assertFalse(packNeedsRefresh(0, 59 * day))
     }
 
     @Test

@@ -6,7 +6,7 @@ import org.junit.Test
 
 class OfflineAreasTest {
     private fun area(id: String, phase: AreaPhase = AreaPhase.Pending, progress: Float = 0f, source: AreaSource = AreaSource.Watch) =
-        OfflineArea(id, id, -80.86, 35.21, -80.83, 35.24, source, "watch-dark", 2, phase = phase, progress = progress)
+        OfflineArea(id, id, -80.86, 35.21, -80.83, 35.24, source, phase = phase, progress = progress)
 
     @Test
     fun aPendingPackWaitsForWifiThenTheCharger() {
@@ -16,9 +16,9 @@ class OfflineAreasTest {
     }
 
     @Test
-    fun oneShareCoversRenderingAndDownloading() {
-        assertEquals(AreaStatus.Downloading(20), areaStatus(area("a", AreaPhase.Rendering, 0.4f), unmetered = true, charging = true))
-        assertEquals(AreaStatus.Downloading(75), areaStatus(area("a", AreaPhase.Downloading, 0.5f), unmetered = true, charging = true))
+    fun showsTheDownloadsPercent() {
+        assertEquals(AreaStatus.Downloading(50), areaStatus(area("a", AreaPhase.Downloading, 0.5f), unmetered = true, charging = true))
+        assertEquals(AreaStatus.Downloading(99), areaStatus(area("a", AreaPhase.Downloading, 1f), unmetered = true, charging = true))
         assertEquals(AreaStatus.Ready, areaStatus(area("a", AreaPhase.Ready), unmetered = false, charging = false))
         assertEquals(AreaStatus.Failed, areaStatus(area("a", AreaPhase.Failed), unmetered = true, charging = true))
     }
@@ -27,12 +27,12 @@ class OfflineAreasTest {
     fun followsThePhonesListAndLeavesTheWatchsOwn() {
         val own = area("own")
         val kept = area("phone-1", AreaPhase.Ready, source = AreaSource.Phone)
-        val gone = area("phone-2", AreaPhase.Ready, source = AreaSource.Phone).copy(packId = "p2")
+        val gone = area("phone-2", AreaPhase.Ready, source = AreaSource.Phone)
         val phone = listOf(
             WatchOfflineArea("1", "Uptown", -80.86, 35.21, -80.83, 35.24),
             WatchOfflineArea("3", "NoDa", -80.82, 35.24, -80.80, 35.26),
         )
-        val (next, removed) = syncPhoneAreas(listOf(own, kept, gone), phone, "watch-dark", 2, nowMs = 5)
+        val (next, removed) = syncPhoneAreas(listOf(own, kept, gone), phone, nowMs = 5)
         assertEquals(listOf("own", "phone-1", "phone-3"), next.map { it.id })
         assertEquals(listOf(gone), removed)
         assertEquals("Uptown", next[1].name)
@@ -42,9 +42,8 @@ class OfflineAreasTest {
 
     @Test
     fun anAreaThePhoneRedrewIsFetchedAgain() {
-        val kept = area("phone-1", AreaPhase.Ready, source = AreaSource.Phone).copy(packId = "p1")
-        val (next, _) = syncPhoneAreas(listOf(kept), listOf(WatchOfflineArea("1", "Uptown", -80.9, 35.2, -80.8, 35.3)), "watch-dark", 2, nowMs = 5)
+        val kept = area("phone-1", AreaPhase.Ready, source = AreaSource.Phone)
+        val (next, _) = syncPhoneAreas(listOf(kept), listOf(WatchOfflineArea("1", "Uptown", -80.9, 35.2, -80.8, 35.3)), nowMs = 5)
         assertEquals(AreaPhase.Pending, next.single().phase)
-        assertEquals(null, next.single().packId)
     }
 }

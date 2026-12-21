@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/** The saved areas (31l), sealed like the context since they name where the user goes. Pack files live beside it. */
+/** The saved areas (31l), sealed like the context since they name where the user goes. Their maps are the engine's offline regions. */
 class OfflineStore(private val secure: SecureStore?) {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     private val serializer = ListSerializer(OfflineArea.serializer())
     private val _areas = MutableStateFlow(secure?.read(KEY)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty())
     val areas: StateFlow<List<OfflineArea>> = _areas.asStateFlow()

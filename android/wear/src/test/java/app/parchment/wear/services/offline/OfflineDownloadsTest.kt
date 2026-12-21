@@ -1,146 +1,107 @@
 package app.parchment.wear.services.offline
 
-import app.parchment.lib.map.RasterManifest
-import app.parchment.lib.map.TileId
+import app.parchment.lib.map.GeoBounds
 import app.parchment.wear.lib.offline.AreaPhase
 import app.parchment.wear.lib.offline.AreaSource
+import app.parchment.wear.lib.offline.OFFLINE_CAP_BYTES
 import app.parchment.wear.lib.offline.OfflineArea
-import app.parchment.wear.services.map.OfflineTiles
+import app.parchment.wear.services.map.RegionDownloader
+import app.parchment.wear.services.map.RegionResult
 import app.parchment.wear.stores.OfflineStore
-import java.io.File
-import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
-import mockwebserver3.Dispatcher
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import mockwebserver3.RecordedRequest
-import okio.Buffer
-import org.junit.After
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
-/** Against a server answering as 31l's endpoints do, with the shared PMTiles fixture as the pack. */
 class OfflineDownloadsTest {
-    private val pack = File("../core/src/test/resources/pmtiles/pack.pmtiles").readBytes()
-    private val packId = "a".repeat(32)
-    private val server = MockWebServer()
-    private val requests = mutableListOf<RecordedRequest>()
-    private var statusCalls = 0
-    private var createStatus = 202
-    private lateinit var root: File
-    private lateinit var store: OfflineStore
-    private lateinit var tiles: OfflineTiles
-    private lateinit var downloads: OfflineDownloads
+    private val day = 24L * 60 * 60 * 1000
 
-    private val manifest = RasterManifest("v1", listOf("watch-dark"), template = "/tiles/raster/{version}/{variant}/{scale}/{z}/{x}/{y}.webp")
+    private class FakeRegions(var answer: (String) -> RegionResult = { RegionResult.Done(1_000) }) : RegionDownloader {
+        val downloads = mutableListOf<Pair<String, Boolean>>()
+        val deleted = mutableListOf<String>()
 
-    @Before
-    fun setUp() {
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                requests += request
-                val path = request.url.encodedPath
-                return when {
-                    path == "/tiles/raster/packs" && createStatus != 202 -> MockResponse.Builder().code(createStatus).body("{}").build()
-                    path == "/tiles/raster/packs" -> MockResponse.Builder().code(202).body("""{"packId":"$packId","tileCount":5045,"estimatedBytes":121080000}""").build()
-                    path == "/tiles/raster/packs/$packId" -> {
-                        statusCalls++
-                        val ready = statusCalls > 1
-                        MockResponse.Builder().body("""{"status":"${if (ready) "ready" else "rendering"}","progress":${if (ready) 1 else 0.5},"bytes":${if (ready) pack.size else null},"version":"v1"}""").build()
-                    }
-                    path == "/tiles/raster/packs/$packId/file" -> {
-                        val from = request.headers["Range"]?.removePrefix("bytes=")?.removeSuffix("-")?.toInt()
-                        if (from == null) {
-                            MockResponse.Builder().body(Buffer().write(pack)).addHeader("ETag", "\"e\"").build()
-                        } else {
-                            MockResponse.Builder().code(206).body(Buffer().write(pack.copyOfRange(from, pack.size)))
-                                .addHeader("Content-Range", "bytes $from-${pack.size - 1}/${pack.size}").addHeader("ETag", "\"e\"").build()
-                        }
-                    }
-                    else -> MockResponse.Builder().code(404).build()
-                }
-            }
+        override suspend fun download(id: String, bounds: GeoBounds, refresh: Boolean, progress: (Float) -> Unit): RegionResult {
+            downloads += id to refresh
+            progress(0.5f)
+            return answer(id)
         }
-        server.start()
-        root = Files.createTempDirectory("offline").toFile()
-        store = OfflineStore(null)
-        tiles = OfflineTiles(root)
-        val url = server.url("/").toString().trimEnd('/')
-        downloads = OfflineDownloads(store, tiles, PackClient({ url }, { "token" }), { manifest }, clock = { 1_000L }, pollMs = 0)
+
+        override suspend fun delete(id: String) {
+            deleted += id
+        }
     }
 
-    @After
-    fun tearDown() {
-        server.close()
-        root.deleteRecursively()
-    }
+    private fun area(id: String, phase: AreaPhase = AreaPhase.Pending, bytes: Long = 0, downloadedAtMs: Long = 0, usedAtMs: Long = 0) =
+        OfflineArea(id, id, -80.86, 35.21, -80.83, 35.24, AreaSource.Watch, phase = phase, bytes = bytes, downloadedAtMs = downloadedAtMs, usedAtMs = usedAtMs)
 
-    private fun save(id: String = "uptown") = store.update {
-        it + OfflineArea(id, "Uptown", -80.86, 34.9, -80.8, 35.0, AreaSource.Watch, "watch-dark", 2, usedAtMs = 1)
+    private fun store(vararg areas: OfflineArea) = OfflineStore(null).apply { update { areas.toList() } }
+
+    @Test
+    fun fetchesANewAreaAfterClearingAnyOldRegion() = runTest {
+        val regions = FakeRegions()
+        val store = store(area("a"))
+        val percents = mutableListOf<Int>()
+        assertEquals(DownloadRun.Done, OfflineDownloads(store, regions, clock = { 7 }).run { _, p -> percents += p })
+        assertEquals(listOf("a"), regions.deleted)
+        assertEquals(listOf("a" to false), regions.downloads)
+        assertEquals(listOf(50), percents)
+        val done = store.area("a")!!
+        assertEquals(AreaPhase.Ready, done.phase)
+        assertEquals(1_000L, done.bytes)
+        assertEquals(7L, done.downloadedAtMs)
     }
 
     @Test
-    fun makesWaitsAndDownloadsAPackThenReadsTilesFromIt() = runTest {
-        save()
-        assertEquals(DownloadRun.Done, downloads.run())
-        val area = store.area("uptown")!!
-        assertEquals(AreaPhase.Ready, area.phase)
-        assertEquals(packId, area.packId)
-        assertEquals(pack.size.toLong(), area.bytes)
-        assertEquals("v1", area.version)
-        assertEquals(1_000L, area.downloadedAtMs)
-        val created = requests.first()
-        assertEquals("POST", created.method)
-        assertEquals("Bearer token", created.headers["Authorization"])
-        assertTrue(created.body!!.utf8().contains("\"variant\":\"watch-dark\""))
-        assertEquals(2, statusCalls)
-        tiles.use(store.areas.value)
-        assertArrayEquals("14/4513/6490".toByteArray(), tiles.tile("watch-dark", 2, TileId(14, 4513, 6490)))
+    fun resumesAnInterruptedDownloadWithoutDeletingIt() = runTest {
+        val regions = FakeRegions()
+        OfflineDownloads(store(area("a", AreaPhase.Downloading)), regions).run()
+        assertEquals(emptyList<String>(), regions.deleted)
     }
 
     @Test
-    fun resumesAnInterruptedDownloadWithRange() = runTest {
-        save()
-        store.edit("uptown") { it.copy(packId = packId, phase = AreaPhase.Downloading) }
-        tiles.partFile(packId).writeBytes(pack.copyOfRange(0, 1_000))
-        File(tiles.partFile(packId).path + ".etag").writeText("\"e\"")
-        assertEquals(DownloadRun.Done, downloads.run())
-        val download = requests.last()
-        assertEquals("bytes=1000-", download.headers["Range"])
-        assertEquals("\"e\"", download.headers["If-Range"])
-        assertArrayEquals(pack, tiles.packFile(packId).readBytes())
-        assertEquals(AreaPhase.Ready, store.area("uptown")!!.phase)
+    fun aStalledNetworkWaitsForTheNextRun() = runTest {
+        val store = store(area("a"))
+        assertEquals(DownloadRun.Later, OfflineDownloads(store, FakeRegions { RegionResult.Later }).run())
+        assertEquals(AreaPhase.Downloading, store.area("a")!!.phase)
     }
 
     @Test
-    fun anAreaTooBigToSaveFails() = runTest {
-        createStatus = 413
-        save()
-        assertEquals(DownloadRun.Done, downloads.run())
-        assertEquals(AreaPhase.Failed, store.area("uptown")!!.phase)
+    fun aFailedAreaStopsAsking() = runTest {
+        val regions = FakeRegions { RegionResult.Failed }
+        val store = store(area("a"))
+        OfflineDownloads(store, regions).run()
+        OfflineDownloads(store, regions).run()
+        assertEquals(AreaPhase.Failed, store.area("a")!!.phase)
+        assertEquals(1, regions.downloads.size)
     }
 
     @Test
-    fun aBusyServerIsTriedAgainLater() = runTest {
-        createStatus = 503
-        save()
-        assertEquals(DownloadRun.Later, downloads.run())
-        assertEquals(AreaPhase.Pending, store.area("uptown")!!.phase)
+    fun revalidatesAreasKeptOver60Days() = runTest {
+        val regions = FakeRegions()
+        val store = store(area("old", AreaPhase.Ready, downloadedAtMs = 0), area("new", AreaPhase.Ready, downloadedAtMs = 50 * day))
+        OfflineDownloads(store, regions, clock = { 61 * day }).run()
+        assertEquals(listOf("old" to true), regions.downloads)
+        assertEquals(61 * day, store.area("old")!!.downloadedAtMs)
     }
 
     @Test
-    fun aPackFromAnOlderMapIsRefreshedAfterSixtyDays() = runTest {
-        save()
-        store.edit("uptown") { it.copy(phase = AreaPhase.Ready, packId = "b".repeat(32), version = "v0", downloadedAtMs = 0) }
-        tiles.packFile("b".repeat(32)).writeBytes(pack)
-        val later = OfflineDownloads(store, tiles, PackClient({ server.url("/").toString().trimEnd('/') }, { null }), { manifest }, clock = { 61L * 24 * 60 * 60 * 1000 }, pollMs = 0)
-        assertEquals(DownloadRun.Done, later.run())
-        val area = store.area("uptown")!!
-        assertEquals(packId, area.packId)
-        assertEquals("v1", area.version)
-        assertTrue(!tiles.packFile("b".repeat(32)).exists())
+    fun dropsTheOldestUnusedAreaPastTheCap() = runTest {
+        val regions = FakeRegions { RegionResult.Done(OFFLINE_CAP_BYTES / 2) }
+        val store = store(
+            area("stale", AreaPhase.Ready, bytes = OFFLINE_CAP_BYTES / 2, downloadedAtMs = 1, usedAtMs = 1),
+            area("used", AreaPhase.Ready, bytes = OFFLINE_CAP_BYTES / 4, downloadedAtMs = 1, usedAtMs = 9),
+            area("new"),
+        )
+        OfflineDownloads(store, regions, clock = { 10 }).run()
+        assertEquals(listOf("used", "new"), store.areas.value.map { it.id })
+        assertEquals(listOf("new", "stale"), regions.deleted)
+    }
+
+    @Test
+    fun anAreaDeletedMidDownloadLeavesNoRegion() = runTest {
+        lateinit var store: OfflineStore
+        val regions = FakeRegions { id -> store.update { list -> list.filterNot { it.id == id } }; RegionResult.Done(1) }
+        store = store(area("a"))
+        OfflineDownloads(store, regions).run()
+        assertEquals(listOf("a", "a"), regions.deleted)
     }
 }

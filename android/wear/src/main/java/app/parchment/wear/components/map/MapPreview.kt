@@ -11,20 +11,19 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
 import app.parchment.lib.map.WorldCamera
 import app.parchment.wear.services.location.MapFix
-import app.parchment.wear.services.map.TileLoader
 import app.parchment.wear.stores.ImageStore
+
+/** How a screen embeds a map preview without knowing about the engine or location. */
+typealias MapSlot = @Composable (content: MapContent, modifier: Modifier) -> Unit
 
 /**
  * A still map in a stock `Card` for a list (31i *Previews in lists*): the crown keeps scrolling the list, a tap
  * opens the full map.
  */
-/** How a screen embeds a map preview without knowing about tiles or location. */
-typealias MapSlot = @Composable (content: MapContent, modifier: Modifier) -> Unit
-
 @Composable
 fun MapPreview(
     content: MapContent,
-    loader: TileLoader,
+    styleUrl: String?,
     fix: MapFix?,
     images: ImageStore,
     metric: Boolean,
@@ -35,7 +34,7 @@ fun MapPreview(
     val state = remember(content) { MapCameraState(WorldCamera(0.5, 0.5, UNPLACED_ZOOM), following = content.follow) }
     Card(onClick = open, modifier = modifier.fillMaxWidth(), transformation = transformation) {
         MapCanvas(
-            state, content, loader, fix, images, metric,
+            state, content, styleUrl, fix, images, metric,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.small),
             interactive = false,
             selected = content.focus,

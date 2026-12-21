@@ -61,9 +61,8 @@ fun lineLengthM(line: List<Coordinates>): Double = line.zipWithNext().sumOf { (a
     kotlin.math.sqrt(dLat * dLat + dLng * dLng)
 }
 
-/** A pack drawn from an older map is refreshed once it has been kept 60 days (31l *Downloading*). */
-fun packNeedsRefresh(packVersion: String, currentVersion: String?, downloadedAtMs: Long, nowMs: Long): Boolean =
-    currentVersion != null && packVersion != currentVersion && nowMs - downloadedAtMs > REFRESH_AFTER_MS
+/** A saved area is revalidated once it has been kept 60 days (31l *Downloading*). */
+fun packNeedsRefresh(downloadedAtMs: Long, nowMs: Long): Boolean = nowMs - downloadedAtMs > REFRESH_AFTER_MS
 
 const val REFRESH_AFTER_MS = 60L * 24 * 60 * 60 * 1000
 

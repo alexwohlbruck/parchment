@@ -1,3 +1,5 @@
+import org.gradle.work.DisableCachingByDefault
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -62,6 +64,36 @@ android {
 
 tasks.named("preBuild") { dependsOn(":app:exportNativeStrings") }
 
+/** Copies the web export's `watch-mono` style, the only map style the watch draws, into the APK as `map/watch-mono.json`. */
+@DisableCachingByDefault(because = "A plain copy")
+abstract class BundleWatchStyle : DefaultTask() {
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val stylesDir: DirectoryProperty
+
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val styles = stylesDir.get().asFile
+        @Suppress("UNCHECKED_CAST")
+        val manifest = groovy.json.JsonSlurper().parse(File(styles, "manifest.json")) as Map<String, Any?>
+        val name = (manifest["vectorWatchStyles"] as? Map<String, String>)?.get("watch-mono")
+            ?: error("The style export has no watch-mono; run `bun run export:styles` in web/")
+        val out = File(outputDir.get().asFile, "map").apply { deleteRecursively(); mkdirs() }
+        File(styles, name).copyTo(File(out, "watch-mono.json"), overwrite = true)
+    }
+}
+
+val bundleWatchStyle = tasks.register<BundleWatchStyle>("bundleWatchStyle") {
+    dependsOn(":app:exportMapStyles")
+    stylesDir.set(rootProject.layout.projectDirectory.dir("../web/public/styles/v1"))
+    outputDir.set(layout.buildDirectory.dir("generated/watchStyle"))
+}
+
+androidComponents {
+    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(bundleWatchStyle, BundleWatchStyle::outputDir) }
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
@@ -79,6 +111,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.wear.compose.ui.tooling)
 
+    implementation(libs.maplibre)
     implementation(libs.play.services.wearable)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.play.services)

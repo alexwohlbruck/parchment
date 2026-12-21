@@ -16,12 +16,12 @@
 * Apple Watch: the turn list is a tap away during directions.
 * iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
 * Android: if Live Updates are off for Parchment, Settings → Navigation offers a way to turn them back on.
-* Apple Watch and Wear OS: a live map. Drag to look around, turn the crown to zoom, and see where you are, your route, your places and your friends.
+* Wear OS: a live map. Drag to look around, turn the crown to zoom, and see where you are, your route, your places and your friends.
 * Self-hosting: set `GOOGLE_MAPS_API_KEY` to turn on Google search, place details and Photorealistic 3D without setting up the integration in the admin screens.
 * Apple Watch and Wear OS: work with your phone left at home. Sign in with your email, and your places, search, directions and departures load over Wi-Fi or cellular.
 * Search for "food" to find restaurants, fast food and food courts. Searching along your route now uses the same categories as regular search.
 * Apple Watch: places you open and searches you make on the watch show in its recents straight away.
-* Apple Watch and Wear OS: the live map draws Parchment's own map, with larger labels and wider roads that read at a glance, in light and dark.
+* Wear OS: the live map draws Parchment's own map, with larger labels and wider roads that read at a glance, in light and dark.
 * Apple Watch: turn-by-turn on the watch itself, with taps and an optional voice, even with your phone left behind, and hand it to your phone or back with one tap.
 * Wear OS: turn-by-turn on the watch itself, with taps and an optional voice, even with your phone left behind, and hand it to your phone or back with one tap.
 * Wear OS: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
@@ -33,15 +33,14 @@
 * Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
 * Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
 * Apple Watch and Wear OS: walking and cycling routes show how much you'll climb and descend, and during the trip, how far to the top.
-* Apple Watch and Wear OS: touch and hold the map to mark where you are. Marks sync to a private Marked locations collection through your phone.
+* Apple Watch and Wear OS: mark where you are, from Outdoors on Apple Watch or by touching and holding the map on Wear OS. Marks sync to a private Marked locations collection through your phone.
 * Apple Watch and Wear OS: record the path you walk and retrace it back to the start, even with no signal.
 * Apple Watch and Wear OS: find trails and trailheads nearby, with each trail's length and climb.
 * Apple Watch: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
-* Apple Watch: open any place from search, your saved places, a collection or the map to see whether it's open, its hours, address and rating, call it, save it, or get directions.
+* Apple Watch: open any place from search, your saved places or a collection to see whether it's open, its hours, address and rating, call it, save it, or get directions.
 * Apple Watch: pick from up to 3 routes before you start, each with its time, the street it takes or its lines, and when you'd arrive.
-* Apple Watch: browse your collections and the ones friends share with you, as a list and on the map.
+* Apple Watch: browse your collections and the ones friends share with you.
 * Apple Watch: search has 8 quick categories, and Siri can start directions home, to a saved place, or show what's leaving nearby.
-* Apple Watch: save map areas for no connection, from the watch's map or your iPhone's offline maps. They download on Wi-Fi while charging, and the map along your route is kept for the trip.
 * Timeline: flights show as flights, with a plane, the airports at each end ("LGA → CLT") and an arc on the map, even when your tracker missed them.
 * Timeline: tap a stay at one of your saved places to open that place.
 * iPhone Duo: the map fits every pose. Closed, controls sit beside the status bar; open, you get the iPad layout; half open, the map and your page split at the fold.
@@ -83,7 +82,7 @@
 * Android: the desktop list pane opens wider, matching the web, so place names and the directions controls fit.
 * My location shows your street address unless you're inside a place, instead of naming a statue or shop nearby.
 * New offline maps are named after their neighbourhood or suburb when there is one, with the date added if another map already has that name.
-* Apple Watch and Wear OS: the map's credits are tucked behind a small ⓘ button instead of sitting across the map.
+* Wear OS: the map's credits are tucked behind a small ⓘ button instead of sitting across the map.
 * Timeline: a stay is named by where you were, like "Home" or "139 Rogers Avenue", instead of the nearest place next door.
 * iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.

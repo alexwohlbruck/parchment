@@ -65,6 +65,8 @@ import app.parchment.wear.components.t
 import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
 import app.parchment.wear.components.LaneRow
+import app.parchment.wear.components.LocalAmbient
+import androidx.compose.foundation.layout.wrapContentHeight
 import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.maneuverKindOf
@@ -118,6 +120,7 @@ fun GuidanceScreen(
     }
     val pager = rememberPagerState(pageCount = { 3 })
     val away = local == null && isPhoneAway(received, now)
+    if (LocalAmbient.current?.ambient == true) return TurnPage(state, away, now, local, headings, metric, ambient = true)
     VerticalPagerScaffold(pagerState = pager, pageIndicator = { VerticalPageIndicator(pager, Modifier.clipToBounds()) }) {
         VerticalPager(state = pager) { page ->
             AnimatedPage(page, pager) {
@@ -131,17 +134,22 @@ fun GuidanceScreen(
     }
 }
 
+/** The turn, tinted (E6); dimmed, the same words in the content colour on black, with no bar to keep lit. */
 @Composable
-private fun TurnPage(state: WatchGuidanceState, away: Boolean, nowMs: Long, local: WatchGuidanceSession.Local?, headings: () -> Flow<Float?>, metric: Boolean) {
+private fun TurnPage(
+    state: WatchGuidanceState, away: Boolean, nowMs: Long, local: WatchGuidanceSession.Local?, headings: () -> Flow<Float?>, metric: Boolean,
+    ambient: Boolean = false,
+) {
     ScreenScaffold(
-        Modifier.background(MaterialTheme.colorScheme.primaryContainer),
+        if (ambient) Modifier else Modifier.background(MaterialTheme.colorScheme.primaryContainer),
         timeText = { TimeText(backgroundColor = Color.Transparent) },
     ) { padding ->
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
+        CompositionLocalProvider(LocalContentColor provides if (ambient) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer) {
             val inset = Modifier.fillMaxSize().padding(padding).padding(horizontal = (LocalConfiguration.current.screenWidthDp * ROUND_INSET).dp)
             val back = local?.backToRoute
-            if (back != null && !state.rerouting) BackToRouteContent(back, headings, metric, inset)
-            else TurnContent(state, away, nowMs, local?.scheduled == true, inset)
+            if (state.arrived) Text(stringResource(R.string.guidance__banner__arrived), inset.wrapContentHeight(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            else if (back != null && !state.rerouting) BackToRouteContent(back, headings, metric, inset)
+            else TurnContent(state, away, nowMs, local?.scheduled == true, inset, showProgress = !ambient)
         }
     }
 }
@@ -163,7 +171,7 @@ private fun BackToRouteContent(back: BackToRoute, headings: () -> Flow<Float?>, 
 }
 
 @Composable
-private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, scheduled: Boolean, modifier: Modifier) {
+private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, scheduled: Boolean, modifier: Modifier, showProgress: Boolean = true) {
     Column(
         modifier.alpha(if (away) 0.5f else 1f),
         verticalArrangement = Arrangement.Center,
@@ -209,7 +217,7 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, s
                 }
             }
         }
-        state.progress?.let { progress ->
+        state.progress?.takeIf { showProgress }?.let { progress ->
             val onTint = MaterialTheme.colorScheme.onPrimaryContainer
             val fraction by rememberUpdatedState(progress / 100f)
             LinearProgressIndicator(

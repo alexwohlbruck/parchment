@@ -42,6 +42,7 @@ playServicesWearable = "20.0.1"
 wearRemoteInteractions = "1.2.0"
 wearPhoneInteractions = "1.1.1"
 wearOngoing = "1.1.1"
+wearAmbient = "1.3.0"
 wearInput = "1.2.0"
 wearTiles = "1.6.2"
 protolayout = "1.4.2"
@@ -119,6 +120,7 @@ play-services-wearable = { module = "com.google.android.gms:play-services-wearab
 wear-remote-interactions = { module = "androidx.wear:wear-remote-interactions", version.ref = "wearRemoteInteractions" }
 wear-phone-interactions = { module = "androidx.wear:wear-phone-interactions", version.ref = "wearPhoneInteractions" }
 wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "wearOngoing" }
+wear-ambient = { module = "androidx.wear:wear", version.ref = "wearAmbient" }
 wear-input = { module = "androidx.wear:wear-input", version.ref = "wearInput" }
 wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wearTiles" }
 wear-tiles-renderer = { module = "androidx.wear.tiles:tiles-renderer", version.ref = "wearTiles" }

@@ -18,6 +18,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +73,8 @@ import app.parchment.wear.views.account.AccountScreen
 import app.parchment.wear.views.friends.FriendScreen
 import app.parchment.wear.views.friends.FriendsScreen
 import app.parchment.wear.views.guidance.GuidanceScreen
+import app.parchment.wear.components.AmbientSupport
+import app.parchment.wear.components.LocalAmbient
 import app.parchment.wear.views.guidance.GuidanceMapPage
 import app.parchment.wear.views.guidance.GuidanceViewModel
 import app.parchment.wear.views.guidance.VoiceScreen
@@ -106,6 +109,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     /** Where a tile, complication or notification asked to open. */
     private val opened = MutableStateFlow<String?>(null)
+    private val ambient = AmbientSupport(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,7 +121,9 @@ class MainActivity : ComponentActivity() {
         opened.value = intent.getStringExtra(EXTRA_OPEN)
         setContent {
             val context by container.store.context.collectAsStateWithLifecycle()
-            WearTheme(light = context?.settings?.light == true) { WatchApp(container, fixture, opened) }
+            CompositionLocalProvider(LocalAmbient provides ambient) {
+                WearTheme(light = context?.settings?.light == true && !ambient.ambient) { WatchApp(container, fixture, opened) }
+            }
         }
     }
 
@@ -300,6 +306,8 @@ private fun SignedIn(
         stop = NearbyViewModel(scope, { Coordinates(saved.lat, saved.lng) }, deps::boards, deps::alerts, translate, WatchTransitService.STOP_RADIUS_M, maxStations = 1, bullets = deps::bullets)
         nav.navigate(STOP)
     }
+    val ambient = LocalAmbient.current
+    LaunchedEffect(shownGuidance?.let { it.active || it.arrived }) { ambient?.guiding(shownGuidance?.let { it.active || it.arrived } == true) }
     // Guidance started, on the phone or here: show it, from wherever the user is.
     LaunchedEffect(shownGuidance?.active) {
         if (shownGuidance?.active == true && nav.currentDestination?.route !in setOf(GUIDANCE, GUIDANCE_STEPS, VOICE)) {

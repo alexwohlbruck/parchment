@@ -170,17 +170,22 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
             if role == .main {
                 savedPlaces.show(places: SavedPlacesStore().places, markers: [])
             } else {
-                setGuiding(guidance.session?.route, travelled: guidance.puck?.s ?? 0)
+                setGuiding(carSession?.route, travelled: guidance.puck?.s ?? 0)
             }
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeChanges() }
         }
     }
 
+    /// The phone's session when it's a drive, the only kind the car guides.
+    private var carSession: GuidanceStore.Session? {
+        guidance.session.flatMap { CarTrips.isCarTrip($0.segments) ? $0 : nil }
+    }
+
     /// While guiding, symbols other than place, road and water names give way to the road, as on the phone.
     private func applyDeclutter(_ style: MLNStyle? = nil) {
         guard let style = style ?? mapView.style else { return }
-        let guiding = guidance.session != nil
+        let guiding = carSession != nil
         for case let layer as MLNSymbolStyleLayer in style.layers
         where GuidanceDeclutter.hides(layer.identifier, sourceLayer: layer.sourceLayerIdentifier, stationStep: false) {
             layer.isVisible = !guiding
@@ -204,7 +209,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         }
         let lowPower = PowerStore.shared.saving
         let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
-        let fps = FrameCap.carFps(gesture: gesturing, guiding: guidance.session != nil, lowPower: lowPower, thermal: thermal,
+        let fps = FrameCap.carFps(gesture: gesturing, guiding: carSession != nil, lowPower: lowPower, thermal: thermal,
                                   heavy3d: settings.terrain3d)
         let preferred = MLNMapViewPreferredFramesPerSecond(rawValue: fps)
         if mapView.preferredFramesPerSecond != preferred { mapView.preferredFramesPerSecond = preferred }

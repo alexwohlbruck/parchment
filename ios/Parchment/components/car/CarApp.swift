@@ -21,6 +21,8 @@ final class CarApp: NSObject {
     private var planning: Task<Void, Never>?
     private var searching: Task<Void, Never>?
     private var searchResults: [CarPlace] = []
+    private var replan: (offer: CarTrips.Offer, alert: CPAlertTemplate)?
+    private var dismissedReplans: Set<String> = []
     private static let log = Logger(subsystem: "app.parchment", category: "car")
 
     init(interface: CPInterfaceController, window: CPWindow, dark: Bool) {
@@ -88,12 +90,49 @@ final class CarApp: NSObject {
             _ = AlternativeRoutesStore.shared.offer
             _ = GuidanceSettingsStore.shared.guidance
             _ = CarStore.shared.pendingPreview
+            _ = DirectionsStore.shared.drawnTrip
+            _ = RoutePreviewStore.shared.route
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeGuidance() }
         }
         guidance.update()
         refreshButtons()
+        updateReplan()
         if !guidance.isGuiding, let place = CarStore.shared.takePendingPreview() { choose(place) }
+    }
+
+    // MARK: Trips that aren't drives
+
+    /// The phone's trip when it isn't a drive: the car offers driving directions to the same place instead.
+    private var replanOffer: CarTrips.Offer? {
+        let preview = RoutePreviewStore.shared
+        let trip = CarTrips.phoneTrip(
+            guiding: store.session?.segments,
+            previewing: preview.route == nil ? nil : preview.trip.map { LegNavigation.segments($0, legIndex: preview.legIndex) },
+            planned: DirectionsStore.shared.drawnTrip?.segments)
+        return CarTrips.offer(trip, dismissed: dismissedReplans, unnamed: t("guidance.car.replan.unnamed"))
+    }
+
+    private func updateReplan() {
+        let offer = replanOffer
+        if let shown = replan, shown.offer != offer {
+            replan = nil
+            interface.dismissTemplate(animated: true) { _, _ in }
+        }
+        guard let offer, replan == nil, interface.presentedTemplate == nil else { return }
+        let drive = CPAlertAction(title: t("guidance.car.replan.accept"), style: .default) { [weak self] _ in self?.closeReplan(offer, drive: true) }
+        let dismiss = CPAlertAction(title: t("guidance.car.replan.dismiss"), style: .cancel) { [weak self] _ in self?.closeReplan(offer, drive: false) }
+        let alert = CPAlertTemplate(titleVariants: [t("guidance.car.replan.title", ["place": offer.place.title])], actions: [drive, dismiss])
+        replan = (offer, alert)
+        interface.presentTemplate(alert, animated: true) { _, _ in }
+    }
+
+    /// Either answer keeps the offer from coming back for this trip; Drive plans the drive and starts it at once.
+    private func closeReplan(_ offer: CarTrips.Offer, drive: Bool) {
+        dismissedReplans.insert(offer.key)
+        replan = nil
+        interface.dismissTemplate(animated: true) { _, _ in }
+        if drive { choose(offer.place, startWhenPlanned: true) }
     }
 
     // MARK: Buttons
@@ -243,14 +282,15 @@ final class CarApp: NSObject {
 
     // MARK: Preview
 
-    private func choose(_ place: CarPlace) {
+    /// The trip preview for `place`; `startWhenPlanned` starts the fastest drive at once.
+    private func choose(_ place: CarPlace, startWhenPlanned: Bool = false) {
         interface.popToRootTemplate(animated: true) { _, _ in }
         planning?.cancel()
         root.hideTripPreviews()
-        planning = Task { [weak self] in await self?.plan(place) }
+        planning = Task { [weak self] in await self?.plan(place, startWhenPlanned: startWhenPlanned) }
     }
 
-    private func plan(_ place: CarPlace) async {
+    private func plan(_ place: CarPlace, startWhenPlanned: Bool) async {
         let trips: [TripOption]
         do {
             trips = try await planner.plan(to: place)
@@ -277,6 +317,7 @@ final class CarApp: NSObject {
         preview = (place, choices, trip)
         root.showTripPreviews([trip], textConfiguration: textConfiguration)
         map.showPreview(choices.map { CarRoutes.line($0.trip) }, selected: 0)
+        if startWhenPlanned { return start(choices[0]) }
         #if DEBUG
         if LaunchOptions.carStart, !LaunchOptions.consumed("car-start") {
             try? await Task.sleep(for: .seconds(3))

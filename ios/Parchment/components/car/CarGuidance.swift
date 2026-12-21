@@ -21,7 +21,6 @@ final class CarGuidance {
     private var shownTrip: CarEstimates.Shown?
     private var shownStep: CarEstimates.Shown?
     private var maneuver: CPManeuver?
-    private var phoneOnlyAlert: CPNavigationAlert?
     private var offerAlert: (offer: AlternativeRoutesStore.Offer, alert: CPNavigationAlert)?
     private var continueAlert: CPNavigationAlert?
 
@@ -41,13 +40,12 @@ final class CarGuidance {
     static let lanesWithin = 800.0
 
     func update() {
-        updatePhoneOnly()
-        guard let session = store.session, Self.drives(session) else { return end() }
+        guard let session = store.session, CarTrips.isCarTrip(session.segments) else { return end() }
         if sessionStart != session.startedAt { begin(session) }
         guard let navigation else { return }
         map.setGuiding(session.route, travelled: store.puck?.s ?? 0)
         navigation.currentRoadNameVariants = roadNames(session)
-        if let status = status(session) {
+        if let status = status() {
             if shownStatus != status.key {
                 shownStatus = status.key
                 shownManeuvers = nil
@@ -62,10 +60,6 @@ final class CarGuidance {
     }
 
     // MARK: Starting and ending
-
-    private static func drives(_ session: GuidanceStore.Session) -> Bool {
-        session.segments.contains { TravelMode.canonical($0.mode) == "driving" }
-    }
 
     private func begin(_ session: GuidanceStore.Session) {
         navigation?.finishTrip()
@@ -124,12 +118,9 @@ final class CarGuidance {
     }
 
     /// What replaces the maneuver, as the phone banner's headline (`ManeuverBanner.headline`).
-    private func status(_ session: GuidanceStore.Session) -> Status? {
+    private func status() -> Status? {
         if store.isLocationOff { return Status(key: "locationOff", reason: .locating, text: t("guidance.background.locationOff")) }
         if store.isWaitingForLocation { return Status(key: "waiting", reason: .locating, text: t("guidance.waitingForLocation")) }
-        if let puck = store.puck, TravelMode.canonical(session.route.segment(at: puck.s)?.mode ?? "driving") != "driving" {
-            return Status(key: "handoff", reason: .proceedToRoute, text: t("guidance.car.handoff.phone"))
-        }
         switch store.status {
         case .arrived: return Status(key: "arrived", reason: .arrived, text: t("guidance.banner.arrived"))
         case .away: return Status(key: "away", reason: .proceedToRoute, text: t("guidance.banner.awayHint"))
@@ -315,7 +306,6 @@ final class CarGuidance {
             if byUser, offers.offer != nil { offers.dismiss() }
         }
         if alert === continueAlert { continueAlert = nil }
-        if alert === phoneOnlyAlert { phoneOnlyAlert = nil }
     }
 
     /// At a stop with a leg after it: one Continue.
@@ -334,24 +324,6 @@ final class CarGuidance {
             primaryAction: CPAlertAction(title: t("guidance.arrival.continue"), style: .default) { [store] _ in store.continueToNextLeg() },
             secondaryAction: nil, duration: 0)
         continueAlert = alert
-        template.present(navigationAlert: alert, animated: true)
-    }
-
-    /// Walking, cycling and transit stay on the phone: one line that stays until dismissed.
-    private func updatePhoneOnly() {
-        let mode = store.session.flatMap { Self.drives($0) ? nil : TravelMode.canonical($0.mode) }
-            ?? store.roam.flatMap { $0.mode.rawValue == "driving" ? nil : TravelMode.canonical($0.mode.rawValue) }
-        guard let mode, ["walking", "cycling", "transit"].contains(mode) else {
-            if phoneOnlyAlert != nil { template.dismissNavigationAlert(animated: true) { _ in } }
-            phoneOnlyAlert = nil
-            return
-        }
-        guard phoneOnlyAlert == nil else { return }
-        let alert = CPNavigationAlert(
-            titleVariants: [t("guidance.car.phoneOnly.\(mode)")], subtitleVariants: [], image: nil,
-            primaryAction: CPAlertAction(title: t("guidance.arrival.done"), style: .default) { _ in },
-            secondaryAction: nil, duration: 0)
-        phoneOnlyAlert = alert
         template.present(navigationAlert: alert, animated: true)
     }
 

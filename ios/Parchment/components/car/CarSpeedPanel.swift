@@ -8,11 +8,17 @@ struct CarSpeedPanel: View {
     private let location = LocationService.shared
 
     var body: some View {
-        if let readout = SpeedPanel.readout(store) ?? idleReadout { SpeedSigns(readout: readout) }
+        if let readout = (guidesCar ? SpeedPanel.readout(store) : nil) ?? idleReadout { SpeedSigns(readout: readout) }
+    }
+
+    /// The phone guides a drive, which the car shows; anything else leaves the car on its own speed.
+    private var guidesCar: Bool {
+        if let session = store.session { return CarTrips.isCarTrip(session.segments) }
+        return store.roam?.mode == .driving
     }
 
     private var idleReadout: SpeedReadout? {
-        guard store.session == nil, let fix = location.location, fix.speed >= 0 else { return nil }
+        guard !guidesCar, let fix = location.location, fix.speed >= 0 else { return nil }
         return SpeedReadout.of(limitKmh: nil, speed: fix.speed, profile: .of("driving"),
                                display: GuidanceSettingsStore.shared.guidance.speedDisplay, metric: AppStore.shared.unitSystem == .metric)
     }

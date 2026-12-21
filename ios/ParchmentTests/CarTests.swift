@@ -244,12 +244,75 @@ struct CarRouteTests {
         #expect(choices[0].comparison != choices[1].comparison)
     }
 
-    @Test func aDriveWithAWalkAtTheEndCountsButTransitDoesNot() {
+    @Test func choicesLeaveOutDrivesThatEndOnFoot() {
         let park = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("walking")])
-        let ride = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("transit")])
-        #expect(CarRoutes.isDrive(park))
-        #expect(!CarRoutes.isDrive(ride))
-        #expect(!CarRoutes.isDrive(GuidanceFixtures.trip([GuidanceFixtures.segment("walking")])))
+        #expect(CarRoutes.choices([park], metric: true).isEmpty)
+    }
+}
+
+struct CarTripsTests {
+    private let cafe = Coordinates(lat: 35.22714, lng: -80.84313)
+
+    private func segment(_ mode: String, to end: Coordinates? = nil, label: String? = nil) -> TimelineSegment {
+        var segment = GuidanceFixtures.segment(mode, geometry: [Coordinates(lat: 35.2, lng: -80.8), end ?? cafe])
+        segment.end = label.map { .object(["label": .string($0)]) }
+        return segment
+    }
+
+    @Test func onlyAllDrivingTripsAreCarTrips() {
+        #expect(CarTrips.isCarTrip([segment("driving"), segment("driving")]))
+        #expect(!CarTrips.isCarTrip([segment("driving"), segment("walking")]))
+        #expect(!CarTrips.isCarTrip([segment("walking"), segment("driving")]))
+        #expect(!CarTrips.isCarTrip([segment("transit")]))
+        #expect(!CarTrips.isCarTrip([segment("biking")]))
+        #expect(!CarTrips.isCarTrip([]))
+    }
+
+    @Test func guidanceComesBeforeAPreviewAndAPreviewBeforeDirections() {
+        let walk = [segment("walking")]
+        let drive = [segment("driving")]
+        #expect(CarTrips.phoneTrip(guiding: walk, previewing: drive, planned: drive) == CarTrips.PhoneTrip(source: .guidance, segments: walk))
+        #expect(CarTrips.phoneTrip(guiding: nil, previewing: walk, planned: drive) == CarTrips.PhoneTrip(source: .plan, segments: walk))
+        #expect(CarTrips.phoneTrip(guiding: [], previewing: nil, planned: drive) == CarTrips.PhoneTrip(source: .plan, segments: drive))
+        #expect(CarTrips.phoneTrip(guiding: nil, previewing: nil, planned: nil) == nil)
+    }
+
+    @Test func aNonCarTripOffersDrivingDirectionsToItsDestination() {
+        let trip = CarTrips.PhoneTrip(source: .guidance, segments: [segment("walking"), segment("transit", label: "Joe's Coffee")])
+        let offer = CarTrips.offer(trip, dismissed: [], unnamed: "your destination")
+        #expect(offer?.place.title == "Joe's Coffee")
+        #expect(offer?.place.coordinates == cafe)
+    }
+
+    @Test func aParkAndRideOffersTheWholeTripByCar() {
+        let trip = CarTrips.PhoneTrip(source: .plan, segments: [segment("driving"), segment("walking", label: "Stadium")])
+        #expect(CarTrips.offer(trip, dismissed: [], unnamed: "")?.place.title == "Stadium")
+    }
+
+    @Test func aCarTripOrNoTripOffersNothing() {
+        #expect(CarTrips.offer(CarTrips.PhoneTrip(source: .guidance, segments: [segment("driving")]), dismissed: [], unnamed: "") == nil)
+        #expect(CarTrips.offer(nil, dismissed: [], unnamed: "") == nil)
+    }
+
+    @Test func anUnnamedDestinationTakesTheFallback() {
+        let trip = CarTrips.PhoneTrip(source: .plan, segments: [segment("cycling")])
+        #expect(CarTrips.offer(trip, dismissed: [], unnamed: "your destination")?.place.title == "your destination")
+    }
+
+    @Test func aDismissalSticksForThatDestinationUntilGuidanceStarts() {
+        let planned = CarTrips.PhoneTrip(source: .plan, segments: [segment("walking")])
+        let key = CarTrips.offer(planned, dismissed: [], unnamed: "")!.key
+        #expect(CarTrips.offer(planned, dismissed: [key], unnamed: "") == nil)
+        #expect(CarTrips.offer(CarTrips.PhoneTrip(source: .guidance, segments: planned.segments), dismissed: [key], unnamed: "") != nil)
+        let elsewhere = CarTrips.PhoneTrip(source: .plan, segments: [segment("walking", to: Coordinates(lat: 36, lng: -81))])
+        #expect(CarTrips.offer(elsewhere, dismissed: [key], unnamed: "") != nil)
+    }
+
+    @Test func carRoutingDrivesToTheDoor() {
+        let routing = CarTrips.routing(.object(["useKnownParkingLocations": .bool(true), "avoidTolls": .bool(true)]))
+        #expect(routing["useKnownParkingLocations"] == .bool(false))
+        #expect(routing["useKnownVehicleLocations"] == .bool(false))
+        #expect(routing["avoidTolls"] == .bool(true))
     }
 }
 

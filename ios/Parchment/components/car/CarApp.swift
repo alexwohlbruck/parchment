@@ -138,7 +138,12 @@ final class CarApp: NSObject {
     // MARK: Buttons
 
     private func refreshButtons() {
-        if guidance.isGuiding, let mode = store.session?.mode {
+        if root.isPanningInterfaceVisible {
+            root.leadingNavigationBarButtons = []
+            root.trailingNavigationBarButtons = [CPBarButton(title: t("general.done")) { [weak self] _ in
+                self?.root.dismissPanningInterface(animated: true)
+            }]
+        } else if guidance.isGuiding, let mode = store.session?.mode {
             let muted = store.voice?.isMuted(mode) ?? false
             let end = CPBarButton(title: t("guidance.exitShort")) { [weak self] _ in self?.guidance.endFromCar() }
             let mute = CPBarButton(title: t(muted ? "guidance.background.unmute" : "guidance.background.mute")) { [weak self] _ in
@@ -157,7 +162,7 @@ final class CarApp: NSObject {
     }
 
     private func refreshMapButtons() {
-        root.mapButtons = CarCamera.buttons(following: map.isFollowing).map(mapButton)
+        root.mapButtons = CarCamera.buttons(following: map.isFollowing, panning: root.isPanningInterfaceVisible).map(mapButton)
     }
 
     private func mapButton(_ kind: CarMapButton) -> CPMapButton {
@@ -169,6 +174,7 @@ final class CarApp: NSObject {
         case .recenter: ("location.fill", t("guidance.camera.resume"), { [weak self] in self?.map.recenter() })
         case .pan: ("arrow.up.and.down.and.arrow.left.and.right", t("guidance.car.pan"), { [weak self] in
             self?.root.showPanningInterface(animated: true)
+            self?.refreshPanning()
         })
         case .zoomIn: ("plus.magnifyingglass", t("map.controls.zoomIn"), { [weak self] in self?.map.zoom(by: 1) })
         case .zoomOut: ("minus.magnifyingglass", t("map.controls.zoomOut"), { [weak self] in self?.map.zoom(by: -1) })
@@ -381,16 +387,30 @@ extension CarApp: CPMapTemplateDelegate {
 
     func mapTemplateShouldProvideNavigationMetadata(_ mapTemplate: CPMapTemplate) -> Bool { true }
 
+    func mapTemplateDidShowPanningInterface(_ mapTemplate: CPMapTemplate) { refreshPanning() }
+    func mapTemplateDidDismissPanningInterface(_ mapTemplate: CPMapTemplate) { refreshPanning() }
+
+    private func refreshPanning() {
+        map.panEnded()
+        refreshButtons()
+        refreshMapButtons()
+    }
+
     func mapTemplate(_ mapTemplate: CPMapTemplate, panWith direction: CPMapTemplate.PanDirection) { map.pan(direction) }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, panBeganWith direction: CPMapTemplate.PanDirection) { map.panBegan(direction) }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, panEndedWith direction: CPMapTemplate.PanDirection) { map.panEnded() }
+
     func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) { map.dragBegan() }
     func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdatePanGestureWithTranslation translation: CGPoint, velocity: CGPoint) {
         map.drag(translation)
     }
-    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndPanGestureWithVelocity velocity: CGPoint) { map.dragEnded() }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndPanGestureWithVelocity velocity: CGPoint) { map.dragEnded(velocity: velocity) }
 
+    func mapTemplateDidBeginZoomGesture(_ mapTemplate: CPMapTemplate) { map.pinchBegan() }
     func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdateZoomGestureWithCenter center: CGPoint, scale: CGFloat, velocity: CGFloat) {
         map.pinch(scale: scale)
     }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndZoomGestureWithVelocity velocity: CGFloat) { map.pinchEnded() }
 
     func mapTemplate(_ mapTemplate: CPMapTemplate, didDismiss navigationAlert: CPNavigationAlert,
                      dismissalContext: CPNavigationAlert.DismissalContext) {

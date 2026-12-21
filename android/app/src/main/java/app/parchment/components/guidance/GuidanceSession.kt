@@ -30,7 +30,7 @@ import app.parchment.R
 import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.map.GuidanceDrawing
 import app.parchment.components.map.MapCanvasState
-import app.parchment.lib.guidance.drawnPoint
+import app.parchment.lib.guidance.shownAt
 import app.parchment.lib.guidance.vehicleChoice
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.getPlaceRoute
@@ -71,7 +71,7 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         if (top == Route.Guidance) return@LaunchedEffect
         val route = state.route ?: return@LaunchedEffect
         val puck = state.progress?.puck ?: return@LaunchedEffect
-        val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
+        val shown = puck.shownAt(route)
         val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.vehicle, state.travelMode)
         canvas.drawGuidancePuck(choice, puck, shown, container.facingService.sample()?.bearing, canvas.deckLiftAt(puck.s))
     }
@@ -147,7 +147,7 @@ fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
                 }
                 roam != null -> Text(t("guidance.free.title.${roam.mode.id}"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 content is BannerContent.Maneuver -> {
-                    ManeuverIcon(content.kind, Modifier.size(28.dp), exit = content.exit)
+                    ManeuverIcon(content.look, Modifier.size(28.dp))
                     Text("${content.value} ${content.unit}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                     Text(content.road, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }

@@ -69,10 +69,11 @@ class DetourTest {
             engine.pushFix(fix, fix.t + 0.3)
             val puck = engine.sample(fix.t + 0.3)!!
             val past = distanceMeters(split, truth).takeIf { fix.t > 40 } ?: 0.0
-            if (past == 0.0) assertTrue("snapped on the road at ${fix.t}", puck.snapped)
-            if (!puck.snapped && loosedAfter == null) loosedAfter = past
+            if (past == 0.0) assertTrue("on the line on the road at ${fix.t}", puck.snapped && !puck.loose)
+            val free = !puck.snapped || puck.loose
+            if (free && loosedAfter == null) loosedAfter = past
             if (engine.isOffRoute && offAfter == null) offAfter = past
-            if (!puck.snapped && past > 30) {
+            if (free && past > 30) {
                 assertTrue("drawn where the car is at ${fix.t}", distanceMeters(puck.position, truth) < 15)
                 assertTrue("faces the car's course at ${fix.t}: ${puck.bearing}", abs(angleDelta(puck.bearing, 38.0)) < 25)
             }
@@ -118,7 +119,7 @@ class DetourTest {
                 noise.next(truth, 1.0)?.let { engine.pushFix(Fix(t.toDouble(), Coordinates(it.lat, it.lng), it.accuracy, it.speed, it.heading), t + 0.3) }
                 engine.sample(t + 0.3)?.let { puck ->
                     samples++
-                    if (!puck.snapped) loose++
+                    if (!puck.snapped || puck.loose) loose++
                 }
                 assertFalse("seed $seed off route at $t s", engine.isOffRoute)
                 t++
@@ -138,7 +139,7 @@ class DetourTest {
             val wobble = if (t % 2 == 0) 6.0 else -6.0
             val course = if (t % 3 == 0) 80.0 else 350.0
             engine.pushFix(Fix(t.toDouble(), projectLatLng(pointAt(route, s), abs(wobble), if (wobble > 0) 90.0 else 270.0, 1.0), 8.0, speed, course), t + 0.3)
-            assertTrue("snapped at $t", engine.sample(t + 0.3)!!.snapped)
+            assertTrue("on the line at $t", engine.sample(t + 0.3)!!.let { it.snapped && !it.loose })
             assertFalse(engine.isOffRoute)
         }
     }

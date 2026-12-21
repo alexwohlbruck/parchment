@@ -27,7 +27,12 @@ data class PuckState(
     val stepIndex: Int,
     /** No usable fix lately: placed by dead reckoning. */
     val estimated: Boolean,
+    /** Still on the route, but drawn where the fixes are and facing their course: they've stopped agreeing with it. */
+    val loose: Boolean = false,
 )
+
+/** Where to draw the puck: on the route as drawn while it rides it, else where the fixes put it. */
+fun PuckState.shownAt(route: NavRoute): Coordinates = if (snapped && !loose) drawnPoint(route, s) else position
 
 data class PressureReading(val t: Double, val hPa: Double)
 
@@ -451,11 +456,11 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         advance(t)
         heldS?.let { return puckAt(it, 0.0) }
         val puck = when {
-            offRoute.isOffRoute && offRoutePosition != null -> rawPuck(t)
+            offRoute.isOffRoute && offRoutePosition != null -> rawPuck(t, onRoute = false)
             else -> {
                 val f = filter ?: return null
                 val snapped = snappedPuck(f, t)
-                if (offRoute.isLoose && offRoutePosition != null) rawPuck(t) else snapped
+                if (offRoute.isLoose && offRoutePosition != null) rawPuck(t, onRoute = true) else snapped
             }
         }
         drawnAt = puck.position
@@ -463,14 +468,15 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     }
 
     /** Where the fixes put the traveller, facing their own course; progress along the route stays where it was. */
-    private fun rawPuck(t: Double): PuckState = PuckState(
+    private fun rawPuck(t: Double, onRoute: Boolean): PuckState = PuckState(
         position = offRoutePoint(t),
         bearing = heading.value ?: 0.0,
         s = renderedS,
         speed = lastFix?.speed ?: 0.0,
-        snapped = false,
+        snapped = onRoute,
         stepIndex = stepIndexAt(navRoute, renderedS),
         estimated = estimated,
+        loose = onRoute,
     )
 
     private fun snappedPuck(f: AlongRouteFilter, t: Double): PuckState {

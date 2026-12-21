@@ -174,6 +174,8 @@ class CarMapSurface(
     private var roamLoop: Job? = null
     /** The camera eases to the car on Recenter; the roam loop leaves it alone until then. */
     private var easingUntil = 0L
+    /** The last frame the roam loop placed; a standing car isn't placed again until something else moves the camera. */
+    private var roamPlaced: List<Double>? = null
     private var speedOverlay: CarSpeedOverlay? = null
     private var following = true
     private var placed = false
@@ -547,7 +549,6 @@ class CarMapSurface(
     /** The idle map's loop: the car's arrow where the fixes put it and, while following, the camera on it. */
     private suspend fun roamFrames() {
         var last = 0L
-        var placed: List<Double>? = null
         var dotOff = false
         while (scope.isActive && guided == null) {
             delay(1000L / carFrameCap(gesturing, true, container.powerStore.saving.value))
@@ -563,8 +564,8 @@ class CarMapSurface(
             if (!following || routes.isNotEmpty() || System.currentTimeMillis() < easingUntil) continue
             val frame = roamFrame(pose, dt) ?: continue
             val key = frame.round()
-            if (key == placed) continue
-            placed = key
+            if (key == roamPlaced) continue
+            roamPlaced = key
             place(frame.at, frame.zoom, frame.pitch, frame.bearing, frame.focal)
         }
     }
@@ -694,6 +695,7 @@ class CarMapSurface(
         if (points.size < 2) return
         val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lng) }).build()
         val (left, top, right, bottom) = carMapPadding(view.width, view.height, visible ?: stable)
+        roamPlaced = null
         map.setPadding(0, 0, 0, 0)
         map.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(map.cameraPosition).tilt(0.0).bearing(0.0).build()))
         planView?.update()
@@ -820,6 +822,7 @@ class CarMapSurface(
     }
 
     private fun place(at: Coordinates, zoom: Double, pitch: Double, bearing: Double, focal: Double) {
+        if (guided != null) roamPlaced = null
         val view = mapView ?: return
         val area = followArea() ?: return
         val (left, top, right, bottom) = carFollowPadding(view.width, view.height, area, focal)
@@ -883,6 +886,7 @@ class CarMapSurface(
 
     fun recenter() {
         resume?.cancel()
+        roamPlaced = null
         overview = false
         setFollowing(true)
         if (guided != null) return

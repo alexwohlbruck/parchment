@@ -58,6 +58,9 @@
 * Android: moderators can resolve, dismiss and reopen reports in Settings → Reports.
 * iPhone, iPad and Mac: change the map style or the app's language from the command palette.
 * iPhone, iPad, Mac and Android: choose a battery saver level in Behavior settings, or have it turn on as your battery runs low. Extreme goes dark and stops animations.
+* Wear OS: during directions the map turns with you and looks ahead into the next turn, or stays north up. Tap to see the rest of the route.
+* Wear OS: lane arrows before driving turns, and the exit number at roundabouts.
+* Wear OS: directions stay on screen when the watch dims, and pick up where you were if the app closes mid-trip.
 
 ### Changed
 
@@ -97,6 +100,7 @@
 * iPhone, iPad and Mac: signed-in devices and passkeys show icons, and settings rows line up.
 * Android Auto opens on the map. Tap Search for Home and Work with drive times, nearby gas, food and parking, and your recent and saved places.
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
+* Wear OS: the steps list during directions starts at your next turn.
 
 ### Fixed
 * Wear OS: the app opens again instead of closing straight away.
@@ -106,3 +110,5 @@
 * Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.
  Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
 * Android Auto: Gas, EV charging, Parking and Restrooms find places nearby, each with its own icon.
+* Wear OS: the next turn shows on the watch face during directions.
+* Wear OS: spoken prompts like "Keep right" are read properly instead of as code.

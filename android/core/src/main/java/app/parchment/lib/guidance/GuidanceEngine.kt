@@ -73,6 +73,9 @@ private const val REACH_MARGIN = 20.0
 private const val LOSS_AFTER_SEC = 5.0
 private const val LOSS_AFTER_INTERVALS = 2.5
 private const val STRIDE_LEARN_SEC = 10.0
+/** A fix's course is trusted above this speed, m/s; looser below it once the fixes have left the route's line. */
+private const val COURSE_SPEED = 3.0
+private const val LOOSE_COURSE_SPEED = 1.0
 
 private data class Anchor(val t: Double, val s: Double, val sigma: Double)
 
@@ -109,6 +112,8 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     private var lastMatch: RouteMatch? = null
     private var lastAccepted = true
     private var offRoutePosition: OffRoutePosition? = null
+    /** Where the puck was last drawn, which a puck leaving the route's line eases from. */
+    private var drawnAt: Coordinates? = null
 
     private var trustedFix: Fix? = null
     private var anchor: Anchor? = null
@@ -121,6 +126,9 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     private var pressure: PressureReading? = null
 
     val isOffRoute: Boolean get() = offRoute.isOffRoute
+
+    /** The fixes have stopped agreeing with the route, so the puck shows the real position and course. */
+    val isLoose: Boolean get() = offRoute.isLoose
 
     val diagnostics: EngineDiagnostics
         get() = EngineDiagnostics(
@@ -170,11 +178,16 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         lastMatch = match
         estimated = false
         lastAccepted = true
-        if (off) {
-            updateOffRoute(fix)
-        } else {
-            offRoutePosition = null
-            updateOnRoute(fix, match, at)
+        when {
+            off -> updateOffRoute(fix)
+            offRoute.isLoose -> {
+                updateOnRoute(fix, match, at)
+                trackRaw(fix)
+            }
+            else -> {
+                offRoutePosition = null
+                updateOnRoute(fix, match, at)
+            }
         }
         settle(fix)
     }
@@ -190,6 +203,7 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
                 courseError = fix.heading?.let { angleDelta(match.bearing, it) },
                 s = match.s,
                 distanceToManeuver = step?.let { it.startDistance - match.s } ?: Double.POSITIVE_INFINITY,
+                moved = lastFix?.let { distanceMeters(it.position, fix.position) } ?: 0.0,
             ),
         )
     }
@@ -210,7 +224,7 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         return matchToRoute(navRoute, fix.position, window = window, course = courseOf(fix), sigma = fix.accuracy)
     }
 
-    private fun courseOf(fix: Fix): Double? = if (fix.speed != null && fix.speed > 3) fix.heading else null
+    private fun courseOf(fix: Fix, minSpeed: Double = COURSE_SPEED): Double? = if (fix.speed != null && fix.speed > minSpeed) fix.heading else null
 
     private fun settle(fix: Fix) {
         val f = filter
@@ -366,18 +380,23 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
             correction = before - f.predict(now).s
             correctionAt = now
         }
-        heading.correct(match.bearing, 1.0)
+        if (!offRoute.isLoose) heading.correct(match.bearing, 1.0)
     }
 
     private fun updateOffRoute(fix: Fix) {
-        courseOf(fix)?.let { heading.correct(it, 0.3) }
-        val rendered = if (offRoutePosition != null) offRoutePoint(fix.t) else fix.position
+        trackRaw(fix)
+        filter = null
+    }
+
+    /** Follows the fixes themselves, easing from where the puck was drawn so it never jumps. */
+    private fun trackRaw(fix: Fix) {
+        courseOf(fix, LOOSE_COURSE_SPEED)?.let { heading.correct(it, if (offRoutePosition == null) 1.0 else 0.3) }
+        val rendered = if (offRoutePosition != null) offRoutePoint(fix.t) else drawnAt ?: fix.position
         offRoutePosition = OffRoutePosition(
             from = fix.position,
             at = fix.t,
             correction = Coordinates(rendered.lat - fix.position.lat, rendered.lng - fix.position.lng),
         )
-        filter = null
     }
 
     private fun offRoutePoint(t: Double): Coordinates {
@@ -431,19 +450,30 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     fun sample(t: Double): PuckState? {
         advance(t)
         heldS?.let { return puckAt(it, 0.0) }
-        if (offRoute.isOffRoute && offRoutePosition != null) {
-            return PuckState(
-                position = offRoutePoint(t),
-                bearing = heading.value ?: 0.0,
-                s = renderedS,
-                speed = lastFix?.speed ?: 0.0,
-                snapped = false,
-                stepIndex = stepIndexAt(navRoute, renderedS),
-                estimated = estimated,
-            )
+        val puck = when {
+            offRoute.isOffRoute && offRoutePosition != null -> rawPuck(t)
+            else -> {
+                val f = filter ?: return null
+                val snapped = snappedPuck(f, t)
+                if (offRoute.isLoose && offRoutePosition != null) rawPuck(t) else snapped
+            }
         }
-        val f = filter ?: return null
+        drawnAt = puck.position
+        return puck
+    }
 
+    /** Where the fixes put the traveller, facing their own course; progress along the route stays where it was. */
+    private fun rawPuck(t: Double): PuckState = PuckState(
+        position = offRoutePoint(t),
+        bearing = heading.value ?: 0.0,
+        s = renderedS,
+        speed = lastFix?.speed ?: 0.0,
+        snapped = false,
+        stepIndex = stepIndexAt(navRoute, renderedS),
+        estimated = estimated,
+    )
+
+    private fun snappedPuck(f: AlongRouteFilter, t: Double): PuckState {
         val speed = f.predict(t).v
         val limit = min(navRoute.length, if (estimated) estimateLimit() else Double.POSITIVE_INFINITY)
         var s = min(limit, renderTarget(t))

@@ -116,4 +116,58 @@ class OffRouteTest {
         engine.setRoute(buildNavRoute(listOf(NavSegmentInput(mode = "driving", geometry = polyline(listOf(180.0 to 300.0, 90.0 to 500.0), position)))))
         assertTrue(metresToLeave()!! <= 55)
     }
+
+    @Test
+    fun `two fixes beside the route loosen the puck, two back on it snap it again`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        val beside = onRoute.copy(offset = 28.0, speed = 10.0)
+        assertFalse(detector.update(beside))
+        assertFalse(detector.isLoose)
+        detector.update(beside)
+        assertTrue(detector.isLoose)
+        detector.update(onRoute)
+        assertTrue(detector.isLoose)
+        detector.update(onRoute)
+        assertFalse(detector.isLoose)
+    }
+
+    @Test
+    fun `a slow course across the route loosens the puck only when clear of the line`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        val across = onRoute.copy(speed = 3.0, courseError = 70.0)
+        repeat(3) { detector.update(across.copy(offset = 4.0)) }
+        assertFalse(detector.isLoose)
+        repeat(2) { detector.update(across.copy(offset = 14.0)) }
+        assertTrue(detector.isLoose)
+    }
+
+    @Test
+    fun `driving 60 m away from the route inside the old radius is a detour`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        val away = onRoute.copy(offset = 30.0, speed = 12.0, moved = 12.0)
+        assertTrue((1..4).none { detector.update(away) })
+        assertTrue(detector.update(away))
+    }
+
+    @Test
+    fun `a stray fix between good ones starts the detour count again`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        val away = onRoute.copy(offset = 30.0, speed = 12.0, moved = 12.0)
+        repeat(20) {
+            assertFalse(detector.update(away))
+            assertFalse(detector.update(away))
+            assertFalse(detector.update(onRoute.copy(moved = 12.0)))
+        }
+    }
+
+    @Test
+    fun `rejoining needs the course to agree as well as the position`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        repeat(2) { detector.update(onRoute.copy(offset = 80.0)) }
+        assertTrue(detector.isOffRoute)
+        repeat(3) { detector.update(onRoute.copy(offset = 15.0, speed = 10.0, courseError = 90.0)) }
+        assertTrue(detector.isOffRoute)
+        repeat(2) { detector.update(onRoute.copy(offset = 3.0, speed = 10.0)) }
+        assertFalse(detector.isOffRoute)
+    }
 }

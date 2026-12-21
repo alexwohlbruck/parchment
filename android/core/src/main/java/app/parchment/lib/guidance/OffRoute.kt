@@ -3,6 +3,7 @@ package app.parchment.lib.guidance
 import app.parchment.lib.directions.canonicalMode
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 // Hysteresis: leaving the route needs sustained evidence, rejoining needs the
@@ -19,6 +20,8 @@ data class OffRouteInput(
     val s: Double,
     /** Distance to the next maneuver; tolerance tightens inside its zone. */
     val distanceToManeuver: Double,
+    /** Metres moved since the previous fix. */
+    val moved: Double = 0.0,
 )
 
 data class OffRouteOptions(
@@ -33,6 +36,12 @@ data class OffRouteOptions(
     val rejoinFraction: Double = 0.5,
     /** Strikes to leave the route; an outside fix scores two, a wrong course one. */
     val minStrikes: Int = 4,
+    /** Beyond this (or the fix's own error, if wider) a fix no longer sits on the route. */
+    val snapRadius: Double = 20.0,
+    /** A course this far off the route's, at walking pace or faster, points somewhere else. */
+    val looseCourseSpeed: Double = 2.0,
+    /** Metres driven away from the route, outside [snapRadius], that count as a detour. */
+    val detourDistance: Double = 60.0,
 )
 
 val DEFAULT_OFF_ROUTE_OPTIONS = OffRouteOptions()
@@ -47,6 +56,8 @@ private val MODE_OFF_ROUTE_OPTIONS = mapOf(
         minCourseSpeed = 2.0,
         departureGrace = 25.0,
         departureReach = 150.0,
+        snapRadius = 15.0,
+        detourDistance = 40.0,
     ),
     "walking" to DEFAULT_OFF_ROUTE_OPTIONS.copy(
         minRadius = 20.0,
@@ -58,16 +69,28 @@ private val MODE_OFF_ROUTE_OPTIONS = mapOf(
         departureGrace = 10.0,
         departureReach = 100.0,
         minStrikes = 6,
+        snapRadius = 15.0,
+        looseCourseSpeed = 0.8,
+        detourDistance = 30.0,
     ),
 )
 
 fun offRouteOptionsFor(mode: String): OffRouteOptions = MODE_OFF_ROUTE_OPTIONS[canonicalMode(mode)] ?: DEFAULT_OFF_ROUTE_OPTIONS
 
+/**
+ * Whether the traveller has left the route. Before that, [isLoose] says the fixes have stopped agreeing with it (off to
+ * the side or heading elsewhere) for a couple of fixes, so the puck shows where they really are and which way they face.
+ */
 class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_OPTIONS) {
     var isOffRoute = false
         private set
+    var isLoose = false
+        private set
     private var strikes = 0
     private var rejoinStreak = 0
+    private var divergingFixes = 0
+    private var agreeingFixes = 0
+    private var detoured = 0.0
     /** Closest the traveller has come to the route while inside the departure grace. */
     private var departureOffset = Double.POSITIVE_INFINITY
 
@@ -80,12 +103,18 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         return if (distanceToManeuver <= options.maneuverZone) base / 2 else base
     }
 
+    /** Where a fix stops sitting on the route: never inside its own reported error. */
+    fun snapRadius(accuracy: Double): Double = max(options.snapRadius, accuracy * SNAP_ACCURACY_SCALE + options.accuracyMargin / 3)
+
     fun update(input: OffRouteInput): Boolean {
         val radius = radius(input.accuracy, input.distanceToManeuver)
+        val snap = snapRadius(input.accuracy)
+        val diverging = diverging(input, snap)
 
         if (isOffRoute) {
-            rejoinStreak = if (input.offset < radius * options.rejoinFraction) rejoinStreak + 1 else 0
-            if (rejoinStreak >= 2) reset()
+            val back = input.offset < min(radius * options.rejoinFraction, snap) && !diverging
+            rejoinStreak = if (back) rejoinStreak + 1 else 0
+            if (rejoinStreak >= REJOIN_FIXES) reset()
             return isOffRoute
         }
 
@@ -94,9 +123,12 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
             // Heading away from the start isn't departure noise: the route begins behind the traveller.
             if (input.offset <= departureOffset + max(options.accuracyMargin, input.accuracy)) {
                 strikes = 0
+                settleLoose(false, input)
                 return false
             }
         }
+
+        settleLoose(diverging, input)
 
         val wrongCourse = input.courseError != null && input.speed != null &&
             input.speed > options.minCourseSpeed && abs(input.courseError) > options.courseLimit
@@ -107,17 +139,54 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         }
 
         val needed = max(options.minStrikes, (input.accuracy / 4).roundToInt())
-        if (strikes >= needed) {
+        val detour = detoured >= options.detourDistance && input.offset > snap
+        if (strikes >= needed || detour) {
             isOffRoute = true
             rejoinStreak = 0
         }
         return isOffRoute
     }
 
+    /** Off to the side of the route, or moving across or against it well clear of the line. */
+    private fun diverging(input: OffRouteInput, snap: Double): Boolean {
+        if (input.offset > snap) return true
+        val course = input.courseError ?: return false
+        val speed = input.speed ?: return false
+        // Right on the line the matched segment's bearing lags a turn; only a course well clear of it counts.
+        val clear = input.offset > max(COURSE_CLEARANCE, input.accuracy * SNAP_ACCURACY_SCALE)
+        return clear && speed > options.looseCourseSpeed && abs(course) > options.courseLimit
+    }
+
+    private fun settleLoose(diverging: Boolean, input: OffRouteInput) {
+        if (diverging) {
+            divergingFixes++
+            agreeingFixes = 0
+            detoured += input.moved
+            if (divergingFixes >= LOOSE_FIXES) isLoose = true
+        } else {
+            agreeingFixes++
+            divergingFixes = 0
+            detoured = 0.0
+            if (agreeingFixes >= LOOSE_FIXES) isLoose = false
+        }
+    }
+
     fun reset() {
         isOffRoute = false
+        isLoose = false
         strikes = 0
         rejoinStreak = 0
+        divergingFixes = 0
+        agreeingFixes = 0
+        detoured = 0.0
         departureOffset = Double.POSITIVE_INFINITY
+    }
+
+    private companion object {
+        /** Fixes in a row that loosen the puck from the route, or snap it back. */
+        const val LOOSE_FIXES = 2
+        const val REJOIN_FIXES = 2
+        const val SNAP_ACCURACY_SCALE = 1.5
+        const val COURSE_CLEARANCE = 8.0
     }
 }

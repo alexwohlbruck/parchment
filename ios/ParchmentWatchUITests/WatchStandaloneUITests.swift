@@ -27,7 +27,7 @@ nonisolated final class WatchStandaloneUITests: XCTestCase {
     @MainActor func testSignInByEmailThenHomeSearchDirectionsAndNearby() {
         let app = XCUIApplication()
         // XCUITest can't open the watch's system input sheet, so the app submits these as if they were typed.
-        app.launchArguments = ["-watch-server", server, "-watch-tile-manifest", "\(server)/tiles/raster/manifest",
+        app.launchArguments = ["-watch-server", server,
                                "-watch-typed-email", "magellan@parchment.test", "-watch-typed-code", "12345678", "-watch-typed-search", "coffee"]
         app.launch()
 

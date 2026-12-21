@@ -68,10 +68,6 @@ struct PlaceView: View {
                     .font(.footnote)
                     .accessibilityElement(children: .combine)
             }
-            Section {
-                MapPreview(.place(model.ref.destination), size: MapPreview.rowSize)
-                    .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
-            }
             if model.saveFields != nil {
                 NavigationLink {
                     SavePlaceView(model: model)

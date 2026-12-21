@@ -26,9 +26,6 @@ struct FriendView: View {
                         FriendAvatar(friend: friend, relativeTo: .headline, base: 36)
                     }
                     .accessibilityElement(children: .combine)
-                    MapPreview(.friend(friend), size: MapPreview.rowSize)
-                        .aspectRatio(MapPreview.aspectRatio, contentMode: .fit)
-                        .id(friend.coordinates)
                     if let battery = friend.battery {
                         LabeledContent(t("friends.detail.battery"), value: battery, format: .percent.precision(.fractionLength(0)))
                     }

@@ -3,7 +3,7 @@ import Observation
 import ParchmentKit
 import WatchKit
 
-/// Locations marked on the watch map (31n): up to 50, kept on the watch and handed to the phone, which seals them into
+/// Locations marked on the watch (31n): up to 50, kept on the watch and handed to the phone, which seals them into
 /// the private *Marked locations* collection.
 @Observable
 final class MarkedLocationsStore {
@@ -40,7 +40,7 @@ final class MarkedLocationsStore {
     /// Where the watch stands now, with the confirmation haptic. Nil without a fix.
     @discardableResult
     func markHere() -> MarkedLocation? {
-        guard let fix = MapLocationService.shared.fix else { return nil }
+        guard let fix = LiveLocationService.shared.fix else { return nil }
         WKInterfaceDevice.current().play(.success)
         return mark(fix.coordinates, elevation: AltimeterStore.shared.elevation)
     }

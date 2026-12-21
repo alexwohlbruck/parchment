@@ -16,7 +16,7 @@ nonisolated final class WatchGuidanceUITests: XCTestCase {
 
     @MainActor func testGuidesAWalkWithNoPhone() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-watch-server", server, "-watch-tile-manifest", "\(server)/tiles/raster/manifest",
+        app.launchArguments = ["-watch-server", server,
                                "-watch-typed-email", "magellan@parchment.test", "-watch-typed-code", "12345678"]
         app.launch()
         let control = driver(app)

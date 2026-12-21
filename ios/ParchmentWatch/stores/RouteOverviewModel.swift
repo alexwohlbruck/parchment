@@ -38,9 +38,6 @@ final class RouteOverviewModel {
         routes.indices.contains(selected) ? routes[selected] : routes.first
     }
 
-    /// The chosen route's line, once there is one.
-    var path: [Coordinates] { route?.path ?? [] }
-
     func select(_ mode: String) {
         guard mode != self.mode else { return }
         self.mode = mode

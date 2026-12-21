@@ -4,7 +4,7 @@ import XCTest
 /// `<n>-shot-<name>`, `<n>-tap-<label>`, `<n>-press-<label>` (touch and hold), `<n>-crown-<delta>`, `<n>-wait-<seconds>`, `<n>-back`,
 /// `<n>-delete-<label>`
 /// (swipe the row and tap its delete action), `<n>-button-<label>` (the last hittable button with exactly that label,
-/// as in a confirmation, else the last one, as in a bottom bar), `<n>-allow` (the location prompt), `<n>-dump-<name>` (the element tree, as a text file beside the shots) and `<n>-done`.
+/// as in a confirmation, else the last one, as in a bottom bar), `<n>-allow` (the location prompt), `<n>-notify` (the notification prompt), `<n>-home` (the app to the background), `<n>-activate` (back to the front), `<n>-dump-<name>` (the element tree, as a text file beside the shots) and `<n>-done`.
 @MainActor
 struct WatchControl {
     let app: XCUIApplication
@@ -33,6 +33,13 @@ struct WatchControl {
         }
     }
 
+    func allowNotifications() {
+        for id in ["com.apple.Carousel", "app.parchment.watchkitapp"] {
+            let allow = XCUIApplication(bundleIdentifier: id).buttons["Allow"]
+            if allow.waitForExistence(timeout: 3) { return allow.tap() }
+        }
+    }
+
     /// Carries out the host's commands in order until it says done.
     func run(for minutes: Double = 45) {
         let files = FileManager.default
@@ -56,6 +63,9 @@ struct WatchControl {
             case "crown": XCUIDevice.shared.rotateDigitalCrown(delta: Double(argument) ?? 1, velocity: 1)
             case "wait": sleep(UInt32(argument) ?? 1)
             case "allow": allowLocation()
+            case "notify": allowNotifications()
+            case "home": XCUIDevice.shared.press(.home)
+            case "activate": app.activate()
             case "dump": try? app.debugDescription.write(toFile: (shots as NSString).appendingPathComponent("\(argument).txt"), atomically: true, encoding: .utf8)
             case "button":
                 let buttons = app.buttons.matching(NSPredicate(format: "label == %@", argument)).allElementsBoundByIndex

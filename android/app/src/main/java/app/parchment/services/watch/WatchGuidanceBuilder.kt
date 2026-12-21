@@ -1,6 +1,9 @@
 package app.parchment.services.watch
 
+import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.TransitStage
+import app.parchment.lib.guidance.lanesAhead
+import app.parchment.lib.watch.toWatch
 import app.parchment.lib.guidance.bannerRoad
 import app.parchment.lib.guidance.stageNotice
 import app.parchment.lib.i18n.Translate
@@ -38,6 +41,8 @@ fun watchGuidanceState(
         distanceText = content.shortText.takeIf { content.kind != null },
         distanceMeters = summary?.distanceToNext,
         maneuverIcon = content.kind?.id,
+        exit = summary?.next?.instruction?.exitNumber?.takeIf { content.kind == ManeuverKind.Roundabout },
+        lanes = state.progress?.let { lanesAhead(state.lanePlans, summary?.next, summary?.distanceToNext, it.puck.speed) }?.toWatch(),
         nextHeadline = then?.let { bannerRoad(it.instruction, it.kind, state.destinationLabel, t) },
         nextManeuverIcon = then?.kind?.id,
         arrivalTime = summary?.remainingSeconds?.let { seconds ->

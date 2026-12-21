@@ -86,6 +86,7 @@ import app.parchment.wear.views.home.modeFor
 import app.parchment.wear.views.route.RouteOverviewScreen
 import app.parchment.wear.views.route.RouteViewModel
 import app.parchment.wear.views.route.StepsScreen
+import app.parchment.wear.lib.guidance.remainingSteps
 import app.parchment.wear.views.search.SearchScreen
 import app.parchment.wear.views.search.SearchViewModel
 import app.parchment.wear.views.signin.SignInScreen
@@ -534,7 +535,8 @@ private fun SignedIn(
         composable(GUIDE_ON) { GuideOnScreen(guideSettings, container.guide.settings::setGuideOnWatch) }
         composable(CONTINUE_ON_WATCH) { ContinueOnWatchScreen(guideSettings, container.guide.settings::setContinueOnWatch) }
         composable(GUIDANCE_STEPS) {
-            val steps = (local?.route ?: routeSteps)?.steps.orEmpty().map { RouteStep(maneuverKindOf(it.maneuverIcon) ?: app.parchment.lib.directions.ManeuverKind.Straight, it.text, it.distanceMeters) }
+            val all = (local?.route ?: routeSteps)?.steps.orEmpty()
+            val steps = remainingSteps(all, local?.stepIndex).map { RouteStep(maneuverKindOf(it.maneuverIcon) ?: app.parchment.lib.directions.ManeuverKind.Straight, it.text, it.distanceMeters, it.exit) }
             StepsScreen(steps, context?.settings?.metric ?: true)
         }
         composable(ACCOUNT) {

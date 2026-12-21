@@ -1,6 +1,10 @@
 package app.parchment.wear.lib.guidance
 
+import app.parchment.lib.directions.LanePlan
+import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.canonicalMode
+import app.parchment.lib.guidance.lanesAhead
+import app.parchment.lib.watch.toWatch
 import app.parchment.lib.geo.bearingDeg
 import app.parchment.lib.guidance.LiveChip
 import app.parchment.lib.guidance.LiveProgress
@@ -84,6 +88,7 @@ data class LocalTick(
     val stage: TransitStage? = null,
     val ride: TransitSegmentInput? = null,
     val bar: LiveProgress? = null,
+    val lanePlans: Map<Int, LanePlan> = emptyMap(),
 )
 
 /** The watch's own guidance in 31c's shape, worded by the same formatters as the phone's banner, so the screens don't change. */
@@ -108,6 +113,8 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
         distanceText = distanceText,
         distanceMeters = summary?.distanceToNext,
         maneuverIcon = next?.kind?.id,
+        exit = next?.instruction?.exitNumber?.takeIf { next.kind == ManeuverKind.Roundabout },
+        lanes = puck?.let { lanesAhead(tick.lanePlans, next, summary?.distanceToNext, it.speed) }?.toWatch(),
         nextHeadline = then?.let { bannerRoad(it.instruction, it.kind, tick.destinationName, t) },
         nextManeuverIcon = then?.kind?.id,
         arrivalTime = remaining?.let { t("guidance.background.eta", mapOf("time" to clock(tick.nowMs + (it * 1000).toLong()))) },
@@ -135,3 +142,7 @@ fun localTransit(stage: TransitStage, ride: TransitSegmentInput?): WatchTransit 
     boardStop = (stage as? TransitStage.Boarding)?.stop,
     alightStop = (stage as? TransitStage.Riding)?.alight,
 )
+
+/** The steps list while guiding: from the next maneuver on, or every step when the phone guides and the watch can't tell. */
+fun <T> remainingSteps(steps: List<T>, stepIndex: Int?): List<T> =
+    if (stepIndex == null) steps else steps.drop(stepIndex + 1).ifEmpty { steps.takeLast(1) }

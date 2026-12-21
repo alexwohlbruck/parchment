@@ -64,6 +64,7 @@ import app.parchment.lib.watch.WatchGuidanceState
 import app.parchment.wear.components.t
 import app.parchment.wear.components.transformedItem
 import app.parchment.wear.R
+import app.parchment.wear.components.LaneRow
 import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.maneuverKindOf
@@ -191,8 +192,10 @@ private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, s
             }
             state.road?.let { Text(it, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         } else {
-            maneuverKindOf(state.maneuverIcon)?.let { ManeuverGlyph(it, null, Modifier.size(48.dp)) }
+            val kind = maneuverKindOf(state.maneuverIcon)
+            kind?.let { ManeuverGlyph(it, null, Modifier.size(48.dp), exit = state.exit) }
             state.distanceText?.let { Text(it, style = MaterialTheme.typography.displayMedium, maxLines = 1) }
+            if (kind != null && !state.lanes.isNullOrEmpty()) LaneRow(state.lanes.orEmpty(), kind)
             Text(
                 if (state.rerouting) stringResource(R.string.guidance__banner__rerouting) else state.road ?: state.headline,
                 style = MaterialTheme.typography.bodyLarge,

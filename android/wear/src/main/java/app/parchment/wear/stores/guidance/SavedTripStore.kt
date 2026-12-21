@@ -19,12 +19,13 @@ data class SavedTrip(
     val savedAt: Long,
     val retrace: Boolean = false,
     val profile: RouteElevation? = null,
+    val along: Double? = null,
 ) {
     /** Picked up only while the trip is still likely under way. */
     fun restorable(nowMs: Long): Boolean = nowMs - savedAt <= RESTORE_WITHIN_MS && route.geometry.isNotEmpty()
 
     /** Guided again from where the watch is: the route's geometry, as a hand-off carries it, so a ride's stages don't return. */
-    fun trip(): GuideTrip = GuideTrip(navInputs(route.geometry), destinationName, planId, startedAt, retrace = retrace, profile = profile)
+    fun trip(): GuideTrip = GuideTrip(navInputs(route.geometry), destinationName, planId, startedAt, retrace = retrace, profile = profile, startAlong = along)
 
     companion object {
         const val RESTORE_WITHIN_MS = 30 * 60_000L

@@ -65,7 +65,7 @@ class WatchGuide(
         scope.launch { watchForTakeOver() }
         scope.launch { session.state.map { it != null }.distinctUntilChanged().collect(::sessionRunning) }
         scope.launch {
-            session.state.map { it?.takeUnless { local -> local.state.arrived }?.let { local -> local.route.routeId to local.voice } }
+            session.state.map { it?.takeUnless { local -> local.state.arrived }?.let { local -> Triple(local.route.routeId, local.voice, (local.along / SAVE_EVERY_M).toInt()) } }
                 .distinctUntilChanged().drop(1)
                 .collect { running ->
                     if (running != null) session.saved()?.let(saved::save)
@@ -122,7 +122,7 @@ class WatchGuide(
             val inputs = navInputs(command.route.geometry)
             if (inputs.isEmpty()) WatchReply(false)
             else {
-                val trip = GuideTrip(inputs, store.guidance.value?.state?.destinationName, command.planId, command.startedAt)
+                val trip = GuideTrip(inputs, store.guidance.value?.state?.destinationName, command.planId, command.startedAt, startAlong = command.progress.distanceAlong)
                 begin(trip, tookOver = false, voice = command.voice)
                 WatchReply(true)
             }
@@ -201,5 +201,7 @@ class WatchGuide(
 
     private companion object {
         const val TOOK_OVER_TAP_MS = 250L
+        /** The saved trip's progress is brought up to date this often along the route. */
+        const val SAVE_EVERY_M = 250.0
     }
 }

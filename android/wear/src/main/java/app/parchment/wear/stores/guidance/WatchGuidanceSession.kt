@@ -86,6 +86,8 @@ data class GuideTrip(
     val retrace: Boolean = false,
     /** Heights along the trip, for the trip page's profile (31n). */
     val profile: RouteElevation? = null,
+    /** Metres along the route already travelled, when picking a trip up part-way, so a route that doubles back matches ahead. */
+    val startAlong: Double? = null,
 )
 
 /**
@@ -165,6 +167,7 @@ class WatchGuidanceSession(
         this.tookOver = tookOver
         arrived = false
         follow(next.inputs)
+        next.startAlong?.let { engine?.relocate(it, nowSec) }
         isTrailWalk = route?.let(TrailWalk::matches) ?: false
         route?.let { transit.start(it, next.segments) }
         intervalMs = 0
@@ -224,7 +227,8 @@ class WatchGuidanceSession(
     fun saved(): SavedTrip? {
         val trip = trip ?: return null
         val route = shared ?: return null
-        return SavedTrip(route, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile)
+        val along = engine?.sample(nowSec)?.s
+        return SavedTrip(route, trip.destinationName, trip.planId, trip.startedAt, chosenVoice, now(), trip.retrace, trip.profile, along)
     }
 
     /** What the phone needs to take this trip over without asking the server. */

@@ -58,6 +58,12 @@
 * Android: moderators can resolve, dismiss and reopen reports in Settings → Reports.
 * iPhone, iPad and Mac: change the map style or the app's language from the command palette.
 * iPhone, iPad, Mac and Android: choose a battery saver level in Behavior settings, or have it turn on as your battery runs low. Extreme goes dark and stops animations.
+* Apple Watch: the next turn shows in the Smart Stack while the watch guides you on its own.
+* Apple Watch: lane guidance shows under the next turn when the planner or your iPhone knows which lanes to use.
+* Apple Watch: mixed trips guide end to end, with a card for each change of mode, like Park, Unlock a bike or Get in your car, and a tap on the wrist.
+* Apple Watch: route choices say when a trip mixes modes, like Park and ride or Transit and bike share.
+* Apple Watch: a trip carries on where it left off if the app closes mid-trip.
+* Apple Watch: bus and train trips move to your watch when you leave your phone behind.
 
 ### Changed
 
@@ -97,6 +103,7 @@
 * iPhone, iPad and Mac: signed-in devices and passkeys show icons, and settings rows line up.
 * Android Auto opens on the map. Tap Search for Home and Work with drive times, nearby gas, food and parking, and your recent and saved places.
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
+* iPhone: on mixed trips, the Lock Screen and Dynamic Island say when to park, unlock a bike or get in your car.
 
 ### Fixed
 * Wear OS: the app opens again instead of closing straight away.
@@ -106,3 +113,4 @@
 * Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.
  Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
 * Android Auto: Gas, EV charging, Parking and Restrooms find places nearby, each with its own icon.
+* Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.

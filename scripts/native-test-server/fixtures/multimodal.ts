@@ -1,5 +1,6 @@
 import type { MultimodalTripResponse } from '../../../server/src/types/trip.types'
 import type { Serialized } from '../../../server/src/types/wire.types'
+import { shiftTimes } from './time'
 
 // Trips the recordings lack, cut from them with `--multimodal`: a ride with a transfer, a bike to the bus, and the walk
 // to the car before a drive that parks short of the door. The recorded park and ride stays as it is.
@@ -161,10 +162,15 @@ function walkDriveWalk(candidate: Candidate): Candidate {
   const start = drive.startTime
   const toCar = walk(line.slice(0, from + 1), start, toCarSeconds, 'your car', 'your car')
   const parked = later(start, toCarSeconds + driveSeconds)
-  const steps = (drive.instructions as Segment[]).filter((step) => {
+  const kept = (drive.instructions as Segment[]).filter((step) => {
     const at = nearestIndex(line, step.coordinate)
     return at > from && at < to
   })
+  const marks = [driveLine[0], ...kept.map((step) => step.coordinate), driveLine[driveLine.length - 1]]
+  const ats = marks.map((point) => nearestIndex(driveLine, point))
+  // Each step's distance runs to the next one along the shortened drive, as the planner measures it.
+  const legTo = (i: number) => lineLength(driveLine.slice(ats[i], ats[i + 1] + 1))
+  const steps = kept.map((step, i) => ({ ...step, distance: legTo(i + 1) }))
   const driving = {
     ...drive,
     startTime: toCar.endTime,
@@ -173,7 +179,7 @@ function walkDriveWalk(candidate: Candidate): Candidate {
     distance: lineLength(driveLine),
     geometry: driveLine,
     instructions: [
-      { type: 'depart', text: 'Drive', coordinate: driveLine[0], distance: 0, duration: 0 },
+      { type: 'depart', text: 'Drive', coordinate: driveLine[0], distance: legTo(0), duration: 0 },
       ...steps,
       { type: 'arrive', text: 'Arrive at the car park', coordinate: driveLine[driveLine.length - 1], distance: 0, duration: 0 },
     ],
@@ -185,13 +191,20 @@ function walkDriveWalk(candidate: Candidate): Candidate {
   return withSegments(candidate, [toCar, driving, fromLot], toCarSeconds + fromLotSeconds - (drive.duration - driveSeconds))
 }
 
+/** [candidate] moved to leave when [like] does, so every choice can be taken now. */
+function leavingWith(candidate: Candidate, like: Candidate): Candidate {
+  return shiftTimes(candidate, Date.parse(like.trip.earliestStartTime) - Date.parse(candidate.trip.earliestStartTime))
+}
+
 /** The recorded plans with the cut trips first: transit offers the transfer, park and ride and bike; driving walks to the car. */
 export function multimodalTrips(recorded: Record<string, Trips>): Record<string, Trips> {
   const transit = recorded.transit
   const driving = recorded.driving
+  const parkAndRide = transit.trips[1]
+  const cut = [transfer(transit.trips[0]), parkAndRide, bikeToTransit(transit.trips[0])]
   return {
     ...recorded,
-    transit: { ...transit, trips: [transfer(transit.trips[0]), transit.trips[1], bikeToTransit(transit.trips[0])] },
+    transit: { ...transit, trips: cut.map((trip) => leavingWith(trip, parkAndRide)) },
     driving: { ...driving, trips: [walkDriveWalk(driving.trips[0]), ...driving.trips] },
   }
 }

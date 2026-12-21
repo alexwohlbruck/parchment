@@ -4,6 +4,7 @@ import { DEFAULT_TOKEN, revokedPermissions } from './account'
 import { FIXTURE_SEED_HEX } from './identity'
 import { handle } from './server'
 import { configurePhotorealistic } from './modules/photorealistic'
+import { useMultimodalTrips } from './fixtures/places'
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -17,6 +18,7 @@ const { values } = parseArgs({
     'google-key-file': { type: 'string' },
     'google-root-limit': { type: 'string', default: '3' },
     revoke: { type: 'string' },
+    multimodal: { type: 'boolean', default: false },
   },
 })
 
@@ -25,6 +27,8 @@ configurePhotorealistic({
   googleKey: googleKeyFile ? await Bun.file(googleKeyFile).text() : null,
   googleRootLimit: Number(values['google-root-limit']),
 })
+
+if (values.multimodal) useMultimodalTrips()
 
 for (const id of values.revoke?.split(',') ?? []) revokedPermissions.add(id.trim())
 

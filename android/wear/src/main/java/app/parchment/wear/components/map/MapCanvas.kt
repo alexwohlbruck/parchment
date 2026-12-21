@@ -5,6 +5,7 @@ import android.graphics.RectF
 import android.text.Html
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.widget.FrameLayout
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,8 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -220,16 +219,18 @@ fun MapCanvas(
         val description = mapDescription(content, selected, fix, state, viewport)
         val zoomIn = stringResource(R.string.watch__map__zoomIn)
         val zoomOut = stringResource(R.string.watch__map__zoomOut)
+        // The engine draws into a view a 1/upscale the size, scaled up by its parent, which maps touches back.
         AndroidView(
-            factory = { mapView },
+            factory = { FrameLayout(it).apply { addView(mapView) } },
+            update = {
+                mapView.layoutParams = FrameLayout.LayoutParams((widthPx / upscale).roundToInt(), (heightPx / upscale).roundToInt())
+                mapView.pivotX = 0f
+                mapView.pivotY = 0f
+                mapView.scaleX = upscale
+                mapView.scaleY = upscale
+            },
             modifier = Modifier
-                .align(Alignment.TopStart)
-                .size(with(density) { (widthPx / upscale).toDp() }, with(density) { (heightPx / upscale).toDp() })
-                .graphicsLayer {
-                    scaleX = upscale
-                    scaleY = upscale
-                    transformOrigin = TransformOrigin(0f, 0f)
-                }
+                .matchParentSize()
                 .then(if (interactive) rotary else Modifier)
                 .semantics {
                     contentDescription = description

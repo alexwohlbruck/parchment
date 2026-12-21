@@ -99,6 +99,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         observing = false
         frameLoop?.cancel()
         resumeTask?.cancel()
+        stopMotion()
+        gestureIdle?.cancel()
         NotificationCenter.default.removeObserver(self)
         mapView.delegate = nil
     }
@@ -341,14 +343,12 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     // MARK: Moving the map
 
     /// Zooming keeps following: the camera stays on the puck at the new zoom.
-    func zoom(by levels: Double) {
-        carCamera.zoom(by: levels)
-        guard frameLoop == nil else { return }
-        if isFollowing, previewBounds.isEmpty {
-            mapView.setZoomLevel(Self.idleZoom + carCamera.zoomOffset, animated: true)
-        } else {
-            mapView.setZoomLevel(mapView.zoomLevel + levels, animated: true)
+    func zoom(by levels: Double, animated: Bool = true) {
+        guard isFollowing, frameLoop != nil || previewBounds.isEmpty else {
+            return mapView.setZoomLevel(mapView.zoomLevel + levels, animated: animated)
         }
+        carCamera.zoom(by: levels)
+        if frameLoop == nil { mapView.setZoomLevel(Self.idleZoom + carCamera.zoomOffset, animated: animated) }
     }
 
     /// The view button: the phone's camera cycle while guiding, heading-up and north-up otherwise.
@@ -363,46 +363,114 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     /// A third of the view per press, as the car's pan buttons expect.
     func pan(_ direction: CPMapTemplate.PanDirection) {
-        let step = CGVector(dx: mapView.bounds.width / 3, dy: mapView.bounds.height / 3)
-        var offset = CGVector.zero
-        if direction.contains(.left) { offset.dx -= step.dx }
-        if direction.contains(.right) { offset.dx += step.dx }
-        if direction.contains(.up) { offset.dy -= step.dy }
-        if direction.contains(.down) { offset.dy += step.dy }
-        move(by: offset, animated: true)
+        stopMotion()
+        move(by: Self.offset(direction, by: CGSize(width: mapView.bounds.width / 3, height: mapView.bounds.height / 3)), animated: true)
     }
 
-    /// CarPlay sends the drag's translation since it began; the map moves by each change.
-    private var lastTranslation: CGPoint?
+    /// A pan button held down glides the map until it's let go.
+    func panBegan(_ direction: CPMapTemplate.PanDirection) {
+        let speed = max(mapView.bounds.width, mapView.bounds.height) * 0.6
+        let velocity = Self.offset(direction, by: CGSize(width: speed, height: speed))
+        animate(velocity) { [weak self] velocity, dt in
+            self?.move(by: CGVector(dx: velocity.dx * dt, dy: velocity.dy * dt), animated: false)
+            return true
+        }
+    }
+
+    func panEnded() { stopMotion() }
+
+    private static func offset(_ direction: CPMapTemplate.PanDirection, by step: CGSize) -> CGVector {
+        var offset = CGVector.zero
+        if direction.contains(.left) { offset.dx -= step.width }
+        if direction.contains(.right) { offset.dx += step.width }
+        if direction.contains(.up) { offset.dy -= step.height }
+        if direction.contains(.down) { offset.dy += step.height }
+        return offset
+    }
+
+    private var dragging = CarDrag()
+    private var pinching = CarPinch()
+    private var motion: Task<Void, Never>?
+    private var gestureIdle: Task<Void, Never>?
 
     func dragBegan() {
-        gesturing = true
-        lastTranslation = .zero
-        applyFrameCap()
+        stopMotion()
+        dragging.begin()
+        setGesturing()
     }
 
     func drag(_ translation: CGPoint) {
-        guard let last = lastTranslation else { return }
-        move(by: CGVector(dx: last.x - translation.x, dy: last.y - translation.y), animated: false)
-        lastTranslation = translation
+        stopMotion()
+        setGesturing()
+        move(by: dragging.update(translation, at: Date().timeIntervalSince1970), animated: false)
     }
 
-    func dragEnded() {
-        gesturing = false
-        lastTranslation = nil
-        applyFrameCap()
+    /// The map coasts on from the finger's speed.
+    func dragEnded(velocity: CGPoint) {
+        dragging.end()
+        guard let fling = CarFling(velocity: velocity) else { return }
+        animate(fling) { [weak self] fling, dt in
+            self?.move(by: fling.step(dt), animated: false)
+            return fling.isMoving
+        }
+    }
+
+    func pinchBegan() {
+        pinching.begin()
+        setGesturing()
     }
 
     /// A pinch zooms as the buttons do, without letting go of the puck.
     func pinch(scale: CGFloat) {
-        guard scale > 0 else { return }
-        zoom(by: log2(Double(scale)))
+        setGesturing()
+        zoom(by: pinching.update(scale: scale, at: Date().timeIntervalSince1970), animated: false)
     }
 
+    func pinchEnded() { pinching.end() }
+
+    /// Gestures raise the frame rate until shortly after the last update, since some head units never send an end.
+    private func setGesturing() {
+        if !gesturing {
+            gesturing = true
+            applyFrameCap()
+        }
+        gestureIdle?.cancel()
+        gestureIdle = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.6))
+            guard !Task.isCancelled, let self else { return }
+            gesturing = false
+            applyFrameCap()
+        }
+    }
+
+    /// Runs `step` every frame with the seconds since the last, until it returns false or another move takes over.
+    private func animate<State: Sendable>(_ initial: State, _ step: @escaping @MainActor (inout State, Double) -> Bool) {
+        stopMotion()
+        motion = Task { [weak self] in
+            var state = initial
+            var last = CACurrentMediaTime()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.0 / 60))
+                let now = CACurrentMediaTime()
+                guard !Task.isCancelled, self != nil, step(&state, now - last) else { return }
+                self?.setGesturing()
+                last = now
+            }
+        }
+    }
+
+    private func stopMotion() {
+        motion?.cancel()
+        motion = nil
+    }
+
+    /// Moves the map's centre by `offset` points, from where the camera puts it rather than the middle of the view.
     private func move(by offset: CGVector, animated: Bool) {
+        guard offset != .zero else { return }
         leaveFollow()
-        let center = CGPoint(x: mapView.bounds.midX + offset.dx, y: mapView.bounds.midY + offset.dy)
-        mapView.setCenter(mapView.convert(center, toCoordinateFrom: mapView), animated: animated)
+        let center = mapView.convert(mapView.centerCoordinate, toPointTo: mapView)
+        let target = CGPoint(x: center.x + offset.dx, y: center.y + offset.dy)
+        mapView.setCenter(mapView.convert(target, toCoordinateFrom: mapView), animated: animated)
     }
 
     /// A pan frees the map; following comes back as long after the last pan as on the phone.
@@ -419,6 +487,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     }
 
     func recenter() {
+        stopMotion()
         resumeTask?.cancel()
         isFollowing = true
         guard frameLoop == nil else { return camera.resume() }

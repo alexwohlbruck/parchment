@@ -32,7 +32,7 @@ import app.parchment.wear.stores.ImageStore
 
 /**
  * Guidance's map page (31c page 3): the route with the dot, the view following heading up or north up and looking
- * ahead; Overview shows the rest of the route until it's tapped again.
+ * ahead; Overview shows the rest of the route, the dot still moving, until it's tapped again.
  */
 @Composable
 fun GuidanceMap(
@@ -57,7 +57,7 @@ fun GuidanceMap(
         fitCamera(ahead, viewport, padding, maxZoom = MapContent.FOCUS_ZOOM)?.let { state.moveTo(it, MapCameraState.ZOOM_MS) }
     }
     Box(modifier.fillMaxSize()) {
-        MapCanvas(state, content, style, fix = null, images, metric, Modifier.fillMaxSize(), interactive = false, guide = guide.takeUnless { overview })
+        MapCanvas(state, content, style, fix = null, images, metric, Modifier.fillMaxSize(), interactive = false, guide = guide)
         FilledTonalIconButton(
             onClick = { setMode(if (mode == CameraMode.HeadingUp) CameraMode.NorthUp else CameraMode.HeadingUp) },
             enabled = !overview,

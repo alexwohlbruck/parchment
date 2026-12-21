@@ -2,6 +2,8 @@
 
 ### Added
 
+* Wear OS: trips that change mode guide all the way. The watch tells you when to park, get in your car or switch to your bike, with a tap and voice.
+* Wear OS: route choices say when a trip is park and ride or transit and bike, and drives can start with the walk to your car.
 * Android Auto: route options while you drive. Avoid highways, tolls or ferries, pick another route, or add a stop for gas, food or coffee along the way.
 * Android Auto: tap a place on the map to see how long the drive is and start.
 * Delete your account from Settings → Account on the web, iPhone, iPad, Mac, Android and both watches. Everything in it goes right away.
@@ -107,6 +109,8 @@
 * Wear OS: the steps list during directions starts at your next turn.
 
 ### Fixed
+* Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.
+* Wear OS: while you wait for a late bus or train, the arrival time moves with it, and progress no longer resets after a reroute.
 * Wear OS: the app opens again instead of closing straight away.
 * Wear OS: tiles, complications and notifications show their labels instead of placeholder text.
 ** Android Auto: parking and EV charging lists include places with no name, such as many chargers, shown by what they are.

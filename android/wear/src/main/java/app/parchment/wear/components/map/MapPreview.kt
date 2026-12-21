@@ -23,7 +23,7 @@ typealias MapSlot = @Composable (content: MapContent, modifier: Modifier) -> Uni
 @Composable
 fun MapPreview(
     content: MapContent,
-    styleUrl: String?,
+    style: String?,
     fix: MapFix?,
     images: ImageStore,
     metric: Boolean,
@@ -34,7 +34,7 @@ fun MapPreview(
     val state = remember(content) { MapCameraState(WorldCamera(0.5, 0.5, UNPLACED_ZOOM), following = content.follow) }
     Card(onClick = open, modifier = modifier.fillMaxWidth(), transformation = transformation) {
         MapCanvas(
-            state, content, styleUrl, fix, images, metric,
+            state, content, style, fix, images, metric,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.small),
             interactive = false,
             selected = content.focus,

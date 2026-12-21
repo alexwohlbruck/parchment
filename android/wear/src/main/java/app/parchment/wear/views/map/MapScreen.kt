@@ -67,7 +67,7 @@ import kotlinx.coroutines.flow.emptyFlow
 @Composable
 fun MapScreen(
     content: MapContent,
-    styleUrl: String?,
+    style: String?,
     fixes: () -> Flow<MapFix>,
     locationGranted: () -> Boolean,
     lastKnown: Coordinates?,
@@ -99,7 +99,7 @@ fun MapScreen(
     ScreenScaffold {
         Box(Modifier.fillMaxSize()) {
             MapCanvas(
-                state, content, styleUrl, fix, images, metric,
+                state, content, style, fix, images, metric,
                 modifier = Modifier.fillMaxSize().edgeSwipeToDismiss(swipeState),
                 selected = selected,
                 select = { selected = it },

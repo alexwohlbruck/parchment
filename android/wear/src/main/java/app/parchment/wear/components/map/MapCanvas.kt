@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.wear.compose.foundation.SwipeToDismissBoxDefaults
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.material3.MaterialTheme
 import app.parchment.lib.geo.distanceMeters
@@ -81,7 +82,8 @@ import org.maplibre.android.maps.Style
 fun MapCanvas(
     state: MapCameraState,
     content: MapContent,
-    styleUrl: String?,
+    /** The style's JSON; null until it is ready. */
+    style: String?,
     fix: MapFix?,
     images: ImageStore,
     metric: Boolean,
@@ -170,13 +172,13 @@ fun MapCanvas(
     }
 
     var overlays by remember { mutableStateOf<MapOverlays?>(null) }
-    LaunchedEffect(map, styleUrl) {
+    LaunchedEffect(map, style) {
         val engine = map ?: return@LaunchedEffect
-        val url = styleUrl ?: return@LaunchedEffect
+        val json = style ?: return@LaunchedEffect
         overlays = null
-        engine.setStyle(Style.Builder().fromUri(url)) { style ->
-            overlays = MapOverlays(style, ratio).also { it.install(accent, BACKGROUND) }
-            state.credits = style.sources.mapNotNull { it.attribution }.flatMap(::creditLines).distinct()
+        engine.setStyle(Style.Builder().fromJson(json)) { loaded ->
+            overlays = MapOverlays(loaded, ratio).also { it.install(accent, BACKGROUND) }
+            state.credits = loaded.sources.mapNotNull { it.attribution }.flatMap(::creditLines).distinct()
         }
     }
 
@@ -221,7 +223,13 @@ fun MapCanvas(
         val zoomOut = stringResource(R.string.watch__map__zoomOut)
         // The engine draws into a view a 1/upscale the size, scaled up by its parent, which maps touches back.
         AndroidView(
-            factory = { FrameLayout(it).apply { addView(mapView) } },
+            factory = {
+                MapFrame(it, edgePx = if (interactive) with(density) { SwipeToDismissBoxDefaults.EdgeWidth.toPx() } else Float.MAX_VALUE).apply {
+                    // TalkBack reads the semantics below, not the engine's own description.
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    addView(mapView)
+                }
+            },
             update = {
                 mapView.layoutParams = FrameLayout.LayoutParams((widthPx / upscale).roundToInt(), (heightPx / upscale).roundToInt())
                 mapView.pivotX = 0f
@@ -244,6 +252,17 @@ fun MapCanvas(
         // A preview's taps belong to the card around it, so the engine never sees them.
         if (!interactive) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } })
         if (interactive) PinTargets(content.pins, fix, metric, map, upscale, select)
+    }
+}
+
+/**
+ * Holds the engine's view. A touch that starts away from the left edge belongs to the map, so the screen's
+ * swipe-to-dismiss never takes it over mid-pan; one from the edge is left to go back.
+ */
+private class MapFrame(context: android.content.Context, private val edgePx: Float) : FrameLayout(context) {
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && event.x > edgePx) parent?.requestDisallowInterceptTouchEvent(true)
+        return super.dispatchTouchEvent(event)
     }
 }
 

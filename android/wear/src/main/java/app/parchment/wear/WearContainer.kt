@@ -97,8 +97,9 @@ class WearContainer(context: Context) {
     @Volatile var tileServer: String? = null
     val conditions = DeviceConditions(context)
     val mapStyle = WatchMapStyle(context)
-    suspend fun mapStyleUrl(): String = mapStyle.url(tileServer ?: api.baseUrl)
-    private val regions = OfflineRegions(context, ::mapStyleUrl)
+    private fun mapServer() = tileServer ?: api.baseUrl
+    suspend fun mapStyleJson(): String = mapStyle.json(mapServer())
+    private val regions = OfflineRegions(context) { mapStyle.url(mapServer()) }
     val corridor = RouteCorridor(regions, conditions, scope)
     val offline = OfflineStore(sealed)
     val altimeter = AltimeterStore(context.getSystemService(SensorManager::class.java)) { runCatching { LocationServices.getFusedLocationProviderClient(context).lastLocation.await() }.getOrNull() }

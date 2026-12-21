@@ -6,6 +6,10 @@
 
 ### Fixed
 
+## [0.31.1] - 2026-12-20
+
+### Fixed
+
 * Driving directions with "use known parking" on now drive to the door of a house, or anywhere without a parking lot nearby, instead of only showing a walk.
 * Long-distance directions no longer slow down or fail for everyone; trips too far to walk or cycle skip those options.
 * Ask can find a new business's address in articles about it when the business's own page doesn't list one.

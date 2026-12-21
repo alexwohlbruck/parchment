@@ -1,7 +1,7 @@
 import { shiftTimes } from './time'
 
-/** Mixed-mode plans made from the recorded ones, for `--plan`: the recordings hold only walk–bus–walk and park and ride. */
-export const PLAN_VARIANTS = ['transfer', 'bike-transit', 'bikeshare-transit', 'walk-to-car'] as const
+/** Mixed-mode plans for `--plan`, each the only trip in its mode: the recorded park and ride, and others made from the recordings. */
+export const PLAN_VARIANTS = ['transfer', 'park-and-ride', 'bike-transit', 'bikeshare-transit', 'walk-to-car'] as const
 export type PlanVariant = (typeof PLAN_VARIANTS)[number]
 
 type Point = { lat: number; lng: number }
@@ -18,6 +18,7 @@ const DOCK = { stationName: 'Tryon St & 35th St', toStationName: 'Tryon St & 36t
 export function variantPlan(variant: PlanVariant, transit: Plan, driving: Plan): { mode: string; plan: Plan } {
   switch (variant) {
     case 'transfer': return { mode: 'transit', plan: withTrip(transit, transfer(busTrip(transit))) }
+    case 'park-and-ride': return { mode: 'transit', plan: withTrip(transit, recordedTrip(transit, 'driving,walking,transit,walking')) }
     case 'bike-transit': return { mode: 'transit', plan: withTrip(transit, bikeFirst(busTrip(transit), false)) }
     case 'bikeshare-transit': return { mode: 'transit', plan: withTrip(transit, bikeFirst(busTrip(transit), true)) }
     case 'walk-to-car': return { mode: 'driving', plan: withTrip(driving, walkToCar(structuredClone(driving.trips[0].trip))) }
@@ -28,11 +29,13 @@ function withTrip(plan: Plan, trip: Record<string, any>): Plan {
   return { ...plan, trips: [{ trip, score: 1, rank: 1 }] }
 }
 
-/** The recorded walk, bus and walk. */
-function busTrip(transit: Plan): Record<string, any> {
-  const found = transit.trips.find(({ trip }) => (trip.segments as Segment[]).map((s) => s.mode).join() === 'walking,transit,walking')
+function recordedTrip(transit: Plan, modes: string): Record<string, any> {
+  const found = transit.trips.find(({ trip }) => (trip.segments as Segment[]).map((s) => s.mode).join() === modes)
   return structuredClone(found!.trip)
 }
+
+/** The recorded walk, bus and walk. */
+const busTrip = (transit: Plan) => recordedTrip(transit, 'walking,transit,walking')
 
 const ms = (iso: string) => Date.parse(iso)
 const iso = (time: number) => new Date(time).toISOString()

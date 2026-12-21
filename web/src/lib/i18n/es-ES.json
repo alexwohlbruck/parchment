@@ -6183,7 +6183,8 @@
       "noPlaces": "Guarda lugares en tu teléfono para verlos aquí",
       "saved": "Lugares guardados",
       "map": "Mapa",
-      "collections": "Colecciones"
+      "collections": "Colecciones",
+      "outdoors": "Aire libre"
     },
     "account": {
       "signedInAs": "Sesión iniciada como {handle}"

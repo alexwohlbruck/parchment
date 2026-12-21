@@ -26,7 +26,6 @@ final class WatchGuidanceSettings {
 
     func continuesOnWatch(_ mode: String) -> Bool {
         _ = revision
-        guard WatchGuidancePolicy.canContinueOnWatch(mode) else { return false }
         return defaults.object(forKey: key("continueOnWatch", mode)) as? Bool ?? WatchGuidancePolicy.continuesOnWatchByDefault(mode)
     }
 

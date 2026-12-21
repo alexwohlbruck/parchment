@@ -26,10 +26,16 @@ public nonisolated enum WatchGuideRoutes {
             let points = segment.points.compactMap(coordinates)
             let instructions: [JSONValue] = segment.instructions.map { instruction(json: $0, fallback: points.first) }
             let duration = segment.duration ?? segment.instructions.reduce(0) { $0 + $1.duration }
+            let start = segment.startTime.map(date) ?? .now
             return TimelineSegment(
-                id: "\(route.routeId)-\(index)", legIndex: 0, mode: segment.mode, vehicleType: segment.mode, startTime: .now,
-                endTime: .now.addingTimeInterval(duration), duration: duration, distance: segment.instructions.reduce(0) { $0 + $1.distance },
-                geometry: points, raw: ["mode": .string(segment.mode), "instructions": .array(instructions)]
+                id: "\(route.routeId)-\(index)", legIndex: 0, mode: segment.mode, vehicleType: segment.mode, startTime: start,
+                endTime: segment.endTime.map(date) ?? start.addingTimeInterval(duration), duration: duration,
+                distance: segment.instructions.reduce(0) { $0 + $1.distance }, waitSeconds: segment.waitSeconds, geometry: points,
+                ownership: segment.ownership ?? "personal", sharedMobilityDetails: segment.shared, lineName: segment.line?.name,
+                lineColor: segment.line?.color, lineTextColor: segment.line?.textColor, headsign: segment.line?.headsign,
+                directionLabel: segment.line?.direction, routeType: segment.line?.routeType, transitDetails: segment.transit,
+                end: segment.endLabel.map { .object(["label": .string($0)]) },
+                raw: ["mode": .string(segment.mode), "instructions": .array(instructions)]
             )
         }
     }
@@ -42,8 +48,15 @@ public nonisolated enum WatchGuideRoutes {
                               tolerance: Double) -> WatchGuideRoute {
         let geometry = segments.map { segment in
             let input = NavSegmentInput(segment)
+            let line = segment.mode == "transit"
+                ? WatchGuideRoute.Segment.Line(name: segment.lineName, color: segment.lineColor, textColor: segment.lineTextColor,
+                                               routeType: segment.routeType, headsign: segment.headsign, direction: segment.directionLabel)
+                : nil
             return WatchGuideRoute.Segment(mode: segment.mode, points: RouteThinning.thin(segment.geometry, tolerance: tolerance).map(pair),
-                                           instructions: input.instructions.map(instruction), duration: segment.duration)
+                                           instructions: input.instructions.map(instruction), duration: segment.duration,
+                                           startTime: millis(segment.startTime), endTime: millis(segment.endTime), waitSeconds: segment.waitSeconds,
+                                           ownership: segment.ownership, endLabel: (segment.end ?? segment.raw["end"])?["label"]?.stringValue,
+                                           line: line, transit: segment.transitDetails.map(rideDetails), shared: segment.sharedMobilityDetails)
         }
         return WatchGuideRoute(routeId: routeId, steps: steps, route: RouteThinning.thin(route.points, tolerance: tolerance).map(pair),
                                planId: planId, geometry: geometry)
@@ -64,6 +77,18 @@ public nonisolated enum WatchGuideRoutes {
         if let exit = step.exit { object["exitNumber"] = .number(Double(exit)) }
         return .object(object)
     }
+
+    /// What transit guidance reads from a ride: its trip, stops and their times, and whether they're live.
+    static let rideKeys = ["trip", "departureStop", "arrivalStop", "stops", "realTimeData", "delay", "routeOptions"]
+
+    private static func rideDetails(_ details: JSONValue) -> JSONValue {
+        guard let object = details.objectValue else { return details }
+        return .object(object.filter { rideKeys.contains($0.key) })
+    }
+
+    private static func millis(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
+
+    private static func date(_ millis: Int64) -> Date { Date(timeIntervalSince1970: Double(millis) / 1000) }
 
     private static func pair(_ point: Coordinates) -> [Double] { [point.lng, point.lat] }
 

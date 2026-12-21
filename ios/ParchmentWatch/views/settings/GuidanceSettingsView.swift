@@ -15,10 +15,8 @@ struct GuidanceSettingsView: View {
                         Text(t("watch.settings.guideOn.watch")).tag(GuidanceOwner.watch)
                         Text(t("watch.settings.guideOn.phone")).tag(GuidanceOwner.phone)
                     }
-                    if WatchGuidancePolicy.canContinueOnWatch(mode) {
-                        Toggle(t("watch.settings.continueOnWatch"), isOn: Binding(get: { settings.continuesOnWatch(mode) },
-                                                                                  set: { settings.setContinuesOnWatch($0, for: mode) }))
-                    }
+                    Toggle(t("watch.settings.continueOnWatch"), isOn: Binding(get: { settings.continuesOnWatch(mode) },
+                                                                              set: { settings.setContinuesOnWatch($0, for: mode) }))
                 } header: {
                     Label(t("directions.preferences.modes.\(mode)"), systemImage: WatchModes.symbol(mode))
                 }

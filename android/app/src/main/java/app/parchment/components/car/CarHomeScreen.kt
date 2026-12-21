@@ -15,6 +15,7 @@ import app.parchment.R
 import app.parchment.lib.car.CarPlace
 import app.parchment.lib.car.carTitleVariants
 import app.parchment.lib.geo.distanceMeters
+import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.units.formatDistance
 import app.parchment.stores.UnitSystem
 import app.parchment.styles.CarPalette
@@ -55,26 +56,44 @@ fun frequentIcon(type: String?): Int = when (type) {
     else -> R.drawable.ic_star
 }
 
-fun mapActions(carContext: CarContext, session: CarMainSession): ActionStrip =
-    mapActions(carContext, session.map.isFollowing, session.map::recenter, session.map::zoom,
-        overview = if (session.map.isGuiding) session.map::showOverview else null)
+fun mapActions(carContext: CarContext, session: CarMainSession): ActionStrip {
+    val map = session.map
+    return mapActions(carContext, map.isFollowing, map::recenter, map::zoom,
+        overview = if (map.isGuiding) map::showOverview else null,
+        camera = if (map.isGuiding) null else CameraToggle(map.cameraMode, map::cycleCameraMode))
+}
 
-/** Pan, then Recenter once the map has moved (else the trip overview while guiding), zoom in and zoom out. */
+/** The idle map's view button: what it shows now, and the next mode a press switches to, as the phone's camera button. */
+data class CameraToggle(val mode: CameraMode, val cycle: () -> Unit)
+
+/**
+ * Pan, then Recenter once the map has moved; while following, the trip overview when guiding or the view button when
+ * roaming; then zoom in and zoom out. Zooming keeps following; only a pan leaves it.
+ */
 fun mapActions(
     context: android.content.Context,
     following: Boolean,
     recenter: () -> Unit,
     zoom: (Double) -> Unit,
     overview: (() -> Unit)? = null,
+    camera: CameraToggle? = null,
 ): ActionStrip {
     val strip = ActionStrip.Builder().addAction(Action.PAN)
     when {
         !following -> strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_my_location)).setOnClickListener { recenter() }.build())
         overview != null -> strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_route)).setOnClickListener { overview() }.build())
+        camera != null -> strip.addAction(Action.Builder().setIcon(carIcon(context, cameraIcon(camera.mode))).setOnClickListener { camera.cycle() }.build())
     }
     strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_add)).setOnClickListener { zoom(1.0) }.build())
     strip.addAction(Action.Builder().setIcon(carIcon(context, R.drawable.ic_remove)).setOnClickListener { zoom(-1.0) }.build())
     return strip.build()
+}
+
+/** The phone camera button's icons: a box for 3D, the arrow for heading-up, a compass for north-up. */
+private fun cameraIcon(mode: CameraMode): Int = when (mode) {
+    CameraMode.Follow3d -> R.drawable.ic_view_in_ar
+    CameraMode.HeadingUp -> R.drawable.ic_navigation
+    CameraMode.NorthUp -> R.drawable.ic_explore
 }
 
 /** A title the host shortens at the end, never the start. */

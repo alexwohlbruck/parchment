@@ -11,13 +11,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** A fix as the car moves: [speed] in m/s and [heading] in degrees when the provider knows them; [atMs] when it came. */
+data class CarMotion(val position: Coordinates, val speed: Double?, val heading: Double?, val accuracy: Double, val atMs: Long)
+
 /** Where the car is, kept current while a car screen is showing, so the car never waits on a stale last-known fix. */
 class CarLocation(private val context: Context) {
     private val fix = MutableStateFlow(lastKnown())
+    private val moving = MutableStateFlow<CarMotion?>(null)
     private var watchers = 0
-    private val listener = LocationListener { fix.value = Coordinates(it.latitude, it.longitude) }
+    private val listener = LocationListener {
+        fix.value = Coordinates(it.latitude, it.longitude)
+        moving.value = CarMotion(
+            fix.value!!, it.speed.toDouble().takeIf { _ -> it.hasSpeed() }, it.bearing.toDouble().takeIf { _ -> it.hasBearing() },
+            it.accuracy.toDouble(), System.currentTimeMillis(),
+        )
+    }
 
     val position: StateFlow<Coordinates?> = fix.asStateFlow()
+
+    /** Each live fix with its speed and course, for the map's free-roam camera. */
+    val motion: StateFlow<CarMotion?> = moving.asStateFlow()
 
     val permitted: Boolean get() = hasLocationPermission(context)
 

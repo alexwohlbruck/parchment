@@ -9,6 +9,18 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.PowerManager
 import android.view.Surface
+import android.widget.FrameLayout
+import app.parchment.components.map.readRoadGlyphs
+import app.parchment.lib.car.RoamPose
+import app.parchment.lib.car.RoamTracker
+import app.parchment.lib.guidance.CameraMode
+import app.parchment.lib.guidance.DEFAULT_CAMERA_TUNING
+import app.parchment.lib.guidance.FollowFrame
+import app.parchment.lib.guidance.GuidanceFollowCamera
+import app.parchment.lib.guidance.PuckState
+import app.parchment.lib.guidance.nextCameraMode
+import app.parchment.lib.guidance.puckFocal
+import app.parchment.lib.guidance.shownAt
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
@@ -58,17 +70,9 @@ import app.parchment.lib.car.clusterCameraMode
 import app.parchment.lib.directions.segmentColors
 import app.parchment.lib.guidance.CameraSprings
 import app.parchment.lib.guidance.DeckProfile
-import app.parchment.lib.guidance.FacingPull
-import app.parchment.lib.guidance.FramingInput
-import app.parchment.lib.guidance.FramingSpeed
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.RouteSpan
-import app.parchment.lib.guidance.drawnPoint
 import app.parchment.lib.guidance.drawnVehicle
-import app.parchment.lib.guidance.frameCamera
-import app.parchment.lib.guidance.framingSpeed
-import app.parchment.lib.guidance.holdBearing
-import app.parchment.lib.guidance.holdZoom
 import app.parchment.lib.guidance.liftAt
 import app.parchment.lib.guidance.navCameraMode
 import app.parchment.lib.guidance.navPowerBudget
@@ -163,7 +167,14 @@ class CarMapSurface(
     private var deckProfile: DeckProfile? = null
     private var deckHidden: List<RouteSpan> = emptyList()
     private var painted: GuidanceDrawing? = null
-    private val springs = CameraSprings()
+    private var follow = GuidanceFollowCamera()
+    private val roam = RoamTracker()
+    private val roamSprings = CameraSprings()
+    private var roamZoom: Double? = null
+    private var roamLoop: Job? = null
+    /** The camera eases to the car on Recenter; the roam loop leaves it alone until then. */
+    private var easingUntil = 0L
+    private var speedOverlay: CarSpeedOverlay? = null
     private var following = true
     private var placed = false
     private var overview = false
@@ -208,6 +219,7 @@ class CarMapSurface(
 
     override fun onVisibleAreaChanged(visibleArea: Rect) {
         visible = visibleArea.toArea()
+        speedOverlay?.area = visible
         reframe()
     }
 
@@ -221,10 +233,12 @@ class CarMapSurface(
         map?.scrollBy(velocityX / FLING_DAMPING, velocityY / FLING_DAMPING, FLING_MS)
     }
 
+    /** A pinch zooms like the buttons: the camera keeps following at the new zoom. */
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
-        leaveFollow()
+        val by = kotlin.math.log2(scaleFactor.toDouble())
+        if (following && zoomFollowing(by)) return
         val current = map?.cameraPosition?.zoom ?: return
-        map?.moveCamera(CameraUpdateFactory.zoomTo(current + kotlin.math.log2(scaleFactor.toDouble())))
+        map?.moveCamera(CameraUpdateFactory.zoomTo(current + by))
     }
 
     override fun onClick(x: Float, y: Float) {
@@ -246,6 +260,8 @@ class CarMapSurface(
 
     fun release() {
         loop?.cancel()
+        roamLoop?.cancel()
+        roamLoop = null
         resume?.cancel()
         watchers.forEach { it.cancel() }
         watchers = emptyList()
@@ -264,7 +280,13 @@ class CarMapSurface(
         val options = MapLibreMapOptions.createFromAttributes(shown.context).textureMode(true).foregroundLoadColor(surface)
             .antialiasingSampleCount(currentQuality().antialiasingSamples)
         val view = MapView(shown.context, options)
-        shown.setContentView(view)
+        val root = FrameLayout(shown.context)
+        root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        if (!cluster) speedOverlay = CarSpeedOverlay(shown.context, container).also {
+            it.attach(root, dark)
+            it.area = visible
+        }
+        shown.setContentView(root)
         shown.show()
         presentation = shown
         mapView = view
@@ -284,12 +306,16 @@ class CarMapSurface(
             startCamera()
             loadStyle()
             applyFrameCap()
-            guided?.let(::startGuidance)
+            guided?.let(::startGuidance) ?: startRoam()
         }
     }
 
     private fun detachView() {
         stopGuidance()
+        roamLoop?.cancel()
+        roamLoop = null
+        speedOverlay?.detach()
+        speedOverlay = null
         mapView?.run { onPause(); onStop(); onDestroy() }
         presentation?.dismiss()
         display?.release()
@@ -317,7 +343,7 @@ class CarMapSurface(
         when {
             guided != null -> if (overview) showOverview()
             routes.isNotEmpty() -> fitPreview()
-            following -> recenter()
+            following && !roaming -> recenter()
         }
     }
 
@@ -331,6 +357,7 @@ class CarMapSurface(
     fun setDark(dark: Boolean) {
         if (dark == this.dark) return
         this.dark = dark
+        speedOverlay?.dark = dark
         loadStyle()
     }
 
@@ -488,13 +515,100 @@ class CarMapSurface(
 
     // Location
 
-    /** Moves the dot with each fix while not guiding, and keeps the map on it while following. */
+    /**
+     * Free roam: each fix feeds the roam loop, which glides the car's arrow and a heading-up camera between them. The
+     * cluster's map moves its dot with each fix, north-up.
+     */
     private fun watchLocation() = scope.launch {
+        if (!cluster) {
+            container.carPlanner.location.motion.filterNotNull().collect { fix ->
+                roam.push(fix.position, fix.speed, fix.heading, fix.atMs / 1000.0)
+                speedOverlay?.roamSpeed = fix.speed
+            }
+            return@launch
+        }
         container.carPlanner.location.position.filterNotNull().collect { here ->
             if (guided != null) return@collect
             drawDot()
             if (following && routes.isEmpty()) moveTo(here, animate = true)
         }
+    }
+
+    private val roaming get() = !cluster && guided == null && roam.sample(nowSec()) != null
+
+    private fun nowSec() = System.currentTimeMillis() / 1000.0
+
+    private fun startRoam() {
+        if (cluster || roamLoop?.isActive == true) return
+        roamSprings.reset()
+        roamLoop = scope.launch { roamFrames() }
+    }
+
+    /** The idle map's loop: the car's arrow where the fixes put it and, while following, the camera on it. */
+    private suspend fun roamFrames() {
+        var last = 0L
+        var placed: List<Double>? = null
+        var dotOff = false
+        while (scope.isActive && guided == null) {
+            delay(1000L / carFrameCap(gesturing, true, container.powerStore.saving.value))
+            val now = System.nanoTime()
+            val dt = if (last == 0L) 0.0 else (now - last) / 1e9
+            last = now
+            val pose = roam.sample(nowSec()) ?: continue
+            if (!dotOff) {
+                dotOff = true
+                drawDot()
+            }
+            drawRoamPuck(pose)
+            if (!following || routes.isNotEmpty() || System.currentTimeMillis() < easingUntil) continue
+            val frame = roamFrame(pose, dt) ?: continue
+            val key = frame.round()
+            if (key == placed) continue
+            placed = key
+            place(frame.at, frame.zoom, frame.pitch, frame.bearing, frame.focal)
+        }
+    }
+
+    private fun FollowFrame.round() = listOf(at.lat * 1e6, at.lng * 1e6, zoom * 100, pitch * 10, bearing * 10).map { kotlin.math.round(it) }
+
+    /** Heading-up on the car, as Google Maps idles; north-up and the tilt follow the phone's camera setting. */
+    private fun roamFrame(pose: RoamPose, dt: Double): FollowFrame? {
+        val heightDp = viewportHeightDp() ?: return null
+        val mode = roamCameraMode()
+        val heading = pose.heading ?: roamSprings.bearing?.value ?: 0.0
+        val bearing = if (mode == CameraMode.NorthUp) 0.0 else heading
+        val pitch = if (mode == CameraMode.Follow3d) ROAM_PITCH else 0.0
+        val focal = if (mode == CameraMode.NorthUp) 0.5 else puckFocal(mode, DEFAULT_CAMERA_TUNING, heightDp).coerceAtMost(ROAM_FOCAL)
+        val zoom = roamZoom ?: LOCATE_ZOOM
+        return FollowFrame(pose.position, roamSprings.zoom(zoom, dt), roamSprings.pitch(pitch, dt), roamSprings.bearing(bearing, dt), focal)
+    }
+
+    private fun roamCameraMode() = navCameraMode(container.navigationPreferencesStore.guidance.value.cameraMode, navPowerBudget(container.powerStore.saver.value))
+
+    /** The car's arrow while no guidance runs: the guidance vehicle, turned to the car's course, a dot until it has one. */
+    private fun drawRoamPuck(pose: RoamPose) {
+        val drawn = ensurePuck() ?: return
+        val prefs = container.navigationPreferencesStore.guidance.value
+        val state = PuckState(pose.position, pose.heading ?: 0.0, 0.0, pose.speed, snapped = false, stepIndex = 0, estimated = false)
+        drawn.draw(drawnVehicle(vehicleChoice(prefs.vehicle, DRIVING), navPowerBudget(container.powerStore.saver.value).allow3d), state, pose.position, pose.heading, 0.0)
+    }
+
+    private fun ensurePuck(): GuidancePuck? {
+        puck?.let { return it }
+        val map = map ?: return null
+        val view = mapView ?: return null
+        val disc = NavigationMarker(map, view)
+        marker = disc
+        return GuidancePuck(map, disc::draw).also { puck = it }
+    }
+
+    /** The camera mode the car's idle map shows, as the phone's camera button steps through them. */
+    val cameraMode get() = roamCameraMode()
+
+    fun cycleCameraMode() {
+        val budget = navPowerBudget(container.powerStore.saver.value)
+        container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = nextCameraMode(it.cameraMode, budget)) }
+        onFollowingChange(following)
     }
 
     /** The phone's location dot through the location component, which a symbol layer can't match on 3D terrain. */
@@ -516,7 +630,7 @@ class CarMapSurface(
     @SuppressLint("MissingPermission")
     private fun drawDot() {
         val component = map?.locationComponent?.takeIf { it.isLocationComponentActivated } ?: return
-        val at = if (guided == null) container.carPlanner.here else null
+        val at = if (guided == null && (cluster || !roaming)) container.carPlanner.here else null
         component.isLocationComponentEnabled = at != null
         at?.let { component.forceLocationUpdate(Location(DOT_PROVIDER).apply { latitude = it.lat; longitude = it.lng }) }
     }
@@ -605,12 +719,15 @@ class CarMapSurface(
             loop?.cancel()
             loop = null
             recenter()
+            startRoam()
             return
         }
+        roamLoop?.cancel()
+        roamLoop = null
         startGuidance(route)
         if (started) {
             following = true
-            springs.reset()
+            follow = GuidanceFollowCamera()
             loop?.cancel()
             loop = scope.launch { drawFrames() }
         }
@@ -656,13 +773,15 @@ class CarMapSurface(
         if (decks != null) map?.paintDeckRoute(drawing, accent())
     }
 
-    /** The phone's guidance loop: each frame places the vehicle and, while following, springs the camera to the framing. */
+    /**
+     * The phone's guidance loop ([GuidanceFollowCamera]): each frame places the vehicle and, while following, springs the
+     * camera to the framing, closer in at each turn. It reads the painted lane arrows ahead from this map, as the phone
+     * reads them from its own, so lanes show while the phone is locked.
+     */
     private suspend fun drawFrames() {
         val store = container.guidanceStore
-        val speed = FramingSpeed()
-        var heldZoom: Double? = null
-        var heldFacing: Double? = null
         var last = 0L
+        var lookedAt = 0L
         while (scope.isActive) {
             delay(1000L / if (cluster) CLUSTER_FPS else carFrameCap(gesturing, true, false))
             val now = System.nanoTime()
@@ -670,23 +789,22 @@ class CarMapSurface(
             last = now
             val route = guided ?: continue
             val puck = store.samplePuck() ?: continue
-            val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
-            val travelMode = travelModeAt(route, puck.s)
+            val shown = puck.shownAt(route)
             val facing = container.facingService.sample()
             val prefs = container.navigationPreferencesStore.guidance.value
             val budget = navPowerBudget(container.powerStore.saver.value)
-            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelMode), budget.allow3d && !cluster)
+            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelModeAt(route, puck.s)), budget.allow3d && !cluster)
             this.puck?.draw(vehicle, puck, shown, facing?.bearing, liftAt(deckProfile, puck.s))
             paintTravelled(route, puck.s)
-            heldFacing = facing?.compass?.let { holdBearing(heldFacing, it) }
+            if (!cluster && now - lookedAt > LANE_LOOK_NS) {
+                lookedAt = now
+                store.lookForLanes { at, onRead -> style.readRoadGlyphs(at, onRead) }
+            }
+            val pull = follow.hold(facing)
             if (!following) continue
             val mode = if (cluster) clusterCameraMode(prefs.cameraMode) else navCameraMode(prefs.cameraMode, budget)
-            val pull = heldFacing?.takeIf { facing != null && facing.weight > 0 }?.let { FacingPull(it, facing!!.weight) }
-            val input = FramingInput(route, puck, mode, prefs.bearingMode, travelMode, viewportHeightDp() ?: continue,
-                speed = speed.step(framingSpeed(route, puck, travelMode), System.currentTimeMillis() / 1000.0), facing = pull)
-            val target = frameCamera(input)
-            heldZoom = holdZoom(heldZoom, target.zoom, target.framingManeuver)
-            place(shown, springs.zoom(heldZoom, dt), springs.pitch(target.pitch, dt), springs.bearing(target.bearing, dt), target.focal)
+            val frame = follow.frame(route, puck, shown, mode, prefs.bearingMode, viewportHeightDp() ?: continue, pull, System.currentTimeMillis(), dt)
+            place(frame.at, frame.zoom, frame.pitch, frame.bearing, frame.focal)
         }
     }
 
@@ -716,9 +834,24 @@ class CarMapSurface(
 
     val isGuiding get() = guided != null
 
+    /** The zoom buttons: following carries on at the new zoom; a panned map zooms where it is. */
     fun zoom(by: Double) {
-        leaveFollow()
+        if (following && zoomFollowing(by)) return
         map?.animateCamera(CameraUpdateFactory.zoomBy(by))
+    }
+
+    /** Shifts the follow camera's zoom; false when nothing is following yet, so the map zooms directly. */
+    private fun zoomFollowing(by: Double): Boolean {
+        if (guided != null) {
+            follow.nudgeZoom(by)
+            return true
+        }
+        if (!roaming) {
+            roamZoom = ((roamZoom ?: map?.cameraPosition?.zoom ?: LOCATE_ZOOM) + by).coerceIn(MIN_ROAM_ZOOM, MAX_ROAM_ZOOM)
+            return false
+        }
+        roamZoom = ((roamZoom ?: LOCATE_ZOOM) + by).coerceIn(MIN_ROAM_ZOOM, MAX_ROAM_ZOOM)
+        return true
     }
 
     /** The rest of the trip at a glance, flat and north-up, until Recenter. */
@@ -744,7 +877,7 @@ class CarMapSurface(
     private fun setFollowing(on: Boolean) {
         if (following == on) return
         following = on
-        if (on) springs.reset()
+        if (on) follow.reset()
         onFollowingChange(on)
     }
 
@@ -753,6 +886,19 @@ class CarMapSurface(
         overview = false
         setFollowing(true)
         if (guided != null) return
+        roam.sample(nowSec())?.let { pose ->
+            if (routes.isNotEmpty()) return
+            roamSprings.reset()
+            val frame = roamFrame(pose, 0.0) ?: return
+            val view = mapView ?: return
+            val area = followArea() ?: return
+            val (left, top, right, bottom) = carFollowPadding(view.width, view.height, area, frame.focal)
+            map?.setPadding(left, top, right, bottom)
+            map?.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(frame.at.lat, frame.at.lng))
+                .zoom(frame.zoom).tilt(frame.pitch).bearing(frame.bearing).build()), MOVE_MS)
+            easingUntil = System.currentTimeMillis() + MOVE_MS
+            return
+        }
         // Without a fix, the last known place, so the map never opens on the open ocean.
         val here = container.carPlanner.here ?: container.carPlanner.lastPlace ?: return
         moveTo(here, animate = false)
@@ -796,5 +942,12 @@ class CarMapSurface(
         const val MOVE_MS = 800
         const val FLING_DAMPING = 8f
         const val FLING_MS = 300L
+        const val LANE_LOOK_NS = 500_000_000L
+        /** Google Maps' idle tilt in 3D, gentler than guidance's. */
+        const val ROAM_PITCH = 45.0
+        /** The car's arrow sits in the lower third while roaming heading-up. */
+        const val ROAM_FOCAL = 0.68
+        const val MIN_ROAM_ZOOM = 3.0
+        const val MAX_ROAM_ZOOM = 20.0
     }
 }

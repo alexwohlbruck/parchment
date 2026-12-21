@@ -1,0 +1,109 @@
+package app.parchment.components.car
+
+import android.content.Context
+import android.view.ViewGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import app.parchment.AppContainer
+import app.parchment.ProvideAppContainer
+import app.parchment.components.guidance.SpeedPanel
+import app.parchment.lib.car.CarArea
+import app.parchment.stores.UnitSystem
+import app.parchment.styles.ParchmentTheme
+
+/**
+ * The phone's speed limit and speedometer ([SpeedPanel]) drawn on the car's map, bottom left of the area the host's
+ * cards leave clear, where Google Maps puts them. They follow the phone's Speed display setting.
+ */
+class CarSpeedOverlay(context: Context, private val container: AppContainer) {
+    private val owner = OverlayOwner()
+    /** The part of the screen the host's cards leave clear. */
+    var area by mutableStateOf<CarArea?>(null)
+    var dark by mutableStateOf(false)
+    /** The car's own speed while no guidance runs, m/s. */
+    var roamSpeed by mutableStateOf<Double?>(null)
+
+    val view = ComposeView(context).apply { setContent { Content() } }
+
+    fun attach(root: ViewGroup, dark: Boolean) {
+        this.dark = dark
+        root.setViewTreeLifecycleOwner(owner)
+        root.setViewTreeSavedStateRegistryOwner(owner)
+        root.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        owner.resume()
+    }
+
+    fun detach() {
+        owner.destroy()
+        view.disposeComposition()
+    }
+
+    @Composable
+    private fun Content() {
+        val accent by container.themeStore.accent.collectAsState()
+        val state by container.guidanceStore.state.collectAsState()
+        val prefs by container.navigationPreferencesStore.guidance.collectAsState()
+        val units by container.appStore.unitSystem.collectAsState()
+        val progress = state.progress
+        val speed = progress?.puck?.speed ?: roamSpeed?.takeIf { !state.isActive } ?: return
+        val density = LocalDensity.current
+        val clear = area
+        val (start, bottom) = with(density) {
+            val start = (clear?.left ?: 0).toDp() + EDGE
+            val bottom = clear?.let { (view.height - it.bottom).coerceAtLeast(0).toDp() } ?: 0.dp
+            start to bottom + EDGE
+        }
+        ProvideAppContainer(container) {
+            ParchmentTheme(darkTheme = dark, accent = accent) {
+                Box(Modifier.fillMaxSize()) {
+                    SpeedPanel(
+                        speedMps = speed,
+                        limitKmh = progress?.summary?.speedLimitKmh,
+                        travelMode = if (state.isActive) state.travelMode else DRIVING,
+                        display = prefs.speedDisplay,
+                        metric = units == UnitSystem.Metric,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom),
+                    )
+                }
+            }
+        }
+    }
+
+    private class OverlayOwner : SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val saved = SavedStateRegistryController.create(this).apply { performRestore(null) }
+
+        override val lifecycle: Lifecycle get() = registry
+        override val savedStateRegistry get() = saved.savedStateRegistry
+
+        fun resume() {
+            registry.currentState = Lifecycle.State.RESUMED
+        }
+
+        fun destroy() {
+            if (registry.currentState != Lifecycle.State.INITIALIZED) registry.currentState = Lifecycle.State.DESTROYED
+        }
+    }
+
+    private companion object {
+        val EDGE = 12.dp
+        const val DRIVING = "driving"
+    }
+}

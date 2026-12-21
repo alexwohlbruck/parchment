@@ -62,12 +62,17 @@ final class WatchGuidanceSession {
     @ObservationIgnored private var offline = false
     @ObservationIgnored private var lastRerouteAt = Date.distantPast
     @ObservationIgnored private var arrived = false
+    /// The announcer and the arrival check can both say it; it's said once.
+    @ObservationIgnored private var arrivalAnnounced = false
     @ObservationIgnored private var lastFix: Fix?
     @ObservationIgnored private var cadence = GpsCadence()
     @ObservationIgnored private var stages = WatchTransitStages()
     @ObservationIgnored private var poller: Task<Void, Never>?
     @ObservationIgnored private var polling: WatchTransitStages.Poll?
     @ObservationIgnored private let log = Logger(subsystem: "app.parchment.watch", category: "guidance")
+    #if DEBUG
+    @ObservationIgnored private var replayer: Task<Void, Never>?
+    #endif
 
     /// Off route, a new route is asked for at most this often.
     static let rerouteGap: TimeInterval = 10
@@ -75,6 +80,9 @@ final class WatchGuidanceSession {
 
     init() {
         location.onFix = { [weak self] fix in
+            #if DEBUG
+            guard !Self.replaying else { return }
+            #endif
             self?.lastFix = fix
             self?.engine?.pushFix(fix, now: Date.now.timeIntervalSince1970)
         }
@@ -90,10 +98,15 @@ final class WatchGuidanceSession {
         self.tookOver = tookOver
         self.muted = muted
         arrived = false
+        arrivalAnnounced = false
         follow(next.segments)
         isTrailWalk = nav.map(TrailWalk.matches) ?? false
         updateBattery()
         location.start(mode: mode)
+        #if DEBUG
+        replayIfAsked()
+        #endif
+        Task { await WatchNotifications.prepareCues() }
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 self?.tick()
@@ -105,6 +118,10 @@ final class WatchGuidanceSession {
 
     /// Ends at once, without a word: End on the watch or the phone, or guidance moving to the phone.
     func stop() {
+        #if DEBUG
+        replayer?.cancel()
+        replayer = nil
+        #endif
         ticker?.cancel()
         ticker = nil
         poller?.cancel()
@@ -114,6 +131,8 @@ final class WatchGuidanceSession {
         isTrailWalk = false
         location.stop()
         speech.stop()
+        WatchNotifications.clearCues()
+        GuidanceGlance.publish(nil)
         trip = nil
         nav = nil
         engine = nil
@@ -261,6 +280,7 @@ final class WatchGuidanceSession {
                 offline = false
                 guard let fresh, nav == from, let current = self.trip else { return }
                 speech.stop()
+                log.debug("rerouted on attempt \(attempt + 1)")
                 follow(Reroute.splice(current.segments, replaced: index, fresh: fresh))
                 return
             } catch where error.networkErrorKind.isRetriable {
@@ -274,22 +294,31 @@ final class WatchGuidanceSession {
     // MARK: Taps and voice
 
     private func announce(_ announcement: Announcement) {
+        if case .arrived = announcement {
+            guard !arrivalAnnounced else { return }
+            arrivalAnnounced = true
+        }
         cue = WatchCues.cue(announcement).map { WatchGuidanceState.Cue(kind: $0.kind, turn: $0.turn, id: "watch:\(routeCount):\($0.id)") }
         guard voice != .off else { return }
         if let cue, let haptic = WatchHaptic(cue), WatchContextStore.shared.context?.settings.haptics ?? true { tap(haptic, cue: cue, announcement) }
         if voice == .all, SpeechDelivery.isSpoken(.all, announcement) {
+            log.debug("say \(Phrases.text(announcement, metric: self.metric), privacy: .public)")
             speech.speak(Phrases.text(announcement, metric: metric), urgent: SpeechDelivery.isUrgent(announcement))
         }
     }
 
-    /// In front, the system's navigation haptics. In the background, spike S2 couldn't be settled on the simulator, so a
-    /// turn, a get-off or the arrival taps through a time-sensitive notification instead (31k's fallback).
+    /// Spike S2 couldn't be settled on the simulator, so a backgrounded app taps through a notification (31k's fallback).
     private func tap(_ haptic: WatchHaptic, cue: WatchGuidanceState.Cue, _ announcement: Announcement) {
-        if WKApplication.shared().applicationState == .active {
+        let delivery = WatchCueDelivery.route(cue.kind, app: WatchDevice.appState)
+        log.debug("cue \(cue.id, privacy: .public): \(haptic.rawValue, privacy: .public) by \(String(describing: delivery), privacy: .public)")
+        switch delivery {
+        case .haptic:
             WatchDevice.play(haptic)
-        } else if [.now, .getOff, .arrive].contains(cue.kind) {
+        case .notification:
             let headline = cue.kind == .arrive ? t("guidance.banner.arrived") : Phrases.text(announcement, metric: metric)
             Task { await WatchNotifications.cue(headline, id: cue.id) }
+        case .none:
+            break
         }
     }
 
@@ -340,6 +369,7 @@ final class WatchGuidanceSession {
         state = WatchLocalGuidance.state(.init(route: nav, puck: puck, summary: summary, destination: trip.destination, mode: mode, status: status,
                                                muted: voice == .off, cue: cue, metric: metric, now: .now, transit: stages))
         if trip.retrace, let next = ahead.first, next.maneuver != ManeuverKind.arrive.rawValue { state?.road = next.text }
+        GuidanceGlance.publish(state)
         cue = nil
     }
 
@@ -348,6 +378,44 @@ final class WatchGuidanceSession {
     func push(_ fix: Fix) {
         lastFix = fix
         engine?.pushFix(fix, now: fix.t)
+    }
+
+    /// The location session still runs, so the trip carries on in the background, but its fixes are dropped.
+    private static var replaying: Bool { UserDefaults.standard.double(forKey: "watch-replay") > 0 }
+
+    /// `-watch-replay <m/s>`: walks the route being guided, following each reroute from where it starts.
+    /// `-watch-replay-detour <m>` leaves the first route there at right angles until a reroute comes.
+    private func replayIfAsked() {
+        let speed = UserDefaults.standard.double(forKey: "watch-replay")
+        guard speed > 0 else { return }
+        let detourAt = UserDefaults.standard.object(forKey: "watch-replay-detour") != nil ? UserDefaults.standard.double(forKey: "watch-replay-detour") : nil
+        replayer = Task { [weak self] in
+            var s = 0.0
+            var following = 0
+            var detour: (from: Coordinates, heading: Double, out: Double)?
+            var detoured = false
+            while !Task.isCancelled, let self, let nav = self.nav, !self.arrived {
+                if following != self.routeCount {
+                    if following != 0 { s = 0; detour = nil }
+                    following = self.routeCount
+                }
+                var position = nav.point(at: s)
+                var heading = nav.bearing(at: s)
+                if let current = detour {
+                    detour?.out += speed
+                    position = Geodesy.offset(current.from, meters: current.out, headingDeg: current.heading)
+                    heading = current.heading
+                } else if let detourAt, !detoured, s >= detourAt {
+                    detoured = true
+                    detour = (position, (heading + 90).truncatingRemainder(dividingBy: 360), 0)
+                    self.log.debug("replay: leaving the route at \(Int(s)) m")
+                } else {
+                    s = min(nav.length, s + speed)
+                }
+                self.push(Fix(t: Date.now.timeIntervalSince1970, position: position, accuracy: 5, speed: speed, heading: heading))
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
     }
     #endif
 }

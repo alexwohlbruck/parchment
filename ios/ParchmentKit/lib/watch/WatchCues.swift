@@ -69,3 +69,17 @@ public nonisolated enum WatchCues {
         }
     }
 }
+
+/// How a cue reaches the wrist when the watch guides (31k). While the app is frontmost, raised or lowered, it plays the
+/// navigation haptics itself; sent to the background, a turn, a get-off or the arrival taps through a notification.
+public nonisolated enum WatchCueDelivery: Equatable, Sendable {
+    case haptic, notification, none
+
+    public enum App: Sendable { case active, inactive, background }
+
+    public static func route(_ kind: WatchGuidanceState.Cue.Kind, app: App) -> WatchCueDelivery {
+        guard kind != .reroute else { return .none }
+        if app != .background { return .haptic }
+        return [.now, .getOff, .arrive].contains(kind) ? .notification : .none
+    }
+}

@@ -1,5 +1,6 @@
 import Foundation
 import ParchmentKit
+import os
 import UserNotifications
 
 /// The watch's own reminders: a departure's countdown (31d), Leave by (31d) and turn cues while guidance runs in the
@@ -27,13 +28,38 @@ enum WatchNotifications {
         await schedule(id: leaveById, content: content, at: at, now: now)
     }
 
+    private static let cuePrefix = "watch.cue."
+    private static let log = Logger(subsystem: "app.parchment.watch", category: "cues")
+
+    /// Asked when a trip starts, so the first background cue doesn't wait on a prompt.
+    static func prepareCues() async {
+        _ = await authorized()
+    }
+
     /// A turn, get-off or arrival with the app in the background taps the wrist through the system (spike S2's fallback).
+    /// Each replaces the last, so Notification Center holds only the latest.
     static func cue(_ headline: String, id: String) async {
         guard await authorized() else { return }
+        clearCues(except: cuePrefix + id)
         let content = UNMutableNotificationContent()
         content.body = headline
+        content.sound = .default
+        content.threadIdentifier = "guidance"
         content.interruptionLevel = .timeSensitive
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "watch.cue.\(id)", content: content, trigger: nil))
+        do {
+            try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: cuePrefix + id, content: content, trigger: nil))
+            log.debug("cue posted \(id, privacy: .public)")
+        } catch {
+            log.error("cue not posted: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    static func clearCues(except kept: String? = nil) {
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let ids = delivered.map(\.request.identifier).filter { $0.hasPrefix(cuePrefix) && $0 != kept }
+            if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+        }
     }
 
     static func wipe() {

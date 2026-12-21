@@ -22,13 +22,9 @@ const ROADS_ONLY_INK = 'hsl(0, 0%, 80%)'
 
 const ROADS_ONLY_GROUND = 'hsl(0, 0%, 0%)'
 
-/**
- * Extreme battery saver's basemap: grey roads and paths on pure black, so an
- * OLED screen lights almost nothing, and one vector source to fetch.
- */
-export function buildRoadsOnlyStyle(options: BasemapStyleOptions): StyleSpecification {
-  const { tileServerUrl, lang } = options
-  const layers = buildLayers({ flavor: 'dark', lang }).flatMap((l): LayerSpecification[] => {
+/** The roads-only layers of a basemap style's: its roads in greys and its road and place labels in one ink, from [SOURCE] alone. */
+export function roadsOnlyLayers(layers: LayerSpecification[]): LayerSpecification[] {
+  return layers.flatMap((l): LayerSpecification[] => {
     if ((l as any).source !== SOURCE) return []
     if (l.type === 'line') {
       const grey = ROADS_ONLY_LINES.find(([id]) => id.test(l.id))?.[1]
@@ -48,16 +44,22 @@ export function buildRoadsOnlyStyle(options: BasemapStyleOptions): StyleSpecific
     }
     return []
   })
+}
 
+export const ROADS_ONLY_BACKGROUND: LayerSpecification = { id: 'Background', type: 'background', paint: { 'background-color': ROADS_ONLY_GROUND } }
+
+/**
+ * Extreme battery saver's basemap: grey roads and paths on pure black, so an
+ * OLED screen lights almost nothing, and one vector source to fetch.
+ */
+export function buildRoadsOnlyStyle(options: BasemapStyleOptions): StyleSpecification {
+  const { tileServerUrl, lang } = options
   return {
     version: 8,
     name: 'Parchment roads only',
     glyphs: `${origin()}${GLYPHS_PATH}`,
     sprite: `${origin()}${SPRITE_PATH}`,
     sources: { [SOURCE]: vectorSource(tileServerUrl) },
-    layers: [
-      { id: 'Background', type: 'background', paint: { 'background-color': ROADS_ONLY_GROUND } },
-      ...layers,
-    ],
+    layers: [ROADS_ONLY_BACKGROUND, ...roadsOnlyLayers(buildLayers({ flavor: 'dark', lang }))],
   } as StyleSpecification
 }

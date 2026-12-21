@@ -1,17 +1,17 @@
 import Foundation
 
-// The web's lib/directions/trip-type.ts and trip-groups.ts: a trip's type is the combination of modes, not the longest one.
+// The web's lib/directions/trip-type.ts: a trip's type is the combination of modes, not the longest one.
 
-nonisolated struct TripTypeSegment: Equatable, Sendable {
-    var mode: String
-    var duration: Double
-    var waitSeconds: Double?
-    var routeType: String?
+public nonisolated struct TripTypeSegment: Equatable, Sendable {
+    public var mode: String
+    public var duration: Double
+    public var waitSeconds: Double?
+    public var routeType: String?
     /// The shared vehicle's type when the segment is a shared ride; `shared` marks one without a type.
-    var sharedVehicleType: String?
-    var shared: Bool
+    public var sharedVehicleType: String?
+    public var shared: Bool
 
-    init(mode: String, duration: Double = 0, waitSeconds: Double? = nil, routeType: String? = nil,
+    public init(mode: String, duration: Double = 0, waitSeconds: Double? = nil, routeType: String? = nil,
          sharedVehicleType: String? = nil, shared: Bool? = nil) {
         self.mode = mode
         self.duration = duration
@@ -23,16 +23,16 @@ nonisolated struct TripTypeSegment: Equatable, Sendable {
 }
 
 /// `key` is under `directions.tripTypes`; the icon comes from `iconMode`.
-nonisolated struct TripType: Equatable, Sendable {
-    var key: String
-    var iconMode: String
+public nonisolated struct TripType: Equatable, Sendable {
+    public var key: String
+    public var iconMode: String
 
-    var labelKey: String { "directions.tripTypes.\(key)" }
+    public var labelKey: String { "directions.tripTypes.\(key)" }
 
     /// Walking below this in motion is access or transfer, not a journey of its own.
     private static let significantWalkSeconds = 900.0
 
-    static func of(_ segments: [TripTypeSegment]) -> TripType {
+    public static func of(_ segments: [TripTypeSegment]) -> TripType {
         func has(_ mode: String) -> Bool { segments.contains { $0.mode == mode } }
         let sharedSegment = segments.first { $0.shared }
         let scooter = sharedSegment?.sharedVehicleType == "scooter"
@@ -49,40 +49,30 @@ nonisolated struct TripType: Equatable, Sendable {
         if sharedSegment != nil { return TripType(key: scooter ? "transitScooter" : "transitBikeShare", iconMode: "transit") }
         if has("cycling") { return TripType(key: "transitBike", iconMode: "transit") }
         let walkSeconds = segments.filter { $0.mode == "walking" }
-            .reduce(0) { $0 + TripDisplay.movingDuration(duration: $1.duration, waitSeconds: $1.waitSeconds) }
+            .reduce(0) { $0 + movingDuration(duration: $1.duration, waitSeconds: $1.waitSeconds) }
         return TripType(key: walkSeconds >= significantWalkSeconds ? "transitWalking" : "transit", iconMode: "transit")
     }
 
     /// The ride the trip's icon represents: its longest transit segment.
-    static func longestTransitSegment(_ segments: [TripTypeSegment]) -> TripTypeSegment? {
+    public static func longestTransitSegment(_ segments: [TripTypeSegment]) -> TripTypeSegment? {
         segments.filter { $0.mode == "transit" }.max { $0.duration < $1.duration }
     }
 
     /// Most common ways of getting around first, combined trips after.
-    static let order = [
+    public static let order = [
         "transit", "transitWalking", "driving", "walking", "cycling", "bikeshare", "scootershare", "rideshare",
         "transitBikeShare", "transitScooter", "parkAndRide", "transitBike", "transitRideshare",
     ]
 
-    /// Trips by type, common types first, each group in rank order.
-    static func groups<T>(_ trips: [T], rank: (T) -> Int, segments: (T) -> [TripTypeSegment]) -> [TripGroup<T>] {
-        var keys: [String] = []
-        var members: [String: [T]] = [:]
-        for trip in TripDisplay.byRank(trips, rank: rank) {
-            let key = of(segments(trip)).key
-            if members[key] == nil { keys.append(key) }
-            members[key, default: []].append(trip)
-        }
-        func position(_ key: String) -> Int { order.firstIndex(of: key) ?? order.count }
-        let ordered = keys.enumerated().sorted { a, b in
-            let (pa, pb) = (position(a.element), position(b.element))
-            return pa != pb ? pa < pb : a.offset < b.offset
-        }
-        return ordered.map { TripGroup(key: $0.element, trips: members[$0.element] ?? []) }
+    /// A segment's duration without the wait folded into it.
+    public static func movingDuration(duration: Double?, waitSeconds: Double?) -> Double {
+        max(0, (duration ?? 0) - (waitSeconds ?? 0))
     }
 }
 
-nonisolated struct TripGroup<T> {
-    var key: String
-    var trips: [T]
+nonisolated extension TimelineSegment {
+    public var typeSegment: TripTypeSegment {
+        TripTypeSegment(mode: mode, duration: duration, waitSeconds: waitSeconds, routeType: routeType,
+                        sharedVehicleType: sharedVehicleType, shared: isShared)
+    }
 }

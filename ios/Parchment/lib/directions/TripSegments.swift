@@ -4,11 +4,6 @@ import ParchmentKit
 // A trip's segments as each pure helper reads them, and the trip as the snapshot endpoint stores it.
 
 extension TimelineSegment {
-    nonisolated var typeSegment: TripTypeSegment {
-        TripTypeSegment(mode: mode, duration: duration, waitSeconds: waitSeconds, routeType: routeType,
-                        sharedVehicleType: sharedVehicleType, shared: isShared)
-    }
-
     /// The segment in the web's `TimelineSegment` shape: the planner's object with the flattened fields on top.
     nonisolated var json: JSONValue {
         var fields = raw

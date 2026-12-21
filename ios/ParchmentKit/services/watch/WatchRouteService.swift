@@ -35,6 +35,19 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
         self.profile = profile
     }
 
+    /// The trip's kind when it isn't plainly the mode asked for: *Park and ride* under transit, *Bike share* under cycling.
+    public func typeLabel(mode: String) -> String? {
+        guard let trip else { return nil }
+        let type = TripType.of(trip.segments.map(\.typeSegment))
+        let plain: Set<String> = switch TravelMode.canonical(mode) {
+        case "transit": ["transit", "transitWalking"]
+        case "cycling": ["cycling"]
+        case "driving": ["driving"]
+        default: ["walking"]
+        }
+        return plain.contains(type.key) ? nil : t(type.labelKey)
+    }
+
     /// The first leg guidance can follow.
     public var guidedSegments: [TimelineSegment] {
         guard let trip, let leg = LegNavigation.nextNavigableLeg(trip, after: -1) else { return [] }

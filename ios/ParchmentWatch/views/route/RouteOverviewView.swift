@@ -66,12 +66,12 @@ struct RouteOverviewView: View {
                 .frame(maxWidth: .infinity)
         case .routes(let routes) where routes.count > 1:
             ForEach(Array(routes.enumerated()), id: \.offset) { index, route in
-                RouteChoice(route: route, index: index, total: routes.count, selected: index == model.selected) {
+                RouteChoice(route: route, type: route.typeLabel(mode: model.mode), index: index, total: routes.count, selected: index == model.selected) {
                     model.selected = index
                 }
             }
         case .routes(let routes):
-            if let route = routes.first { PlanSummary(plan: route.plan) }
+            if let route = routes.first { PlanSummary(plan: route.plan, type: route.typeLabel(mode: model.mode)) }
         case .noRoute:
             Text(t("directions.noRoutes"))
                 .foregroundStyle(.secondary)
@@ -120,11 +120,15 @@ struct RouteOverviewView: View {
 /// The plan in a glance: how long in the big text, when it arrives, and for transit the first ride.
 private struct PlanSummary: View {
     let plan: LeavePlan
+    let type: String?
 
     var body: some View {
         VStack(alignment: .leading) {
             Text(verbatim: DurationFormat.long(plan.duration))
                 .font(.title2)
+            if let type {
+                Text(verbatim: type)
+            }
             Text(t("guidance.background.eta", ["time": plan.arrive.formatted(date: .omitted, time: .shortened)]))
                 .foregroundStyle(.secondary)
             if let ride = plan.rides.first {
@@ -149,6 +153,7 @@ private struct PlanSummary: View {
 /// One of up to 3 routes: how long in the big text, then *via Main St* or the line bullets, and when it arrives.
 private struct RouteChoice: View {
     let route: WatchRoute
+    let type: String?
     let index: Int
     let total: Int
     let selected: Bool
@@ -160,6 +165,10 @@ private struct RouteChoice: View {
                 VStack(alignment: .leading) {
                     Text(verbatim: DurationFormat.long(route.plan.duration))
                         .font(.headline)
+                    if let type {
+                        Text(verbatim: type)
+                            .font(.footnote)
+                    }
                     if !route.plan.rides.isEmpty {
                         HStack {
                             ForEach(Array(route.plan.rides.enumerated()), id: \.offset) { _, ride in
@@ -196,7 +205,7 @@ private struct RouteChoice: View {
     /// *Route 2 of 3, 14 minutes, via Main Street, arrive 9:14*.
     private var spoken: String {
         let lines = route.plan.rides.map(\.bullet.label).filter { !$0.isEmpty }
-        return [t("watch.route.choice", ["n": index + 1, "total": total]), DurationFormat.long(route.plan.duration), via,
+        return [t("watch.route.choice", ["n": index + 1, "total": total]), DurationFormat.long(route.plan.duration), type, via,
                 lines.isEmpty ? nil : lines.joined(separator: ", "), arrive]
             .compactMap { $0 }.joined(separator: ", ")
     }

@@ -57,8 +57,8 @@ function walk(line: Point[], startTime: string, seconds: number, from: string, t
     distance: lineLength(line),
     geometry: line,
     instructions: [
-      { type: 'depart', text: `Walk to ${from}`, coordinate: line[0], distance: lineLength(line), duration: seconds },
-      { type: 'arrive', text: `Arrive at ${to}`, coordinate: line[line.length - 1], distance: 0, duration: 0 },
+      { type: 'continue', text: `Walk to ${from}`, coordinate: line[0], distance: lineLength(line), duration: seconds },
+      { type: 'destination', text: `Arrive at ${to}`, coordinate: line[line.length - 1], distance: 0, duration: 0 },
     ],
     end: { location: line[line.length - 1], label: to },
     legIndex: 0,
@@ -179,9 +179,9 @@ function walkDriveWalk(candidate: Candidate): Candidate {
     distance: lineLength(driveLine),
     geometry: driveLine,
     instructions: [
-      { type: 'depart', text: 'Drive', coordinate: driveLine[0], distance: legTo(0), duration: 0 },
+      { type: 'continue', text: 'Drive', coordinate: driveLine[0], distance: legTo(0), duration: 0 },
       ...steps,
-      { type: 'arrive', text: 'Arrive at the car park', coordinate: driveLine[driveLine.length - 1], distance: 0, duration: 0 },
+      { type: 'destination', text: 'Arrive at the car park', coordinate: driveLine[driveLine.length - 1], distance: 0, duration: 0 },
     ],
     edgeSegments: undefined,
     laneGeometry: undefined,

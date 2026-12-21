@@ -134,10 +134,11 @@ struct WatchMixedModeHandOverTests {
 struct WatchTripSnapshotTests {
     @Test func aTripCutShortResumesWithinHalfAnHour() throws {
         let snapshot = WatchTripSnapshot(segments: parkAndRide(), destination: "Work", planId: "p", startedAt: departure, muted: true,
-                                         writtenAt: departure)
+                                         distanceAlong: 1234, writtenAt: departure)
         let decoded = try JSONDecoder().decode(WatchTripSnapshot.self, from: JSONEncoder().encode(snapshot))
         #expect(decoded.segments.map(\.mode) == ["driving", "walking", "transit", "walking"])
         #expect(decoded.segments[2].transitDetails == snapshot.segments[2].transitDetails)
+        #expect(decoded.distanceAlong == 1234 && decoded.muted)
         #expect(decoded.isResumable(now: departure.addingTimeInterval(29 * 60)))
         #expect(!decoded.isResumable(now: departure.addingTimeInterval(31 * 60)))
     }

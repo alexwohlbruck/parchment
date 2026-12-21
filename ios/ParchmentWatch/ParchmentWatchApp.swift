@@ -38,7 +38,13 @@ struct ParchmentWatchApp: App {
         if LaunchFixture.screen != nil { WatchRouter.shared.path = LaunchFixture.path }
         #endif
         PhoneLink.shared.start()
-        if WatchGuide.shared.restore() { WatchRouter.shared.showGuidance() }
+        #if DEBUG
+        // `-watch-start` starts a fresh trip, so a restored one would only cover it.
+        let restores = !UserDefaults.standard.bool(forKey: "watch-start")
+        #else
+        let restores = true
+        #endif
+        if restores, WatchGuide.shared.restore() { WatchRouter.shared.showGuidance() }
         Task.detached(priority: .background) { RetiredMapFiles.remove() }
     }
 

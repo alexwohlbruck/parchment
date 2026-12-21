@@ -21,9 +21,9 @@ final class WatchGuide {
         !link.isReachable || WatchGuidanceSettings.shared.guideOn(mode) == .watch
     }
 
-    func start(_ trip: WatchGuidanceSession.Trip, muted: Bool = false) {
+    func start(_ trip: WatchGuidanceSession.Trip, muted: Bool = false, at along: Double? = nil) {
         mirror.clear()
-        session.start(trip, muted: muted)
+        session.start(trip, muted: muted, at: along)
         BacktrackStore.shared.guidanceStarted(mode: session.mode, retrace: trip.retrace, trailWalk: session.isTrailWalk)
         if link.isReachable, !trip.retrace { claim() }
     }
@@ -33,7 +33,7 @@ final class WatchGuide {
     func restore() -> Bool {
         guard !session.isActive, let snapshot = WatchGuidanceSession.resumable() else { return false }
         start(.init(segments: snapshot.segments, destination: snapshot.destination, planId: snapshot.planId, startedAt: snapshot.startedAt),
-              muted: snapshot.muted)
+              muted: snapshot.muted, at: snapshot.distanceAlong)
         return true
     }
 

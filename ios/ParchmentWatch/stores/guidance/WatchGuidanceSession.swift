@@ -96,7 +96,8 @@ final class WatchGuidanceSession {
 
     // MARK: Starting and stopping
 
-    func start(_ next: Trip, tookOver: Bool = false, muted: Bool = false) {
+    /// `at`: metres along the trip to start from, for a trip restored after a relaunch.
+    func start(_ next: Trip, tookOver: Bool = false, muted: Bool = false, at along: Double? = nil) {
         stop()
         trip = next
         self.tookOver = tookOver
@@ -104,6 +105,11 @@ final class WatchGuidanceSession {
         arrived = false
         arrivalAnnounced = false
         follow(next.segments)
+        if let along {
+            engine?.relocate(along, t: Date.now.timeIntervalSince1970)
+            self.along = along
+            saveSnapshot()
+        }
         isTrailWalk = nav.map(TrailWalk.matches) ?? false
         updateBattery()
         location.start(mode: mode)
@@ -146,6 +152,7 @@ final class WatchGuidanceSession {
         route = nil
         steps = []
         along = 0
+        savedAlong = 0
         cue = nil
         backToRoute = nil
         rerouting = false
@@ -198,6 +205,8 @@ final class WatchGuidanceSession {
         segmentHandoff = nil
         settledHandoffs = []
         slowFor = 0
+        along = 0
+        savedAlong = 0
         routeCount += 1
         saveSnapshot()
         route = WatchGuideRoutes.make(segments, route: built, routeId: "watch-\(Int(trip.startedAt.timeIntervalSince1970))-\(routeCount)",
@@ -260,11 +269,13 @@ final class WatchGuidanceSession {
     // MARK: Restoring
 
     private static let snapshotFile = "guidance-trip.json"
+    @ObservationIgnored private var savedAlong = 0.0
 
     private func saveSnapshot() {
         guard let trip, !trip.retrace else { return }
         WatchFiles.write(WatchTripSnapshot(segments: trip.segments, destination: trip.destination, planId: trip.planId,
-                                           startedAt: trip.startedAt, muted: muted, writtenAt: .now), to: Self.snapshotFile)
+                                           startedAt: trip.startedAt, muted: muted, distanceAlong: along, writtenAt: .now),
+                         to: Self.snapshotFile)
     }
 
     /// The trip a relaunch cut short, when there's one recent enough to carry on.
@@ -406,7 +417,10 @@ final class WatchGuidanceSession {
             WatchRoute.Step(id: $0.index, maneuver: $0.instruction.kind.rawValue, text: $0.instruction.text, distance: $0.instruction.distance)
         }
         if ahead != steps { steps = ahead }
-        if let s = puck?.s, abs(s - along) >= 5 { along = s }
+        if let s = puck?.s, abs(s - along) >= 5 {
+            if abs(s - savedAlong) >= WatchTripSnapshot.progressStep { savedAlong = s; saveSnapshot() }
+            along = s
+        }
         state = WatchLocalGuidance.state(.init(route: nav, puck: puck, summary: summary, destination: trip.destination, mode: mode, status: status,
                                                muted: voice == .off, cue: cue, metric: metric, now: .now, transit: stages,
                                                handoff: segmentHandoff))

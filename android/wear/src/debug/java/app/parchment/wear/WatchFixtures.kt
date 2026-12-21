@@ -251,7 +251,7 @@ object WatchFixtures {
     }
 
     fun apply(name: String, container: WearContainer): Fixture {
-        val session = WatchSession(container.api.baseUrl, "fixture", "2027-01-10T00:00:00.000Z", "fixture", "ada")
+        val session = WatchSession(container.signInServer, "fixture", "2027-01-10T00:00:00.000Z", "fixture", "ada")
         fun signedIn(store: WatchContext? = context) {
             container.sessions.adopt(session)
             if (store != null) container.store.setPhoneContext(store) else container.store.clear()

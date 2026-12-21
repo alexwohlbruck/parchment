@@ -3195,13 +3195,11 @@
         "location": "Allow location on your phone to start",
         "precise": "Turn on precise location on your phone to start"
       },
-      "handoff": {
-        "phone": "Keep going on your phone"
-      },
-      "phoneOnly": {
-        "walking": "Walking directions are on your phone",
-        "cycling": "Cycling directions are on your phone",
-        "transit": "Transit directions are on your phone"
+      "replan": {
+        "title": "Get driving directions to {place}",
+        "unnamed": "your destination",
+        "accept": "Drive there",
+        "dismiss": "Not now"
       },
       "offline": {
         "reroute": "Can't reroute without a connection"

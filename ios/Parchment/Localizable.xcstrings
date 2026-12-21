@@ -20588,23 +20588,6 @@
         }
       }
     },
-    "guidance.car.handoff.phone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep going on your phone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sigue en tu teléfono"
-          }
-        }
-      }
-    },
     "guidance.car.offline.reroute": {
       "extractionState": "manual",
       "localizations": {
@@ -20707,57 +20690,6 @@
         }
       }
     },
-    "guidance.car.phoneOnly.cycling": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cycling directions are on your phone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las indicaciones en bici están en tu teléfono"
-          }
-        }
-      }
-    },
-    "guidance.car.phoneOnly.transit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transit directions are on your phone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las indicaciones en transporte público están en tu teléfono"
-          }
-        }
-      }
-    },
-    "guidance.car.phoneOnly.walking": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Walking directions are on your phone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las indicaciones a pie están en tu teléfono"
-          }
-        }
-      }
-    },
     "guidance.car.places": {
       "extractionState": "manual",
       "localizations": {
@@ -20805,6 +20737,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las indicaciones en coche necesitan conexión"
+          }
+        }
+      }
+    },
+    "guidance.car.replan.accept": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drive there"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir en coche"
+          }
+        }
+      }
+    },
+    "guidance.car.replan.dismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        }
+      }
+    },
+    "guidance.car.replan.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get driving directions to {place}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtén indicaciones en coche a {place}"
+          }
+        }
+      }
+    },
+    "guidance.car.replan.unnamed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your destination"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tu destino"
           }
         }
       }

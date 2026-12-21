@@ -3195,13 +3195,11 @@
         "location": "Permite la ubicación en tu teléfono para empezar",
         "precise": "Activa la ubicación precisa en tu teléfono para empezar"
       },
-      "handoff": {
-        "phone": "Sigue en tu teléfono"
-      },
-      "phoneOnly": {
-        "walking": "Las indicaciones a pie están en tu teléfono",
-        "cycling": "Las indicaciones en bici están en tu teléfono",
-        "transit": "Las indicaciones en transporte público están en tu teléfono"
+      "replan": {
+        "title": "Obtén indicaciones en coche a {place}",
+        "unnamed": "tu destino",
+        "accept": "Ir en coche",
+        "dismiss": "Ahora no"
       },
       "offline": {
         "reroute": "No se puede recalcular sin conexión"

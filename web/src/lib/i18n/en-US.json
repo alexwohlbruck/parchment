@@ -6289,6 +6289,11 @@
     "widget": {
       "places": {
         "description": "Your places and how long to get there"
+      },
+      "guidance": {
+        "title": "Next turn",
+        "description": "Your next turn while your watch guides you",
+        "idle": "No trip right now"
       }
     },
     "backtrack": {

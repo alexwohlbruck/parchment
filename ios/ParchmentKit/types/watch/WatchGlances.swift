@@ -34,6 +34,8 @@ public nonisolated struct WatchGlances: Codable, Equatable, Sendable {
     public var here: Coordinates?
     /// Saved stops' points, for the Smart Stack's relevance.
     public var savedStops: [Coordinates] = []
+    /// The trip the watch guides itself, for the Smart Stack (31h): watchOS has no Live Activities of its own.
+    public var guidance: WatchGuidanceState?
 
     public init() {}
 

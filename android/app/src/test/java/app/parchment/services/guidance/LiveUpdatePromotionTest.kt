@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.Context
 import org.robolectric.RuntimeEnvironment
 import app.parchment.R
+import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.CHIP_WHOLE_CHARS
 import app.parchment.lib.guidance.LiveProgress
@@ -58,7 +59,7 @@ class LiveUpdatePromotionTest {
         notification.shortCriticalText?.let { assertTrue(it, it.length <= CHIP_WHOLE_CHARS) }
     }
 
-    private fun maneuver(bar: LiveProgress?) = notifications.maneuverContent(ManeuverKind.Right, "South Tryon Street", 480.0, 840.0, false, 42, bar, car)
+    private fun maneuver(bar: LiveProgress?) = notifications.maneuverContent(ManeuverLook(ManeuverKind.Right), "South Tryon Street", 480.0, 840.0, false, 42, bar, car)
 
     private fun transit(stage: TransitStage) = notifications.transitContent(stage, line, 1800.0, false, 38, transitBar, train)
 
@@ -106,7 +107,7 @@ class LiveUpdatePromotionTest {
 
     @Test
     fun `a lost GPS signal takes the arrival time's place`() {
-        val content = notifications.maneuverContent(ManeuverKind.Right, "South Tryon Street", 480.0, 840.0, false, 42, driveBar, car, signalLost = true)
+        val content = notifications.maneuverContent(ManeuverLook(ManeuverKind.Right), "South Tryon Street", 480.0, 840.0, false, 42, driveBar, car, signalLost = true)
         assertEquals("0.3 mi · GPS signal lost · estimating", content.text)
     }
 

@@ -44,6 +44,7 @@ import app.parchment.components.guidance.panels.GuidanceMenuRow
 import app.parchment.components.guidance.panels.GuidancePanelHeader
 import app.parchment.components.map.controls.MapControlButton
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.guidance.BearingMode
 import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.Handoff
@@ -210,7 +211,7 @@ internal fun <T> Choice(title: String, options: List<T>, selected: T, label: (T)
 
 /** The upcoming steps (`GuidanceSteps`), each with its arrow, text and distance. */
 @Composable
-fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, text: (NavStep) -> String, maxHeight: Dp, onBack: () -> Unit) {
+fun GuidanceSteps(steps: List<NavStep>, look: (NavStep) -> ManeuverLook, distance: (NavStep) -> String, text: (NavStep) -> String, maxHeight: Dp, onBack: () -> Unit) {
     val t = rememberTranslate()
     Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(bottom = 16.dp)) {
         GuidancePanelHeader(t("guidance.menu.steps"), onBack)
@@ -221,7 +222,7 @@ fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, text: (Na
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    ManeuverIcon(step.kind, Modifier.size(24.dp), exit = step.instruction.exitNumber)
+                    ManeuverIcon(look(step), Modifier.size(24.dp))
                     Text(text(step), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Text(distance(step), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

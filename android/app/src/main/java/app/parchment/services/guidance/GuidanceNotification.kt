@@ -10,9 +10,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Icon
-import android.graphics.Canvas
-import android.graphics.Matrix
-import android.graphics.Paint
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
@@ -22,18 +19,14 @@ import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.chipText
 import app.parchment.lib.guidance.distanceChip
 import app.parchment.lib.guidance.stageChip
-import androidx.core.graphics.PathParser
-import androidx.core.graphics.createBitmap
 import app.parchment.MainActivity
 import app.parchment.services.transit.notificationBullet
 import app.parchment.R
 import app.parchment.services.car.carNotificationExtras
-import app.parchment.lib.directions.MANEUVER_FAINT_OPACITY
-import app.parchment.lib.directions.MANEUVER_ICON_SIZE
-import app.parchment.lib.directions.MANEUVER_ICON_STROKE
-import app.parchment.lib.directions.ManeuverKind
-import app.parchment.lib.directions.maneuverIcon
+import app.parchment.components.directions.maneuverBitmap
+import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.guidance.bannerDistance
+import app.parchment.lib.guidance.maneuverLook
 import app.parchment.lib.guidance.bannerHeadline
 import app.parchment.lib.guidance.bannerRoad
 import app.parchment.lib.guidance.roadLabel
@@ -53,7 +46,7 @@ import java.util.Date
 
 /** What the notification shows; equal content isn't re-posted. */
 data class GuidanceNotificationContent(
-    val kind: ManeuverKind?,
+    val maneuver: ManeuverLook?,
     val title: String,
     val text: String?,
     val muted: Boolean,
@@ -111,7 +104,8 @@ class GuidanceNotification(
             return statusContent(headline?.first ?: state.destinationLabel, headline?.second, progress?.summary?.remainingSeconds, headline == null, muted, travelled, bar, glyph)
         }
         val road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t)
-        return maneuverContent(next.kind, road, progress.summary.distanceToNext!!, progress.summary.remainingSeconds, muted, travelled, bar, glyph, state.signalLost)
+        val look = route?.let { maneuverLook(it, next) } ?: ManeuverLook(next.kind)
+        return maneuverContent(look, road, progress.summary.distanceToNext!!, progress.summary.remainingSeconds, muted, travelled, bar, glyph, state.signalLost)
     }
 
     /**
@@ -154,7 +148,7 @@ class GuidanceNotification(
 
     /** The next maneuver: its road as the title, then how far it is and when you arrive. */
     fun maneuverContent(
-        kind: ManeuverKind,
+        maneuver: ManeuverLook,
         road: String,
         distanceToNext: Double,
         remainingSeconds: Double?,
@@ -168,7 +162,7 @@ class GuidanceNotification(
         val unit = t("guidance.units.${distance.unit.id}", emptyMap())
         val distanceText = "${distance.value} $unit"
         val status = if (signalLost) t("guidance.signalLost", emptyMap()) else arrival(remainingSeconds)
-        return GuidanceNotificationContent(kind, road, facts(distanceText, status), muted, travelled, distanceChip(distance.value, unit), bar = bar, glyph = glyph)
+        return GuidanceNotificationContent(maneuver, road, facts(distanceText, status), muted, travelled, distanceChip(distance.value, unit), bar = bar, glyph = glyph)
     }
 
     private fun arrival(remainingSeconds: Double?): String? = remainingSeconds?.let {
@@ -201,8 +195,8 @@ class GuidanceNotification(
         val end = PendingIntent.getService(context, 1, GuidanceService.endIntent(context), PendingIntent.FLAG_IMMUTABLE)
         val mute = PendingIntent.getService(context, 2, GuidanceService.muteIntent(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val dismissed = PendingIntent.getService(context, 4, GuidanceService.dismissedIntent(context), PendingIntent.FLAG_IMMUTABLE)
-        val icon = content.line?.let { notificationBullet(context, it.name, it.color, it.textColor, routeTypeValue(it.routeType)) } ?: content.kind?.let { glyph(it, scale = LARGE_GLYPH_SCALE) }
-        val chip = content.kind?.let { Icon.createWithBitmap(glyph(it, Color.WHITE)) } ?: Icon.createWithResource(context, content.glyph)
+        val icon = content.line?.let { notificationBullet(context, it.name, it.color, it.textColor, routeTypeValue(it.routeType)) } ?: content.maneuver?.let { glyph(it, scale = LARGE_GLYPH_SCALE) }
+        val chip = content.maneuver?.let { Icon.createWithBitmap(glyph(it, Color.WHITE)) } ?: Icon.createWithResource(context, content.glyph)
         val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(chip)
             .setContentTitle(content.title)
@@ -266,30 +260,10 @@ class GuidanceNotification(
     }
 
     private fun glyph(
-        kind: ManeuverKind,
+        maneuver: ManeuverLook,
         tint: Int = context.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_600),
         scale: Float = 1f,
-    ): Bitmap {
-        val icon = maneuverIcon(kind)
-        val bitmap = createBitmap(iconPx, iconPx)
-        val canvas = Canvas(bitmap)
-        val unit = iconPx * scale / MANEUVER_ICON_SIZE
-        canvas.concat(Matrix().apply {
-            setScale(unit, unit)
-            postTranslate(iconPx * (1 - scale) / 2, iconPx * (1 - scale) / 2)
-            if (icon.mirrored) preScale(-1f, 1f, MANEUVER_ICON_SIZE / 2, 0f)
-        })
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = MANEUVER_ICON_STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            color = tint
-        }
-        icon.faint?.let { canvas.drawPath(PathParser.createPathFromPathData(it), Paint(paint).apply { alpha = (255 * MANEUVER_FAINT_OPACITY).toInt() }) }
-        canvas.drawPath(PathParser.createPathFromPathData(icon.d), paint)
-        return bitmap
-    }
+    ): Bitmap = maneuverBitmap(maneuver, iconPx, tint, scale)
 
     private val dark get() = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 

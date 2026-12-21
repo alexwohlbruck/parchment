@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import app.parchment.AppContainer
 import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.NavSegment
 import app.parchment.lib.guidance.TransitStage
@@ -70,7 +71,7 @@ object NotificationFixture {
 
         fun travel(mode: String, legs: List<Leg>, percent: Int, kind: ManeuverKind, road: String, metres: Double, remaining: Double): GuidanceNotificationContent {
             val model = bar(legs)
-            return notifications.maneuverContent(kind, road, metres, remaining, false, percent, model, GuidanceProgressStyle.glyph(model, percent, mode, null))
+            return notifications.maneuverContent(ManeuverLook(kind), road, metres, remaining, false, percent, model, GuidanceProgressStyle.glyph(model, percent, mode, null))
         }
 
         fun riding(index: Int, stops: Int, alight: String, alighting: Boolean = false) =

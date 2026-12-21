@@ -26,7 +26,7 @@ fun watchGuidanceState(
     nowMs: Long = System.currentTimeMillis(),
 ): WatchGuidanceState {
     val summary = state.progress?.summary
-    val then = summary?.then?.takeIf { content.kind != null }
+    val then = summary?.then?.takeIf { content.maneuver != null }
     val stage = state.transit
     val notice = stage?.let { stageNotice(it, content.line?.name, nowMs.toDouble(), t) }
     return WatchGuidanceState(
@@ -34,10 +34,10 @@ fun watchGuidanceState(
         mode = state.travelMode,
         destinationName = state.destinationLabel,
         headline = notice?.first ?: content.title,
-        road = notice?.second ?: content.title.takeIf { content.kind != null },
-        distanceText = content.shortText.takeIf { content.kind != null },
+        road = notice?.second ?: content.title.takeIf { content.maneuver != null },
+        distanceText = content.shortText.takeIf { content.maneuver != null },
         distanceMeters = summary?.distanceToNext,
-        maneuverIcon = content.kind?.id,
+        maneuverIcon = content.maneuver?.kind?.id,
         nextHeadline = then?.let { bannerRoad(it.instruction, it.kind, state.destinationLabel, t) },
         nextManeuverIcon = then?.kind?.id,
         arrivalTime = summary?.remainingSeconds?.let { seconds ->

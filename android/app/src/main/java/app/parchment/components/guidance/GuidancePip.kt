@@ -49,7 +49,7 @@ fun GuidancePip() {
             val line = content.line
             when {
                 line != null -> RouteBullet(line.name, line.color, line.textColor, size = BulletSize.Lg)
-                content.kind != null -> ManeuverIcon(content.kind, Modifier.size(44.dp))
+                content.maneuver != null -> ManeuverIcon(content.maneuver, Modifier.size(44.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 content.shortText?.takeIf { it != content.title }?.let {

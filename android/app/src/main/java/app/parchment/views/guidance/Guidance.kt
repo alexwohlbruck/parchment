@@ -47,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.guidance.layouts.GuidanceDashLayout
 import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.lib.guidance.ManeuverLook
+import app.parchment.lib.guidance.maneuverLook
 import app.parchment.lib.guidance.GuidanceDash
 import androidx.compose.foundation.layout.safeDrawing
 import app.parchment.components.guidance.LaneGuidanceEffect
@@ -302,6 +304,7 @@ fun Guidance(route: Route) {
                 Panel.Routes -> RoutesPanel(alternatives, onBack = { panel = Panel.Menu })
                 Panel.Steps -> GuidanceSteps(
                     steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
+                    look = { step -> state.route?.let { maneuverLook(it, step) } ?: ManeuverLook(step.kind) },
                     distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
                     text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
                     maxHeight = room.coerceAtLeast(160.dp),

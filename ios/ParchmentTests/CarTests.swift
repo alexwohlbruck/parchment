@@ -252,3 +252,51 @@ struct CarRouteTests {
         #expect(!CarRoutes.isDrive(GuidanceFixtures.trip([GuidanceFixtures.segment("walking")])))
     }
 }
+
+struct CarCameraTests {
+    @Test func zoomStepsAddUpWithinBoundsAndResetForGuidance() {
+        var camera = CarCamera()
+        camera.zoom(by: 1)
+        camera.zoom(by: 1)
+        #expect(camera.zoomOffset == 2)
+        for _ in 0..<10 { camera.zoom(by: -1) }
+        #expect(camera.zoomOffset == CarCamera.zoomSteps.lowerBound)
+        camera.resetZoom()
+        #expect(camera.zoomOffset == 0)
+    }
+
+    @Test func idleFollowsHeadingUpUntilTheDriverPicksNorthUp() {
+        var camera = CarCamera()
+        #expect(camera.idleMode == .headingUp)
+        camera.toggleIdleView()
+        #expect(camera.idleMode == .northUp)
+        camera.toggleIdleView()
+        #expect(camera.idleMode == .headingUp)
+    }
+
+    @Test func zoomButtonsStayWhileOnlyTheViewButtonBecomesRecenter() {
+        #expect(CarCamera.buttons(following: true) == [.view, .pan, .zoomIn, .zoomOut])
+        #expect(CarCamera.buttons(following: false) == [.recenter, .pan, .zoomIn, .zoomOut])
+    }
+}
+
+struct SpeedReadoutTests {
+    private let driving = ModeProfile.of("driving")
+
+    @Test func showsWhatTheSettingAsksFor() {
+        let both = SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .both, metric: true)
+        #expect(both == SpeedReadout(limit: 80, current: 72))
+        #expect(SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .limit, metric: true) == SpeedReadout(limit: 80, current: nil))
+        #expect(SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .speedometer, metric: true) == SpeedReadout(limit: nil, current: 72))
+        #expect(SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .none, metric: true) == nil)
+    }
+
+    @Test func withNoLimitKnownOnlyTheSpeedShowsInTheUsersUnits() {
+        #expect(SpeedReadout.of(limitKmh: nil, speed: 13.4, profile: driving, display: .both, metric: false) == SpeedReadout(limit: nil, current: 30))
+    }
+
+    @Test func speedingComparesAgainstTheShownLimit() {
+        #expect(SpeedReadout(limit: 50, current: 56).speeding == .farOver)
+        #expect(SpeedReadout(limit: nil, current: 90).speeding == .under)
+    }
+}

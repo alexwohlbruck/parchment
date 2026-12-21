@@ -35,7 +35,7 @@ final class CarApp: NSObject {
         root.guidanceBackgroundColor = CarGuidance.cardColor
         root.tripEstimateStyle = dark ? .dark : .light
         guidance.onGuidingChange = { [weak self] _ in self?.refreshButtons() }
-        map.onFollowingChange = { [weak self] _ in self?.refreshMapButtons() }
+        map.onFollowingChange = { [weak self] in self?.refreshMapButtons() }
         interface.delegate = self
         interface.setRootTemplate(root, animated: false) { _, _ in }
         refreshButtons()
@@ -118,23 +118,26 @@ final class CarApp: NSObject {
     }
 
     private func refreshMapButtons() {
-        let zoomIn = CPMapButton { [weak self] _ in self?.map.zoom(by: 1) }
-        zoomIn.image = Self.symbol("plus.magnifyingglass")
-        zoomIn.accessibilityLabel = t("map.controls.zoomIn")
-        let zoomOut = CPMapButton { [weak self] _ in self?.map.zoom(by: -1) }
-        zoomOut.image = Self.symbol("minus.magnifyingglass")
-        zoomOut.accessibilityLabel = t("map.controls.zoomOut")
-        let pan = CPMapButton { [weak self] _ in self?.root.showPanningInterface(animated: true) }
-        pan.image = Self.symbol("arrow.up.and.down.and.arrow.left.and.right")
-        pan.accessibilityLabel = t("guidance.car.pan")
-        var buttons = [pan, zoomIn, zoomOut]
-        if !map.isFollowing {
-            let recenter = CPMapButton { [weak self] _ in self?.map.recenter() }
-            recenter.image = Self.symbol("location.fill")
-            recenter.accessibilityLabel = t("guidance.camera.resume")
-            buttons.insert(recenter, at: 0)
+        root.mapButtons = CarCamera.buttons(following: map.isFollowing).map(mapButton)
+    }
+
+    private func mapButton(_ kind: CarMapButton) -> CPMapButton {
+        let (symbol, label, action): (String, String, () -> Void) = switch kind {
+        case .view: (map.viewMode.systemImage, t("guidance.camera.modes.\(map.viewMode.rawValue)"), { [weak self] in
+            self?.map.toggleView()
+            self?.refreshMapButtons()
+        })
+        case .recenter: ("location.fill", t("guidance.camera.resume"), { [weak self] in self?.map.recenter() })
+        case .pan: ("arrow.up.and.down.and.arrow.left.and.right", t("guidance.car.pan"), { [weak self] in
+            self?.root.showPanningInterface(animated: true)
+        })
+        case .zoomIn: ("plus.magnifyingglass", t("map.controls.zoomIn"), { [weak self] in self?.map.zoom(by: 1) })
+        case .zoomOut: ("minus.magnifyingglass", t("map.controls.zoomOut"), { [weak self] in self?.map.zoom(by: -1) })
         }
-        root.mapButtons = Array(buttons.prefix(4))
+        let button = CPMapButton { _ in action() }
+        button.image = Self.symbol(symbol)
+        button.accessibilityLabel = label
+        return button
     }
 
     private static func symbol(_ name: String) -> UIImage {

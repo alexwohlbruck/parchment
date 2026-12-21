@@ -130,9 +130,16 @@ public nonisolated enum WatchLocalGuidance {
             ($0.instruction.kind.rawValue, GuidanceText.nextRoad(tick.route, $0, s: tick.puck?.s ?? 0, destination: tick.destination))
         }
         var state = WatchGuidanceState(content, destination: tick.destination, mode: tick.mode, then: content.transit == nil ? then : nil,
-                                       cue: tick.cue, sentAt: tick.now)
+                                       lanes: content.transit == nil ? lanesAhead(tick) : nil, cue: tick.cue, sentAt: tick.now)
         if content.transit != nil, tick.transit?.live == false { state.scheduled = true }
         return state
+    }
+
+    /// The planner's lanes for the next turn, once it's close enough to show them, as the phone's banner does.
+    static func lanesAhead(_ tick: Tick) -> LanePlan? {
+        guard tick.status == .navigating, let next = tick.summary?.next, let plan = next.lanePlan, let distance = tick.summary?.distanceToNext,
+              Lanes.showsAhead(distance: distance, speed: tick.puck?.speed ?? 0) else { return nil }
+        return plan
     }
 
     /// The status the card shows: rerouting while a request is out, off route while it can't be, else on the way.

@@ -236,11 +236,11 @@ final class WatchLinkService: NSObject {
     /// The lock-screen card's content, mirrored to the wrist. A cue or a status change goes at once; otherwise at most
     /// once a second while the watch app is in front, once a minute when it isn't.
     func publishGuidance(_ content: GuidanceActivityAttributes.ContentState, destination: String, mode: String,
-                         then: (maneuver: String, road: String?)? = nil) {
+                         then: (maneuver: String, road: String?)? = nil, lanes: LanePlan? = nil) {
         ArrivalShareStore.shared.guidanceUpdated(arrivesAt: content.arrival, arrived: content.status == .arrived, active: true)
         guard hasWatch else { return }
-        let state = WatchGuidanceState(content, destination: destination, mode: mode, then: then, cue: pendingCue, sentAt: .now)
-        let changed = state.status != guidance?.status || state.cue != nil
+        let state = WatchGuidanceState(content, destination: destination, mode: mode, then: then, lanes: lanes, cue: pendingCue, sentAt: .now)
+        let changed = state.status != guidance?.status || state.lanes != guidance?.lanes || state.cue != nil
         let gap = Date.now.timeIntervalSince(guidanceSentAt)
         guard changed || gap >= (watchActive ? Self.activeGap : Self.idleGap) else { return }
         send(state)

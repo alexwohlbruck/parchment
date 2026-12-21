@@ -43,6 +43,7 @@ private struct TurnPage: View {
     let back: BackToRoute?
     let heading: Double?
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @ScaledMetric(relativeTo: .body) private var laneSize: CGFloat = 22
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -61,8 +62,11 @@ private struct TurnPage: View {
                         .minimumScaleFactor(0.6)
                     if let road = WatchGuidanceDisplay.road(state) {
                         Text(verbatim: road)
-                            .lineLimit(2)
+                            .lineLimit(state.lanes == nil ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let lanes = state.lanes, let kind = ManeuverKind(rawValue: state.maneuver) {
+                        LaneStrip(plan: lanes, kind: kind, laneSize: laneSize)
                     }
                     if let then = state.thenRoad, let maneuver = state.thenManeuver {
                         Label {

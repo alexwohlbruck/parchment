@@ -38,6 +38,8 @@ public nonisolated struct WatchGuidanceState: Codable, Equatable, Sendable {
     public var remaining: String
     public var progress: Double?
     public var transit: GuidanceActivityAttributes.TransitState?
+    /// The approach lanes at the next turn, once it's close enough to show them.
+    public var lanes: LanePlan?
     /// The ride's times are the timetable's: no live run answered.
     public var scheduled: Bool?
     public var muted: Bool
@@ -46,7 +48,8 @@ public nonisolated struct WatchGuidanceState: Codable, Equatable, Sendable {
 
     public init(active: Bool, mode: String, destination: String, status: String, headline: String? = nil, road: String? = nil,
                 distance: String, maneuver: String, roundaboutExit: Int? = nil, thenManeuver: String? = nil, thenRoad: String? = nil,
-                arrival: Date, remaining: String, progress: Double? = nil, transit: GuidanceActivityAttributes.TransitState? = nil, muted: Bool, cue: Cue? = nil, sentAt: Date) {
+                arrival: Date, remaining: String, progress: Double? = nil, transit: GuidanceActivityAttributes.TransitState? = nil, lanes: LanePlan? = nil,
+                muted: Bool, cue: Cue? = nil, sentAt: Date) {
         self.active = active
         self.mode = mode
         self.destination = destination
@@ -62,17 +65,18 @@ public nonisolated struct WatchGuidanceState: Codable, Equatable, Sendable {
         self.remaining = remaining
         self.progress = progress
         self.transit = transit
+        self.lanes = lanes
         self.muted = muted
         self.cue = cue
         self.sentAt = sentAt
     }
 
     public init(_ content: GuidanceActivityAttributes.ContentState, destination: String, mode: String, then: (maneuver: String, road: String?)? = nil,
-                cue: Cue?, sentAt: Date) {
+                lanes: LanePlan? = nil, cue: Cue?, sentAt: Date) {
         self.init(active: true, mode: mode, destination: destination, status: content.status.rawValue, headline: content.headline,
                   road: content.road, distance: content.distance, maneuver: content.maneuver, roundaboutExit: content.roundaboutExit,
                   thenManeuver: then?.maneuver, thenRoad: then?.road, arrival: content.arrival, remaining: content.remaining,
-                  progress: content.progress, transit: content.transit, muted: content.muted, cue: cue, sentAt: sentAt)
+                  progress: content.progress, transit: content.transit, lanes: lanes, muted: content.muted, cue: cue, sentAt: sentAt)
     }
 
     /// Guidance ended on the phone.

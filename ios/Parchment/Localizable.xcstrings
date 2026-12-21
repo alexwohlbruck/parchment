@@ -76263,6 +76263,57 @@
         }
       }
     },
+    "watch.widget.guidance.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your next turn while your watch guides you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu próximo giro mientras te guía el reloj"
+          }
+        }
+      }
+    },
+    "watch.widget.guidance.idle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No trip right now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún viaje ahora"
+          }
+        }
+      }
+    },
+    "watch.widget.guidance.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo giro"
+          }
+        }
+      }
+    },
     "watch.widget.places.description": {
       "extractionState": "manual",
       "localizations": {

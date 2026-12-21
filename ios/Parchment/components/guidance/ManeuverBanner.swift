@@ -19,7 +19,9 @@ struct ManeuverBanner: View {
                 .padding(.vertical, dash ? 20 : 16)
             if headline == nil, store.turnAround == nil, let plan = store.lanesAhead, let next = store.summary?.next {
                 Divider().overlay(.white.opacity(0.2))
-                LaneStrip(plan: plan, kind: next.instruction.kind, dash: dash)
+                LaneStrip(plan: plan, kind: next.instruction.kind, laneSize: dash ? 48 : 40)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, dash ? 8 : 6)
                     .background(.black.opacity(0.06))
             }
             if let then = store.summary?.then, headline == nil, store.turnAround == nil {

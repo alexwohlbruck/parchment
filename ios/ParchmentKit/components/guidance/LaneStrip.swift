@@ -1,13 +1,18 @@
-import ParchmentKit
 import SwiftUI
 
-/// The approach lanes under the banner's maneuver (`LaneStrip.vue`): the lanes to use bright, the rest dimmed.
-struct LaneStrip: View {
+/// The approach lanes under a maneuver (`LaneStrip.vue`): the lanes to use bright, the rest dimmed.
+public struct LaneStrip: View {
     let plan: LanePlan
     let kind: ManeuverKind
-    var dash = false
+    let laneSize: CGFloat
 
-    var body: some View {
+    public init(plan: LanePlan, kind: ManeuverKind, laneSize: CGFloat = 40) {
+        self.plan = plan
+        self.kind = kind
+        self.laneSize = laneSize
+    }
+
+    public var body: some View {
         HStack(spacing: 2) {
             ForEach(Array(plan.lanes.enumerated()), id: \.offset) { _, lane in
                 Canvas { context, canvas in
@@ -21,12 +26,10 @@ struct LaneStrip: View {
                                        with: .color(.white.opacity(stroke.lit ? 1 : 0.3)), style: style)
                     }
                 }
-                .frame(width: dash ? 48 : 40, height: dash ? 48 : 40)
+                .frame(width: laneSize, height: laneSize)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, dash ? 8 : 6)
         .accessibilityElement()
-        .accessibilityLabel(Text("guidance.lanes.label"))
+        .accessibilityLabel(t("guidance.lanes.label"))
     }
 }

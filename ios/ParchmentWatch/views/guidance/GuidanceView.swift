@@ -43,6 +43,7 @@ private struct TurnPage: View {
     let back: BackToRoute?
     let heading: Double?
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @ScaledMetric(relativeTo: .body) private var laneSize: CGFloat = 22
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -52,6 +53,8 @@ private struct TurnPage: View {
                 switch WatchGuidanceDisplay.card(state) {
                 case .transit(let transit):
                     TransitCard(state: state, transit: transit)
+                case .handoff(let kind):
+                    HandoffCard(state: state, kind: kind)
                 case .turn, .arrived:
                     ManeuverGlyph(maneuver: state.maneuver, exit: state.roundaboutExit, relativeTo: .title, base: 44)
                     Text(verbatim: WatchGuidanceDisplay.title(state))
@@ -61,8 +64,11 @@ private struct TurnPage: View {
                         .minimumScaleFactor(0.6)
                     if let road = WatchGuidanceDisplay.road(state) {
                         Text(verbatim: road)
-                            .lineLimit(2)
+                            .lineLimit(state.lanes == nil ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let lanes = state.lanes, let kind = ManeuverKind(rawValue: state.maneuver) {
+                        LaneStrip(plan: lanes, kind: kind, laneSize: laneSize)
                     }
                     if let then = state.thenRoad, let maneuver = state.thenManeuver {
                         Label {
@@ -108,6 +114,28 @@ private struct BackToRouteCard: View {
             .monospacedDigit()
         Text(t("watch.guidance.backToRoute"))
             .lineLimit(2)
+    }
+}
+
+/// One segment giving way to the next: *Park*, *Unlock a bike at …*, *Get in your car*, then what follows.
+private struct HandoffCard: View {
+    let state: WatchGuidanceState
+    let kind: HandoffKind
+
+    var body: some View {
+        Image(systemName: kind.symbol)
+            .font(.title)
+            .accessibilityHidden(true)
+        if let action = state.headline {
+            Text(verbatim: action)
+                .font(.title3)
+                .lineLimit(2)
+        }
+        if let then = state.road {
+            Text(verbatim: then)
+                .font(.footnote)
+                .lineLimit(2)
+        }
     }
 }
 

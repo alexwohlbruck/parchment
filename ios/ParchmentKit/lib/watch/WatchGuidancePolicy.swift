@@ -43,11 +43,6 @@ public nonisolated enum WatchGuidancePolicy {
         defaultOwner(mode) == .watch
     }
 
-    /// Modes with a *Continue on this watch* switch: transit's stages need the plan, which a hand-over doesn't carry.
-    public static func canContinueOnWatch(_ mode: String) -> Bool {
-        TravelMode.canonical(mode) != "transit"
-    }
-
     public static func takesOver(phoneAwayFor seconds: TimeInterval, enabled: Bool) -> Bool {
         enabled && seconds >= takeOverAfter
     }
@@ -97,10 +92,11 @@ public nonisolated enum WatchLocalGuidance {
         public var metric: Bool
         public var now: Date
         public var transit: WatchTransitStages?
+        public var handoff: Handoff?
 
         public init(route: NavRoute, puck: PuckState?, summary: ProgressSummary?, destination: String, mode: String,
                     status: GuidanceActivityAttributes.Status, muted: Bool, cue: WatchGuidanceState.Cue?, metric: Bool, now: Date,
-                    transit: WatchTransitStages? = nil) {
+                    transit: WatchTransitStages? = nil, handoff: Handoff? = nil) {
             self.route = route
             self.puck = puck
             self.summary = summary
@@ -112,6 +108,7 @@ public nonisolated enum WatchLocalGuidance {
             self.metric = metric
             self.now = now
             self.transit = transit
+            self.handoff = handoff
         }
     }
 
@@ -126,13 +123,21 @@ public nonisolated enum WatchLocalGuidance {
             GuidanceActivityContent.addTransit(&content, stage: stage, segments: transit.inputs,
                                                worded: tick.status != .rerouting, nowMs: tick.now.timeIntervalSince1970 * 1000)
         }
+        if let handoff = tick.handoff, tick.status == .navigating { GuidanceActivityContent.addHandoff(&content, handoff) }
         let then = tick.summary?.then.map {
             ($0.instruction.kind.rawValue, GuidanceText.nextRoad(tick.route, $0, s: tick.puck?.s ?? 0, destination: tick.destination))
         }
-        var state = WatchGuidanceState(content, destination: tick.destination, mode: tick.mode, then: content.transit == nil ? then : nil,
-                                       cue: tick.cue, sentAt: tick.now)
+        var state = WatchGuidanceState(content, destination: tick.destination, mode: tick.mode, then: content.transit == nil && content.handoff == nil ? then : nil,
+                                       lanes: content.transit == nil && content.handoff == nil ? lanesAhead(tick) : nil, cue: tick.cue, sentAt: tick.now)
         if content.transit != nil, tick.transit?.live == false { state.scheduled = true }
         return state
+    }
+
+    /// The planner's lanes for the next turn, once it's close enough to show them, as the phone's banner does.
+    static func lanesAhead(_ tick: Tick) -> LanePlan? {
+        guard tick.status == .navigating, let next = tick.summary?.next, let plan = next.lanePlan, let distance = tick.summary?.distanceToNext,
+              Lanes.showsAhead(distance: distance, speed: tick.puck?.speed ?? 0) else { return nil }
+        return plan
     }
 
     /// The status the card shows: rerouting while a request is out, off route while it can't be, else on the way.

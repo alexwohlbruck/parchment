@@ -511,6 +511,7 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 - The phone's guidance and departure Live Activities (23b) already appear in the watch's Smart Stack through `.supplementalActivityFamilies([.small])`. With the watch app installed, tapping the activity on the watch opens the watch app's guidance screen (or the departure's stop page), not the iPhone's view.
 - The `.small` layout: maneuver glyph or bullet over distance or countdown (23b). Check it on watchOS 26 and 27 at 41, 45/46 and 49 mm, and luminance reduced.
 - Alerts on `now`, `getOff` and `arrive` (31c) are what tap the wrist when the watch app isn't in front.
+- **When the watch guides on its own** (31k) there is no Live Activity, because watchOS has no ActivityKit. A *Next turn* Smart Stack widget takes its place (*Guidance complete* under *iOS as built*).
 
 ### Wear OS
 
@@ -1373,6 +1374,82 @@ On `feature/watchos-31k` (2026-12-12).
 - **Battery.** Below 20 % the sound drops to taps, walking fixes to one every 4 s at least, and the trip page says *Saving battery: taps only*.
 - **Debug.** `WatchGuidanceUITests` signs in by email against the test server, starts a walk to Work and then takes commands from files (`WATCH_CONTROL`: shot, tap, crown, wait) while the host replays a walk with `simctl location`.
 - **Checked.** 2495 `ParchmentTests` pass after the move and the merge with `feature/native-apps`, the engine's off-route test for fixes leaving faster than the reach check among them; 197 shared tests pass in `ParchmentKitWatchTests` on watchOS, 13 of them new for 31k (route geometry round trip and its 30 KB cap, Wear's JSON decoding, the exact `handoff` and `ownership` fields, voice, battery, *Guide on* defaults, take-over and yield timing, back-to-route, the card worded as the banner). Unpaired Series 11 simulators at 42 and 46 mm against the native test server, with the recorded NoDa-to-uptown walk replayed by `simctl location` at 3 m/s: Start guides on the watch, the turn page follows the walk through its turns, walking 150 m off the route reroutes by `/directions/reroute` within about 10 s, a stalled server shows *Rerouting…* and then *Head back to the route* with the arrow, and the server's return reroutes again; the sound picker and *Guide on*. The phone still guides a walk on its own after the move (`GuidanceWalkTests`). An iPhone 17 Pro paired with a 46 mm watch: Start on the watch claimed ownership and the phone showed *Guiding on your watch*. **Not run:** taps or voice heard, in front or with the wrist down (S2); *Continue here*, the take-over after 30 s and the phone's yield, end to end; arrival at the end of a whole walk; low battery on a device; battery over a real walk.
+
+### Guidance complete (2026-12-20)
+
+On `t3/watch-guidance-complete`, after the map's removal. An audit of the watch's guidance against the iPhone's (14e, 14g), then every gap that fits a watch with no map.
+
+| Feature | iPhone | Watch before | Watch after |
+|---|---|---|---|
+| GPS and wrist down | Background location | `GuideLocation` with a `CLBackgroundActivitySession` | Unchanged; checked with the app in the background mid-trip |
+| Off route and rerouting | `POST /directions/reroute` | Built (31k) | Unchanged; rerouted 7 to 18 s after leaving the route |
+| No connection | Keeps the route | *Head back to the route* with its arrow | Unchanged |
+| Arrival | Once | Announced twice, by the announcer and by the arrival check | Once |
+| Multi-stop | Leg after leg | One destination | Phone only, see below |
+| Glyph, distance, road, *Then*, roundabout exit | Banner | Built | Unchanged |
+| Lane guidance | Planner's lanes and the arrows painted on the road | None | The planner's lanes on the watch's own trips, the phone's lanes when mirroring |
+| Turn taps | Watch taps from the phone (31c) | Raised wrist only; wrist down went to a notification a frontmost app never shows, with no sound, so no tap | `WKHaptic` while frontmost, raised or lowered; in the background a time-sensitive notification with sound for turns, getting off and arrival |
+| Voice | Spoken prompts | Built; other audio stayed ducked for the whole trip; system voice language | Ducks only while speaking; the app's language |
+| Mute, sound choice | Yes | Built | Unchanged |
+| ETA, time and distance left | Yes | Built | Unchanged |
+| Transit stages | 14g | Built (31k) | Unchanged |
+| Walking and cycling | Yes | Built | Unchanged |
+| Steps | Yes | Built | Unchanged |
+| Hand-off and mirroring | 31c, 31k | Built | Unchanged; mirrored states carry lanes |
+| Always On | n/a | Progress bar hidden | Unchanged |
+| Smart Stack | Live Activity | The phone's Live Activity only | A *Next turn* widget while the watch guides on its own |
+| Ending | Yes | Built; turn notifications stayed in Notification Center | Cleared when the trip ends; each one replaces the last |
+| Notification permission | n/a | Asked at the first background turn, mid-walk | Asked when the trip starts |
+| Restore after a relaunch | Offers *Resume* within 30 min | Trip lost | Resumes where it was within 30 min (*Mixed-mode trips*) |
+| Mode changes | Handoff cards and voice | Transit stages only | Handoff cards, taps and voice (*Mixed-mode trips*) |
+| Siri, Double Tap, Action Button | Yes | Built (31o) | Unchanged |
+| Battery | `PowerBudget` | Built (31k) | Unchanged |
+
+- **Keeping it running.** A background location session (`UIBackgroundModes` `location`, `allowsBackgroundLocationUpdates`, `CLBackgroundActivitySession`), not a workout session or `WKExtendedRuntimeSession`. A workout would log a fitness activity the user didn't start, and App Review rejects workouts used for something else. Extended runtime sessions only come in self care, mindfulness, physical therapy and smart alarm types, and none of them fits navigation. A location session keeps the app frontmost, so raising the wrist returns to it.
+- **Taps** (`WatchCueDelivery` in `ParchmentKit`). Active or inactive (frontmost with the wrist down), the app plays 31c's `WKHaptic` itself. In the background, `now`, `getOff` and `arrive` post a time-sensitive notification with the default sound, which taps the wrist (silent mode makes it a tap alone); `prepare` stays silent there. Each notification replaces the last, and they are cleared when the trip ends. Notification permission is asked when a trip starts.
+- **Voice.** `GuideVoice` releases the audio session when it finishes speaking, so music comes back up between prompts, and speaks in the app's language.
+- **Lanes.** `Lane`, `LanePlan` and `LaneArrow` are `Codable`, and `WatchGuidanceState` gains `lanes`: the phone sends its `lanesAhead`, and the watch's own session sends the planner's `lanePlan` for the next step. Both use one rule, `Lanes.showsAhead` (within 500 m, or 30 s at the current speed). `LaneGlyph` and `LaneStrip` moved to `ParchmentKit`. The turn page draws the strip at 22 pt per lane under the road, which drops to one line. Lanes read from the arrows painted on the road stay phone-only, because they come from the map's tiles.
+- **Smart Stack** (`GuidanceComplication`, `app.parchment.watch.guidance`, rectangular and circular). watchOS has no ActivityKit, so the watch can't start a Live Activity of its own. Instead the session writes its state, without the cue, to `WatchGlances.guidance`. It reloads the widget at once for a new turn, road, status or transit stage, and at most every 10 s for a distance that only counted down (`WatchGuidanceGlance`). WidgetKit doesn't count reloads from an app using location against the budget. Relevance runs from now until 10 minutes past the arrival time. A tap opens guidance. Copy keys: `watch.widget.guidance.title` *Next turn*, `.description`, `.idle` *No trip right now*.
+- **Multi-stop stays on the phone.** Adding stops needs the planner's stop editor, which the watch doesn't have. A trip the phone hands over carries only the leg underway (*Hand-off*), so the watch arrives at that stop, and the phone carries on with the next leg once it's back in reach.
+- **Debug.** `-watch-replay <m/s>` walks the route being guided and follows each reroute from where it starts; `-watch-replay-detour <m>` leaves the first route at right angles at that distance. The location session still runs, so the app keeps going in the background, but its fixes are dropped. `WatchGuidanceUITests.testReplaysATrip` launches with `WATCH_ARGS` and takes `notify`, `home` and `activate` commands.
+- **Checked** on a watchOS 26.2 Series 11 46 mm simulator, with Xcode 27.1, against the native test server `--offline`, signed in by email with no phone:
+  - A walk to Discovery Place Science: each turn tapped *prepare* then *now*, left turns as `navigationLeftTurn`. Voice spoke every prompt. Leaving the route at 400 m and 600 m said *Rerouting* and rerouted on the first attempt. Arrival tapped `success` once.
+  - With the app sent behind watch Settings, guidance kept running. *Prepare* stayed silent, and each turn posted a notification that showed as a banner (*Bear left onto North Tryon Street*).
+  - The park-and-ride transit trip, from the drive to Parkwood Station on.
+  - 274 `ParchmentKitWatchTests` pass, 12 of them new (lanes on the card and over the link, cue delivery, the Smart Stack's reloads and relevance).
+- **Not run:** a tap felt on a device in the background (spike S2 remains open, so the notification is the path); the Smart Stack on a real face (the simulator can't scroll to it); Always On; lanes on a real drive (the test server's plans carry no `lanePlan`, so lanes are covered by tests).
+
+### Mixed-mode trips (2026-12-20)
+
+Trips whose segments change mode, against the phone's trip types (`directions.tripTypes`, `TripType`, now in `ParchmentKit`). The watch plans by mode: its transit button asks the planner for `selectedMode: transit`, which brings back every intermodal trip, and cycling brings bike and scooter share.
+
+| Trip type | Plan on the watch | Hand-off and mirroring | Mode changes in guidance | Reroute | ETA and progress | Smart Stack | Restore |
+|---|---|---|---|---|---|---|---|
+| Walk, transit, walk (with transfers) | Transit, with its bullets | Mirrored; carries its rides | Transit stages per ride: walk to the stop, wait, board, stops left, get off, the transfer walk, the next ride | Walks only, in walking | Whole trip | Bullet and stage | Yes |
+| Transit and a long walk | Transit | As above | As above | As above | Whole trip | As above | Yes |
+| Park and ride | Transit, named *Park and ride* | As above | *Park* before the walk to the station, then transit stages | Drive and walks | Whole trip | Parking sign, then bullet | Yes |
+| Transit and bike | Transit, named | As above | Turns by bike, then transit stages; riding straight to the stop, the stop's stage takes over from *Lock up your bike*, as on the phone | Bike and walks | Whole trip | Turns, then bullet | Yes |
+| Transit and bike share | Transit, named | As above, with docks | *Unlock a bike at {station}*, turns by bike, then transit stages (a dock right at the stop gives way to them) | Bike and walks | Whole trip | Unlock, turns, bullet | Yes |
+| Transit and scooter | Transit, named | As above | As bike share (the phone's words) | Scooter and walks | Whole trip | As bike share | Yes |
+| Transit and rideshare | Transit, named | As above | Transit stages; the ride itself has no turns, as on the phone | Walks only | Whole trip | Bullet | Yes |
+| Walk to the car | Driving | Mirrored | Turns on foot, *Get in your car*, then turns by car; *Park* when a walk follows | Walk and drive | Whole trip | Car, then turns | Yes |
+| Bike share, scooter share | Cycling, named | Mirrored | *Unlock a bike*, turns, *Dock the bike* | Bike and walks | Whole trip | Lock, turns, bike | Yes |
+| Walking, cycling, driving | Their own button | Mirrored | Turns | In their mode | Whole trip | Turns | Yes |
+| Rideshare alone | Not offered (no button; the phone books rides) | Mirrored | No turns, as on the phone | None | Whole trip | Arrival | Yes |
+
+- **Planning.** Up to 3 choices, first to arrive first, as before. A choice whose type isn't plainly the mode asked for names it under the time, from `directions.tripTypes` (*Park and ride*, *Transit and bike share*, *Bike share*), and VoiceOver reads it too (`WatchRoute.typeLabel`).
+- **Handoffs.** The watch's session runs the phone's `Handoffs` (due near a segment's end, or after 20 s stopped close to it; settled by moving on), says `Phrases.handoffText`, and taps once (`now`, `handoff:<segment>`). The card shows the handoff's symbol (`HandoffKind.symbol`: `parkingsign`, `lock.fill`, `lock.open.fill`, `bicycle`, `car.fill`), *Park* and *then walk 1 min to Parkwood Station* (`Phrases.handoffParts`). When the next segment is a ride, transit stages own the stop and no handoff shows, as on the phone. `GuidanceActivityContent.addHandoff` writes the same content for the phone's Live Activity (and the Smart Stack through it), the mirrored state and the watch's own *Next turn* widget; `ContentState.handoff` and `WatchGuidanceState.handoff` carry the kind.
+- **Hand-over.** `/parchment/route`'s segments gain optional fields: `startTime`, `endTime` (epoch ms), `waitSeconds`, `ownership`, `endLabel`, `line { name, color, textColor, routeType, headsign, direction }`, `transit` (the ride's `trip`, `departureStop`, `arrivalStop`, `stops`, `realTimeData`, `delay`, `routeOptions`) and `shared` (`sharedMobilityDetails`). A trip taken over from the phone therefore keeps its rides and stages, its docks and its *then* times. *Continue on this watch* now has a switch for transit too, off by default. Wear OS should read the same fields.
+- **Rerouting** stays in the segment under way, in that segment's mode, and keeps the segments after it (`Reroute.splice`). A transit segment isn't rerouted, which is 14g's rule.
+- **Restore.** The session writes `WatchTripSnapshot` (segments, destination, plan id, start, mute and metres along) to Application Support on start, on each reroute and every 50 m, and removes it when the trip ends, arrives or the watch signs out. A launch within 30 minutes of the last write starts the trip again where it was (`GuidanceEngine.relocate`) and opens guidance. The phone offers *Resume* instead, because a phone relaunch is often deliberate; on the watch it's nearly always the system's doing.
+- **Test server.** `--plan transfer|park-and-ride|bike-transit|bikeshare-transit|walk-to-car` answers its mode with that mixed plan alone, the recorded park and ride or one made from the recordings (`fixtures/multimodal.ts`).
+- **Car apps.** The car now plans drives to the door (`CarTrips.routing`, on `t3/car-only-driving`). The watch's planner sends only `selectedMode`, and the phone's start for the watch passes `carOnly: false`, so both keep planning mixed trips.
+- **Checked** on a watchOS 26.2 Series 11 46 mm simulator against the native test server `--offline`, with the app's replay at 12 m/s:
+  - *Transfer:* the walk's turns, *Board the 11*, *Get off at Church & 23rd St* (a tap), the transfer walk, *Board the Sprinter* with its stops counting down, *Get off at the next stop*, *Get off at Church St & 6th St* (a tap), the last turn and arrival.
+  - *Park and ride:* the drive's turns with *Then Parkwood Station*, the *Park* card (*then walk 1 min to Parkwood Station*, a tap and the spoken line), the walk, *Departs in* for the 501, the ride, getting off at 7th St Station, the walk and arrival.
+  - *Restore:* the app killed mid-drive at 600 ft and launched again with no arguments reopened guidance at 450 ft, with no new plan.
+  - 283 `ParchmentKitWatchTests` pass, 9 of them new for mixed trips: the *Park* card, a share bike unlocked at its dock and left to transit at the stop, the handoff tap, the card's lines matching the spoken words, a hand-over keeping rides, bikes and times, a route from an older phone, the snapshot's window and progress, and trip-type names.
+- **Not run:** bike, bike share and walk-to-car trips in the simulator (covered by tests and the test server's plans); a hand-over of a mixed trip between a paired phone and watch; the Live Activity's handoff on an iPhone.
 
 ### 31o
 

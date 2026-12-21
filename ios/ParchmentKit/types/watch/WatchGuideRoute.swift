@@ -21,12 +21,54 @@ public nonisolated struct WatchGuideRoute: Codable, Equatable, Sendable {
         public var instructions: [Instruction]
         /// Planned seconds, wait included.
         public var duration: Double?
+        /// Planned times, epoch ms, so a ride's countdown and a handoff's "then 4 min" survive the trip changing device.
+        public var startTime: Int64?
+        public var endTime: Int64?
+        public var waitSeconds: Double?
+        /// `personal` or `shared`: a share bike is docked, your own is locked.
+        public var ownership: String?
+        /// Where the segment ends, for a handoff's "to Parkwood Station".
+        public var endLabel: String?
+        public var line: Line?
+        /// A ride's trip id, its stops and their times, as the planner's `transitDetails`.
+        public var transit: JSONValue?
+        /// A share bike's stations and free docks, as the planner's `sharedMobilityDetails`.
+        public var shared: JSONValue?
 
-        public init(mode: String, points: [[Double]], instructions: [Instruction] = [], duration: Double? = nil) {
+        public struct Line: Codable, Equatable, Sendable {
+            public var name: String?
+            public var color: String?
+            public var textColor: String?
+            public var routeType: String?
+            public var headsign: String?
+            public var direction: String?
+
+            public init(name: String? = nil, color: String? = nil, textColor: String? = nil, routeType: String? = nil, headsign: String? = nil,
+                        direction: String? = nil) {
+                self.name = name
+                self.color = color
+                self.textColor = textColor
+                self.routeType = routeType
+                self.headsign = headsign
+                self.direction = direction
+            }
+        }
+
+        public init(mode: String, points: [[Double]], instructions: [Instruction] = [], duration: Double? = nil, startTime: Int64? = nil,
+                    endTime: Int64? = nil, waitSeconds: Double? = nil, ownership: String? = nil, endLabel: String? = nil, line: Line? = nil,
+                    transit: JSONValue? = nil, shared: JSONValue? = nil) {
             self.mode = mode
             self.points = points
             self.instructions = instructions
             self.duration = duration
+            self.startTime = startTime
+            self.endTime = endTime
+            self.waitSeconds = waitSeconds
+            self.ownership = ownership
+            self.endLabel = endLabel
+            self.line = line
+            self.transit = transit
+            self.shared = shared
         }
 
         public init(from decoder: Decoder) throws {
@@ -35,6 +77,14 @@ public nonisolated struct WatchGuideRoute: Codable, Equatable, Sendable {
             points = try c.decode([[Double]].self, forKey: .points)
             instructions = try c.decodeIfPresent([Instruction].self, forKey: .instructions) ?? []
             duration = try c.decodeIfPresent(Double.self, forKey: .duration)
+            startTime = try c.decodeIfPresent(Int64.self, forKey: .startTime)
+            endTime = try c.decodeIfPresent(Int64.self, forKey: .endTime)
+            waitSeconds = try c.decodeIfPresent(Double.self, forKey: .waitSeconds)
+            ownership = try c.decodeIfPresent(String.self, forKey: .ownership)
+            endLabel = try c.decodeIfPresent(String.self, forKey: .endLabel)
+            line = try c.decodeIfPresent(Line.self, forKey: .line)
+            transit = try c.decodeIfPresent(JSONValue.self, forKey: .transit)
+            shared = try c.decodeIfPresent(JSONValue.self, forKey: .shared)
         }
     }
 

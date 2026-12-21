@@ -451,12 +451,14 @@ final class GuidanceStore {
             GuidanceActivityContent.addTransit(&content, stage: transit, segments: transitInputs, worded: status == .navigating,
                                                nowMs: Date.now.timeIntervalSince1970 * 1000)
         }
+        if let handoff, status == .navigating { GuidanceActivityContent.addHandoff(&content, handoff) }
         liveActivity.update(content)
         let then = summary?.then.map {
             ($0.instruction.kind.rawValue, GuidanceText.nextRoad(session.route, $0, s: puck?.s ?? 0, destination: session.destination))
         }
         WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
-                                                then: then)
+                                                then: content.handoff == nil ? then : nil,
+                                                lanes: turnAround == nil && content.handoff == nil ? lanesAhead : nil)
         WatchLinkService.shared.publishRoute(session, stepIndex: puck?.stepIndex ?? 0)
     }
 
@@ -957,12 +959,10 @@ final class GuidanceStore {
     /// The next turn's lanes, once it's close enough to show (`InstructionCard.vue`).
     var lanesAhead: LanePlan? {
         guard let next = summary?.next, let distance = summary?.distanceToNext, let puck,
-              distance <= max(Self.lanesShowMeters, puck.speed * Self.lanesShowSeconds) else { return nil }
+              Lanes.showsAhead(distance: distance, speed: puck.speed) else { return nil }
         return lanePlans[next.index]
     }
 
-    private static let lanesShowMeters = 500.0
-    private static let lanesShowSeconds = 30.0
     private static let lanesLookWithin = 800.0
     private static let lanesApproach = 20.0
     private static let lanesRetry: TimeInterval = 2

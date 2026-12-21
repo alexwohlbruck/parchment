@@ -28,7 +28,7 @@ nonisolated enum TripDisplay {
 
     /// A segment's duration without the wait folded into it.
     static func movingDuration(duration: Double?, waitSeconds: Double?) -> Double {
-        max(0, (duration ?? 0) - (waitSeconds ?? 0))
+        TripType.movingDuration(duration: duration, waitSeconds: waitSeconds)
     }
 
     /// Waits under a minute are timetable noise rather than something to show.

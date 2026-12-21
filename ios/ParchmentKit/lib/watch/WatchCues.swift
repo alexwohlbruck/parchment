@@ -52,6 +52,8 @@ public nonisolated enum WatchCues {
             return .init(kind: .getOff, id: "getOff:\(prompt.stop)")
         case .arrived:
             return .init(kind: .arrive, id: "arrive")
+        case .handoff(let handoff):
+            return .init(kind: .now, turn: .other, id: "handoff:\(handoff.from)")
         case .reroute:
             return .init(kind: .reroute, id: "reroute:\(UUID().uuidString)")
         default:
@@ -67,5 +69,19 @@ public nonisolated enum WatchCues {
         case .uturn: .uturn
         case .roundabout, .arrive, .board: .other
         }
+    }
+}
+
+/// How a cue reaches the wrist when the watch guides (31k). While the app is frontmost, raised or lowered, it plays the
+/// navigation haptics itself; sent to the background, a turn, a get-off or the arrival taps through a notification.
+public nonisolated enum WatchCueDelivery: Equatable, Sendable {
+    case haptic, notification, none
+
+    public enum App: Sendable { case active, inactive, background }
+
+    public static func route(_ kind: WatchGuidanceState.Cue.Kind, app: App) -> WatchCueDelivery {
+        guard kind != .reroute else { return .none }
+        if app != .background { return .haptic }
+        return [.now, .getOff, .arrive].contains(kind) ? .notification : .none
     }
 }

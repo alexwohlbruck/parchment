@@ -3,20 +3,30 @@ import Foundation
 // The web's `lib/guidance/lanes.ts`: which lanes lead where at an upcoming turn, read from the turn arrows painted on the
 // approach (the basemap's road glyphs, from OSM turn:lanes).
 
-public nonisolated enum LaneArrow: String, CaseIterable, Sendable {
+public nonisolated enum LaneArrow: String, CaseIterable, Codable, Sendable {
     case left, slightLeft = "slight-left", through, slightRight = "slight-right", right, uturn
 }
 
-public nonisolated struct Lane: Equatable, Sendable {
+public nonisolated struct Lane: Codable, Equatable, Sendable {
     public var arrows: [LaneArrow]
     /// Leads on to the maneuver.
     public var valid: Bool
     public var recommended: Bool
+
+    public init(arrows: [LaneArrow], valid: Bool, recommended: Bool) {
+        self.arrows = arrows
+        self.valid = valid
+        self.recommended = recommended
+    }
 }
 
 /// The approach lanes at a maneuver, left to right as the driver sees them.
-public nonisolated struct LanePlan: Equatable, Sendable {
+public nonisolated struct LanePlan: Codable, Equatable, Sendable {
     public var lanes: [Lane]
+
+    public init(lanes: [Lane]) {
+        self.lanes = lanes
+    }
 }
 
 nonisolated extension LanePlan {
@@ -49,6 +59,14 @@ public nonisolated struct LaneHint: Equatable, Sendable {
 }
 
 public nonisolated enum Lanes {
+    /// A turn's lanes show once it is this close, or 30 s away at the current speed, whichever is further.
+    public static let showMeters = 500.0
+    public static let showSeconds = 30.0
+
+    public static func showsAhead(distance: Double, speed: Double) -> Bool {
+        distance <= max(showMeters, speed * showSeconds)
+    }
+
     public static let arrows: [String: [LaneArrow]] = [
         "road-arrow-left": [.left],
         "road-arrow-through": [.through],

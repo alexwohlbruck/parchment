@@ -48,6 +48,19 @@ nonisolated final class WatchGuidanceUITests: XCTestCase {
         control.run()
     }
 
+    /// A trip started and walked by the app's own replay (`-watch-replay`), on a watch already signed in, so the host
+    /// can send it to the background, bring it back and take shots while it guides. `WATCH_ARGS` are the launch arguments.
+    @MainActor func testReplaysATrip() {
+        let app = XCUIApplication()
+        let extra = ProcessInfo.processInfo.environment["WATCH_ARGS"]?.split(separator: " ").map(String.init) ?? []
+        app.launchArguments = ["-watch-server", server] + extra
+        app.launch()
+        let control = driver(app)
+        control.allowLocation()
+        control.allowNotifications()
+        control.run()
+    }
+
     /// *Guide on* from the account page, on a watch already signed in.
     @MainActor func testGuideOnSettings() {
         let app = XCUIApplication()

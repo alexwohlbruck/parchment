@@ -67,6 +67,12 @@
 * Wear OS: directions stay on screen when the watch dims, and pick up where you were if the app closes mid-trip.
 * CarPlay: your speed and the speed limit show on the map, following the speed display setting in Navigation.
 * CarPlay: lane guidance shows which lanes to use before a turn, including at junctions read from the map's painted arrows.
+* Apple Watch: the next turn shows in the Smart Stack while the watch guides you on its own.
+* Apple Watch: lane guidance shows under the next turn when the planner or your iPhone knows which lanes to use.
+* Apple Watch: mixed trips guide end to end, with a card for each change of mode, like Park, Unlock a bike or Get in your car, and a tap on the wrist.
+* Apple Watch: route choices say when a trip mixes modes, like Park and ride or Transit and bike share.
+* Apple Watch: a trip carries on where it left off if the app closes mid-trip.
+* Apple Watch: bus and train trips move to your watch when you leave your phone behind.
 
 ### Changed
 
@@ -113,6 +119,7 @@
 * CarPlay: directions use the same camera as your iPhone, zooming in as you approach a turn and back out after it.
 * CarPlay and Android Auto give driving directions only. If your phone has a walking, cycling, transit or park-and-ride trip, the car offers to drive you there instead.
 * CarPlay and Android Auto: drives planned in the car take you to the door instead of to a car park.
+* iPhone: on mixed trips, the Lock Screen and Dynamic Island say when to park, unlock a bike or get in your car.
 
 ### Fixed
 * Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.
@@ -132,3 +139,4 @@
 * When you leave the route, like cutting through a car park, the map shows where you are and which way you're heading, and reroutes sooner.
 * Wear OS: the next turn shows on the watch face during directions.
 * Wear OS: spoken prompts like "Keep right" are read properly instead of as code.
+* Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.

@@ -21,11 +21,20 @@ final class WatchGuide {
         !link.isReachable || WatchGuidanceSettings.shared.guideOn(mode) == .watch
     }
 
-    func start(_ trip: WatchGuidanceSession.Trip) {
+    func start(_ trip: WatchGuidanceSession.Trip, muted: Bool = false, at along: Double? = nil) {
         mirror.clear()
-        session.start(trip)
+        session.start(trip, muted: muted, at: along)
         BacktrackStore.shared.guidanceStarted(mode: session.mode, retrace: trip.retrace, trailWalk: session.isTrailWalk)
         if link.isReachable, !trip.retrace { claim() }
+    }
+
+    /// A trip cut short by a relaunch carries on where the watch is now, as the phone resumes its own.
+    @discardableResult
+    func restore() -> Bool {
+        guard !session.isActive, let snapshot = WatchGuidanceSession.resumable() else { return false }
+        start(.init(segments: snapshot.segments, destination: snapshot.destination, planId: snapshot.planId, startedAt: snapshot.startedAt),
+              muted: snapshot.muted, at: snapshot.distanceAlong)
+        return true
     }
 
     /// End on the watch ends on both.

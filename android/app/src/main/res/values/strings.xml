@@ -4486,6 +4486,9 @@
     <string name="watch__signIn__useEmail">Use email</string>
     <string name="watch__signIn__wrongCode">That code didn\'t work</string>
     <string name="watch__store__name">Parchment</string>
+    <string name="watch__widget__guidance__description">Your next turn while your watch guides you</string>
+    <string name="watch__widget__guidance__idle">No trip right now</string>
+    <string name="watch__widget__guidance__title">Next turn</string>
     <string name="watch__widget__places__description">Your places and how long to get there</string>
     <string name="weather__airQuality">Air quality</string>
     <string name="weather__aqi__categories__ca_aqhi__1">Low</string>

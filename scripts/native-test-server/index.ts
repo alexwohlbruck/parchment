@@ -4,7 +4,8 @@ import { DEFAULT_TOKEN, revokedPermissions } from './account'
 import { FIXTURE_SEED_HEX } from './identity'
 import { handle } from './server'
 import { configurePhotorealistic } from './modules/photorealistic'
-import { useMultimodalTrips } from './fixtures/places'
+import { useMultimodalTrips, usePlanVariant } from './fixtures/places'
+import { PLAN_VARIANTS, type PlanVariant } from './fixtures/plan-variants'
 
 const { values } = parseArgs({
   args: Bun.argv.slice(2),
@@ -19,6 +20,7 @@ const { values } = parseArgs({
     'google-root-limit': { type: 'string', default: '3' },
     revoke: { type: 'string' },
     multimodal: { type: 'boolean', default: false },
+    plan: { type: 'string' },
   },
 })
 
@@ -29,6 +31,8 @@ configurePhotorealistic({
 })
 
 if (values.multimodal) useMultimodalTrips()
+if (values.plan && !PLAN_VARIANTS.includes(values.plan as PlanVariant)) throw new Error(`--plan is one of ${PLAN_VARIANTS.join(', ')}`)
+usePlanVariant(values.plan as PlanVariant | undefined)
 
 for (const id of values.revoke?.split(',') ?? []) revokedPermissions.add(id.trim())
 

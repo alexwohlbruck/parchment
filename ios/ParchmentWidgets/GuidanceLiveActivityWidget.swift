@@ -240,6 +240,8 @@ private struct Maneuver: View {
     var body: some View {
         if state.status == .arrived {
             Image(systemName: "flag.checkered").font(.system(size: size * 0.6, weight: .semibold)).frame(width: size, height: size)
+        } else if let handoff = state.handoff.flatMap(HandoffKind.init(rawValue:)) {
+            Image(systemName: handoff.symbol).font(.system(size: size * 0.6, weight: .semibold)).frame(width: size, height: size)
         } else if state.headline != nil {
             Image(systemName: state.status == .locationOff ? "location.slash.fill" : "arrow.triangle.turn.up.right.diamond.fill")
                 .font(.system(size: size * 0.6, weight: .semibold)).frame(width: size, height: size)

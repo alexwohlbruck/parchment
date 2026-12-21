@@ -9,6 +9,7 @@ struct ParchmentWatchWidgets: WidgetBundle {
         LeaveByComplication()
         NearbyComplication()
         DirectionsHomeComplication()
+        GuidanceComplication()
         DirectionsHomeControl()
     }
 }

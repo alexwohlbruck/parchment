@@ -6287,6 +6287,11 @@
     "widget": {
       "places": {
         "description": "Tus lugares y cuánto se tarda en llegar"
+      },
+      "guidance": {
+        "title": "Próximo giro",
+        "description": "Tu próximo giro mientras te guía el reloj",
+        "idle": "Ningún viaje ahora"
       }
     },
     "backtrack": {

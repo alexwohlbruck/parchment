@@ -28,10 +28,10 @@ It clones no web screens. It reuses the apps' ports of:
 | **31f** · Friends | Friends sharing with the user, decrypted on the phone and sent to the watch; a friend's page with Directions | Yes |
 | **31g** · Glances | Complications, Smart Stack widgets and controls (watchOS); complications, tiles and Wear widgets (Wear OS) | After 31b and 31d |
 | **31h** · Live surfaces | The phone's Live Activity on the watch (watchOS), the watch's own ongoing activity or Live Update (Wear OS), deduplication with phone bridging | With 31c |
-| **31i** · Live map | A slippy map: Crown and rotary zoom, drag to pan with momentum, double-tap to zoom, recentre; the user dot and heading, route and pins drawn on the watch over our style rendered by the server as raster tiles | Yes. **First and highest priority** |
+| **31i** · Live map | A slippy map: Crown and rotary zoom, drag to pan with momentum, double-tap to zoom, recentre; the user dot and heading, route and pins. Wear OS draws our vector engine in the Extreme battery saver's look; watchOS draws server raster tiles | Yes. **First and highest priority** |
 | **31j** · Standalone baseline | Every 31a–31h path works without the phone: sign-in on the watch alone, data straight from the server, watch recents, glances that fetch for themselves, push for sign-out; phone snapshots retired | Yes, right after 31i |
 | **31k** · Guidance on the watch | The guidance engine from `ParchmentKit` / `:core` running on the watch: GPS, off-route and rerouting, taps and voice, transit stages, hand-off to and from the phone | After 31j |
-| **31l** · Offline on the watch | Raster tile packs for saved areas and the planned route, synced on the charger; what works with no connection | After 31i |
+| **31l** · Offline on the watch | Saved areas and the planned route kept for no connection (the engine's offline regions on Wear OS, raster packs on watchOS), synced on the charger; what works with no connection | After 31i |
 | **31m** · Private data without the phone | Friends and encrypted places, recents and collections on a watch away from the phone (*Decisions for the user* 8) | After 31j, once decided |
 | **31n** · Outdoors | Elevation along routes, marked locations, Backtrack and Trails search. The topographic map style moved to PAR-457 | After 31i and 31k |
 | **31o** · Place and trip depth | Place details, route choices, collections as guides, more categories, Share arrival, Siri, map accessibility polish | After 31j |
@@ -46,7 +46,7 @@ v1 left out a live map, guidance on the watch and offline areas; 31i, 31k and 31
 
 | What | Why not |
 |---|---|
-| **Our vector engine on the watch** | MapLibre Native can't run on watchOS at all, and on Wear OS it breaks the size and battery budgets (*Map rendering*). Both watches draw the server's raster tiles (31i) |
+| **Our vector engine on the Apple Watch** | MapLibre Native can't run on watchOS at all (*Map rendering*). Wear OS draws it, always under the Extreme battery saver's budget (31i) |
 | **Routing with no connection** | Planning a new route needs the server. Offline, the watch keeps guiding on a route it already has, and shows the way back to it (31l) |
 | **Sharing location from the watch** (the watch as a 20h primary device) | Needs the identity seed and 20e's broadcaster on the watch. Even 31m's option (b) sends no signing key (*Decisions for the user* 8) |
 | **Ask, the Library editor, canvases, timeline, layers, street view, settings beyond sign-out and the watch's own few** | Long-form or editing tasks; the phone is the right place, as Apple Maps and Google Maps leave them there |
@@ -117,7 +117,7 @@ If a stock component looks wrong for a screen, change which component the screen
 | E3 | **Maneuver glyph** | 31c, home guidance row, 31h ongoing icon | Turn arrows, roundabout exits and lane-style glyphs aren't SF Symbols or Material icons | The app's existing maneuver icon set (`ManeuverIconView` and the Android equivalent) rendered as an `Image` / `Icon` at a text-style-relative size. SF Symbols are used where one already exists for that maneuver |
 | E4 | **Friend avatar** | 31f, home friends row | User pictures | A circular-clipped `Image`, with the system's default avatar fallback (`person.crop.circle` / the Material person icon) |
 | E5 | **Haptic patterns on Wear OS** | 31c | Wear OS has no system navigation haptics | `VibrationEffect.createWaveform` with the patterns in 31c. Not visual, but listed so that it's deliberate |
-| E7 | **Slippy map canvas** | 31i map screen and previews, 31k, 31l, 31n | No system view draws our map or takes our tiles (*Map rendering*) | One `Canvas` drawing raster tiles and the overlays in 31i's table, nothing else. Its chrome (toolbar, buttons, time, credit) is stock |
+| E7 | **Slippy map canvas** | 31i map screen and previews, 31k, 31l, 31n | No system view draws our map or takes our tiles (*Map rendering*) | watchOS: one `Canvas` drawing raster tiles and the overlays in 31i's table, nothing else. Wear OS: the engine's `MapView`, with the overlays as its own layers. Its chrome (toolbar, buttons, time, credit) is stock |
 | E8 | **Elevation profile on Wear OS** | 31n | Wear OS has no chart component (watchOS uses Swift Charts, a system framework, so no exception there) | A filled area in `colorScheme.primary` at 30 %, the route's position as a 2 dp line, no axes beyond two `Text` labels (highest and lowest) |
 | E9 | **Bearing arrow** | 31l back-to-route, 31n marked locations and Backtrack | No system component points at a coordinate | An SF Symbol (`location.north.fill`) / Material icon (`navigation`) rotated to the bearing; nothing drawn by hand |
 | E6 | **Guidance card tint** | 31c page 1 | — (not custom drawing) | Uses `.containerBackground(…, for: .tabView)` on watchOS. On Wear OS, `ScreenScaffold` (Compose for Wear M3 1.7) has no container colour and the swipe-to-dismiss nav host paints the theme background over `AppScaffold`'s, so page 1 sets `Modifier.background(colorScheme.primaryContainer)` on its `ScreenScaffold`, with `onPrimaryContainer` as the content colour. Listed because it's the only screen with a non-default background; no other screen sets one |
@@ -520,22 +520,28 @@ The 23i logic (`LeaveBy`) runs on the watch against the context's frequents, sav
 
 ### How the map is drawn (decision)
 
-**Both watches draw our style as raster tiles rendered by the server, and draw everything live on top themselves: the user dot and heading, the route line, pins.** One tile pipeline, one interaction model and one offline format for both watches.
+**Wear OS draws our vector engine; watchOS draws server raster tiles** (overruled 2026-12-20 for Wear OS, which first drew raster tiles too). On both, the user dot and heading, the route line and pins are drawn by the watch: on Wear OS as the engine's own layers, on watchOS in its `Canvas`.
 
 | | watchOS | Wear OS |
 |---|---|---|
-| **Our MapLibre engine** | Impossible: no Metal or GL surface for third-party apps (*Map rendering*) | Possible, rejected for now, with evidence below |
-| **Server raster tiles + watch-drawn overlays** | **Chosen** | **Chosen** |
+| **Our MapLibre engine** | Impossible: no Metal or GL surface for third-party apps (*Map rendering*) | **Chosen (2026-12-20)**, always under the Extreme budget below |
+| **Server raster tiles + watch-drawn overlays** | **Chosen** | Built first (2026-12-11), replaced |
 | **The platform's map** (MapKit / Google Maps SDK) | Apple's cartography, not ours; kept as decision 5 | Google's cartography and a paid key; not proposed |
 
-**Why not our engine on Wear OS,** measured on 2026-12-11 against the fork's current Android build:
+**The Extreme budget, always.** The web's `mapRenderBudget('extreme')` (`:core` `mapRenderBudget(PowerSaver.Extreme)`) is the watch map's only setting, whatever the battery:
 
-- **Size.** `libmaplibre.so` in the fork's AAR is **16.6 MB uncompressed for arm64 alone** (6.8 MB compressed in the AAR). Wear OS installs native libraries uncompressed, and Play still serves `armeabi-v7a` to the many watches with 32-bit userspace, so both ABIs are needed. The engine alone is larger than the watch app's whole budget (≤ 12 MB per ABI, *Performance*).
-- **Data.** Barrelman's vector tiles carry the full phone style's detail: dense z14 tiles run to hundreds of KB, and a watch reaches the network over a Bluetooth link that Google measures at as little as 4 KB/s. A 512 px WebP raster of the same area is 20–60 KB, sized for the screen.
-- **Battery.** The engine draws continuously on the GPU while anything moves, and the fork's style assumes phone GPUs (terrain, decks, objects, landmarks, which the watch would turn off anyway). Blitting a few decoded bitmaps costs far less per frame than rasterising vectors, and nothing draws while the map is still.
-- **Parity.** watchOS can never run the engine, so a Wear OS engine map would look different from the Apple Watch map, need its own offline format, and double the work for every map feature on the watch.
-- **What the engine would give:** crisp labels at fractional zooms and rotated maps without rotated text. Fractional zoom is handled by swapping to the next tile level as soon as the zoom settles (*Tile loading*), and heading-up is decision 13.
-- **Gate to revisit.** Revisit if, on a Pixel Watch 3, the engine in a watch style meets all of: ≤ +8 MB download per ABI, p95 frame ≤ 16.7 ms while panning at z16, and ≤ 1.2× the raster map's energy over a scripted 5-minute browse (Android Studio's Power Profiler). Until then, no MapLibre in `:wear`.
+- **30 fps** (`MapView.setMaximumFps`), and nothing drawn while the map is still.
+- **One pixel per point:** the engine draws into a `TextureView` at 1/density the screen's size, which its parent scales up, so labels keep their size and the GPU fills a quarter of the pixels on a 2× watch. The fork has no render-scale option, so this is done in the view tree (*Vector map on Wear OS*).
+- **No anti-aliasing** (`antialiasingSampleCount(0)`), `RENDER_QUALITY_BATTERY`.
+- **`watch-mono`:** the Extreme saver's black-and-white map (the web's `buildRoadsOnlyStyle`): grey roads and paths and their labels on black, from the one vector source, at the watch's sizes (labels 1.15×, roads 15 % wider). No terrain, 3D buildings, decks, objects, landmarks or sky. The route and the user dot are in the accent, the only colour on screen.
+
+**Why raster was first chosen for Wear OS (2026-12-11), and what changed.** The measured case against the engine, kept for the record:
+
+- **Size.** `libmaplibre.so` is 16.6 MB for arm64-v8a and 12.0 MB for armeabi-v7a, uncompressed; Wear OS installs native libraries uncompressed. Measured with the engine in (2026-12-20): +6.0 MB download on arm64 and +5.3 MB on armeabi-v7a (inside the +8 MB gate below), but the installed app goes from 6.3 MB to 22.9 MB (arm64) and 18.4 MB (armeabi-v7a), past *Performance*'s ≤ 12 MB per ABI.
+- **Data.** Barrelman's vector tiles carry full detail and dense z14 tiles run to hundreds of KB. `watch-mono` keeps one source and fetches no sprite; source tiles stop at z14 and are overzoomed past it. A saved 10 km² of central Manhattan came to 5.7 MB.
+- **Battery.** The engine draws on the GPU while anything moves. The Extreme budget caps that at 30 fps at 1× with no multisampling, and a still map draws no frames (0 in 10 s on the emulator).
+- **Parity.** watchOS still draws raster tiles, so the two watches look different until the Apple Watch's map is settled separately.
+- **Gate to revisit** (unchanged, now a target for the engine): on a Pixel Watch 3, ≤ +8 MB download per ABI (met), p95 frame ≤ 16.7 ms while panning at z16, and ≤ 1.2× the raster map's energy over a scripted 5-minute browse. Frame time and energy still need a real watch.
 
 ### Server: raster tiles
 
@@ -621,6 +627,8 @@ Opened from a new **Map** row on home (second, after Search; `watch.home.map`), 
 - **Always On / ambient.** watchOS luminance reduced: tiles at 50 % brightness, overlays outline-only, redrawn once a minute (`TimelineView(.everyMinute)`). Wear OS ambient: tiles hidden (burn-in), the route as a 1 px outline and the dot, once a minute.
 
 ### Overlays drawn on the watch (exception E7)
+
+On Wear OS these are the engine's layers over `watch-mono` (`MapOverlays`): the route and its casing as line layers, pins as one symbol layer of pictures drawn once each, the dot as circle layers with a symbol for the cone. The dot is the accent with a white ring, not the system blue, so it stands out on the grey map. The table is the watchOS `Canvas`'s.
 
 | Overlay | Look | Source |
 |---|---|---|
@@ -852,7 +860,7 @@ ownership  { owner: phone | watch | none, progress? { legIndex, stepIndex, dista
 
 ## 31l · Offline on the watch
 
-Raster tile packs on the watch: for areas the user saves, and along the route they're about to take. 31i's raster format makes this cheap: a 10 × 10 km city at z10–z16 is about 550 tiles, roughly 16 MB, against hundreds of MB for 21's vector areas.
+**Wear OS (2026-12-20):** saved areas and the route corridor are the engine's own offline regions of `watch-mono` (*Vector map on Wear OS*); the server's packs below are watchOS's. **watchOS:** raster tile packs on the watch, for areas the user saves and along the route they're about to take. 31i's raster format makes this cheap: a 10 × 10 km city at z10–z16 is about 550 tiles, roughly 16 MB, against hundreds of MB for 21's vector areas.
 
 ### What a pack is
 
@@ -1076,13 +1084,13 @@ The rest of the gap table: the things Apple Maps and Google Maps show on the wat
 
 ## Map rendering
 
-**Decision (31i): both watches draw the server's raster tiles of our style, with overlays drawn on the watch.** v1 had no live map: the phone drew static snapshots with the fork's snapshotter and sent them as images (*Snapshots*, retired by 31i). The table below is v1's analysis; 31i's *How the map is drawn* has the measured Wear OS case.
+**Decision (31i, revised 2026-12-20): Wear OS draws our MapLibre engine in `watch-mono` under the Extreme budget; watchOS draws the server's raster tiles of our style, with overlays drawn on the watch.** v1 had no live map: the phone drew static snapshots with the fork's snapshotter and sent them as images (*Snapshots*, retired by 31i). The table below is v1's analysis; 31i's *How the map is drawn* has the measured Wear OS case.
 
 ### Feasibility
 
 | | watchOS | Wear OS |
 |---|---|---|
-| **Our MapLibre Native fork, live** | **Not possible.** MapLibre Native renders through Metal (or OpenGL ES). The watchOS SDK ships no public Metal surface (`CAMetalLayer` is unavailable on watchOS, and `Metal.framework` isn't declared in the SDK) and no OpenGL ES. The fork builds `ios`, `ios-simulator` and `maccatalyst` slices only; upstream MapLibre closed watchOS support as won't-fix. Apple Watch being arm64 (Series 9 and later) doesn't change this: the missing piece is a GPU surface, not the architecture. Loading Metal at runtime past the SDK has passed review for a few apps but breaks guideline 2.5.1 (public APIs only); not a basis for a shipping feature | **Possible, not worth it in v1.** Wear OS has OpenGL ES 3 and the fork's Android AAR runs on it in principle. Costs: the fork would need an `armeabi-v7a` build beside `arm64-v8a` (many watches still run 32-bit userspace; Play requires both for native code since 15 Sep 2026), ~15 MB of native libraries, tile downloads over the watch's link, and a GPU surface that a 300 mAh battery feels in minutes. Google Maps on Wear OS draws a map, but it ships Google's own engine. 31i measured it and chose raster tiles, with a gate to revisit |
+| **Our MapLibre Native fork, live** | **Not possible.** MapLibre Native renders through Metal (or OpenGL ES). The watchOS SDK ships no public Metal surface (`CAMetalLayer` is unavailable on watchOS, and `Metal.framework` isn't declared in the SDK) and no OpenGL ES. The fork builds `ios`, `ios-simulator` and `maccatalyst` slices only; upstream MapLibre closed watchOS support as won't-fix. Apple Watch being arm64 (Series 9 and later) doesn't change this: the missing piece is a GPU surface, not the architecture. Loading Metal at runtime past the SDK has passed review for a few apps but breaks guideline 2.5.1 (public APIs only); not a basis for a shipping feature | **Possible, not worth it in v1; drawn since 2026-12-20 (31i).** Wear OS has OpenGL ES 3 and the fork's Android AAR runs on it in principle. Costs: the fork would need an `armeabi-v7a` build beside `arm64-v8a` (many watches still run 32-bit userspace; Play requires both for native code since 15 Sep 2026), ~15 MB of native libraries, tile downloads over the watch's link, and a GPU surface that a 300 mAh battery feels in minutes. Google Maps on Wear OS draws a map, but it ships Google's own engine. 31i measured it and chose raster tiles, with a gate to revisit |
 | **The platform's map** | SwiftUI `Map` (MapKit, watchOS 10+) draws Apple's basemap with `MapPolyline`, `Marker` and `Annotation`. Works, no network design needed; but it's Apple's cartography, not ours, and offline isn't controllable. *Decisions for the user* 5 | Google's Maps SDK for Wear OS draws Google's basemap and needs a Maps API key and billing. Not ours either; not proposed |
 | **Phone-drawn snapshots** | **v1.** `MLNMapSnapshotter` on the phone, as 23i's Around you | **v1.** `MapSnapshotter` on the phone, as 23i's Around you |
 | **Server-drawn raster tiles** | **31i**: `parchment-render`, our fork rendering headless | **31i**, same tiles |
@@ -1410,7 +1418,7 @@ Both platforms, 2026-12-13, on `feature/watch-31m`, with Share arrival (31o).
 - **Glances:** watchOS has complications, Smart Stack widgets and a control; Wear OS has complications, two tiles, and Wear Widgets on Wear OS 7.
 - **Appearance:** watchOS apps are always dark; Wear OS follows the system theme and dynamic colour.
 - **Sign-in:** both offer phone handoff and the code; Wear OS may add Credential Manager later.
-- **Map:** none live in v1 (phone snapshots). From 31i both draw the server's raster tiles in a `Canvas`; watchOS zooms with `digitalCrownRotation`, Wear OS with rotary events (continuous on crowns, half a level per detent on Galaxy bezels). Wear OS leaves by an edge swipe only; watchOS by its back button.
+- **Map:** none live in v1 (phone snapshots). From 31i watchOS draws the server's raster tiles in a `Canvas`; Wear OS draws our MapLibre engine in `watch-mono` under the Extreme budget (2026-12-20). watchOS zooms with `digitalCrownRotation`, Wear OS with rotary events (continuous on crowns, half a level per detent on Galaxy bezels). Wear OS leaves by an edge swipe only; watchOS by its back button.
 - **Guidance in the background (31k):** watchOS keeps a background location session and, if spike S2 shows haptics don't play there, taps through time-sensitive notifications; Wear OS runs a `location` foreground service with its ongoing activity.
 - **Voice from the watch:** `AVSpeechSynthesizer` / `TextToSpeech`, both preferring headphones.
 - **Offline downloads (31l):** watchOS background `URLSession` scheduled by the system; Wear OS WorkManager on the charger and unmetered network, with a progress notification.
@@ -1526,6 +1534,19 @@ On `feature/wearos-31i-map` (2026-12-11).
 - **Debug**: `--es tile-server http://10.0.2.2:8090` points tiles at a test server; fixtures `map`, `map-route`, `map-pins` and `guidance-map`.
 - **Checked** on Wear OS 5 large and small round emulators against a local test tile server drawing each tile's z/x/y and a grid: rotary zoom 16 → 18 requesting only z18 and its parent level; drag, fling and coast; a middle drag pans and a left-edge swipe goes back; overzoom shows the scaled parent until z18 arrives (5 s per tile); route, pins, friend avatar, user dot with halo and heading; previews in the route overview, friend page and guidance. Scripted 10 s pan, `dumpsys gfxinfo`: large round 551 frames, 2.7 % janky, p50 18 ms, p95 26 ms; small round 166 frames, 10 % janky, p95 38 ms (a second, warm run under host load was 15 %, p95 150 ms). The emulator's GPU alone takes 15 ms a frame at p50, so *Targets* need a Pixel Watch 2 to judge.
 - **Not built or not run**: the server (`parchment-render`, the endpoints, watch styles), real map tiles, ambient mode, the 150 ms fade on a real device judged by eye, transit stop bullets on the map (the mirrored state has no stop positions), a direction word in TalkBack's pin labels, a Galaxy bezel, a Pixel Watch, and TalkBack driven by hand.
+
+### Vector map on Wear OS
+
+On `t3/wear-vector-map-impl` (2026-12-20). Replaces *31i on Wear OS*'s tiles and *31l on Wear OS*'s packs; their camera, rotary, chrome and offline-area screens stay.
+
+- **Style.** `web/scripts/export-map-styles.ts` writes `watch-mono` (`watchMonoStyle`: the dark watch style through the Extreme saver's `roadsOnlyLayers`, icons and sprite dropped) and lists it under the manifest's `vectorWatchStyles`, which `parchment-render` doesn't read. `:wear`'s `bundleWatchStyle` copies it to `assets/map/watch-mono.json` (17 KB). `WatchMapStyle` fills its origins with `:core`'s `resolvePlaceholders` (moved from `:app`): tiles through the server's `/proxy/barrelman`, glyphs from its web origin. The map loads it as JSON, which works with no connection; offline downloads read it at `https://watch-style.parchment.invalid/watch-mono.json`, answered by an interceptor on the engine's OkHttp client, since they fetch only over HTTP. The style ships with the app and isn't refreshed from the web.
+- **The map** (`components/map/MapCanvas.kt`): a `MapView` in `textureMode`, `pixelRatio` 1, inside a `MapFrame` that scales it up to the screen. The scale is done in the view tree because Compose doesn't map pointer input through a `graphicsLayer` to an interop view. `MapFrame` asks its parent not to intercept any touch that starts away from the left edge, or the nav host's swipe-to-dismiss took every pan after the first; a touch from the edge (`SwipeToDismissBoxDefaults.EdgeWidth`) still goes back. Pan, fling and double-tap are the engine's; rotate and tilt are off. Crown and bezel zoom, haptics and the zoom range are 31i's, through `MapCameraState`, which keeps `lib/map`'s 256-point zooms (the engine's are one less). Recentre, follow, pin taps (`queryRenderedFeatures`, 44 dp), touch and hold, and TalkBack's pin targets are as before. The engine's logo and attribution are off; ⓘ lists the source's attribution. The engine starts lazily, so Robolectric tests never load it.
+- **Previews** are the same view with gestures off, under a pointer sink so the `Card` takes the tap. `TextureView` follows the list's scaling and clipping.
+- **Offline** (`OfflineRegions`): each area is an `OfflineTilePyramidRegionDefinition` z9–z15 in the engine's zooms (31l's z10–z16), named by the area's id in its metadata. The route corridor is an `OfflineGeometryRegionDefinition` over the z15 squares within 300 m, z12–z15, stopped at 8 MB on cellular and 40 MB on Wi-Fi. `OfflineDownloads` follows a region's status, gives up for the run after 2 minutes without progress, revalidates areas after 60 days (`region.invalidate`), and evicts past 1 GB as before. `PackDownloadWorker` binds the process to the Wi-Fi network it asks for (`bindProcessToNetwork`), since the engine takes no socket factory. *Not saved for offline* shows outside every ready area and the corridor. On first start, areas saved as raster packs are reset to download again, and the pack files and tile cache are deleted. Sign-out deletes every region and the ambient cache.
+- **Retired:** `TileSource`, `TileLoader`, `TileDiskCache`, `OfflineTiles`, `PackClient`, `MapDrawing`, and from `:core` `TilePyramid`, `RasterManifest`, `PMTilesReader`, `SizedLru` and `Inertia`. `TileId` and `GeoBounds` have their own files. The PMTiles fixture stays: watchOS's tests read it.
+- **Size** (release AAB, bundletool, XHDPI, SDK 34): download 3.06 → 9.07 MB on arm64-v8a and 3.05 → 8.35 MB on armeabi-v7a; installed 6.3 → 22.9 MB and 6.3 → 18.4 MB. The fork's AAR ships arm64-v8a, armeabi-v7a, x86 and x86_64.
+- **Checked** on a Wear OS 5 large round emulator (host GPU), debug and R8 release builds: the map, route, pins and avatar pins, the dot with heading and halo, pan, crown zoom both ways, double-tap, Recentre, left-edge back, guidance's map page and a friend's page preview, *Save this area* (5.7 MB, *Ready*), and the area drawn with no network at four zooms. A 10 s scripted pan on the release build drew 234–265 frames (the 30 fps cap) with frame time p50 16 ms and p95 48–65 ms, with the host's load average near 110. A still map drew 0 frames in 10 s. Unit tests: 121 `:wear` pass.
+- **Not run:** a real watch (frame time and energy against the gate), ambient mode, TalkBack driven by hand, a phone-synced area, WorkManager's own Wi-Fi and charger constraints. Once, a launch while Wi-Fi was switching on but not yet connected drew nothing until the connection came up.
 
 ### 31j on Wear OS
 

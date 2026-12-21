@@ -62,6 +62,7 @@
 
 ### Changed
 
+* Wear OS: the watch map is now the real Parchment map in black and white, sharp at every zoom and easy on the battery. Saved areas download again once.
 * Android Auto: the route line is wider with a darker edge, and place icons use the same colours as on your phone's map.
 * Long distances read as whole numbers, like "533 mi" instead of "533.0 mi".
 * Android Auto: the car's map now looks like your phone's, with 3D terrain and buildings, detailed roads, your basemap, your chosen vehicle and the same route colours.

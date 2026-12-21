@@ -42,7 +42,6 @@ import app.parchment.lib.car.carStepSeconds
 import app.parchment.lib.car.carTimeColor
 import app.parchment.lib.directions.DrivingSide
 import app.parchment.lib.directions.ManeuverKind
-import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.guidance.DistanceUnit
 import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.lanesAhead
@@ -51,7 +50,6 @@ import app.parchment.lib.guidance.roadLabel
 import app.parchment.lib.guidance.roadText
 import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.guidance.maneuverLook
-import app.parchment.lib.guidance.travelModeAt
 import app.parchment.stores.UnitSystem
 import app.parchment.stores.guidance.GuidanceState
 import app.parchment.stores.guidance.GuidanceStatus
@@ -130,15 +128,9 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
             CarGlyphs.maneuver(ManeuverKind.Arrive, CarColor.DEFAULT), done, next, mapActions(carContext, session), carAccent(session))
     }
 
-    /** A line in place of the maneuver: the phone banner's headline, the walk after parking, or another mode's guidance. */
+    /** A line in place of the maneuver: the phone banner's headline. */
     private fun message(state: GuidanceState): MessageInfo? {
-        val route = state.route ?: return MessageInfo.Builder(t.t("guidance.waitingForLocation")).build()
-        val modes = state.segments.map { canonicalMode(it.mode) }
-        if ("driving" !in modes) return MessageInfo.Builder(t.t("guidance.car.phoneOnly.${modes.firstOrNull() ?: "walking"}")).build()
-        val s = state.progress?.puck?.s
-        if (s != null && canonicalMode(travelModeAt(route, s)) != "driving") {
-            return MessageInfo.Builder(t.t("guidance.handoff.park")).setText(t.t("guidance.car.handoff.phone")).build()
-        }
+        if (state.route == null) return MessageInfo.Builder(t.t("guidance.waitingForLocation")).build()
         return when (val content = bannerContent(state, metric, t)) {
             BannerContent.Waiting -> MessageInfo.Builder(t.t("guidance.waitingForLocation")).build()
             is BannerContent.Headline -> {

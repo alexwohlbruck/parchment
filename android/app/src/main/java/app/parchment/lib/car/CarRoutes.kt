@@ -1,6 +1,5 @@
 package app.parchment.lib.car
 
-import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.directions.viaStreet
 import app.parchment.lib.i18n.Translate
 import app.parchment.types.Coordinates
@@ -20,17 +19,11 @@ data class CarRouteChoice(
 /** Android Auto's route list and CarPlay's trip preview both stop at three. */
 const val CAR_MAX_ROUTES = 3
 
-/** A drive, perhaps with a walk to or from the car; transit and cycling stay on the phone. */
-fun isCarDrive(trip: TripOption): Boolean {
-    val modes = trip.segments.map { canonicalMode(it.mode) }
-    return "driving" in modes && modes.all { it == "driving" || it == "walking" }
-}
-
 fun carRouteLine(trip: TripOption): List<Coordinates> = trip.segments.flatMap { it.geometry }
 
 /** Up to three driving trips, fastest first, each labelled against the fastest. */
 fun carRouteChoices(trips: List<TripOption>, t: Translate, duration: (Double) -> String): List<CarRouteChoice> {
-    val driving = trips.filter(::isCarDrive)
+    val driving = trips.filter { isCarTrip(it.segments) }
         .sortedBy { it.totalDuration }
         .take(CAR_MAX_ROUTES)
     val fastest = driving.firstOrNull()?.totalDuration ?: return emptyList()

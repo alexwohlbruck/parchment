@@ -61,8 +61,9 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
         val state by container.guidanceStore.state.collectAsState()
         val prefs by container.navigationPreferencesStore.guidance.collectAsState()
         val units by container.appStore.unitSystem.collectAsState()
-        val progress = state.progress
-        val speed = progress?.puck?.speed ?: roamSpeed?.takeIf { !state.isActive } ?: return
+        val guiding = state.carRoute != null
+        val progress = state.progress?.takeIf { guiding }
+        val speed = progress?.puck?.speed ?: roamSpeed?.takeIf { !guiding } ?: return
         val density = LocalDensity.current
         val clear = area
         val (start, bottom) = with(density) {
@@ -76,7 +77,7 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
                     SpeedPanel(
                         speedMps = speed,
                         limitKmh = progress?.summary?.speedLimitKmh,
-                        travelMode = if (state.isActive) state.travelMode else DRIVING,
+                        travelMode = DRIVING,
                         display = prefs.speedDisplay,
                         metric = units == UnitSystem.Metric,
                         modifier = Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom),

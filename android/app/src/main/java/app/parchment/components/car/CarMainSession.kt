@@ -14,12 +14,22 @@ import androidx.car.app.navigation.NavigationManager
 import androidx.car.app.navigation.NavigationManagerCallback
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.parchment.AppContainer
 import app.parchment.ParchmentApp
 import app.parchment.lib.car.CarNavigateRequest
+import app.parchment.lib.car.CarReplanOffer
+import app.parchment.lib.car.carGuides
 import app.parchment.lib.car.carNavigateRequest
+import app.parchment.lib.car.carReplanOffer
+import app.parchment.lib.car.phoneTrip
+import app.parchment.lib.guidance.NavRoute
+import app.parchment.stores.guidance.GuidanceState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
@@ -93,6 +103,7 @@ class CarMainSession : Session() {
             }
         })
         followGuidance()
+        offerDriving()
         val home = CarHomeScreen(carContext, this)
         handle(intent, home)?.let { next ->
             carContext.getCarService(ScreenManager::class.java).push(home)
@@ -122,27 +133,61 @@ class CarMainSession : Session() {
         }
     }
 
-    /** Opens guidance on the car whenever a session runs, wherever it was started; back to the map when it ends. */
+    /** Opens guidance on the car whenever a drive is guided, wherever it was started; back to the map when it ends. */
     private fun followGuidance() {
         lifecycleScope.launch {
-            container.guidanceStore.state.map { it.route }.distinctUntilChanged().collect { route ->
+            container.guidanceStore.state.map { it.carRoute }.distinctUntilChanged().collect { route ->
                 map.setGuiding(route)
                 refreshTop()
             }
         }
         lifecycleScope.launch {
-            container.guidanceStore.state.map { it.isActive }.distinctUntilChanged().collect { active ->
+            container.guidanceStore.state.map { it.carRoute != null }.distinctUntilChanged().collect { active ->
                 val screens = carContext.getCarService(ScreenManager::class.java)
                 if (active) {
                     navigation.navigationStarted()
                     if (screens.top !is CarNavigationScreen) screens.push(CarNavigationScreen(carContext, this@CarMainSession))
                 } else {
                     navigation.navigationEnded()
+                    withdrawReplans(screens)
                     screens.popToRoot()
+                    showReplan(replanOffer)
                 }
             }
         }
     }
+
+    private val dismissedReplans = MutableStateFlow(emptySet<String>())
+
+    /** A trip on the phone that isn't a drive: the car offers driving directions to the same place instead. */
+    private fun offerDriving() {
+        val unnamed = container.strings.t("guidance.car.replan.unnamed")
+        val trips = combine(container.guidanceStore.state, container.routePreviewStore.state, container.directionsStore.state) { guidance, preview, directions ->
+            phoneTrip(guidance.segments.takeIf { guidance.route != null && guidance.roam == null }, preview.segments.takeIf { preview.isOpen }, directions.drawnTrip?.segments)
+        }
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(trips, dismissedReplans) { trip, dismissed -> carReplanOffer(trip, dismissed, unnamed) }.distinctUntilChanged().collect(::showReplan)
+            }
+        }
+    }
+
+    private var replanOffer: CarReplanOffer? = null
+
+    private fun showReplan(offer: CarReplanOffer?) {
+        replanOffer = offer
+        val screens = carContext.getCarService(ScreenManager::class.java)
+        val shown = screens.screenStack.filterIsInstance<CarReplanScreen>()
+        shown.filter { it.offer != offer }.forEach {
+            it.withdrawn = true
+            screens.remove(it)
+        }
+        if (offer != null && shown.none { it.offer == offer }) screens.push(CarReplanScreen(carContext, this, offer))
+    }
+
+    private fun withdrawReplans(screens: ScreenManager) = screens.screenStack.filterIsInstance<CarReplanScreen>().forEach { it.withdrawn = true }
+
+    fun dismissReplan(key: String) = dismissedReplans.update { it + key }
 
     /** Rebuilds the showing screen, whose map buttons follow the map's mode. */
     private fun refreshTop() {
@@ -181,3 +226,6 @@ class CarMainSession : Session() {
         const val TEST_DRIVE_MPS = 15.0
     }
 }
+
+/** The route the car guides: the phone's session when it's a drive, else none. */
+val GuidanceState.carRoute: NavRoute? get() = route?.takeIf { carGuides(segments, roam?.mode?.id) }

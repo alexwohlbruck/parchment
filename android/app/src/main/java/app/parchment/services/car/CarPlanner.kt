@@ -7,6 +7,7 @@ import app.parchment.lib.car.CarPlace
 import app.parchment.lib.car.CarSearchResults
 import app.parchment.lib.car.carDestinationNamed
 import app.parchment.lib.car.carPlace
+import app.parchment.lib.car.carRouting
 import app.parchment.lib.car.carSearchResults
 import app.parchment.lib.directions.TripRequestInputs
 import app.parchment.lib.directions.tripRequest
@@ -48,7 +49,7 @@ class CarPlanner(private val context: Context, private val container: AppContain
         val stops = listOf(Waypoint(point = here), Waypoint(point = place.coordinates))
         val request = tripRequest(stops, TripRequestInputs(
             selectedMode = DRIVING, sort = "balanced", excludedModes = emptyList(),
-            routingPreferences = container.navigationPreferencesStore.routing.value.forMode(DRIVING),
+            routingPreferences = carRouting(container.navigationPreferencesStore.routing.value.forMode(DRIVING)),
             departureTime = null, requestId = tripRequestId(),
         ))
         val response = try {

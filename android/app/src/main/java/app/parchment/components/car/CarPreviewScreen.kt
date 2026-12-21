@@ -30,8 +30,14 @@ import kotlinx.coroutines.launch
 /**
  * The route preview (14h-a): up to three driving routes from here to [place], the chosen one highlighted on our map,
  * Start in the header. A `MapWithContentTemplate`, as the library's migration guide replaces the route preview template.
+ * [startWhenPlanned] starts the fastest at once, for driving directions taken in place of the phone's trip.
  */
-class CarPreviewScreen(carContext: CarContext, private val session: CarMainSession, private val place: CarPlace) : Screen(carContext) {
+class CarPreviewScreen(
+    carContext: CarContext,
+    private val session: CarMainSession,
+    private val place: CarPlace,
+    private val startWhenPlanned: Boolean = false,
+) : Screen(carContext) {
     private val container = session.container
     private var choices: List<CarRouteChoice>? = null
     private var message: String? = null
@@ -71,6 +77,7 @@ class CarPreviewScreen(carContext: CarContext, private val session: CarMainSessi
         if (found.isEmpty()) message = t.t("directions.noRoutes") else session.map.showPreview(found.map { carRouteLine(it.trip) }, 0)
         choices = found
         invalidate()
+        if (startWhenPlanned) found.firstOrNull()?.let(::start)
     }
 
     override fun onGetTemplate(): Template {

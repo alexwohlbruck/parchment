@@ -35,7 +35,7 @@ class CarClusterSession : Session() {
             override fun onDestroy(owner: LifecycleOwner) = map.release()
         })
         lifecycleScope.launch {
-            container.guidanceStore.state.map { it.route }.distinctUntilChanged().collect(map::setGuiding)
+            container.guidanceStore.state.map { it.carRoute }.distinctUntilChanged().collect(map::setGuiding)
         }
         return CarClusterScreen(carContext)
     }

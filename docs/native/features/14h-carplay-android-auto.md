@@ -151,7 +151,7 @@ From the same `GuidanceStore` state the phone banner reads:
 | Exit number | `highwayExitLabel` | In the cue |
 | Lanes (14f) | Within 800 m of a turn with a lane plan, a second maneuver card whose `symbolImage` is the lane strip drawn by `LaneGlyph` (lanes to use in the foreground colour, the rest dimmed) and no text, replacing Then; plus `linkedLaneGuidance` metadata (14h-c) | `Step.addLane(Lane)` with `LaneDirection`s and `isRecommended`, and `Step.setLanesImage` with the same `LaneGlyph` strip |
 | Junction view | Not drawn: we have no junction imagery. `junctionImage` stays nil; `junctionType`, `junctionExitAngle` and `junctionElementAngles` come from the route geometry for the metadata | `RoutingInfo.setJunctionImage` not used |
-| Speed limit, speedometer | The phone's `SpeedSigns` drawn on the map window, bottom leading corner of the stable area, as the phone's speed display setting says; idle, the car's GPS speed alone | The car's own |
+| Speed limit, speedometer | The phone's `SpeedSigns` drawn on the map window, top trailing corner of the stable area (bottom leading put it over the low guidance puck in CarPlay's narrow map area), as the phone's speed display setting says; idle, the car's GPS speed alone | The car's own |
 | Hazard chips | Not shown; hazards are spoken as on the phone | Same |
 
 **Statuses** replace the maneuver, as the phone banner's headline does:
@@ -390,6 +390,8 @@ Same file names on both platforms, light and dark unless noted:
 - Speed limit and speedometer on the map window (`CarSpeedPanel`), following the phone's speed display setting.
 - Off route (ParchmentKit `OffRouteDetector`): a diverging state lets the puck show the fix and its course after two fixes off the line on a disagreeing course, before any reroute (also inside the departure grace); leaving now also counts metres driven off on a wrong course (30 m) and metres held on a parallel road (150 m at 25 m or 2.5× accuracy); strikes decay instead of resetting; rejoining needs the course to agree. The web's `off-route.ts` hasn't had the same change.
 - Idle is free roam: heading-up follow, north-up through the view button.
+- CarPlay Dashboard: an empty `shortcutButtons` list (signed out, no frequents) made `CarPlayTemplateUIHost` abort in `-[CPSDashboardGuidanceViewController setShortCutButtons:]`; the list is only set when it has a shortcut.
+- Checked in the CarPlay window of Xcode 26.2's Simulator on an iOS 26.2 iPhone (Xcode 27.1's DeviceHub has no CarPlay display, and 26.2's Simulator draws the iOS 27.0 CarPlay screen black), signed out against production for tiles and planning: guidance on the Carmel, Indiana roundabouts with the drawn exit and number, the speed limit and speed, the free-roam heading cone. Zoom during guidance, the lane strip and the detour weren't driven by hand; tests cover them.
 
 **Not built yet.**
 - Android: the 8 s auto-resume of panning while guiding; drive times on the Frequents screen refresh by re-request only; the offline line on search is the same one row.

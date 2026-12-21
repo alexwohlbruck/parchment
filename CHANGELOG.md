@@ -58,6 +58,8 @@
 * Android: moderators can resolve, dismiss and reopen reports in Settings → Reports.
 * iPhone, iPad and Mac: change the map style or the app's language from the command palette.
 * iPhone, iPad, Mac and Android: choose a battery saver level in Behavior settings, or have it turn on as your battery runs low. Extreme goes dark and stops animations.
+* CarPlay: your speed and the speed limit show on the map, following the speed display setting in Navigation.
+* CarPlay: lane guidance shows which lanes to use before a turn, including at junctions read from the map's painted arrows.
 
 ### Changed
 
@@ -97,10 +99,15 @@
 * iPhone, iPad and Mac: signed-in devices and passkeys show icons, and settings rows line up.
 * Android Auto opens on the map. Tap Search for Home and Work with drive times, nearby gas, food and parking, and your recent and saved places.
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
+* CarPlay: when you're not getting directions, the map follows you heading-up. North-up is still a tap away.
+* CarPlay: directions use the same camera as your iPhone, zooming in as you approach a turn and back out after it.
 
 ### Fixed
 * Wear OS: the app opens again instead of closing straight away.
 * Wear OS: tiles, complications and notifications show their labels instead of placeholder text.
+* CarPlay: zooming in or out keeps the map following you. Only moving the map lets go.
+* CarPlay and iPhone: roundabout arrows show the exit you'll take and which way the traffic goes round, and U-turns follow the side of the road you drive on.
+* CarPlay and iPhone: leave the route, say into a parking lot, and the map shows where you really are and which way you face, then reroutes sooner.
 ** Android Auto: parking and EV charging lists include places with no name, such as many chargers, shown by what they are.
 * Android Auto: suggestions appear as you type an address or place, and drive times fill in once your connection comes back.
 * Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.

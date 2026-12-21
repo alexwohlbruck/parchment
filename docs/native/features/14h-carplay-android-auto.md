@@ -54,9 +54,9 @@ A second map instance, separate from the phone's, created when the car connects 
 
 - **Style:** the phone's map as the user left it: their basemap (standard, or satellite and hybrid over their imagery stack) in the car's light or dark (09), with their labels, layer groups and 3D (terrain, buildings, objects, decks, shading), through the phone's own `MapLook`. The phone's extras are left off: no canvases, friends, trackers, timeline, transit vehicles, offline-area outlines or tools. Saved places stay. While guiding, the basemap is quieted exactly as the phone's guidance quiets it (14e): POI and transit labels, saved places and fixture signs are hidden.
 - **Tiles and offline:** the same ambient cache and offline packs as the phone (21b), so saved areas draw in the car with no network, and 21f's preload along the route serves both maps.
-- **Camera:** idle, north-up on the puck at the phone's Locate zoom (16) and the pitch the phone's map was left at. North-up because the car has no rotate gesture or compass. Guidance runs the phone's loop (14e): `CameraFraming` with the user's camera and bearing settings, framing speed, facing pull, zoom hold and the phone's springs, in the car's stable area measured in dp, the puck at the framing's focal point. Zoom and pan (below) leave follow; Recenter resumes it, and it resumes by itself 8 s after the last pan as on the phone.
+- **Camera:** idle, free roam: following the puck heading-up (course-up), flat, at the phone's Locate zoom; the view button switches to north-up and back. Guidance runs the phone's guidance camera itself (14e, iOS `GuidanceCamera`): `CameraFraming` with the user's camera and bearing settings, framing speed, facing pull, zoom hold and the phone's springs, so the view tightens approaching a turn and opens out after it, in the car's stable area, the puck at the framing's focal point. The view button cycles the phone's camera modes. Zoom in and out (buttons or pinch) keep following, as an offset on the camera's zoom; only a pan leaves follow. Recenter resumes it, and it resumes by itself 10 s after the last pan, as on the phone.
 - **Puck and lines:** the phone's own. Idle, the phone's location dot in the theme's accent. Guiding, the vehicle the user picked (3D model, or the navigation disc in its colour) lifted onto bridge decks, the guided route with its travelled part greyed and laid over the decks, from the same code as the phone's guidance. Route previews draw the phone's trip line in its driving colours, in the route slot under labels, with alternatives faded grey under it.
-- **Map buttons:** iOS `CPMapButton`s: zoom in, zoom out (`map.controls.zoomIn`, `.zoomOut`), pan (`guidance.car.pan`), Recenter (`guidance.camera.resume`) when not following. Android a map `ActionStrip` through `MapController` with `Action.PAN`, zoom in, zoom out and Recenter.
+- **Map buttons:** iOS `CPMapButton`s, four at most: the view button (`guidance.camera.modes.*`, the phone's camera-mode symbol), which reads Recenter (`guidance.camera.resume`) while the map is free, then pan (`guidance.car.pan`), zoom in, zoom out (`map.controls.zoomIn`, `.zoomOut`). Android a map `ActionStrip` through `MapController` with `Action.PAN`, zoom in, zoom out and Recenter.
 - **Panning:** iOS `showPanningInterface(animated:)`, then `mapTemplate(_:panWith:)` moves the camera a third of the view per press, and `didUpdatePanGestureWithTranslation` drags it on touch screens. Android `SurfaceCallback.onScroll`, `onFling` and `onScale` (and `onClick` to recentre on a double tap where the host sends it).
 
 ### Frame rate and heat
@@ -143,7 +143,7 @@ From the same `GuidanceStore` state the phone banner reads:
 
 | Phone banner | iOS | Android |
 |---|---|---|
-| Maneuver arrow | `CPManeuver.symbolImage`: the 14b maneuver glyph rendered at the template's size, light and dark | `Step.setManeuver(Maneuver)` with the matching `Maneuver.TYPE_*` (roundabouts with exit number and angle) and its icon |
+| Maneuver arrow | `CPManeuver.symbolImage`: the 14b maneuver glyph rendered at the template's size, light and dark; roundabouts drawn to their exit angle and driving side with the exit number (`Roundabouts.shape`, shared with the phone banner) | `Step.setManeuver(Maneuver)` with the matching `Maneuver.TYPE_*` (roundabouts with exit number and angle) and its icon |
 | Instruction | `instructionVariants`, longest first: the banner text, then shorter cuts down to the road alone | `Step.setCue` |
 | Road | `roadFollowingManeuverVariants`; `CPNavigationSession.currentRoadNameVariants` for the road you're on | `Step.setRoad`; `Trip.setCurrentRoad` |
 | Distance | `CPNavigationSession.updateEstimates(_:for:)` with the distance and time to the maneuver | `RoutingInfo.setCurrentStep(step, Distance)` |
@@ -151,7 +151,8 @@ From the same `GuidanceStore` state the phone banner reads:
 | Exit number | `highwayExitLabel` | In the cue |
 | Lanes (14f) | Within 800 m of a turn with a lane plan, a second maneuver card whose `symbolImage` is the lane strip drawn by `LaneGlyph` (lanes to use in the foreground colour, the rest dimmed) and no text, replacing Then; plus `linkedLaneGuidance` metadata (14h-c) | `Step.addLane(Lane)` with `LaneDirection`s and `isRecommended`, and `Step.setLanesImage` with the same `LaneGlyph` strip |
 | Junction view | Not drawn: we have no junction imagery. `junctionImage` stays nil; `junctionType`, `junctionExitAngle` and `junctionElementAngles` come from the route geometry for the metadata | `RoutingInfo.setJunctionImage` not used |
-| Speed limit, speedometer, hazard chips | Not shown: the car shows its own speed and limit. Hazards are spoken as on the phone | Same |
+| Speed limit, speedometer | The phone's `SpeedSigns` drawn on the map window, bottom leading corner of the stable area, as the phone's speed display setting says; idle, the car's GPS speed alone | The car's own |
+| Hazard chips | Not shown; hazards are spoken as on the phone | Same |
 
 **Statuses** replace the maneuver, as the phone banner's headline does:
 
@@ -380,6 +381,15 @@ Same file names on both platforms, light and dark unless noted:
 - **Phone after a car Start (Android):** Start bumps `guidanceOpenRequests`, so the phone opens on `/navigate` the next time it's shown, as the notification's way back in does.
 - **Another app navigating (Android):** `onStopNavigation` during guidance sets `carStoppedForOther`; `GuidanceSession` shows `guidance.car.stoppedForOther` in the app's snackbar once, when the phone is next in front.
 - **Car map after guidance (iOS):** back to flat on End; it used to keep the follow camera's tilt.
+
+**Drive fixes (`t3/car-drive-fixes-carplay`, iOS).** From a real drive:
+- Zoom buttons and pinch keep following (`CarCamera` zoom steps on the follow camera); only a pan frees the map.
+- The guidance camera is the phone's `GuidanceCamera` (modes, budget, 10 s resume, facing), not a copy of its loop.
+- Roundabouts: `Roundabouts.shape` reads the exit angle off the route (bearing in against the bearing once the line runs straight past the circle), and `ManeuverIcon.glyph(_:roundabout:drivingSide:)` draws the circle driven with the traffic, the exit arm and the number; the phone banner, step list, return bar and preview use it through `ManeuverIconView(step:on:)`. `junctionExitAngle` takes the same angle. U-turns mirror on left-hand roads.
+- Lanes: the router's `lanePlan` comes only where OSM tags `turn:lanes` (one maneuver in twelve on a Charlotte test drive), so the phone also reads painted arrows off its map. That only ran while the phone showed guidance; the car map now calls `GuidanceStore.lookForLanes` with its own tiles (`MLNMapView.roadGlyphs(near:)`). The turn's `CPManeuver` links the `CPLaneGuidance` too.
+- Speed limit and speedometer on the map window (`CarSpeedPanel`), following the phone's speed display setting.
+- Off route (ParchmentKit `OffRouteDetector`): a diverging state lets the puck show the fix and its course after two fixes off the line on a disagreeing course, before any reroute (also inside the departure grace); leaving now also counts metres driven off on a wrong course (30 m) and metres held on a parallel road (150 m at 25 m or 2.5× accuracy); strikes decay instead of resetting; rejoining needs the course to agree. The web's `off-route.ts` hasn't had the same change.
+- Idle is free roam: heading-up follow, north-up through the view button.
 
 **Not built yet.**
 - Android: the 8 s auto-resume of panning while guiding; drive times on the Frequents screen refresh by re-request only; the offline line on search is the same one row.

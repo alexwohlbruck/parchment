@@ -40,7 +40,7 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
     /** The car's own speed while no guidance runs, m/s. */
     var roamSpeed by mutableStateOf<Double?>(null)
 
-    val view = ComposeView(context).apply { setContent { Content() } }
+    val view = ComposeView(context).apply { setContent { SpeedOverlay() } }
 
     fun attach(root: ViewGroup, dark: Boolean) {
         this.dark = dark
@@ -56,7 +56,7 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
     }
 
     @Composable
-    private fun Content() {
+    private fun SpeedOverlay() {
         val accent by container.themeStore.accent.collectAsState()
         val state by container.guidanceStore.state.collectAsState()
         val prefs by container.navigationPreferencesStore.guidance.collectAsState()

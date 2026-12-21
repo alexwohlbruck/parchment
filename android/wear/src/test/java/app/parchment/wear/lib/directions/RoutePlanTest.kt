@@ -88,4 +88,16 @@ class RoutePlanTest {
         assertEquals(TravelMode.Transit, TravelMode.of("transit"))
         assertNull(TravelMode.of("rideshare"))
     }
+
+    private fun mixed(vararg modes: String) =
+        """{"trip":{"tripStats":{"totalDuration":900},"segments":[${modes.joinToString(",") { """{"mode":"$it","duration":300,"geometry":[{"lat":35.2,"lng":-80.8},{"lat":35.21,"lng":-80.8}]}""" }}]}}"""
+
+    @Test
+    fun aTripThatMixesModesBeyondThePickedOneSaysWhich() {
+        val response = Json.parseToJsonElement(
+            """{"trips":[${mixed("walking", "transit", "walking")},${mixed("driving", "walking", "transit", "walking")},${mixed("biking", "transit", "walking")}]}""",
+        ).jsonObject
+        assertEquals(listOf(null, "parkAndRide", "transitBike"), parseRoutePlans(response, TravelMode.Transit).map { it.tripType })
+        assertNull(parseRoutePlans(Json.parseToJsonElement("""{"trips":[${mixed("walking", "driving", "walking")}]}""").jsonObject, TravelMode.Driving).single().tripType)
+    }
 }

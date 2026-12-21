@@ -11,7 +11,6 @@ struct OfflineMapsView: View {
     @State private var name = ""
     @State private var deleting: OfflineRegion?
     @State private var pickingDate: OfflineRegion?
-    @State private var syncToWatch = WatchLinkService.shared.syncsOfflineAreas
 
     private let store = OfflineStore.shared
 
@@ -65,16 +64,9 @@ struct OfflineMapsView: View {
                                                                 "free": FormatBytes.format(Double(store.freeBytes))]))
                     }
                 }
-                if WatchLinkService.shared.hasWatch {
-                    Section {
-                        Toggle("watch.offline.syncToWatch", isOn: $syncToWatch)
-                    }
-                }
             }
             .platterRows()
         }
-        .onChange(of: syncToWatch) { _, on in WatchLinkService.shared.syncsOfflineAreas = on }
-        .onChange(of: store.regions.map(\.id)) { WatchLinkService.shared.republish() }
         .listStyle(.insetGrouped)
         .groupedList()
         .environment(\.defaultMinListRowHeight, 44)

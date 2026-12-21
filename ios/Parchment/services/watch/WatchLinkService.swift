@@ -29,7 +29,6 @@ final class WatchLinkService: NSObject {
     private var handingOff = false
     private var sentSteps: [WatchRoute.Step] = []
     private var lineSource: [Coordinates] = []
-    private var sentLine: [Coordinates] = []
     private var sentRoute: WatchGuideRoute?
     private var routeCount = 0
     /// Where the phone has been in the last 2 minutes, to tell whether it was left behind (31k).
@@ -44,17 +43,6 @@ final class WatchLinkService: NSObject {
     /// Friends' positions reach the watch this often while its app is in front, and this often otherwise.
     static let friendsActiveGap: TimeInterval = 30
     static let friendsIdleGap: TimeInterval = 5 * 60
-
-    /// *Save on my watch too* (31l): the phone's offline areas go to the watch, which downloads its own packs.
-    var syncsOfflineAreas: Bool {
-        get { defaults.object(forKey: Self.offlineSyncKey) as? Bool ?? true }
-        set {
-            defaults.set(newValue, forKey: Self.offlineSyncKey)
-            republish()
-        }
-    }
-
-    private static let offlineSyncKey = "watch.offlineSync"
 
     /// Whether a watch with Parchment is there to talk to.
     var hasWatch: Bool {
@@ -91,11 +79,7 @@ final class WatchLinkService: NSObject {
             snapshot: snapshot, handle: IdentityStore.shared.handle ?? AuthStore.shared.me?.email ?? "",
             displayName: AuthStore.shared.me?.name, language: AppLanguage.current.rawValue,
             recents: RecentsStore.shared.places.newestFirst, tripMemory: TripMemoryFile.read(), phoneLocation: LocationService.shared.coordinates,
-            haptics: guidance.watchHaptics, leaveBy: guidance.watchLeaveBy, friends: friends, known: feed.friends, trips: feed.trips,
-            offlineAreas: syncsOfflineAreas ? OfflineStore.shared.regions.map { region in
-                WatchOfflineArea(id: region.id, name: region.name,
-                                 bounds: GeoBounds(west: region.bounds.west, south: region.bounds.south, east: region.bounds.east, north: region.bounds.north))
-            } : []
+            haptics: guidance.watchHaptics, leaveBy: guidance.watchLeaveBy, friends: friends, known: feed.friends, trips: feed.trips
         )
         let previous = context
         context = WatchContextBuilder.make(inputs)
@@ -196,7 +180,6 @@ final class WatchLinkService: NSObject {
         if let context, let message = try? WatchMessage.context(context).encoded() { payload["context"] = message }
         if let guidance, let message = try? WatchMessage.guidance(guidance).encoded() { payload["guidance"] = message }
         if guidance?.active == true, let message = try? WatchMessage.steps(sentSteps).encoded() { payload["steps"] = message }
-        if guidance?.active == true, let message = try? WatchMessage.routeLine(sentLine).encoded() { payload["routeLine"] = message }
         if guidance?.active == true, let sentRoute, let message = try? WatchMessage.route(sentRoute).encoded() { payload["route"] = message }
         do {
             try session.updateApplicationContext(payload)
@@ -275,14 +258,13 @@ final class WatchLinkService: NSObject {
         trip = UUID().uuidString
         sentSteps = []
         lineSource = []
-        sentLine = []
         sentRoute = nil
         guard guidance?.active == true else { return }
         send(.ended(at: .now))
     }
 
-    /// The route's steps still ahead, sent when they change; its thinned line for the watch's map, and the leg with its
-    /// geometry for a take-over (31k), sent once per route.
+    /// The route's steps still ahead, sent when they change, and the leg with its geometry for a take-over (31k), sent
+    /// once per route.
     func publishRoute(_ guided: GuidanceStore.Session, stepIndex: Int) {
         guard hasWatch, let session else { return }
         let ahead = WatchGuidanceSync.steps(guided.route.steps, after: stepIndex)
@@ -293,11 +275,9 @@ final class WatchLinkService: NSObject {
         let line = guided.route.points
         if line != lineSource {
             lineSource = line
-            sentLine = RouteThinning.thin(line)
             routeCount += 1
             sentRoute = WatchGuideRoutes.make(guided.segments, route: guided.route,
                                               routeId: "phone-\(Int(guided.startedAt.timeIntervalSince1970))-\(routeCount)", planId: guided.trip.id)
-            if let message = try? WatchMessage.routeLine(sentLine).encoded() { sendNow(message, over: session) }
             if let sentRoute, let message = try? WatchMessage.route(sentRoute).encoded() { sendNow(message, over: session) }
         }
     }
@@ -475,8 +455,6 @@ final class WatchLinkService: NSObject {
                 send(state)
                 sentSteps = WatchFixture.guidanceSteps
                 if let message = try? WatchMessage.steps(sentSteps).encoded() { session?.sendMessage(message, replyHandler: nil) }
-                sentLine = WatchFixture.route(to: WatchDestination(name: "Work", coordinates: WatchFixture.work), mode: "walking").path
-                if let message = try? WatchMessage.routeLine(sentLine).encoded() { session?.sendMessage(message, replyHandler: nil) }
             }
         }
     }

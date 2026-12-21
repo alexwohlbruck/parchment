@@ -46,7 +46,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     }
     private var speedPanel: UIHostingController<CarSpeedPanel>?
     private var speedPanelPlacement: [NSLayoutConstraint] = []
-    /// Clear of the map's edge and the car's controls, as Maps keeps its speed sign.
+    /// Top trailing, clear of the car's controls and of the puck, which guidance keeps low.
     private static let speedPanelMargin: CGFloat = 8
 
     static let idleZoom = 15.0
@@ -121,8 +121,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         guard let panel = speedPanel?.view else { return }
         NSLayoutConstraint.deactivate(speedPanelPlacement)
         speedPanelPlacement = [
-            panel.leadingAnchor.constraint(equalTo: mapView.leadingAnchor, constant: stableInsets.left + Self.speedPanelMargin),
-            panel.bottomAnchor.constraint(equalTo: mapView.bottomAnchor, constant: -(stableInsets.bottom + Self.speedPanelMargin)),
+            panel.trailingAnchor.constraint(equalTo: mapView.trailingAnchor, constant: -(stableInsets.right + Self.speedPanelMargin)),
+            panel.topAnchor.constraint(equalTo: mapView.topAnchor, constant: stableInsets.top + Self.speedPanelMargin),
         ]
         NSLayoutConstraint.activate(speedPanelPlacement)
     }

@@ -45,3 +45,21 @@ fun pollInterval(baseMs: Long, saver: PowerSaver): Long = baseMs * when (saver) 
     PowerSaver.Normal -> 3
     PowerSaver.Extreme -> 6
 }
+
+/** How finely and how often the map may draw at a saver level. */
+data class MapRenderBudget(
+    val maxPixelRatio: Float,
+    /** Shortest interval between drawn frames; 0 leaves it to the display. */
+    val minFrameMs: Int,
+    /** Multisampled edges; fixed when the map is created. */
+    val antialias: Boolean,
+) {
+    /** The engine's frame cap, or 0 for the display's own rate. */
+    val maxFps: Int get() = if (minFrameMs == 0) 0 else 1000 / minFrameMs
+}
+
+fun mapRenderBudget(saver: PowerSaver): MapRenderBudget = when (saver) {
+    PowerSaver.Off -> MapRenderBudget(maxPixelRatio = 2f, minFrameMs = 0, antialias = true)
+    PowerSaver.Normal -> MapRenderBudget(maxPixelRatio = 1.5f, minFrameMs = 33, antialias = true)
+    PowerSaver.Extreme -> MapRenderBudget(maxPixelRatio = 1f, minFrameMs = 33, antialias = false)
+}

@@ -57,4 +57,13 @@ class PowerSaverTest {
         assertTrue(pollInterval(5000, PowerSaver.Normal) > 5000)
         assertTrue(pollInterval(5000, PowerSaver.Extreme) > pollInterval(5000, PowerSaver.Normal))
     }
+
+    @Test
+    fun `extreme draws at 30 fps, one pixel per point and no anti-aliasing`() {
+        val budget = mapRenderBudget(PowerSaver.Extreme)
+        assertEquals(30, budget.maxFps)
+        assertEquals(1f, budget.maxPixelRatio)
+        assertFalse(budget.antialias)
+        assertEquals(0, mapRenderBudget(PowerSaver.Off).maxFps)
+    }
 }

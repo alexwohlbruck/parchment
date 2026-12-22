@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { TransitGate } from '../../../lib/transit/request-gate'
 
 /**
@@ -23,7 +23,7 @@ import { TransitGate } from '../../../lib/transit/request-gate'
  */
 const BARRELMAN_MAX_CONCURRENCY = 48
 
-class Semaphore {
+export class Semaphore {
   private active = 0
   private readonly waiters: Array<() => void> = []
 
@@ -59,12 +59,27 @@ class Semaphore {
  */
 const BARRELMAN_INTERACTIVE_CONCURRENCY = 24
 
+/** Covers the few seconds Barrelman is unreachable while a deploy restarts it. */
+export const RESTART_RETRY_DELAYS_MS = [500, 1000, 2000, 3000]
+const RESTART_STATUSES = new Set([502, 503])
+const RESTART_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'EAI_AGAIN', 'ConnectionRefused', 'ConnectionClosed'])
+
+type RetryConfig = InternalAxiosRequestConfig & { restartAttempt?: number }
+
+export function isRestartError(error: AxiosError): boolean {
+  const status = error.response?.status
+  if (status) return RESTART_STATUSES.has(status)
+  return RESTART_CODES.has(error.code ?? '')
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 /**
  * Build an axios instance whose in-flight requests are bounded by `limiter`.
  * Slots are held only for the HTTP round-trip — acquired in the request
  * interceptor, released in the response interceptor on both success and failure.
  */
-function createLimitedHttp(limiter: Semaphore) {
+export function createLimitedHttp(limiter: Semaphore, retryDelaysMs = RESTART_RETRY_DELAYS_MS) {
   const http = axios.create()
   http.interceptors.request.use(async (config) => {
     await limiter.acquire()
@@ -75,9 +90,17 @@ function createLimitedHttp(limiter: Semaphore) {
       limiter.release()
       return response
     },
-    (error) => {
+    async (error: AxiosError) => {
       limiter.release()
-      return Promise.reject(error)
+      const config = error.config as RetryConfig | undefined
+      const attempt = config?.restartAttempt ?? 0
+      if (!config || axios.isCancel(error) || attempt >= retryDelaysMs.length || !isRestartError(error)) {
+        throw error
+      }
+      await sleep(retryDelaysMs[attempt])
+      if (config.signal?.aborted) throw error
+      config.restartAttempt = attempt + 1
+      return http.request(config)
     },
   )
   return http
@@ -95,6 +118,7 @@ export const barrelmanHttp = createLimitedHttp(new Semaphore(BARRELMAN_MAX_CONCU
  */
 export const barrelmanSearchHttp = createLimitedHttp(
   new Semaphore(BARRELMAN_INTERACTIVE_CONCURRENCY),
+  [300, 700],
 )
 
 /**

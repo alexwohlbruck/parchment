@@ -4,6 +4,8 @@
 
 ### Changed
 
+* The Cycling layer's Suitability look now shows where a quiet street crosses a busy road. Crossings with traffic signals or all-way stops look safer than unprotected ones.
+
 ### Fixed
 
 ## [0.31.1] - 2026-12-20

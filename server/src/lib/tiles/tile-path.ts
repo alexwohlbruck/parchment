@@ -12,6 +12,9 @@ export const isGoogle3dPath = (path: string) =>
 export const isLandmarkModelFile = (file: string) =>
   /^[a-z0-9]+(-[a-z0-9]+)*\.[0-9a-f]{12}\.glb$/.test(file)
 
+/** The pack of small object models: a 12-digit content hash, `.pack`. */
+export const isObjectModelFile = (file: string) => /^objects\.[0-9a-f]{12}\.pack$/.test(file)
+
 /** A precomputed bridge mesh, named by its sha256. */
 export const isBridgeModelFile = (file: string) => /^[0-9a-f]{64}\.brm$/.test(file)
 

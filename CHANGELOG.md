@@ -6,6 +6,9 @@
 
 ### Fixed
 
+* Ask shows a card for a business it finds online even when it can't find the address, instead of saying it found nothing.
+* Ask places a business at the address you give it even when only review sites list it, and finds new businesses faster.
+
 ## [0.31.1] - 2026-12-20
 
 ### Fixed

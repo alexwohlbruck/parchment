@@ -4,6 +4,9 @@
 
 ### Changed
 
+* 3D trees have rounder, fuller crowns instead of sharp tips.
+* Park benches and picnic tables in 3D have wooden slats, metal frames and their real size.
+
 ### Fixed
 
 ## [0.31.1] - 2026-12-20

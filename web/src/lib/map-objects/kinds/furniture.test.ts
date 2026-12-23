@@ -50,6 +50,11 @@ describe('street furniture', () => {
     expect(at({ kind: 'recycling' })!.model).toBe('recycling')
   })
 
+  test('a bench mapped without a back has none', () => {
+    const back = (backrest?: string) => at({ kind: 'bench', direction: '180', backrest })!.model
+    expect([back(), back('yes'), back('no')]).toEqual(['bench', 'bench', 'bench-backless'])
+  })
+
   test('an amenity with no model is skipped rather than guessed at', () => {
     expect(at({ kind: 'vending_machine' })).toBeNull()
   })
@@ -63,6 +68,6 @@ describe('street furniture', () => {
         high = Math.max(high, p.position[i])
       }
     expect((high - low) * bench.spread).toBeCloseTo(1.8, 1)
-    expect(bench.height).toBeLessThan(1.3)
+    expect(bench.height).toBeCloseTo(0.84, 2)
   })
 })

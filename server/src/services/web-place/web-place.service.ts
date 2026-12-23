@@ -91,16 +91,28 @@ export async function findPlaceOnWeb(query: string, options: WebPlaceOptions): P
         findOfficialSites(query, options),
       )
   if (!located) return { status: 'not-found', reason: "Couldn't find a website for it." }
+  // Articles are searched alongside the site, so a site with no address doesn't wait for them at the end.
+  const press = options.address ? undefined : pressReport(query, { ...options, progress: undefined })
+  press?.catch(() => null)
   let first: WebPlaceLookup | undefined
+  let unplaced: Extract<WebPlaceLookup, { status: 'unplaced' }> | undefined
   // Listing sites are only ever turned away, so a real site's reason is the one worth giving.
   const websites = [...located.websites.filter((url) => !isListingSite(url)), ...located.websites.filter(isListingSite)]
   for (const website of websites) {
-    const lookup = await lookUpSite(website, query, located.corroboratedBy, options)
-    if (lookup.status !== 'not-found') return lookup
+    const lookup = await lookUpSite(website, query, located.corroboratedBy, options, press)
+    if (lookup.status === 'found' || lookup.status === 'mapped') return lookup
+    if (lookup.status === 'unplaced') unplaced ??= lookup
+    else first ??= lookup
     options.draft?.(null)
-    first ??= lookup
   }
-  return first!
+  if (unplaced) options.draft?.(unplaced.place)
+  return unplaced ?? first!
+}
+
+function pressReport(query: string, options: WebPlaceOptions) {
+  return pressReports.get(`${query}|${options.near.lat.toFixed(2)},${options.near.lng.toFixed(2)}`, () =>
+    readPress(query, options),
+  )
 }
 
 async function lookUpSite(
@@ -108,8 +120,10 @@ async function lookUpSite(
   query: string,
   corroboratedBy: string[],
   options: WebPlaceOptions,
+  press?: ReturnType<typeof pressReport>,
 ): Promise<WebPlaceLookup> {
-  if (isListingSite(website)) {
+  // A listing site's name for the business is all it gives, so it only stands in when the user gave the address.
+  if (isListingSite(website) && !options.address) {
     return { status: 'not-found', reason: 'Only review and delivery sites list it.' }
   }
 
@@ -118,14 +132,17 @@ async function lookUpSite(
   const isNamed = (business: SiteBusiness, names: string[]) =>
     typedName(name, business.name) || names.some((candidate) => typedName(name, candidate))
   const draft = (business: SiteBusiness, url: string, center?: LatLng) =>
-    options.draft?.(draftPlace(business, url, center, options))
-  const site = await readSite(website, query, options, (business, url, names) => {
-    if (!isListingSite(url) && !business.closed && isNamed(business, names)) {
-      draft({ ...business, name: siteName(names, business.name, name) }, url)
-    }
-  })
+    options.draft?.(draftPlace(business, pageLink(url), center, options))
+  const listing = isListingSite(website)
+  const site = listing
+    ? null
+    : await readSite(website, query, options, (business, url, names) => {
+        if (!isListingSite(url) && !business.closed && isNamed(business, names)) {
+          draft({ ...business, name: siteName(names, business.name, name) }, url)
+        }
+      })
   const url = site?.url ?? website
-  if (isListingSite(url)) {
+  if (isListingSite(url) && !options.address) {
     return { status: 'not-found', reason: 'Only review and delivery sites list it.' }
   }
   let business = site?.business
@@ -140,22 +157,28 @@ async function lookUpSite(
   if (options.address) {
     business = { ...(business ?? { name, types: [] }), address: userAddress(options.address), addressFrom: 'you' }
   } else if (!business?.address?.street) {
-    const press = await pressReports.get(`${query}|${options.near.lat.toFixed(2)},${options.near.lng.toFixed(2)}`, () =>
-      readPress(query, options),
-    )
-    if (press) {
-      reportedBy = hostOf(press.url)
+    options.progress?.('press', query)
+    const report = await (press ?? pressReport(query, options)).catch(() => null)
+    if (report) {
+      reportedBy = hostOf(report.url)
+      options.progress?.('press', reportedBy)
       business = {
         ...(business ?? { name, types: [] }),
-        address: press.business.address,
+        address: report.business.address,
         addressFrom: 'press',
-        preset: business?.preset ?? press.business.preset,
+        preset: business?.preset ?? report.business.preset,
       }
     }
   }
   if (!business) return { status: 'not-found', reason: unreadReason(website, !!site) }
+  const link = pageLink(url)
+  const unplaced = (reason: string): WebPlaceLookup => ({
+    status: 'unplaced',
+    place: draftPlace(business!, link, undefined, options),
+    reason,
+  })
   if (!business.address?.street) {
-    return { status: 'not-found', reason: `Neither ${hostOf(url)} nor articles about it give a street address.` }
+    return unplaced(`Neither ${hostOf(url)} nor articles about it give a street address.`)
   }
 
   draft(business, url)
@@ -164,7 +187,7 @@ async function lookUpSite(
   const geocoded = await geocodeAddress(business, options.near)
   if (geocoded) business = { ...business, address: geocodedAddress(business.address, geocoded.match) }
   const center = geocoded?.center ?? business.geo
-  if (!center) return { status: 'not-found', reason: "Couldn't find that address on the map." }
+  if (!center) return unplaced(`Couldn't find ${addressLine(business.address)} on the map.`)
   const km = distance([options.near.lng, options.near.lat], [center.lng, center.lat], { units: 'kilometers' })
   if (km > MAX_DISTANCE_KM) {
     return { status: 'not-found', reason: `${business.name} is ${Math.round(km)} km away.` }
@@ -179,7 +202,7 @@ async function lookUpSite(
   }
 
   const vacant = await vacantAddress(business, center)
-  const place = webPlace(business, socialPage(url) ?? siteRoot(url), center, options.language, vacant)
+  const place = webPlace(business, link, center, options.language, vacant)
   await webPlaces.get(place.externalIds[SOURCE.WEB], async () => place)
   options.draft?.(place)
   return { status: 'found', place, corroboratedBy: reportedBy ? [...new Set([reportedBy, ...corroboratedBy])] : corroboratedBy }
@@ -242,10 +265,9 @@ async function areaName({ lat, lng }: LatLng): Promise<string | undefined> {
 
 const ADDRESS_FROM = { image: 'from a photo on its website', you: 'the address you gave' } as const
 
-/** The site's own description of the business: its JSON-LD, else what the model reads off its pages. */
 /** A place for the business as read so far, placed only once its address is. */
-function draftPlace(business: SiteBusiness, url: string, center: LatLng | undefined, options: WebPlaceOptions): PlaceDraft {
-  const { geometry, ...place } = webPlace(business, socialPage(url) ?? siteRoot(url), center ?? options.near, options.language)
+function draftPlace(business: SiteBusiness, link: string, center: LatLng | undefined, options: WebPlaceOptions): PlaceDraft {
+  const { geometry, ...place } = webPlace(business, link, center ?? options.near, options.language)
   return center ? { ...place, geometry } : place
 }
 
@@ -303,6 +325,11 @@ export async function mappedNamesake(name: string, center: LatLng, options: WebP
     signal: options.signal,
   })
   return closestNamesake(results, name, center, SAME_PLACE_M)
+}
+
+/** Where the place was found: a social profile or listing as it is, a website at its root. */
+function pageLink(url: string): string {
+  return socialPage(url) ?? (isListingSite(url) ? url : siteRoot(url))
 }
 
 function siteRoot(url: string): string {

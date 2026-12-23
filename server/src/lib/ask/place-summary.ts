@@ -1,4 +1,4 @@
-import type { AttributedValue, Place, Review } from '../../types/place.types'
+import type { AttributedValue, Place, PlaceDraft, Review } from '../../types/place.types'
 import { distance, point } from '@turf/turf'
 import { isOpenAt } from '../place/opening-hours'
 import { distanceText } from './distance-text'
@@ -57,7 +57,7 @@ export function openNow(place: Place, now: Date): boolean | undefined {
   )
 }
 
-function formatAddress(place: Place): string | undefined {
+function formatAddress(place: PlaceDraft): string | undefined {
   const address = place.address?.value
   if (!address) return undefined
   return (
@@ -106,6 +106,18 @@ export function summarizePlace(
     stars: stars(place.ratings?.rating.value),
     reviewCount: place.ratings?.reviewCount.value,
     summary: place.summary ?? undefined,
+  })
+}
+
+/** A business read from the web that has no location yet. */
+export function summarizeUnplaced(place: PlaceDraft) {
+  return dropEmpty({
+    id: place.id,
+    name: place.name.value ?? place.placeType?.value ?? 'Unnamed place',
+    type: place.placeType?.value,
+    address: formatAddress(place),
+    hours: place.openingHours?.value?.rawText,
+    website: place.contactInfo.website?.value ?? Object.values(place.contactInfo.socials)[0]?.value,
   })
 }
 

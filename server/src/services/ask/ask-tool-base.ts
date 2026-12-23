@@ -7,7 +7,7 @@ import { forwardGeocode } from '../search/geocoding.service'
 import { lookupEnrichedPlaceById } from '../place/place-enrichment.service'
 import type { Source } from '../../constants/sources'
 import type { Language } from '../../lib/i18n/i18n.types'
-import type { AttributedValue, Place, Review } from '../../types/place.types'
+import type { AttributedValue, Place, PlaceDraft, Review } from '../../types/place.types'
 import type { RoutingPreferences, Vehicle } from '../../types/trip.types'
 import type { TripModeToken } from '../../types/departure-profile.types'
 import type { LanguageModelCapability } from '../../types/language-model.types'
@@ -45,6 +45,8 @@ export interface AskContext {
   signal?: AbortSignal
   /** Every place a tool has returned, by id. The answer may only cite these. */
   seen: Map<string, Place>
+  /** Businesses a web lookup read but couldn't place, which the answer may also cite. */
+  unplaced?: Map<string, PlaceDraft>
   /** The reviews get_place showed, by place id, in ref order. An answer may cite only these. */
   reviews: Map<string, AttributedValue<Review>[]>
   /** What the user typed this conversation, to tell their words from the web's; absent over MCP. */

@@ -1,6 +1,6 @@
 import { compactHours, type SiteBusiness } from './schema-org'
 import { BUSINESS_KEYS, isOsmHours, presetTags } from './preset-schema'
-import { facebookPage, instagramProfile } from './listing-site'
+import { facebookPage, instagramProfile, isListingSite } from './listing-site'
 
 /** schema.org business types and the OSM tags that say the same thing. */
 export const CATEGORY_TAGS: Record<string, Record<string, string>> = {
@@ -91,7 +91,9 @@ export function businessTags(business: SiteBusiness, website: string): Record<st
     ? { 'contact:facebook': website }
     : instagramProfile(website)
       ? { 'contact:instagram': website }
-      : { website }
+      : isListingSite(website)
+        ? {}
+        : { website }
   const tags: Record<string, string> = { ...business.tags, ...category, name: business.name, ...site }
   Object.assign(tags, addressTags(business.address))
   if (business.phone) tags.phone = business.phone

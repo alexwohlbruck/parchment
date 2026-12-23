@@ -95,6 +95,7 @@ const app = new Elysia()
                 now: new Date(),
                 signal: request.signal,
                 seen: new Map<string, Place>(),
+                unplaced: new Map(),
                 reviews: new Map(),
                 userText: [...(body.memory ?? []), ...(body.history ?? []).filter((turn) => turn.role === 'user').map((turn) => turn.content), body.question].join('\n'),
                 model: preferences.webSearch ? meter.model : undefined,

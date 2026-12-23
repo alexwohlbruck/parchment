@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { summarizePlace } from '../../lib/ask/place-summary'
+import { summarizePlace, summarizeUnplaced } from '../../lib/ask/place-summary'
 import { listWebPlace } from '../web-place/web-place-listings.service'
 import { logError } from '../../lib/logger'
 import { findPlaceOnWeb, WebPlaceError, type WebPlaceStage } from '../web-place/web-place.service'
@@ -58,7 +58,7 @@ function stageSteps(context: AskContext) {
 const findPlaceOnWebTool: AskTool<{ query: string; near?: PointArg; website?: string; address?: string }> = {
   name: 'find_place_on_web',
   description:
-    "Last resort for a named business that find_places can't find: finds the business's own website and reads the place from it. Returns a place you can cite that isn't on the map yet (the app offers to add it), the mapped place if the map has it after all, or why it couldn't be confirmed.",
+    "Last resort for a named business that find_places can't find: finds the business's own website and reads the place from it. Returns a place you can cite that isn't on the map yet (the app offers to add it), the mapped place if the map has it after all, the business without a location when it couldn't find where it is (still citable), or why it couldn't be confirmed.",
   parameters: {
     type: 'object',
     properties: {
@@ -111,6 +111,17 @@ const findPlaceOnWebTool: AskTool<{ query: string; near?: PointArg; website?: st
       steps.draft(null)
       steps.close('failed', lookup.reason)
       return lookup
+    }
+    if (lookup.status === 'unplaced') {
+      const { place, reason } = lookup
+      steps.draft(place)
+      steps.close('done', reason)
+      context.unplaced?.set(place.id, place)
+      return {
+        status: 'found-without-location',
+        place: summarizeUnplaced(place),
+        reason,
+      }
     }
     steps.close('done')
     const { place } = lookup

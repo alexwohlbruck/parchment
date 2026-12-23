@@ -22,6 +22,7 @@ import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
 import { AppRoute } from '@/router/app-route'
 import type { AskExchange, AskSkill } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
+import { isPlaced } from '@/lib/place/place-draft'
 
 const props = defineProps<{
   exchange: AskExchange
@@ -151,11 +152,11 @@ const browseRoute = computed(() => {
         @mouseenter="emit('place-hover', place.id)"
         @mouseleave="emit('place-leave')"
       >
-        <PlaceCard :place="place" variant="plain" size="sm" density="rich" />
+        <PlaceCard :place="place as Place" variant="plain" size="sm" density="rich" :navigate="isPlaced(place)" />
         <p v-if="reason" class="px-3 text-sm text-foreground" :class="reviews?.length ? 'pb-1.5' : 'pb-2.5'">
           {{ reason }}
         </p>
-        <AskReviewQuotes v-if="reviews?.length" :place="place" :reviews="reviews" />
+        <AskReviewQuotes v-if="reviews?.length" :place="place as Place" :reviews="reviews" />
       </li>
     </ol>
 

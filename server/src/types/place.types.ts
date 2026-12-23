@@ -160,13 +160,15 @@ export interface PlaceIcon {
   presetId?: string // OSM preset ID, e.g. 'amenity/cafe'
 }
 
-/** What looking a business up on its own website found. */
 /** A place still being read from the web, without a location until its address is placed. */
 export type PlaceDraft = Omit<Place, 'geometry'> & Partial<Pick<Place, 'geometry'>>
 
+/** What looking a business up on its own website found. */
 export type WebPlaceLookup =
   | { status: 'found'; place: Place; corroboratedBy: string[] }
   | { status: 'mapped'; place: Place }
+  /** Found and read, but without an address it can be placed at. */
+  | { status: 'unplaced'; place: PlaceDraft; reason: string }
   | { status: 'not-found'; reason: string }
 
 export interface Place {

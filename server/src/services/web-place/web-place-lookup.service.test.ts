@@ -63,4 +63,29 @@ describe('findPlaceOnWeb on a page it cannot read', () => {
     expect(lookup.place.unmapped?.presetId).toBe('amenity/cafe')
     expect(lookup.corroboratedBy).toEqual(['qcitymetro.com'])
   })
+
+  test('shows the business it read even when nothing gives its address', async () => {
+    site = {
+      url: 'https://dreamyoga.example/',
+      names: ['Dream Yoga'],
+      business: { name: 'Dream Yoga', types: [], preset: 'leisure/fitness_centre/yoga' },
+    }
+    const lookup = await findPlaceOnWeb('Dream Yoga, Indian Land', { near, website: 'https://dreamyoga.example/' })
+    expect(lookup.status).toBe('unplaced')
+    if (lookup.status !== 'unplaced') return
+    expect(lookup.place.name.value).toBe('Dream Yoga')
+    expect(lookup.place.geometry).toBeUndefined()
+    expect(lookup.place.contactInfo.website?.value).toBe('https://dreamyoga.example/')
+  })
+
+  test('places a business only listings know at the address the user gave', async () => {
+    const lookup = await findPlaceOnWeb('Dream Yoga, Indian Land', {
+      near,
+      website: 'https://www.yelp.com/biz/dream-yoga-indian-land',
+      address: '300 Camp Road',
+    })
+    expect(lookup.status).toBe('found')
+    if (lookup.status !== 'found') return
+    expect(lookup.place.tags?.website).toBeUndefined()
+  })
 })

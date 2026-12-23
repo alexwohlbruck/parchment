@@ -67,7 +67,8 @@ export interface AskTurn {
 }
 
 export interface AskCitation {
-  place: Place
+  /** Without a location when a web lookup found the business but not its address. */
+  place: PlaceDraft
   reason: string
   /** Reviews the reason rests on. */
   reviews?: AttributedValue<Review>[]

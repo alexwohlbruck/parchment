@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.31.0"
+    "version": "0.31.1"
   },
   "tags": [
     {
@@ -28957,6 +28957,10 @@
                             {
                               "const": "immersive",
                               "type": "string"
+                            },
+                            {
+                              "const": "ressel",
+                              "type": "string"
                             }
                           ]
                         }
@@ -29130,6 +29134,10 @@
                           {
                             "const": "immersive",
                             "type": "string"
+                          },
+                          {
+                            "const": "ressel",
+                            "type": "string"
                           }
                         ]
                       }
@@ -29290,6 +29298,10 @@
                         {
                           "const": "immersive",
                           "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29411,6 +29423,10 @@
                         {
                           "const": "immersive",
                           "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29531,6 +29547,10 @@
                         },
                         {
                           "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
                           "type": "string"
                         }
                       ]
@@ -29680,6 +29700,10 @@
                           },
                           {
                             "const": "immersive",
+                            "type": "string"
+                          },
+                          {
+                            "const": "ressel",
                             "type": "string"
                           }
                         ]
@@ -29842,6 +29866,10 @@
                         {
                           "const": "immersive",
                           "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29961,6 +29989,10 @@
                         {
                           "const": "immersive",
                           "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -30079,6 +30111,10 @@
                         },
                         {
                           "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
                           "type": "string"
                         }
                       ]
@@ -31315,6 +31351,10 @@
                                 },
                                 {
                                   "const": "immersive",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "ressel",
                                   "type": "string"
                                 }
                               ]
@@ -46885,6 +46925,40 @@
           "Proxy"
         ],
         "summary": "Proxy 3D landmark models",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "file",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/proxy/barrelman/objects/models": {
+      "get": {
+        "operationId": "getProxyBarrelmanObjectsModels",
+        "tags": [
+          "Proxy"
+        ],
+        "summary": "Proxy the name of the current object model pack",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/proxy/barrelman/objects/models/{file}": {
+      "get": {
+        "operationId": "getProxyBarrelmanObjectsModelsByFile",
+        "tags": [
+          "Proxy"
+        ],
+        "summary": "Proxy tree and street furniture models",
         "parameters": [
           {
             "schema": {

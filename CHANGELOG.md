@@ -141,3 +141,4 @@
 * Wear OS: the next turn shows on the watch face during directions.
 * Wear OS: spoken prompts like "Keep right" are read properly instead of as code.
 * Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.
+* iPhone: opening a place from the home sheet lowers the home sheet straight away instead of leaving it behind the place for a second.

@@ -65,7 +65,7 @@ struct MobileNavigation: View {
             ContentSheet(route: router.route)
                 .syncQueueSheet()
                 .aboutSheet()
-                .sheetZoomTransition(in: zoom) { if router.isContentOpen { detent = .peek } }
+                .sheetZoomTransition(in: zoom)
         }
         .sheet(isPresented: settingsPresented) {
             SettingsView()
@@ -76,13 +76,19 @@ struct MobileNavigation: View {
         .onChange(of: router.isContentOpen, initial: true) { _, open in
             if open {
                 if restingDetent == nil { restingDetent = detent }
-                // A zoom needs its source on screen until the sheet has grown out of it, so the sheet collapses the
-                // dashboard once presented.
-                if zoomStore.sourceID == nil { detent = .peek }
+                collapseUnderContent()
             } else if let restingDetent {
                 detent = restingDetent
                 self.restingDetent = nil
             }
+        }
+    }
+
+    /// A zoom takes its source row's frame as the presentation begins, so the dashboard drops alongside the zoom from then.
+    private func collapseUnderContent() {
+        guard zoomStore.sourceID != nil else { detent = .peek; return }
+        zoomStore.whenPresenting {
+            if router.isContentOpen { detent = .peek }
         }
     }
 

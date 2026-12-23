@@ -24,6 +24,19 @@ final class SheetZoom {
         afterPresenting.append(work)
     }
 
+    @ObservationIgnored private var onPresentationStart: [() -> Void] = []
+
+    /// Runs `work` as the content sheet's presentation begins, once the zoom has taken its source's frame.
+    func whenPresenting(_ work: @escaping () -> Void) {
+        onPresentationStart.append(work)
+    }
+
+    fileprivate func willPresent() {
+        let work = onPresentationStart
+        onPresentationStart = []
+        for item in work { item() }
+    }
+
     fileprivate func didPresent() {
         let work = afterPresenting
         afterPresenting = []
@@ -48,9 +61,8 @@ extension View {
     }
 
     /// Zooms the presented sheet out of the marked source, or presents it normally without one or with Reduce Motion.
-    /// `onPresented` runs once the presentation has finished, so the source can leave the screen only after.
-    func sheetZoomTransition(in namespace: Namespace.ID, onPresented: @escaping () -> Void = {}) -> some View {
-        modifier(SheetZoomTransition(namespace: namespace, onPresented: onPresented))
+    func sheetZoomTransition(in namespace: Namespace.ID) -> some View {
+        modifier(SheetZoomTransition(namespace: namespace))
     }
 
     /// Marks a row inside the content sheet as the source of the view it pushes.
@@ -90,7 +102,6 @@ private struct ZoomSource: ViewModifier {
 
 private struct SheetZoomTransition: ViewModifier {
     let namespace: Namespace.ID
-    let onPresented: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(SheetZoom.self) private var zoom
 
@@ -102,10 +113,7 @@ private struct SheetZoomTransition: ViewModifier {
                 content
             }
         }
-        .background(PresentationObserver(onDidAppear: {
-            onPresented()
-            zoom.didPresent()
-        }))
+        .background(PresentationObserver(onWillAppear: zoom.willPresent, onDidAppear: zoom.didPresent))
         .onDisappear { zoom.sourceID = nil }
     }
 }
@@ -128,15 +136,21 @@ private struct PushZoomTransition: ViewModifier {
 /// UIKit forwards `viewDidAppear` to a presented controller's children only when its presentation has finished, which
 /// SwiftUI doesn't report.
 private struct PresentationObserver: UIViewControllerRepresentable {
+    let onWillAppear: () -> Void
     let onDidAppear: () -> Void
 
-    func makeUIViewController(context: Context) -> Controller { Controller(onDidAppear: onDidAppear) }
-    func updateUIViewController(_ controller: Controller, context: Context) { controller.onDidAppear = onDidAppear }
+    func makeUIViewController(context: Context) -> Controller { Controller(onWillAppear: onWillAppear, onDidAppear: onDidAppear) }
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.onWillAppear = onWillAppear
+        controller.onDidAppear = onDidAppear
+    }
 
     final class Controller: UIViewController {
+        var onWillAppear: () -> Void
         var onDidAppear: () -> Void
 
-        init(onDidAppear: @escaping () -> Void) {
+        init(onWillAppear: @escaping () -> Void, onDidAppear: @escaping () -> Void) {
+            self.onWillAppear = onWillAppear
             self.onDidAppear = onDidAppear
             super.init(nibName: nil, bundle: nil)
         }
@@ -146,6 +160,11 @@ private struct PresentationObserver: UIViewControllerRepresentable {
         override func loadView() {
             view = UIView()
             view.isUserInteractionEnabled = false
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            onWillAppear()
         }
 
         override func viewDidAppear(_ animated: Bool) {

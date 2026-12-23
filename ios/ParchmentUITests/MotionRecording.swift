@@ -58,6 +58,31 @@ nonisolated final class MotionRecording: XCTestCase {
         sleep(2)
     }
 
+    /// A recent on the full-height dashboard: the place sheet zooms out of its row while the dashboard drops to peek.
+    /// Needs the native test server (`SERVER`, `FIXTURE_SEED`).
+    @MainActor func testDashboardRecentOpens() throws {
+        let env = ProcessInfo.processInfo.environment
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-parchment-selected-server", env["SERVER"] ?? "http://localhost:8790",
+            "-session-token", "native-test-session", "-fixture-seed", env["FIXTURE_SEED"] ?? "",
+            "-camera", "35.2271,-80.8431,15",
+        ]
+        app.launch()
+        let search = app.textFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 20))
+        sleep(3)
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+        search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: top)
+        let recent = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", env["RECENT_LABEL"] ?? "Discovery Place", "ago")).firstMatch
+        XCTAssertTrue(recent.waitForExistence(timeout: 15))
+        sleep(2)
+        recent.tap()
+        sleep(3)
+        app.buttons["Close"].firstMatch.tap()
+        sleep(2)
+    }
+
     /// A recent in the search list: the content sheet zooms out of its row, and the dashboard waits for it to finish.
     @MainActor func testRecentZoom() throws {
         var arguments: [String] = []

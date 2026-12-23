@@ -99,8 +99,9 @@
 * Smoother edges on 3D buildings, terrain and routes in the map on web, iPhone, iPad, Mac, Android and Android Auto.
 
 ### Fixed
-** Android Auto: parking and EV charging lists include places with no name, such as many chargers, shown by what they are.
+* Android Auto: parking and EV charging lists include places with no name, such as many chargers, shown by what they are.
 * Android Auto: suggestions appear as you type an address or place, and drive times fill in once your connection comes back.
 * Android and Android Auto: during navigation, the route ahead is drawn as one smooth line, not missing or jagged along buildings.
- Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
+* Android Auto: the home map shows your location, the Search button and zoom controls again, follows your phone's colours in day and night, and opens Home and Work without unlocking anything.
 * Android Auto: Gas, EV charging, Parking and Restrooms find places nearby, each with its own icon.
+* iPhone: opening a place from the home sheet lowers the home sheet straight away instead of leaving it behind the place for a second.

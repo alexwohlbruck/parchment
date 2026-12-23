@@ -5,6 +5,7 @@ import { splitMentions } from '@/lib/ask/mentions'
 import AskInlineChip from './AskInlineChip.vue'
 import type { AskCitation } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
+import { isPlaced } from '@/lib/place/place-draft'
 
 const props = defineProps<{
   text: string
@@ -26,13 +27,15 @@ interface Piece {
   place?: Place
 }
 
+const placedOnly = (place: AskCitation['place']) => (isPlaced(place) ? place : undefined)
+
 /** Words and place chips in reading order, each with when it fades in. */
 const pieces = computed<Piece[]>(() => {
   const names = props.places.map(({ place }) => place.name?.value ?? place.placeType?.value ?? '')
   let index = 0
   return splitMentions(props.text, names).flatMap(part =>
     'mention' in part
-      ? [{ place: props.places[part.mention].place, text: part.text, delay: index++ * WORD_DELAY_MS }]
+      ? [{ place: placedOnly(props.places[part.mention].place), text: part.text, delay: index++ * WORD_DELAY_MS }]
       : part.text.split(/(\s+)/).filter(Boolean).map(word => ({ text: word, delay: index++ * WORD_DELAY_MS })),
   )
 })

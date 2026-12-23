@@ -1,9 +1,9 @@
 import type { AskExchange, AskHistoryDays, AskThread } from '@/types/ask.types'
-import type { Place } from '@/types/place.types'
+import type { PlaceDraft } from '@/types/place.types'
 import { DAY_MS } from '@/lib/time'
 
 /** What a place card needs, without reviews, photos and widgets. */
-function compactPlace(place: Place): Place {
+function compactPlace(place: PlaceDraft): PlaceDraft {
   return {
     id: place.id,
     externalIds: place.externalIds,
@@ -18,7 +18,7 @@ function compactPlace(place: Place): Place {
       phone: place.contactInfo?.phone ?? null,
       email: null,
       website: place.contactInfo?.website ?? null,
-      socials: {},
+      socials: place.contactInfo?.socials ?? {},
     },
     openingHours: place.openingHours,
     amenities: {},
@@ -28,7 +28,7 @@ function compactPlace(place: Place): Place {
     sources: place.sources,
     lastUpdated: place.lastUpdated,
     createdAt: place.createdAt,
-  } as Place
+  } as PlaceDraft
 }
 
 /** An answered exchange as history keeps it. A trip's plan goes stale, so only its ends are kept. */

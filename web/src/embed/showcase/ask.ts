@@ -84,7 +84,7 @@ export default {
           { class: 'flex flex-col gap-2' },
           ex.places.map(({ place, reason }) =>
             h('li', { key: place.id, class: ITEM_ROW_SURFACES.row }, [
-              h(PlaceCard, { place, variant: 'plain', size: 'sm', density: 'rich', navigate: false }),
+              h(PlaceCard, { place: place as Place, variant: 'plain', size: 'sm', density: 'rich', navigate: false }),
               h('p', { class: 'px-3 pb-2.5 text-sm text-foreground' }, reason),
             ]),
           ),

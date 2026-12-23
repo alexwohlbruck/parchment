@@ -29,6 +29,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import type { Place } from '@/types/place.types'
+import { isPlaced } from '@/lib/place/place-draft'
 import { ASK_SKILLS, type AskPoint } from '@/types/ask.types'
 
 const props = defineProps<{
@@ -186,7 +187,8 @@ watch(
     const exchange = askStore.current
     if (status !== 'done' || before !== 'running' || exchange?.places.length !== 1) return
     const lookedUp = exchange.steps.some(step => step.tool === 'find_place_on_web' && step.status === 'done')
-    if (lookedUp) openPlace(exchange.places[0].place)
+    const [{ place }] = exchange.places
+    if (lookedUp && isPlaced(place)) openPlace(place)
   },
 )
 
@@ -194,8 +196,8 @@ watch(
 const citedPlaces = computed(() => {
   const exchange = askStore.current
   if (!exchange) return []
-  if (exchange.places.length) return exchange.places.map(({ place }) => place)
-  return Object.values(exchange.drafts ?? {}).filter((draft): draft is Place => !!draft.geometry)
+  const shown = exchange.places.length ? exchange.places.map(({ place }) => place) : Object.values(exchange.drafts ?? {})
+  return shown.filter(isPlaced)
 })
 
 const REACH_OPACITY = 0.12

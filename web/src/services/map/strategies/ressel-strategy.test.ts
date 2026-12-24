@@ -181,6 +181,30 @@ describe('ResselStrategy', () => {
     expect(restyled).toHaveBeenCalledTimes(1)
   })
 
+  it('sends the switches made together as one complete look', async () => {
+    const engine = fakeEngine()
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.setLook.mockClear()
+
+    strategy.setPoiLabels(false)
+    strategy.setRoadLabels(true)
+    strategy.setMap3dObjects(false)
+    strategy.setShadowMode(ShadowMode.OFF)
+    strategy.setMap3dTerrain(false)
+    strategy.setMapProjection(MapProjection.MERCATOR)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(engine.map.setLook).toHaveBeenCalledTimes(1)
+    expect(engine.map.setLook).toHaveBeenCalledWith(expect.objectContaining({
+      theme: expect.any(String),
+      dark: false,
+      terrain: false,
+      shape: 'flat',
+      show: { trees: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
+    }))
+  })
+
   it('gives a tap to the layer under it, and to the map when no layer takes it', async () => {
     const engine = fakeEngine()
     const click = heard('click')

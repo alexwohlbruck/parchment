@@ -1,0 +1,118 @@
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
+import { ResselMapFacade, ResselMarkerFacade } from '@/services/map/strategies/ressel-map-facade'
+import { mapEventBus } from '@/lib/event-bus'
+import { resolveMapCenter } from '@/lib/map/camera/map-camera'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import type { ResselHit, ResselLook, ResselModule, ResselOptions, ScreenPoint } from '@/types/ressel.types'
+import {
+  type LngLat,
+  type MapSettings,
+  type MapStyleId,
+  MapTheme,
+} from '@/types/map.types'
+
+interface ResselStrategyOptions {
+  module: ResselModule
+  settings: MapSettings
+  /** Where the map's data is served, without a trailing slash. */
+  tileRoot: string
+  language?: string
+  onFailure: () => void
+}
+
+const lookOf = ({ mapStyle, theme }: MapSettings): ResselLook => ({ theme: mapStyle, dark: theme === MapTheme.DARK })
+
+/** What the engine opens with, for the app's settings. `tileRoot` has no trailing slash. */
+export function resselOptions(settings: MapSettings, tileRoot: string, language?: string): ResselOptions {
+  const { camera } = settings
+  const [lon, lat] = resolveMapCenter(camera?.center)
+  return {
+    fetch: ({ url, signal, priority }) => fetch(url, { signal, priority, credentials: 'omit' }),
+    tiles: tileRoot,
+    camera: {
+      center: { lon, lat },
+      zoom: camera?.zoom ?? 2,
+      bearing: camera?.bearing ?? 0,
+      pitch: camera?.pitch ?? 0,
+    },
+    look: lookOf(settings),
+    language: language ? [language, 'local'] : ['local'],
+  }
+}
+
+/**
+ * Ressel, an experimental engine that draws its own look of Barrelman's data.
+ * It has no style spec, so the app's style-layer overlays stay off, and it has
+ * no switches for buildings, objects, terrain, shadows or label groups yet.
+ */
+export class ResselStrategy extends MapStrategy {
+  declare mapInstance: ResselMapFacade
+
+  constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
+    super(container, settings)
+    this.mapInstance = new ResselMapFacade(container, module, resselOptions(settings, tileRoot, language))
+
+    if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
+
+    this.mapInstance.on('load', () => {
+      this.applyLook()
+      mapEventBus.emit('load', this.mapInstance as any)
+    })
+    this.mapInstance.on('error', onFailure)
+    this.mapInstance.on('move', () => mapEventBus.emit('move', this.camera()))
+    this.mapInstance.on('moveend', () => mapEventBus.emit('moveend', this.camera()))
+    this.mapInstance.on('rotateend', () => mapEventBus.emit('rotateend', this.camera()))
+    this.mapInstance.on('tap', event => this.tapped(event))
+    this.mapInstance.on('contextmenu', ({ lngLat, point, pointer }) => this.emitContextMenu(lngLat, point, pointer))
+  }
+
+  private tapped({ hits, lngLat, point }: { hits: ResselHit[]; lngLat: LngLat; point: ScreenPoint }) {
+    const tools = useMapToolsStore()
+    const takesPlaces = mapPoiClickPolicy.enabled && !tools.rawClickCapture && tools.activeTool !== 'measure'
+    const place = takesPlaces ? hits.find(hit => hit.kind === 'place' && hit.osm) : undefined
+    mapEventBus.emit('click', {
+      lngLat,
+      point,
+      ...(place && { poi: { poiType: place.osm!.type, osmId: place.osm!.id, name: place.name } }),
+    })
+  }
+
+  private applyLook() {
+    void this.mapInstance.engine?.setLook(lookOf(this.options))
+  }
+
+  setMapTheme(theme: MapTheme) {
+    this.options.theme = theme
+    this.applyLook()
+  }
+
+  setMapStyle(mapStyle: MapStyleId) {
+    this.options.mapStyle = mapStyle
+    this.applyLook()
+  }
+
+  // The engine has one shape: a globe that is flat close up.
+  setMapProjection() {}
+
+  setMapLanguage(locale: string) {
+    this.mapInstance.engine?.setLanguage([locale.split('-')[0], 'local'])
+    return false
+  }
+
+  protected createMarker(element: HTMLElement, draggable: boolean) {
+    return new ResselMarkerFacade(element, draggable)
+  }
+
+  addMarker(id: string, lngLat: LngLat) {
+    this.removeMarker(id)
+    const element = document.createElement('div')
+    element.style.cssText = `width:14px;height:14px;border-radius:50%;border:2px solid white;background:${this.selectedMarkerColor()}`
+    this.markers.set(id, new ResselMarkerFacade(element).setLngLat(lngLat).addTo(this.mapInstance))
+  }
+
+  destroy() {
+    for (const id of [...this.markers.keys()]) this.removeMarker(id)
+    this.mapInstance.remove()
+  }
+}

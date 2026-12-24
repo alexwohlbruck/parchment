@@ -2,7 +2,7 @@ import { Elysia } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { hasPermission } from '../../lib/auth/permissions'
 import { getPermissions } from '../../services/auth/permissions.service'
-import { readPass, resselModuleFile, resselModulePath } from '../../services/engines/ressel-module.service'
+import { readPass, resselModule, resselModuleFile } from '../../services/engines/ressel-module.service'
 import { PermissionId } from '../../types/auth.types'
 
 const notFound = { message: 'Not found' }
@@ -14,8 +14,7 @@ const address = new Elysia({ prefix: '/engines' })
     '/ressel',
     async ({ user, set, status }) => {
       set.headers['cache-control'] = 'no-store'
-      const path = await resselModulePath(user.id)
-      return path ? { path } : status(404, notFound)
+      return (await resselModule(user.id)) ?? status(404, notFound)
     },
     { detail: { hide: true } },
   )

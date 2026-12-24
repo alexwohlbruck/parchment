@@ -46,6 +46,16 @@ describe('GET /engines/ressel', () => {
     expect((await req(app).get('/engines/ressel')).status).toBe(404)
   })
 
+  test('lists what a device needs to keep the build', async () => {
+    await install('a1b2')
+    const { files } = (await req(app).get('/engines/ressel')).body
+    expect(files).toEqual([
+      { name: 'engine.wasm', bytes: 4 },
+      { name: 'fonts/inter.ttf', bytes: 4 },
+      { name: 'ressel.mjs', bytes: 9 },
+    ])
+  })
+
   test('answers only an account with the permission', async () => {
     await install('a1b2')
     expect(await modulePath()).toMatch(/^\/engines\/ressel\/[^/]+\/a1b2\/ressel\.mjs$/)

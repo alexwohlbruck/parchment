@@ -14,6 +14,8 @@ export interface OfflineSource {
   bounds?: Bounds
   /** Manifests saved alongside, only when the source reaches the region. */
   files?: string[]
+  /** Many small tiles: asked for last and a few at a time. */
+  gentle?: boolean
 }
 
 /** Something the user can choose to save: the map itself, or a layer. */
@@ -45,6 +47,8 @@ export interface OfflineRegion {
   files: string[]
   /** Absent on regions saved before packages existed. */
   packages?: OfflinePackageRef[]
+  /** Saved for the Ressel engine too, which is then kept on the device. */
+  ressel?: boolean
   /** Last service day the saved timetable covers, `YYYY-MM-DD`. */
   timetableUntil?: string
   timetableSavedAt?: string

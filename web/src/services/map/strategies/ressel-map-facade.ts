@@ -10,6 +10,7 @@ import type {
   ResselPosition,
   ScreenPoint,
 } from '@/types/ressel.types'
+import { ResselLayers } from '@/services/map/strategies/ressel-layers'
 import { unprojectPoint } from '@/lib/map/immersive/immersive-camera'
 import { boundsObject, lngLatObject, toLngLat, toPoint, type PointLike } from '@/lib/map/camera/point-like'
 
@@ -39,11 +40,14 @@ interface CameraRequest {
 /**
  * Ressel behind the slice of MapLibre's `Map` API the app calls on
  * `mapInstance`: camera, projection, events and DOM markers. It has no style,
- * so lookups of one find nothing and features drawn with style layers stay off.
+ * so lookups of one find nothing and features drawn with style layers stay off,
+ * except those that go through `useMapOverlay`.
  */
 export class ResselMapFacade {
   readonly canvas = document.createElement('canvas')
   engine: ResselMap | null = null
+  /** Where `useMapOverlay` draws. */
+  overlays: ResselLayers | null = null
 
   /** The camera before the engine is up, and after it is gone. */
   private camera: ResselCameraState
@@ -67,6 +71,7 @@ export class ResselMapFacade {
       }
       if (this.movedEarly) engine.camera.jump(this.camera)
       this.engine = engine
+      if (engine.overlay) this.overlays = new ResselLayers((name, look) => engine.overlay!(name, look))
       if (this.covered !== UNCOVERED) engine.camera.setCovered(this.covered)
       engine.on('camerastart', ({ camera }) => {
         this.moving = true
@@ -90,7 +95,7 @@ export class ResselMapFacade {
       })
       for (const marker of this.markers) marker.attach(engine)
       this.emit('load')
-    }).catch(error => {
+    }, error => {
       if (this.destroyed) return
       console.error('[ressel] could not start', error)
       this.emit('error', { error })
@@ -318,6 +323,7 @@ export class ResselMapFacade {
     for (const marker of [...this.markers]) marker.remove()
     this.engine?.destroy()
     this.engine = null
+    this.overlays = null
     this.canvas.remove()
   }
 }

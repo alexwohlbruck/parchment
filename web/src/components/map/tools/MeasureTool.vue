@@ -71,7 +71,7 @@ const {
 const { isActive, close: closeMeasure, captureClicks, releaseClicks } = useMapTool({
   id: 'measure',
   onClick: handleMapClick,
-  onStyleLoad: () => {
+  onRedraw: () => {
     overlay.add()
     updateMeasureLineSource()
     syncMeasureMarkers()

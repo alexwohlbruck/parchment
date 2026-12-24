@@ -111,12 +111,39 @@ export interface ResselMarker {
   remove(): void
 }
 
+/** A value, a property's name or a MapLibre expression. */
+export type ResselValue = string | number | unknown[]
+
+export interface ResselOverlayLook {
+  /** On the roads and behind buildings, or in front of everything that stands. */
+  slot: 'road' | 'label'
+  /** Higher is drawn later within a slot. */
+  order: number
+  lines?: Record<string, ResselValue>
+  areas?: Record<string, ResselValue>
+  circles?: Record<string, ResselValue>
+}
+
+export interface ResselOverlayData {
+  type: 'FeatureCollection'
+  features: object[]
+}
+
+export interface ResselOverlay {
+  set(data: ResselOverlayData): void
+  setLook(look: ResselOverlayLook): void
+  show(visible: boolean): void
+  remove(): void
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
   setLook(look: ResselLook): Promise<void>
   setLanguage(languages: string[]): void
   attach(element: HTMLElement, state: Partial<ResselMarkerState> & { at: ResselPosition }): ResselMarker
+  /** Absent in modules from before overlays. Throws on a look it cannot use. */
+  overlay?(name: string, look: ResselOverlayLook): ResselOverlay
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */

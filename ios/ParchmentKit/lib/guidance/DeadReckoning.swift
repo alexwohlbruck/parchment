@@ -8,6 +8,9 @@ public nonisolated enum DeadReckoning {
     private static let speedingFactor = 1.5
     private static let minDrivingSpeed = 15.0
     private static let coastDecaySec = 20.0
+    /// Longer than almost every road tunnel; past it the held speed decays as anywhere else.
+    private static let tunnelHoldSec = 240.0
+    private static let carSpeedSigma = 0.3
     /// How far past the next maneuver an unconfirmed estimate may run.
     public static let maneuverOverrun = 15.0
 
@@ -52,15 +55,30 @@ public nonisolated enum DeadReckoning {
         public var stepSpeed: Double?
         /// From the motion sensors; nil without them.
         public var still: Bool?
+        /// The estimate is on a tunnel, where fixes are lost but the car keeps its speed.
+        public var tunnel = false
+        /// The car's own speedometer, when it reports one.
+        public var carSpeed: Double?
+        /// The fastest believable speed where the estimate is.
+        public var maxSpeed = Double.infinity
     }
 
     /// Speed to carry the estimate at while fixes can't place it, and its 1σ.
     public static func coastSpeed(_ input: CoastInput) -> (speed: Double, sigma: Double) {
         let profile = ModeProfile.of(input.mode)
-        if input.still == true { return (0, 0.05) }
+        let cap = min(profile.maxSpeed, input.maxSpeed)
+        if let carSpeed = input.carSpeed { return (min(cap, max(0, carSpeed)), carSpeedSigma) }
+        let holding = input.tunnel && input.mode == "driving"
+        // A smooth cruise can read as still to a mounted phone, so a tunnel's held speed ignores stillness.
+        if input.still == true && !holding { return (0, 0.05) }
         if let stepSpeed = input.stepSpeed, input.mode == "walking" { return (min(profile.maxSpeed, stepSpeed), 0.2) }
+        if holding && input.lostFor <= tunnelHoldSec {
+            let held = min(cap, input.speed)
+            return (held, max(0.3, 0.1 * held))
+        }
+        let decayingFor = holding ? input.lostFor - tunnelHoldSec : input.lostFor
         let settled = min(input.speed, profile.coastSpeed)
-        let coasting = settled + max(0, input.speed - settled) * exp(-input.lostFor / coastDecaySec)
+        let coasting = settled + max(0, input.speed - settled) * exp(-decayingFor / coastDecaySec)
         return (coasting, max(0.3, 0.4 * coasting))
     }
 }

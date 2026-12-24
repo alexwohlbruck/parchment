@@ -78,6 +78,8 @@ public nonisolated final class GuidanceEngine {
     /// Without a usable fix for this long, or this many requested intervals, the signal is lost.
     private static let lossAfterSec = 5.0
     private static let lossAfterIntervals = 2.5
+    /// The car's speedometer counts for coasting while it's this fresh.
+    private static let carSpeedFreshSec = 3.0
     private static let strideLearnSec = 10.0
 
     private struct Anchor {
@@ -118,6 +120,7 @@ public nonisolated final class GuidanceEngine {
     private var estimated = false
     private var motionAt: Double?
     private var pressure: (t: Double, hPa: Double)?
+    private var carSpeed: (t: Double, speed: Double)?
 
     public init(_ route: NavRoute, options: EngineOptions = EngineOptions()) {
         self.route = route
@@ -151,6 +154,11 @@ public nonisolated final class GuidanceEngine {
         stillness.push(sample)
         pedometer.push(sample)
         heading.integrate(sample.t, yawRate: yaw.push(sample))
+    }
+
+    /// The car's own speedometer, m/s at `t`, which carries the estimate through a tunnel at the car's real pace.
+    public func pushCarSpeed(t: Double, speed: Double) {
+        carSpeed = (t, speed)
     }
 
     /// `now` is when the fix is handled, seconds; fixes arrive late.
@@ -322,9 +330,13 @@ public nonisolated final class GuidanceEngine {
         clock = max(clock, t)
         estimated = isLost(t)
         guard estimated, var filter, let last = lastGood, t > filter.time else { return }
+        let s = filter.state.s
         let coast = DeadReckoning.coastSpeed(.init(
-            mode: route.segment(at: filter.state.s)?.mode ?? "driving", speed: last.v, lostFor: t - last.t,
-            stepSpeed: pedometer.speed(t), still: stillness.isStill()
+            mode: route.segment(at: s)?.mode ?? "driving", speed: last.v, lostFor: t - last.t,
+            stepSpeed: pedometer.speed(t), still: stillness.isStill(),
+            tunnel: route.edge(at: s)?.roadEnvironment == "tunnel",
+            carSpeed: carSpeed.flatMap { t - $0.t <= Self.carSpeedFreshSec ? $0.speed : nil },
+            maxSpeed: DeadReckoning.plausibleSpeed(route, s)
         ))
         filter.coast(t, speed: coast.speed, speedSigma: coast.sigma)
         confine(&filter, t)

@@ -8,6 +8,8 @@
 
 ### Fixed
 
+* Directions no longer stop working after a few searches in a row, or while the routing engine restarts for an update.
+
 ## [0.31.1] - 2026-12-20
 
 ### Fixed

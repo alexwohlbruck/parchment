@@ -11,6 +11,8 @@ export interface OverlayLayer {
 export interface OverlayContent {
   /** GeoJSON by source id. */
   sources: Record<string, unknown>
+  /** Sources whose lines carry a `line-gradient`. */
+  gradientSources?: string[]
   /** Bottom to top. */
   layers: OverlayLayer[]
 }
@@ -29,13 +31,16 @@ export function useMapOverlay(content: () => OverlayContent) {
   }
 
   return {
+    /** Puts up whatever is not up yet. */
     add() {
       const map = styledMap()
       if (!map) return
-      const { sources, layers } = content()
-      if (map.getSource(Object.keys(sources)[0])) return
-      for (const [id, data] of Object.entries(sources)) map.addSource(id, { type: 'geojson', data })
-      for (const layer of layers) map.addLayer(layer)
+      const { sources, layers, gradientSources = [] } = content()
+      for (const [id, data] of Object.entries(sources)) {
+        if (map.getSource(id)) continue
+        map.addSource(id, { type: 'geojson', data, ...(gradientSources.includes(id) && { lineMetrics: true }) })
+      }
+      for (const layer of layers) if (!map.getLayer(layer.id)) map.addLayer(layer)
     },
     setData(source: string, data: unknown) {
       styledMap()?.getSource(source)?.setData(data)
@@ -47,6 +52,15 @@ export function useMapOverlay(content: () => OverlayContent) {
       for (const [id, value] of Object.entries(values)) {
         if (map.getLayer(id)) map.setPaintProperty(id, property, value)
       }
+    },
+    show(id: string, visible: boolean) {
+      const map = styledMap()
+      if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
+    },
+    /** Moves a layer just under another, or to the top when that one is not up. */
+    moveBelow(id: string, other?: string) {
+      const map = styledMap()
+      if (map?.getLayer(id)) map.moveLayer(id, other && map.getLayer(other) ? other : undefined)
     },
     remove() {
       const map = styledMap()

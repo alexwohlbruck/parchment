@@ -6,16 +6,18 @@ vi.mock('@/services/map/map.service', () => ({ useMapService: () => service }))
 const { useMapOverlay } = await import('./map-overlay.service')
 
 function fakeMap() {
-  const sources = new Map<string, { data: unknown; setData: (data: unknown) => void }>()
+  const sources = new Map<string, { data: unknown; lineMetrics?: boolean; setData: (data: unknown) => void }>()
   const layers: string[] = []
   return {
     sources,
     layers,
     setPaintProperty: vi.fn(),
+    setLayoutProperty: vi.fn(),
+    moveLayer: vi.fn(),
     getStyle: () => ({}),
     getSource: (id: string) => sources.get(id),
-    addSource(id: string, { data }: { data: unknown }) {
-      const source = { data, setData(next: unknown) { source.data = next } }
+    addSource(id: string, { data, lineMetrics }: { data: unknown; lineMetrics?: boolean }) {
+      const source = { data, lineMetrics, setData(next: unknown) { source.data = next } }
       sources.set(id, source)
     },
     removeSource(id: string) {
@@ -57,11 +59,40 @@ describe('useMapOverlay', () => {
     expect(map.sources.size).toBe(0)
   })
 
+  it('puts back a layer that went missing, without replacing the others', () => {
+    const drawn = overlay()
+    drawn.add()
+    drawn.setData('area', 'second')
+    map.removeLayer('fill')
+    drawn.add()
+    expect(map.layers).toEqual(['line', 'fill'])
+    expect(map.sources.get('area')!.data).toBe('second')
+  })
+
+  it('measures only the lines that carry a gradient', () => {
+    useMapOverlay(() => ({ sources: { plain: 1, graded: 2 }, gradientSources: ['graded'], layers: [] })).add()
+    expect(map.sources.get('plain')!.lineMetrics).toBeUndefined()
+    expect(map.sources.get('graded')!.lineMetrics).toBe(true)
+  })
+
+  it('stacks and hides only layers that are up', () => {
+    const drawn = overlay()
+    drawn.add()
+    drawn.moveBelow('fill', 'line')
+    drawn.moveBelow('fill', 'gone')
+    drawn.moveBelow('gone')
+    expect(map.moveLayer.mock.calls).toEqual([['fill', 'line'], ['fill', undefined]])
+
+    drawn.show('line', false)
+    drawn.show('gone', true)
+    expect(map.setLayoutProperty.mock.calls).toEqual([['line', 'visibility', 'none']])
+  })
+
   it('does nothing without a map or on an engine without a style', () => {
     for (const strategy of [undefined, { mapInstance: {} }]) {
       service.mapStrategy = strategy
       const drawn = overlay()
-      expect(() => { drawn.add(); drawn.setData('area', 1); drawn.paint('p', { fill: 1 }); drawn.remove() }).not.toThrow()
+      expect(() => { drawn.add(); drawn.setData('area', 1); drawn.paint('p', { fill: 1 }); drawn.show('fill', true); drawn.moveBelow('fill'); drawn.remove() }).not.toThrow()
     }
   })
 })

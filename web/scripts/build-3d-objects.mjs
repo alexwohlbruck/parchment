@@ -2309,9 +2309,12 @@ async function main() {
   for (const name of Object.keys(sorted)) if (!UNPACKED.test(name)) packed.push([name, new Uint8Array(await readFile(join(OUT, `${name}.glb`)))])
   const pack = packModels(packed)
   const file = `objects.${createHash('sha256').update(pack).digest('hex').slice(0, 12)}.pack`
-  for (const old of await readdir(OUT)) if (/^objects\.[0-9a-f]+\.pack$/.test(old) && old !== file) await rm(join(OUT, old))
+  // The pack before this one stays for a release: a page opened before the deploy may only ask for it afterwards.
+  const last = JSON.parse(await readFile(PACK_MANIFEST, 'utf8'))
+  const previous = last.file === file ? last.previous : last.file
+  for (const old of await readdir(OUT)) if (/^objects\.[0-9a-f]+\.pack$/.test(old) && old !== file && old !== previous) await rm(join(OUT, old))
   await writeFile(join(OUT, file), pack)
-  await writeFile(PACK_MANIFEST, `${JSON.stringify({ file }, null, 2)}\n`)
+  await writeFile(PACK_MANIFEST, `${JSON.stringify({ file, previous }, null, 2)}\n`)
 
   for (const line of written) console.log(line)
   const loose = Object.values(manifest).filter(s => !s).length

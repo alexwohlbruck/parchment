@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { packModels, unpackModels } from './model-pack.mjs'
+import packs from './model-pack.json'
 import { OBJECT_MODELS, OBJECT_MODEL_PACK } from './object-catalogue'
 
 const bytesOf = (path: string) => new Uint8Array(readFileSync(resolve(__dirname, '../../../public', `.${path}`)))
@@ -13,6 +14,11 @@ describe('model pack', () => {
     const out = unpackModels(pack.buffer as ArrayBuffer)
     expect([...out.keys()]).toEqual(['a', 'né', 'c'])
     for (const [name, bytes] of files) expect([...new Uint8Array(out.get(name)!)]).toEqual([...bytes])
+  })
+
+  it('still ships the pack before it, for pages opened before a deploy', () => {
+    const { buffer, byteOffset, byteLength } = bytesOf(`/models/${packs.previous}`)
+    expect(unpackModels(buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer).has('bench')).toBe(true)
   })
 
   it('ships every object model, byte for byte as its own file has it', () => {

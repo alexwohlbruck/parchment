@@ -28,6 +28,7 @@ import {
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import BuildingShadeSection from '@/components/settings/developer/BuildingShadeSection.vue'
 import BatteryRunSection from '@/components/settings/developer/BatteryRunSection.vue'
+import EngineComparisonSection from '@/components/settings/developer/EngineComparisonSection.vue'
 import PlantSeasonSection from '@/components/settings/developer/PlantSeasonSection.vue'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
@@ -390,6 +391,8 @@ onMounted(() => {
     <BuildingShadeSection />
 
     <PlantSeasonSection />
+
+    <EngineComparisonSection />
 
     <BatteryRunSection />
 

@@ -403,6 +403,10 @@
               "immersive": {
                 "name": "ImmersiveMap",
                 "description": "Mapa WebGPU experimental, sin las capas de Parchment"
+              },
+              "ressel": {
+                "name": "Ressel",
+                "description": "Mapa 3D experimental, sin las capas de Parchment"
               }
             }
           }

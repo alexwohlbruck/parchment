@@ -16,6 +16,7 @@ import {
   isBridgeModelFile,
   isGoogle3dPath,
   isLandmarkModelFile,
+  isObjectModelFile,
   isPortolanPath,
   isSourceName,
   isTileCoord,
@@ -33,6 +34,7 @@ import {
   proxyBridgeModel,
   proxyLandmarks,
   proxyMartinTile,
+  proxyObjectModels,
 } from '../../services/tiles/barrelman-tile-proxy.service'
 import { proxyPortolanFile } from '../../services/tiles/portolan-tile-proxy.service'
 
@@ -178,6 +180,21 @@ app.get(
     return proxyLandmarks(`models/${file}`, headers['accept-encoding'])
   },
   { detail: { tags: ['Proxy'], summary: 'Proxy 3D landmark models' } },
+)
+
+app.get(
+  '/barrelman/objects/models',
+  ({ headers }) => proxyObjectModels(undefined, headers['accept-encoding']),
+  { detail: { tags: ['Proxy'], summary: 'Proxy the name of the current object model pack' } },
+)
+
+app.get(
+  '/barrelman/objects/models/:file',
+  ({ params: { file }, headers }) => {
+    if (!isObjectModelFile(file)) return notFound()
+    return proxyObjectModels(file, headers['accept-encoding'])
+  },
+  { detail: { tags: ['Proxy'], summary: 'Proxy tree and street furniture models' } },
 )
 
 app.get(

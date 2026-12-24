@@ -44847,6 +44847,40 @@
         }
       }
     },
+    "palette.commands.chooseMapEngine.arguments.engine.values.ressel.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental 3D map, without Parchment's overlays"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa 3D experimental, sin las capas de Parchment"
+          }
+        }
+      }
+    },
+    "palette.commands.chooseMapEngine.arguments.engine.values.ressel.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel"
+          }
+        }
+      }
+    },
     "palette.commands.chooseMapEngine.description": {
       "extractionState": "manual",
       "localizations": {

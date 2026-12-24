@@ -415,6 +415,8 @@ function mapService() {
       onStyleLoad()
     })
 
+    bindMapEvent('overlays.ready', onOverlaysReady)
+
     bindMapEvent('restyle', () => {
       const restylers = [
         placePolygonLayerService.updatePlacePolygonColors,
@@ -620,6 +622,35 @@ function mapService() {
     }
   }
 
+  // An overlay that throws must not take the rest of the map with it.
+  function initStep(name: string, run: () => void) {
+    try {
+      run()
+    } catch (error) {
+      console.error(`[map] ${name} failed to initialize`, error)
+    }
+  }
+
+  function showQueuedTrips() {
+    if (!queuedTrips.value) return
+    showTrips(queuedTrips.value.trips, queuedTrips.value.visibleTripIds)
+    queuedTrips.value = null
+  }
+
+  /** What an engine without a style can show of the app's own: markers, lines and areas. */
+  function onOverlaysReady() {
+    initStep('place polygons', () => {
+      placePolygonLayerService.initializePlacePolygonLayers(mapStrategy)
+      placePolygonLayerService.updatePlacePolygonColors(mapStrategy)
+    })
+    initStep('markers', () => markerLayersService.initializeMarkerLayers(mapStrategy, fitBounds))
+    initStep('search results', () => searchResultsLayerService.initializeSearchResultsLayer(mapStrategy))
+    initStep('notes', () => notesLayerService.initializeNotesLayer(mapStrategy))
+    initStep('timeline', () => timelineLayerService.initializeTimelineLayer(mapStrategy, fitBounds))
+    initStep('trips', showQueuedTrips)
+    if (mapStore.settings.startupLocation === StartupLocation.LOCATE_ME) locateUser()
+  }
+
   function onStyleLoad() {
     const initializeAfterStyleLoad = () => {
       if (!styleParsed()) {
@@ -643,16 +674,6 @@ function mapService() {
         searchResultsLayerService.createSearchResultsLayer(),
         ...layers.value,
       ]
-      // Each overlay initializes independently, so one that throws must not
-      // take the rest of the map with it.
-      const initStep = (name: string, run: () => void) => {
-        try {
-          run()
-        } catch (error) {
-          console.error(`[map] ${name} failed to initialize`, error)
-        }
-      }
-
       initStep('layers', () =>
         layersService.initializeLayers(allLayers, mapStrategy),
       )
@@ -755,10 +776,7 @@ function mapService() {
       }
 
       // Show queued trips if any
-      if (queuedTrips.value) {
-        showTrips(queuedTrips.value.trips, queuedTrips.value.visibleTripIds)
-        queuedTrips.value = null
-      }
+      showQueuedTrips()
 
       // Note: Waypoint markers are automatically managed by WaypointsLayer
 

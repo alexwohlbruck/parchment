@@ -11,6 +11,7 @@ import type {
   ScreenPoint,
 } from '@/types/ressel.types'
 import { ResselLayers } from '@/services/map/strategies/ressel-layers'
+import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import { unprojectPoint } from '@/lib/map/immersive/immersive-camera'
 import { boundsObject, lngLatObject, toLngLat, toPoint, type PointLike } from '@/lib/map/camera/point-like'
 
@@ -39,14 +40,13 @@ interface CameraRequest {
 
 /**
  * Ressel behind the slice of MapLibre's `Map` API the app calls on
- * `mapInstance`: camera, projection, events and DOM markers. It has no style,
- * so lookups of one find nothing and features drawn with style layers stay off,
- * except those that go through `useMapOverlay`.
+ * `mapInstance`: camera, projection, events, DOM markers and the app's own line,
+ * fill and circle layers. It has no style, so the basemap's layers are not found.
  */
 export class ResselMapFacade {
   readonly canvas = document.createElement('canvas')
   engine: ResselMap | null = null
-  /** Where `useMapOverlay` draws. */
+  /** The app's own layers. */
   overlays: ResselLayers | null = null
 
   /** The camera before the engine is up, and after it is gone. */
@@ -299,12 +299,36 @@ export class ResselMapFacade {
     return undefined
   }
 
-  getSource() {
-    return undefined
+  getSource(id: string) {
+    return this.overlays?.getSource(id)
   }
 
-  getLayer() {
-    return undefined
+  getLayer(id: string) {
+    return this.overlays?.getLayer(id)
+  }
+
+  addSource(id: string, source: { type?: string; data?: unknown }) {
+    if (source.type === 'geojson') this.overlays?.addSource(id, { data: source.data })
+  }
+
+  removeSource(id: string) {
+    this.overlays?.removeSource(id)
+  }
+
+  addLayer(layer: StyleLayer) {
+    this.overlays?.addLayer(layer)
+  }
+
+  removeLayer(id: string) {
+    this.overlays?.removeLayer(id)
+  }
+
+  setLayoutProperty(id: string, property: string, value: unknown) {
+    this.overlays?.setLayoutProperty(id, property, value)
+  }
+
+  setPaintProperty(id: string, property: string, value: unknown) {
+    this.overlays?.setPaintProperty(id, property, value)
   }
 
   addMarker(marker: ResselMarkerFacade) {

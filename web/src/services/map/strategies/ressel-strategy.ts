@@ -5,7 +5,9 @@ import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import type { ResselHit, ResselLook, ResselModule, ResselOptions, ScreenPoint } from '@/types/ressel.types'
+import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import {
+  type Layer,
   type LngLat,
   type MapSettings,
   type MapStyleId,
@@ -43,8 +45,8 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
 
 /**
  * Ressel, an experimental engine that draws its own look of Barrelman's data.
- * It has no style spec, so the app's style-layer overlays stay off, and it has
- * no switches for buildings, objects, terrain, shadows or label groups yet.
+ * It draws the app's line, fill and circle layers with its overlays; symbol and
+ * raster layers stay off. It has no switches for buildings, objects, terrain, shadows or label groups yet.
  */
 export class ResselStrategy extends MapStrategy {
   declare mapInstance: ResselMapFacade
@@ -99,6 +101,30 @@ export class ResselStrategy extends MapStrategy {
   setMapLanguage(locale: string) {
     this.mapInstance.engine?.setLanguage([locale.split('-')[0], 'local'])
     return false
+  }
+
+  addSource(id: string, source: { type?: string; data?: unknown }) {
+    this.mapInstance.addSource(id, source)
+  }
+
+  addLayer({ configuration, visible }: Layer, overwrite = false) {
+    const map = this.mapInstance
+    const spec = configuration as unknown as StyleLayer
+    if (typeof spec.source !== 'string' || !map.getSource(spec.source)) return
+    if (map.getLayer(spec.id)) {
+      if (!overwrite) return
+      map.removeLayer(spec.id)
+    }
+    map.addLayer(spec)
+    if (visible === false) this.toggleLayerVisibility(spec.id, false)
+  }
+
+  removeLayer(id: string) {
+    this.mapInstance.removeLayer(id)
+  }
+
+  toggleLayerVisibility(id: string, visible: boolean) {
+    this.mapInstance.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
   }
 
   protected createMarker(element: HTMLElement, draggable: boolean) {

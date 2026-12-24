@@ -122,6 +122,34 @@ describe('ResselStrategy', () => {
     ])
   })
 
+  it('draws the layers services add, once, and shows and hides them', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const draw = vi.fn(() => overlay)
+    Object.assign(engine.map, { overlay: draw })
+    const ready = heard('overlays.ready')
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ready).toHaveBeenCalledTimes(1)
+
+    const layer = { visible: false, configuration: { id: 'route', type: 'line', source: 'trip', paint: { 'line-width': 6 } } } as any
+    strategy.addLayer(layer)
+    expect(draw).not.toHaveBeenCalled()
+
+    strategy.addSource('trip', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } } })
+    strategy.addLayer(layer)
+    strategy.addLayer(layer)
+    expect(draw).toHaveBeenCalledTimes(1)
+    expect(overlay.show).toHaveBeenLastCalledWith(false)
+    strategy.toggleLayerVisibility('route', true)
+    expect(overlay.show).toHaveBeenLastCalledWith(true)
+
+    strategy.addLayer(layer, true)
+    expect(overlay.remove).toHaveBeenCalledTimes(1)
+    strategy.removeLayer('route')
+    expect(strategy.mapInstance.getLayer('route')).toBeUndefined()
+  })
+
   it('leaves places alone while a tool takes the raw click', async () => {
     const engine = fakeEngine()
     const clicked = heard('click')

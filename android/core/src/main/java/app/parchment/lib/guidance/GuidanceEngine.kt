@@ -1,5 +1,6 @@
 package app.parchment.lib.guidance
 
+import app.parchment.lib.geo.bearingDeg
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.geo.projectLatLng
 import app.parchment.types.Coordinates
@@ -80,6 +81,8 @@ private const val LOSS_AFTER_INTERVALS = 2.5
 private const val STRIDE_LEARN_SEC = 10.0
 /** A fix's course is trusted above this speed, m/s; looser below it once the fixes have left the route's line. */
 private const val COURSE_SPEED = 3.0
+/** How far past the match the route's own heading is read, so a missed turn shows as a wrong course. */
+private const val AHEAD_METRES = 30.0
 private const val LOOSE_COURSE_SPEED = 1.0
 
 private data class Anchor(val t: Double, val s: Double, val sigma: Double)
@@ -209,8 +212,15 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
                 s = match.s,
                 distanceToManeuver = step?.let { it.startDistance - match.s } ?: Double.POSITIVE_INFINITY,
                 moved = lastFix?.let { distanceMeters(it.position, fix.position) } ?: 0.0,
+                courseErrorAhead = fix.heading?.let { angleDelta(bearingAhead(match.s), it) },
             ),
         )
+    }
+
+    private fun bearingAhead(s: Double): Double {
+        val to = min(navRoute.length, s + AHEAD_METRES)
+        if (to - s < 1) return bearingAt(navRoute, s)
+        return bearingDeg(pointAt(navRoute, s), pointAt(navRoute, to))
     }
 
     /** The filter's window: around the prediction, never past what the traveller can have reached. */

@@ -10,10 +10,12 @@ import app.parchment.services.speech.SpeechOptions
 import app.parchment.stores.PreferenceStorage
 import app.parchment.stores.preferences.NavigationPreferencesStore
 import app.parchment.types.Coordinates
+import app.parchment.types.StreetsPackage
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.serialization.json.JsonObject
 
@@ -56,6 +58,10 @@ internal class FakeGuidanceDevice : GuidanceDevice {
     var reroutes: (from: Coordinates, to: Coordinates, mode: String) -> JsonObject? = { _, _, _ -> null }
     override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject? =
         reroutes(position, destination, mode)
+    /** What `POST /offline/corridor` answers; none by default. */
+    var corridorPackage: StreetsPackage? = null
+    val corridorRequests = mutableListOf<List<Coordinates>>()
+    override suspend fun corridor(geometry: List<Coordinates>): StreetsPackage? = corridorPackage.also { corridorRequests += geometry }
     override fun lastKnownFix(): Fix? = lastKnown
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) {
         this.snapshot = snapshot
@@ -67,5 +73,5 @@ internal fun TestScope.guidanceStore(device: FakeGuidanceDevice, transit: Transi
     val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val file = File.createTempFile("guidance", ".preferences_pb").apply { delete() }
     val storage = PreferenceStorage(PreferenceDataStoreFactory.create(scope = storageScope) { file }, storageScope)
-    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit, premium, now = { TEST_BASE_MS + testScheduler.currentTime }, rememberFreeMode = rememberFreeMode)
+    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit, premium, now = { TEST_BASE_MS + testScheduler.currentTime }, rememberFreeMode = rememberFreeMode, corridorWorker = StandardTestDispatcher(testScheduler))
 }

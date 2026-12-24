@@ -38,6 +38,7 @@ class AndroidGuidanceDevice(
     private val reroutes: RerouteService,
     private val appStore: AppStore,
     private val compassService: CompassService,
+    private val corridors: CorridorService,
 ) : GuidanceDevice {
     private val location = GuidanceLocationSource(context)
     private val motion = GuidanceMotionSource(context)
@@ -103,6 +104,8 @@ class AndroidGuidanceDevice(
 
     override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?) =
         reroutes.reroute(position, heading, speed, destination, mode, preferences)
+
+    override suspend fun corridor(geometry: List<Coordinates>) = corridors.corridor(geometry)
 
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) = snapshots.write(snapshot)
 

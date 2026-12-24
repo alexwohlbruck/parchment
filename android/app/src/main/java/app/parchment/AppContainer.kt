@@ -88,6 +88,7 @@ import app.parchment.services.directions.DirectionsService
 import app.parchment.services.friends.FriendsService
 import app.parchment.services.friends.LocationShareService
 import app.parchment.services.guidance.AndroidGuidanceDevice
+import app.parchment.services.guidance.CorridorService
 import app.parchment.services.guidance.DockService
 import app.parchment.services.guidance.DockSource
 import app.parchment.services.guidance.FacingService
@@ -601,7 +602,7 @@ class AppContainer(context: Context) {
     /** Debug builds: guidance gives rich guidance without `premium:navigation`. */
     var forceRichGuidance = false
     val compassService = CompassService(context)
-    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore, compassService)
+    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore, compassService, CorridorService(api))
     private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
     private val premiumNavigation = { forceRichGuidance || PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value }
     val guidanceStore = GuidanceStore(

@@ -60,6 +60,14 @@ import app.parchment.lib.guidance.speechDelivery
 import app.parchment.lib.guidance.speechDuration
 import app.parchment.lib.guidance.speechWindow
 import app.parchment.lib.guidance.spliceReroute
+import app.parchment.lib.guidance.ComparedRoute
+import app.parchment.lib.guidance.coordinates
+import app.parchment.lib.guidance.localReroutePatch
+import app.parchment.lib.guidance.localRerouteRequest
+import app.parchment.lib.guidance.shouldSwapReroute
+import app.parchment.types.StreetsPackage
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.doubleOrNull
 import app.parchment.lib.guidance.summarizeProgress
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.directions.LanePlan
@@ -85,7 +93,9 @@ import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -167,6 +177,8 @@ interface GuidanceDevice {
     val gpsOffWithScreen: Boolean
     fun compass(): CompassReading
     suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject?
+    /** The driving graph around [geometry] (`POST /offline/corridor`), or null without one. */
+    suspend fun corridor(geometry: List<Coordinates>): StreetsPackage? = null
     fun saveSnapshot(snapshot: GuidanceSnapshot?)
     /** The device's last position before guidance asked for any. */
     fun lastKnownFix(): Fix? = null
@@ -176,6 +188,7 @@ private const val PROGRESS_INTERVAL_MS = 250L
 private const val KNOWN_FIX_MAX_AGE_S = 120.0
 private const val BACKGROUND_INTERVAL_MS = 1_000L
 private const val REROUTE_MIN_INTERVAL_MS = 10_000L
+private const val CORRIDOR_CHECK_MS = 30_000L
 private const val START_BEARING_WINDOW = 20.0
 private const val AUTO_END_MS = 8_000L
 /** A native constant: how long arrived guidance waits for Continue before it ends. */
@@ -198,6 +211,7 @@ class GuidanceStore(
     private val now: () -> Long = System::currentTimeMillis,
     rememberFreeMode: (FreeMode) -> Unit = {},
     private val tripStarted: (TripOption, List<TimelineSegment>) -> Unit = { _, _ -> },
+    corridorWorker: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val _state = MutableStateFlow(GuidanceState())
     val state: StateFlow<GuidanceState> = _state.asStateFlow()
@@ -244,6 +258,8 @@ class GuidanceStore(
     private var headingHome = false
     private var arrivalSide: RoadSide? = null
     private var lastFix: Fix? = null
+    private val corridor = TripCorridor(scope, device::corridor, corridorWorker)
+    private var corridorCheckedAt = 0L
 
     val transit = TransitGuidance(scope, transitService, object : TransitHost {
         override val engine get() = this@GuidanceStore.engine
@@ -369,6 +385,7 @@ class GuidanceStore(
         device.releaseSpeech()
         device.stopBackground()
         device.saveSnapshot(null)
+        corridor.clear()
         transit.stop()
         engine = null
         lastFix = null
@@ -499,6 +516,9 @@ class GuidanceStore(
             speechDuration(text, rate)
         }, regionName = regionName)
         announcer?.start()?.let { announce(it, 0.0) }
+        corridor.clear()
+        corridor.follow(route, 0.0)
+        corridorCheckedAt = now()
     }
 
     private fun refreshProgress() {
@@ -517,6 +537,10 @@ class GuidanceStore(
         if (status == GuidanceStatus.Away || _state.value.locationOff) return
         if (puck.snapped) updateHandoff(route, puck)
         if (rides.any { it != null }) updateTransit(route, puck)
+        if (now() - corridorCheckedAt > CORRIDOR_CHECK_MS) {
+            corridorCheckedAt = now()
+            corridor.follow(route, puck.s)
+        }
         if (puck.snapped && !transit.mutesTurns(_state.value.transit)) announcer?.update(puck)?.forEach { announce(it, puck.s) }
         if (hasArrived(route, puck, engine.diagnostics.lastFix, nowSec)) arrive()
         else if (!puck.snapped && !transit.holdsReroute(_state.value.transit)) scope.launch { reroute() }
@@ -635,6 +659,13 @@ class GuidanceStore(
         device.stopSpeech()
         _state.update { it.copy(status = GuidanceStatus.Rerouting) }
         announce(Announcement.Reroute, puck.s)
+        val local = if (joinSegment == null) localReroute(route, index, segment, puck, destination) else null
+        if (local != null) {
+            reshape(spliceReroute(_state.value.segments, index, local.patch))
+            turnAroundWatch = TurnAroundWatch()
+            _state.update { it.copy(status = GuidanceStatus.Navigating) }
+        }
+        val shown = _state.value.route
         try {
             val origin = puckOrigin(puck)
             val fresh = device.reroute(
@@ -645,16 +676,46 @@ class GuidanceStore(
                 mode = segment.mode,
                 preferences = preferences.routing.value.forMode(segment.mode),
             ) ?: return
-            if (_state.value.route !== route) return
-            reshape(spliceReroute(_state.value.segments, index, fresh))
+            if (_state.value.route !== shown) return
+            if (local != null && !local.replacedBy(fresh)) return
+            reshape(spliceReroute(_state.value.segments, if (local != null) 0 else index, fresh), keepSpeech = local != null)
             turnAroundWatch = TurnAroundWatch()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // Keep guiding on the old route; the next off-route check retries.
+            // Keep guiding on the old or local route; the next off-route check retries.
         } finally {
             if (_state.value.status == GuidanceStatus.Rerouting) _state.update { it.copy(status = GuidanceStatus.Navigating) }
         }
+    }
+
+    private class ShownReroute(val patch: JsonObject, val compared: ComparedRoute, val rejoined: Boolean) {
+        fun replacedBy(fresh: JsonObject): Boolean {
+            val geometry = (fresh["geometry"] as? JsonArray)?.let(::coordinates).orEmpty()
+            val seconds = (fresh["duration"] as? JsonPrimitive)?.doubleOrNull ?: return true
+            return shouldSwapReroute(compared, ComparedRoute(geometry, seconds), rejoined)
+        }
+    }
+
+    /** A driving reroute from the trip's corridor, at once and with no connection (14i). */
+    private fun localReroute(route: NavRoute, index: Int, segment: TimelineSegment, puck: PuckState, destination: Coordinates): ShownReroute? {
+        if (segment.mode != "driving") return null
+        val navSegment = route.segments.getOrNull(index) ?: return null
+        val fix = engine?.diagnostics?.lastFix
+        val request = localRerouteRequest(
+            route = route,
+            segment = navSegment,
+            plannedSeconds = navSegment.movingSec ?: segment.duration,
+            fromS = puck.s,
+            position = fix?.position ?: puck.position,
+            heading = fix?.heading ?: puck.bearing,
+            speed = fix?.speed ?: puck.speed,
+            destination = destination,
+        )
+        val local = corridor.reroute(request) ?: return null
+        val patch = localReroutePatch(local, request, segment, t)
+        val seconds = (patch["duration"] as? JsonPrimitive)?.doubleOrNull ?: local.seconds
+        return ShownReroute(patch, ComparedRoute(local.points, seconds), local.rejoinS != null)
     }
 
     /** Plans the rest of the segment again from here, as after the driver changes what the route avoids. */
@@ -717,8 +778,8 @@ class GuidanceStore(
     }
 
     /** Swaps in a replanned leg mid-guidance, keeping the announcer's progress. */
-    private fun reshape(next: List<TimelineSegment>) {
-        device.stopSpeech()
+    private fun reshape(next: List<TimelineSegment>, keepSpeech: Boolean = false) {
+        if (!keepSpeech) device.stopSpeech()
         val passed = droppedBehind(next)
         val route = buildNavRoute(next.map(::navSegmentInput))
         val lanes = LaneWatch(route).also { laneWatch = it }
@@ -728,6 +789,7 @@ class GuidanceStore(
         placeRides(route, next)
         engine?.setRoute(route)
         announcer?.setRoute(route)
+        corridor.follow(route, 0.0)
         warned.clear()
         cadence.reset()
         applyInterval(PRECISE_INTERVAL_MS.toLong())

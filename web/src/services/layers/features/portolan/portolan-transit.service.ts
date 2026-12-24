@@ -761,6 +761,7 @@ function initializePortolanTransit(mapStrategy: MapStrategy | undefined) {
     initializeOnRessel(mapStrategy.mapInstance as unknown as ResselMapFacade)
     return
   }
+  removeFromRessel()
   // Both engines render the network; only the fork renders it in full.
   engine = mapStrategy.options.engine
   themeDark = mapStrategy.options.theme === MapTheme.DARK
@@ -795,6 +796,8 @@ function initializeOnRessel(facade: ResselMapFacade) {
   const { engine } = facade
   if (!engine?.transit || ressel?.engine === engine) return
   removeFromRessel()
+  unbindListeners()
+  map = null
   ressel = new ResselNetwork(engine, proxyBase(), PORTOLAN_CLASSES)
   const onTap = (e: any) => {
     if (useMapToolsStore().rawClickCapture) return

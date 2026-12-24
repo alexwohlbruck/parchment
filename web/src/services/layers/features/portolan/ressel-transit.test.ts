@@ -49,6 +49,7 @@ const clicked = vi.fn()
 beforeEach(() => {
   setActivePinia(createPinia())
   localStorage.setItem(FLAG_KEY, '1')
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))
   resolveRouteRef.mockResolvedValue({ feedId: '5', routeId: '2' })
   mapEventBus.on('click', clicked)
 })
@@ -65,6 +66,7 @@ afterEach(() => {
   mapEventBus.off('click', clicked)
   localStorage.removeItem(FLAG_KEY)
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('the transit network on Ressel', () => {
@@ -178,6 +180,21 @@ describe('the transit network on Ressel', () => {
     strategy.mapInstance.on('idle', idle)
     fire('settled')
     expect(idle).toHaveBeenCalledOnce()
+  })
+
+  test('goes when another engine takes over', async () => {
+    const { transit, service, tap } = await start()
+    const listeners = { on: vi.fn(), off: vi.fn() }
+    const mapInstance = { ...listeners, isStyleLoaded: () => false, getLayer: () => undefined, getSource: () => undefined } as any
+    service.initializePortolanTransit({ mapInstance, options: { ...settings, engine: MapEngine.MAPLIBRE } } as any)
+    expect(transit.remove).toHaveBeenCalledOnce()
+    service.portolanRouteToken('2', [[-73.99, 40.75]])
+    expect(transit.token).not.toHaveBeenCalled()
+    tap(station)
+    expect(push).not.toHaveBeenCalled()
+
+    await start()
+    expect(listeners.off).toHaveBeenCalled()
   })
 
   test('goes when the layer is switched off, and hears no more taps', async () => {

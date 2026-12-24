@@ -134,7 +134,8 @@ export function useGuidanceCamera() {
     const error = map.project([puck.position.lng, puck.position.lat]).y - desiredY
     const groundPerPixel =
       metersPerPixel(zoom.value, puck.position.lat) / Math.max(0.35, Math.cos((pitch.value * Math.PI) / 180))
-    focalOffset = Math.max(0, Math.min(3000, focalOffset - error * groundPerPixel * FOCAL_GAIN))
+    // Ressel has no pixel for a puck that is off screen or while it starts.
+    if (Number.isFinite(error)) focalOffset = Math.max(0, Math.min(3000, focalOffset - error * groundPerPixel * FOCAL_GAIN))
 
     const motion = {
       speed: puck.speed,

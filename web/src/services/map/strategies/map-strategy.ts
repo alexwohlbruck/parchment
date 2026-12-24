@@ -1,3 +1,5 @@
+import type { GuidanceRoute, GuidanceVehicle } from '@/services/guidance/guidance-map.types'
+import type { NavRoute } from '@/lib/guidance/nav-route'
 import type { FitBoundsOptions, MapCamera, MapEvents } from '@/types/map.types'
 import type { FloorRequest } from '@/lib/indoor/indoor-venue'
 import type { MapRenderBudget } from '@/lib/power/power-saver'
@@ -388,6 +390,21 @@ export class MapStrategy {
 
   /** Lays the navigated route over bridge decks as its track says, and tells it where; null stops. */
   trackDeckRoute(_track: RouteTrack | null) {}
+
+  /** The navigated route as this engine draws it itself; null where style layers do. */
+  guidanceRoute(_route: NavRoute): GuidanceRoute | null {
+    return null
+  }
+
+  /** A vehicle this engine draws itself; null where a style layer does. */
+  guidanceVehicle(): GuidanceVehicle | null {
+    return null
+  }
+
+  /** Hides points of interest and stations while navigating; false where that is done layer by layer. */
+  muteForGuidance(_muted: boolean): boolean {
+    return false
+  }
 
   /** Metres of the measured route already travelled. */
   setDeckRouteTravelled(_metres: number) {}

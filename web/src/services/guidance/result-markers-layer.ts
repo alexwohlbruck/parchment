@@ -57,6 +57,7 @@ export class ResultMarkersLayer {
 
   async setMarkers(markers: ResultMarker[]): Promise<void> {
     const generation = ++this.generation
+    if (!this.map.getStyle()) return
     if (markers.length && !spriteLoaded(this.map)) await new Promise(resolve => this.map.once('idle', resolve))
     // A badge has to be registered before the data names it.
     const images = await Promise.all(markers.map((m, i) => ensurePoiBadge(this.map, { pack: 'number', name: String(i + 1) }, m.colors)))

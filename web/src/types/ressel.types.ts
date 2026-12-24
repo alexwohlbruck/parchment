@@ -107,10 +107,12 @@ export interface ResselEvents {
   error: { error: Error; source?: string }
 }
 
+export type ResselAnchor = 'center' | 'bottom' | 'bottom-left' | 'bottom-right'
+
 export interface ResselMarkerState {
   at: ResselPosition
   stand: 'ground' | 'surface'
-  anchor: 'center' | 'bottom'
+  anchor: ResselAnchor
   draggable: boolean
   heading: number
   turnsWith: 'map' | 'screen'
@@ -149,6 +151,31 @@ export interface ResselOverlay {
   remove(): void
 }
 
+export interface ResselRouteOptions {
+  path: [lon: number, lat: number][]
+  /** The app's own metres at each point. */
+  along: number[]
+  /** Colours as `#rrggbb`, each up to so many metres along. */
+  legs: { until: number; color: string; casing: string }[]
+  /** Metres to the right of the path to draw it. */
+  beside: number
+  levels: { from: number; until: number; on: 'bridge' | 'ground' }[]
+}
+
+export interface ResselRoute {
+  /** Metres along it everything before which is behind. */
+  progress: number
+  set(options: ResselRouteOptions): void
+  remove(): void
+}
+
+export interface ResselVehicle {
+  /** With `route` and `along` it stands where the route runs, on a bridge or under it. */
+  pose: { at: ResselPosition; heading: number; route?: ResselRoute; along?: number } | undefined
+  set(options: { model: string; color: string }): void
+  remove(): void
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -157,6 +184,10 @@ export interface ResselMap {
   attach(element: HTMLElement, state: Partial<ResselMarkerState> & { at: ResselPosition }): ResselMarker
   /** Absent in modules from before overlays. Throws on a look it cannot use. */
   overlay?(name: string, look: ResselOverlayLook): ResselOverlay
+  /** These three are absent in modules from before navigation. */
+  route?(options: ResselRouteOptions): ResselRoute
+  addVehicleModel?(name: string, model: { vertices: Float32Array; length: number; width: number; pixels: number }): void
+  vehicle?(options: { model: string; color: string }): ResselVehicle
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */

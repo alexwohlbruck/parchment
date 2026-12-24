@@ -213,6 +213,8 @@ export interface TripSegment {
   minElevation?: number // meters
   // Per-edge surface/road/safety data
   edgeSegments?: RouteEdgeSegment[]
+  // Absent where nothing looked them up, as on a trip planned offline: the map then
+  // finds its bridges itself. An empty list says the whole segment is on the ground.
   structures?: RouteStructure[]
 
   // Driving: the side traffic keeps to, and where barrelman has the lanes, the

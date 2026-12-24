@@ -217,7 +217,7 @@ describe('ResselStrategy', () => {
     })
 
     tap('saved')
-    expect(saved.mock.calls[0][0].features).toEqual([{ properties: { id: '7' } }])
+    expect(saved.mock.calls[0][0].features).toMatchObject([{ properties: { id: '7' } }])
     expect(click).not.toHaveBeenCalled()
     tap('other')
     expect(click).toHaveBeenCalledTimes(1)

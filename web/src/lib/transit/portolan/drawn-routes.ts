@@ -1,5 +1,5 @@
 import { bulletId } from './expressions'
-import type { PortolanDrawnRoute } from './portolan-transit.types'
+import type { PortolanDrawnRoute, PortolanDrawnStop } from './portolan-transit.types'
 
 const DRAWN_DEFAULT_HEX = '007CBF'
 /** A bullet label longer than this is a name, not a bullet. */
@@ -9,6 +9,11 @@ const MAX_BULLET_LABEL = 8
 export function drawnHex(color: string | null | undefined): string {
   const hex = String(color ?? '').replace(/^#/, '').toUpperCase()
   return /^[0-9A-F]{6}$/.test(hex) ? hex : DRAWN_DEFAULT_HEX
+}
+
+/** The bullets a stop's label carries: names are too long for one. */
+export function drawnBullets(stop: PortolanDrawnStop): PortolanDrawnStop['bullets'] {
+  return stop.bullets.filter(b => b.label && b.label.length <= MAX_BULLET_LABEL)
 }
 
 /** The routes with something to draw: stops, or a line of at least two points. */
@@ -58,8 +63,7 @@ export function drawnStationFeatures(routes: PortolanDrawnRoute[] | null, rows: 
         properties: { ftype: 'marker', icon: `dots-${hex}@0`, bearing: 0, nmarkers: 1 },
       })
       const ids: string[] = []
-      for (const b of stop.bullets) {
-        if (!b.label || b.label.length > MAX_BULLET_LABEL) continue
+      for (const b of drawnBullets(stop)) {
         const id = bulletId(b.label, drawnHex(b.color), b.shape ?? '')
         if (!ids.includes(id)) ids.push(id)
       }

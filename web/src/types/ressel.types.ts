@@ -176,6 +176,15 @@ export interface ResselVehicle {
   remove(): void
 }
 
+/** Made whole or not at all. */
+export interface ResselStyleChange {
+  /** Null takes a layer away. */
+  layers?: Record<string, null>
+  /** On top, or under the layer named in `before`. */
+  add?: object[]
+  sources?: Record<string, object>
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -188,6 +197,11 @@ export interface ResselMap {
   route?(options: ResselRouteOptions): ResselRoute
   addVehicleModel?(name: string, model: { vertices: Float32Array; length: number; width: number; pixels: number }): void
   vehicle?(options: { model: string; color: string }): ResselVehicle
+  /** Sources and layers as the MapLibre style specification writes them; resolves to notes on what was not drawn. Absent in older modules. */
+  addStyleLayers?(name: string, layers: { sources?: Record<string, object>; layers: object[] }, options?: { slot?: 'ground' | 'road' }): Promise<string[]>
+  changeStyleLayers?(name: string, change: ResselStyleChange): Promise<string[]>
+  removeStyleLayers?(name: string): void
+  setStyleData?(name: string, source: string, data: object | string): Promise<void>
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */

@@ -68,8 +68,8 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
 
 /**
  * Ressel, an experimental engine that draws its own look of Barrelman's data.
- * It draws the app's line, fill and circle layers with its overlays; symbol and
- * raster layers stay off.
+ * The app's own lines, areas and dots are its overlays; people's layers and
+ * canvases go to it as MapLibre style layers.
  */
 export class ResselStrategy extends MapStrategy {
   declare mapInstance: ResselMapFacade
@@ -204,7 +204,8 @@ export class ResselStrategy extends MapStrategy {
   }
 
   addSource(id: string, source: { type?: string; data?: unknown }) {
-    this.mapInstance.addSource(id, source)
+    if (this.mapInstance.styled) this.mapInstance.styled.addSource(id, source)
+    else this.mapInstance.addSource(id, source)
   }
 
   /** The layer without Mapbox-only expressions, which stand for the light of the theme. */
@@ -225,14 +226,21 @@ export class ResselStrategy extends MapStrategy {
 
   addLayer(layer: Layer, overwrite = false) {
     const map = this.mapInstance
-    const spec = this.layerSpec(layer)
-    if (typeof spec.source !== 'string' || !map.getSource(spec.source)) return
+    const { slot: _, ...spec } = this.layerSpec(layer) as StyleLayer & { slot?: string }
+    const source: unknown = spec.source
+    if (source && typeof source === 'object') {
+      const { id, ...options } = source as { id: string }
+      if (overwrite || !map.getSource(id)) this.addSource(id, options)
+      spec.source = id
+    }
+    if (!map.getSource(spec.source)) return
     if (map.getLayer(spec.id)) {
       if (!overwrite) return
       map.removeLayer(spec.id)
     }
-    map.addLayer(spec)
     this.ownLayers.set(spec.id, layer)
+    if (map.styled?.getSource(spec.source)) return map.styled.addLayer(spec, layer.visible !== false)
+    map.addLayer(spec)
     if (layer.visible === false) this.toggleLayerVisibility(spec.id, false)
   }
 

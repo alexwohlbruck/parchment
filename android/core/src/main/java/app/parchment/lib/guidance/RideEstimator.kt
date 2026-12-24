@@ -18,6 +18,18 @@ data class RideFix(
     val offset: Double,
 )
 
+/** GTFS-RT's VehicleStopStatus. */
+enum class VehicleStopStatus { StoppedAt, IncomingAt, InTransitTo }
+
+/** Where the feed says the ridden vehicle is by stop: all a feed without coordinates, as the NYC subway's, can say. */
+data class RideVehicleStop(
+    /** Epoch ms the feed reported it. */
+    val t: Double,
+    /** The stop's timetable key. */
+    val stop: String,
+    val status: VehicleStopStatus,
+)
+
 data class RideObservation(
     val now: Double,
     val fix: RideFix?,
@@ -25,6 +37,7 @@ data class RideObservation(
     val still: Boolean?,
     /** The ridden vehicle's realtime position, placed on the ride. */
     val vehicle: RideFix? = null,
+    val vehicleStop: RideVehicleStop? = null,
 )
 
 data class RideEstimate(
@@ -51,6 +64,16 @@ private const val STALE_MS = 30_000.0
 
 /** Standing still this long is a station dwell, not a pause in traffic. */
 const val DWELL_MIN_MS = 12_000.0
+
+/** A stop sensed sooner than this share of the scheduled run is a hold between stations (SubwayPS). */
+const val MIN_RUN_SHARE = 0.7
+
+/** Subway feeds refresh about every 30 s and the app polls every 30 s, so a stop report can be this old and still current. */
+private const val STOP_REPORT_STALE_MS = 90_000.0
+private const val STOP_REPORT_CONFIDENCE = 0.85
+
+/** Incoming at a stop: about this long before arriving there. */
+private const val INCOMING_LEAD_MS = 20_000.0
 private const val MOVING_MIN_MS = 3_000.0
 private const val ESTIMATE_AT_STOP_METERS = 40.0
 private const val DWELL_CONFIDENCE = 0.8
@@ -94,6 +117,28 @@ private fun timetable(stops: List<RideStop>): List<Timed>? {
     }
 }
 
+/**
+ * [base] shifted by the delays [calls] predict, a stop between two predictions taking a delay between theirs by
+ * distance. A train due later at the next stop than at this one leaves this one that much later; one making up time
+ * keeps its dwell.
+ */
+private fun retimedTable(base: List<Timed>, stops: List<RideStop>, calls: Map<String, Double>): List<Timed>? {
+    val predicted = stops.indices.filter { stops[it].key in calls }
+    if (predicted.isEmpty()) return null
+    val known = predicted.associateWith { calls.getValue(stops[it].key) - base[it].arrive }
+    val delay = base.indices.map { i ->
+        val before = predicted.lastOrNull { it <= i } ?: predicted.first()
+        val after = predicted.firstOrNull { it >= i } ?: predicted.last()
+        val span = base[after].s - base[before].s
+        val f = if (span > 0) (base[i].s - base[before].s) / span else 0.0
+        known.getValue(before) + f * (known.getValue(after) - known.getValue(before))
+    }
+    return base.mapIndexed { i, row ->
+        val arrive = row.arrive + delay[i]
+        Timed(row.s, arrive, if (i < base.size - 1) max(arrive, row.depart + max(delay[i], delay[i + 1])) else arrive)
+    }
+}
+
 private fun positionAt(table: List<Timed>, t: Double): Double {
     if (t <= table[0].depart) return table[0].s
     for (k in 0 until table.size - 1) {
@@ -119,17 +164,30 @@ private fun timeAt(table: List<Timed>, s: Double): Double {
 }
 
 class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtime: Boolean = false) {
-    private val table = timetable(stops)
-    private val trust = if (realtime) REALTIME_TRUST else SCHEDULE_TRUST
+    private val planned = timetable(stops)
+    private var table = planned
+    private var trust = if (realtime) REALTIME_TRUST else SCHEDULE_TRUST
     private var lag = 0.0
+
+    /** Stops the feed has the run passing through, which no dwell can be at. */
+    private var skipped = emptySet<Int>()
+    private var calls = emptyMap<String, Double>()
 
     /** Position held while the timetable can't move it: no timetable, or standing still. */
     private var held = start.s
     private var reached = 0
+    private var reachedAt = start.t
+
+    /** When the vehicle was sensed pulling out of [reached]. */
+    private var departedAt: Double? = null
 
     /** The last stop a fix, dwell or vehicle position placed the rider at. */
     private var confirmed: Int? = null
     private var lastVehicleT = Double.NEGATIVE_INFINITY
+    private var lastStopReportT = Double.NEGATIVE_INFINITY
+
+    /** The feed had the vehicle still short of this stop at this time. */
+    private var shortOf: Pair<Int, Double>? = null
     private var fixS: Double? = null
     private var lastFixT = Double.NEGATIVE_INFINITY
     private var preciseAt = Double.NEGATIVE_INFINITY
@@ -145,7 +203,7 @@ class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtim
 
     init {
         reached = stopReachedAt(start.s)
-        if (table != null) lag = start.t - timeAt(table, start.s)
+        planned?.let { lag = start.t - timeAt(it, start.s) }
     }
 
     fun update(observation: RideObservation): RideEstimate {
@@ -159,6 +217,11 @@ class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtim
         if (vehicle != null && vehicle.t > lastVehicleT && now - vehicle.t <= STALE_MS) {
             lastVehicleT = vehicle.t
             observeCoarse(vehicle, now)
+        }
+        val report = observation.vehicleStop
+        if (report != null && report.t > lastStopReportT && now - report.t <= STOP_REPORT_STALE_MS) {
+            lastStopReportT = report.t
+            observeVehicleStop(report)
         }
         observeMotion(now, observation.still)
         val s = position(now)
@@ -174,7 +237,31 @@ class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtim
         )
     }
 
+    /**
+     * The feed's latest times for this run, by stop key, so the estimate follows how late it really runs. A stop in
+     * [known] still ahead with no call is one the run now passes through. The estimate stays where its last sensed
+     * anchor put it, giving way to the feed's timing as that anchor ages.
+     */
+    fun retime(calls: Map<String, Double>, known: Set<String>, now: Double) {
+        val planned = planned ?: return
+        if (calls == this.calls) return
+        val shifted = retimedTable(planned, stops, calls) ?: return
+        this.calls = calls
+        skipped = (1 until stops.size - 1).filter { i ->
+            stops[i].key in known && stops[i].key !in calls && shifted[i].arrive > now && (i + 1 until stops.size).any { stops[it].key in calls }
+        }.toSet()
+        val next = shifted.mapIndexed { i, row -> if (i in skipped) row.copy(depart = row.arrive) else row }
+        val s = position(now)
+        table = next
+        trust = REALTIME_TRUST
+        if (dwelling) return
+        val kept = now - timeAt(next, s)
+        val weight = exp(-max(0.0, now - anchorT) / REALTIME_TRUST.decayMs)
+        lag = min(weight * kept, now - next[reached].arrive)
+    }
+
     private fun position(now: Double): Double {
+        val table = table
         if (dwelling || table == null) return held
         val s = clamp(positionAt(table, now - lag))
         return if (sensing) min(s, awaitedStopS(table, now)) else s
@@ -183,7 +270,7 @@ class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtim
     /** With dwells observable, the estimate waits short of the next stop until one is sensed there or it is clearly passed. */
     private fun awaitedStopS(table: List<Timed>, now: Double): Double {
         var k = reached + 1
-        while (k < table.size && now > table[k].arrive + lag + trust.runThroughMs) k++
+        while (k < table.size && (k in skipped || now > table[k].arrive + lag + trust.runThroughMs)) k++
         return if (k < table.size) stops[k].s - STOP_PASSED_METERS - 1 else Double.POSITIVE_INFINITY
     }
 
@@ -206,9 +293,10 @@ class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtim
         if (stop != null) return arriveAt(stop, fix.t, COARSE_CONFIDENCE)
         val s = clamp(fix.s)
         held = s
-        reached = stopReachedAt(s)
+        reach(stopReachedAt(s), fix.t)
         anchorT = fix.t
         anchorConfidence = COARSE_CONFIDENCE
+        val table = table
         if (table != null && !dwelling) lag = fix.t - timeAt(table, s)
     }
 
@@ -217,23 +305,73 @@ class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtim
         preciseAt = t
         fixS = s
         held = s
-        reached = stopReachedAt(s)
+        reach(stopReachedAt(s), t)
         confirmed = atStop(s) ?: confirmed
         anchorT = t
         anchorConfidence = 1.0
+        val table = table
         if (dwelling) dwellStop = atStop(s)
         else if (table != null) lag = t - timeAt(table, s)
     }
 
     /** At [stop] at [t], having just pulled in. */
     private fun arriveAt(stop: Int, t: Double, confidence: Double) {
-        reached = stop
+        reach(stop, t)
         confirmed = stop
         fixS = null
         held = clamp(stops[stop].s)
         anchorT = t
         anchorConfidence = confidence
-        if (table != null) lag = t - table[stop].arrive
+        table?.let { lag = t - it[stop].arrive }
+    }
+
+    private fun reach(stop: Int, t: Double) {
+        if (stop != reached) departedAt = null
+        reached = stop
+        reachedAt = t
+    }
+
+    /** The feed placing the vehicle by stop. A report older than what the rider has since sensed is history. */
+    private fun observeVehicleStop(report: RideVehicleStop) {
+        val k = stops.indexOfFirst { it.key == report.stop }.takeIf { it >= 0 } ?: return
+        if (report.status == VehicleStopStatus.StoppedAt) stoppedAt(k, report.t)
+        else if (k > 0) between(k - 1, report.t, report.status == VehicleStopStatus.IncomingAt)
+    }
+
+    private fun stoppedAt(k: Int, t: Double) {
+        if (k < reached && reachedAt > t) return
+        if (k == reached && confirmed == k) {
+            if (departedAt?.let { it > t } == true) return
+            val table = table
+            if (table != null && !dwelling) lag = max(lag, t - table[k].depart)
+            return
+        }
+        arriveAt(k, t, STOP_REPORT_CONFIDENCE)
+        if (dwelling) dwellStop = k
+    }
+
+    /** Out of stop [from] and short of the one after it at [t]: a stop sensed in between was a hold. */
+    private fun between(from: Int, t: Double, incoming: Boolean) {
+        val to = from + 1
+        shortOf = to to t
+        if (reached >= to && reachedAt > t) return
+        if (reached != from) {
+            reach(from, t)
+            confirmed = from
+            fixS = null
+            if (dwelling) dwellStop = null
+        }
+        anchorT = t
+        anchorConfidence = STOP_REPORT_CONFIDENCE
+        val lo = stops[from].s
+        val hi = stops[to].s - STOP_PASSED_METERS - 1
+        held = min(max(held, lo), hi)
+        val table = table ?: return
+        if (dwelling) return
+        val s = positionAt(table, t - lag)
+        val mid = (lo + hi) / 2
+        val fits = s > lo && s <= hi && (!incoming || s >= mid)
+        if (!fits) lag = t - (if (incoming) table[to].arrive - INCOMING_LEAD_MS else table[from].depart)
     }
 
     private fun observeMotion(now: Double, still: Boolean?) {
@@ -259,23 +397,31 @@ class RideEstimator(private val stops: List<RideStop>, start: RideStart, realtim
     }
 
     private fun endDwell(t: Double) {
+        if (dwellStop != null) departedAt = t
         dwelling = false
         dwellStop = null
         anchorT = t
-        if (table != null) lag = t - timeAt(table, held)
+        table?.let { lag = t - timeAt(it, held) }
     }
 
-    /** The stop a dwell starting at [t] is at. The timetable decides, realtime-adjusted where the trip has it; counting stops in order only breaks ties. */
+    /**
+     * The stop a dwell starting at [t] is at. The timetable decides, realtime-adjusted where the trip has it; counting
+     * stops in order only breaks ties. Too soon into the run to a stop, it is a hold short of it.
+     */
     private fun matchDwell(t: Double): Int? {
         val next = reached + 1
         val estimate = position(t)
         val current = stops.getOrNull(reached)
         if (current != null && estimate - current.s < ESTIMATE_AT_STOP_METERS) return reached
         if (next >= stops.size) return null
-        if (table == null) return next
+        val table = table ?: return next
+        val leftAt = departedAt ?: (table[reached].depart + lag)
         var best: Int? = null
         var bestCost = Double.POSITIVE_INFINITY
         for (k in next until stops.size) {
+            if (k in skipped) continue
+            if (shortOf.let { it != null && k >= it.first && it.second >= t }) continue
+            if (t - leftAt < MIN_RUN_SHARE * (table[k].arrive - table[reached].depart)) continue
             val miss = abs(t - (table[k].arrive + lag))
             if (miss > trust.windowMs) continue
             val cost = miss + (k - next) * trust.skipMs

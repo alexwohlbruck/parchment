@@ -14,7 +14,15 @@ import kotlin.math.roundToInt
 // planned, or an interchangeable line serving the same stops.
 
 /** Where a vehicle was seen, and when. */
-data class VehicleFix(val position: Coordinates, val atMs: Double)
+data class VehicleFix(
+    val position: Coordinates,
+    val atMs: Double,
+    /** The stop the feed places it by, with [status]. */
+    val stop: String? = null,
+    val status: VehicleStopStatus? = null,
+    /** Placed from its stop and timings rather than measured, as the subway underground. */
+    val estimated: Boolean = false,
+)
 
 data class VehicleCall(val stop: String, val timeMs: Double)
 

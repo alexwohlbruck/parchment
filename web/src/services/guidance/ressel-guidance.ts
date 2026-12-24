@@ -6,7 +6,7 @@ import { maneuverIcon, MANEUVER_ICON_STROKE } from '@/lib/directions/maneuver-ic
 import { declutter } from '@/lib/guidance/declutter'
 import { HAZARD_TONE_COLORS } from '@/lib/guidance/hazard-callouts'
 import { hazardIcon, HAZARD_ICON_STROKE } from '@/lib/guidance/hazard-icon'
-import type { NavRoute } from '@/lib/guidance/nav-route'
+import type { NavRoute, NavSegment } from '@/lib/guidance/nav-route'
 import { drawnLine, drawnOffsetMeters, drawnPoint } from '@/lib/guidance/route-line'
 import { TARGET_PIXELS, type VehicleModel } from '@/lib/guidance/vehicle-indicator'
 import { vehicleMesh } from '@/lib/guidance/vehicle-models'
@@ -21,8 +21,25 @@ const BUBBLE_SPACING_PX = 36
 const pin: NewCalloutPin = (element, anchor) => new ResselMarkerFacade(element, false, anchor)
 const hex = (color: string) => cssColorToHex(color) ?? color
 
+type Levels = ResselRouteOptions['levels']
+
+/** On a leg whose structures were looked up, whatever is not a bridge is on the ground. */
+function levelsOf({ startDistance, endDistance, structures = [] }: NavSegment): Levels {
+  const levels: Levels = []
+  let at = startDistance
+  for (const bridge of structures.filter(s => s.kind === 'bridge').sort((a, b) => a.startDistance - b.startDistance)) {
+    if (bridge.startDistance > at) levels.push({ from: at, until: bridge.startDistance, on: 'ground' })
+    levels.push({ from: bridge.startDistance, until: bridge.endDistance, on: 'bridge' })
+    at = Math.max(at, bridge.endDistance)
+  }
+  if (at < endDistance) levels.push({ from: at, until: endDistance, on: 'ground' })
+  return levels
+}
+
 export function resselRoute(route: NavRoute): ResselRouteOptions {
   const line = drawnLine(route)
+  const lookedUp = route.segments.filter(segment => segment.structures)
+  const isLookedUp = new Set(lookedUp.map(segment => segment.index))
   return {
     path: line.points.map(({ lng, lat }) => [lng, lat]),
     along: Array.from(line.cumulative),
@@ -32,9 +49,13 @@ export function resselRoute(route: NavRoute): ResselRouteOptions {
       casing: hex(getSegmentCaseColor(segment)),
     })),
     beside: drawnOffsetMeters(route),
-    levels: route.edges
-      .filter(edge => edge.roadEnvironment === 'bridge')
-      .map(edge => ({ from: edge.startDistance, until: edge.endDistance, on: 'bridge' as const })),
+    levels: [
+      ...lookedUp.flatMap(levelsOf),
+      ...route.edges
+        .filter(edge => edge.roadEnvironment === 'bridge' && !isLookedUp.has(edge.segmentIndex))
+        .map(edge => ({ from: edge.startDistance, until: edge.endDistance, on: 'bridge' as const })),
+    ].sort((a, b) => a.from - b.from),
+    ...(lookedUp.length > 0 && { structures: lookedUp.flatMap(segment => segment.structures!) }),
   }
 }
 

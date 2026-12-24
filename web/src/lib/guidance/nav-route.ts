@@ -6,6 +6,7 @@ import type {
   RouteEdgeSegment,
   RouteHazard,
   RouteInstruction,
+  RouteStructure,
 } from '@/types/directions.types'
 import type { DrivingSide, InstructionLanePlan, LaneGeometry, LanePlan, StationEntrance } from '@server/types/unified-routing.types'
 import type { StationEntranceRef } from '@server/types/trip.types'
@@ -27,6 +28,7 @@ export interface NavSegmentInput {
   instructions?: RouteInstruction[]
   edgeSegments?: RouteEdgeSegment[]
   hazards?: RouteHazard[]
+  structures?: RouteStructure[]
   drivingSide?: DrivingSide
   laneGeometry?: LaneGeometry
   lanePlan?: InstructionLanePlan[]
@@ -83,6 +85,8 @@ export interface NavSegment {
   endDistance: number
   /** Planned seconds on the move, waits left out. */
   movingSec?: number
+  /** Rebased onto route distance. Absent where nobody looked; empty where all of it is on the ground. */
+  structures?: RouteStructure[]
 }
 
 export interface NavEdge extends RouteEdgeSegment {
@@ -112,6 +116,13 @@ export interface NavRoute extends MeasuredLine {
   /** The route drawn in its lanes, where any segment has them and every driven one does; `cumulative` is route distance. */
   laneLine: MeasuredLine | null
 }
+
+const structureFrom = (structure: RouteStructure, start: number): RouteStructure => ({
+  ...structure,
+  startDistance: start + structure.startDistance,
+  endDistance: start + structure.endDistance,
+  ...(structure.profile && { profile: structure.profile.map(([s, height, above]) => [start + s, height, above]) }),
+})
 
 export function buildNavRoute(inputs: NavSegmentInput[]): NavRoute {
   const points: LngLat[] = []
@@ -145,6 +156,7 @@ export function buildNavRoute(inputs: NavSegmentInput[]): NavRoute {
       index: segmentIndex, mode: input.mode, lineColor: input.lineColor, startDistance, endDistance: offset,
       ...(input.duration != null && { movingSec: Math.max(0, input.duration - (input.waitSeconds ?? 0)) }),
       ...(input.stationEntrance?.cornerLabel && { entranceCorner: input.stationEntrance.cornerLabel }),
+      ...(input.structures && { structures: input.structures.map(s => structureFrom(s, startDistance)) }),
     })
 
     if (laned) {

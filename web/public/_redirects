@@ -1,3 +1,4 @@
 /sw.js  /service-worker.js  200!
 /fonts/*  /404  404
+/engines/*  https://api.parchment.app/engines/:splat  200!
 /*      /index.html          200

@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { ResselLayers } from '@/services/map/strategies/ressel-layers'
+import type { ResselOverlayLook } from '@/types/ressel.types'
+
+const square = [[[0, 0], [0, 1], [1, 1], [0, 0]]]
+const area = { type: 'Feature', properties: { opacity: 0.2 }, geometry: { type: 'Polygon', coordinates: square } }
+
+describe('ResselLayers', () => {
+  const drawn = new Map<string, { look: ResselOverlayLook; data?: any; visible: boolean }>()
+  let layers: ResselLayers
+
+  beforeEach(() => {
+    drawn.clear()
+    layers = new ResselLayers((name, look) => {
+      const state = { look, visible: true } as { look: ResselOverlayLook; data?: any; visible: boolean }
+      drawn.set(name, state)
+      return {
+        set: data => { state.data = data },
+        setLook: next => { state.look = next },
+        show: visible => { state.visible = visible },
+        remove: () => { drawn.delete(name) },
+      }
+    })
+    layers.addSource('area', { data: area })
+    layers.addLayer({ id: 'fill', type: 'fill', source: 'area', paint: { 'fill-color': '#f00', 'fill-opacity': ['get', 'opacity'] } })
+    layers.addLayer({ id: 'line', type: 'line', source: 'area', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#00f', 'line-width': 3, 'unknown-paint': 1 } })
+  })
+
+  it('draws an area and its outline from one source', () => {
+    expect(drawn.get('fill')!.look).toEqual({ slot: 'road', order: 0, areas: { color: '#f00', opacity: ['get', 'opacity'] } })
+    expect(drawn.get('line')!.look).toEqual({ slot: 'label', order: 1, lines: { color: '#00f', width: 3, cap: 'round' } })
+    expect(drawn.get('fill')!.data.features[0]).toMatchObject({ id: 0, geometry: { type: 'Polygon' } })
+    expect(drawn.get('line')!.data.features[0].geometry).toEqual({ type: 'MultiLineString', coordinates: square })
+  })
+
+  it('passes new data to every layer of a source', () => {
+    layers.getSource('area')!.setData({ type: 'FeatureCollection', features: [] })
+    expect([...drawn.values()].map(({ data }) => data.features)).toEqual([[], []])
+  })
+
+  it('repaints one property and keeps the rest', () => {
+    layers.setPaintProperty('line', 'line-gradient', ['interpolate', ['linear'], ['line-progress'], 0, 'red', 1, 'blue'])
+    expect(drawn.get('line')!.look.lines).toEqual({ color: '#00f', width: 3, cap: 'round', gradient: [[0, 'red'], [1, 'blue']] })
+  })
+
+  it('restacks, hides and removes', () => {
+    layers.moveLayer('line', 'fill')
+    expect([drawn.get('line')!.look.order, drawn.get('fill')!.look.order]).toEqual([0, 1])
+    layers.setLayoutProperty('line', 'visibility', 'none')
+    expect(drawn.get('line')!.visible).toBe(false)
+    layers.removeLayer('line')
+    expect(layers.getLayer('line')).toBeUndefined()
+    expect([...drawn.keys()]).toEqual(['fill'])
+  })
+
+  it('puts a new layer on top after one below was removed', () => {
+    layers.removeLayer('fill')
+    layers.addLayer({ id: 'point', type: 'circle', source: 'area' })
+    expect(drawn.get('point')!.look.order).toBeGreaterThan(drawn.get('line')!.look.order)
+  })
+
+  it('leaves out a layer it cannot draw', () => {
+    layers.addLayer({ id: 'names', type: 'symbol', source: 'area' })
+    expect(layers.getLayer('names')).toBeUndefined()
+    expect(drawn.has('names')).toBe(false)
+  })
+})

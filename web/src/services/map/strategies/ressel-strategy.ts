@@ -1,6 +1,7 @@
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { ResselMapFacade, ResselMarkerFacade } from '@/services/map/strategies/ressel-map-facade'
 import { mapEventBus } from '@/lib/event-bus'
+import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
@@ -50,6 +51,7 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
  */
 export class ResselStrategy extends MapStrategy {
   declare mapInstance: ResselMapFacade
+  private ownLayers = new Map<string, Layer>()
 
   constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
     super(container, settings)
@@ -86,8 +88,10 @@ export class ResselStrategy extends MapStrategy {
   }
 
   setMapTheme(theme: MapTheme) {
+    if (theme === this.options.theme) return
     this.options.theme = theme
     this.applyLook()
+    this.relightLayers()
   }
 
   setMapStyle(mapStyle: MapStyleId) {
@@ -107,19 +111,37 @@ export class ResselStrategy extends MapStrategy {
     this.mapInstance.addSource(id, source)
   }
 
-  addLayer({ configuration, visible }: Layer, overwrite = false) {
+  /** The layer without Mapbox-only expressions, which stand for the light of the theme. */
+  private layerSpec(layer: Layer, dark = this.options.theme === MapTheme.DARK) {
+    return mapboxLayerToMaplibreLayer(layer, dark).configuration as unknown as StyleLayer
+  }
+
+  /** Repaints what differs between light and dark, and leaves what services have painted since. */
+  private relightLayers() {
+    const dark = this.options.theme === MapTheme.DARK
+    for (const [id, layer] of this.ownLayers) {
+      const before = this.layerSpec(layer, !dark).paint as Record<string, unknown> | undefined
+      for (const [property, value] of Object.entries(this.layerSpec(layer, dark).paint ?? {})) {
+        if (JSON.stringify(value) !== JSON.stringify(before?.[property])) this.mapInstance.setPaintProperty(id, property, value)
+      }
+    }
+  }
+
+  addLayer(layer: Layer, overwrite = false) {
     const map = this.mapInstance
-    const spec = configuration as unknown as StyleLayer
+    const spec = this.layerSpec(layer)
     if (typeof spec.source !== 'string' || !map.getSource(spec.source)) return
     if (map.getLayer(spec.id)) {
       if (!overwrite) return
       map.removeLayer(spec.id)
     }
     map.addLayer(spec)
-    if (visible === false) this.toggleLayerVisibility(spec.id, false)
+    this.ownLayers.set(spec.id, layer)
+    if (layer.visible === false) this.toggleLayerVisibility(spec.id, false)
   }
 
   removeLayer(id: string) {
+    this.ownLayers.delete(id)
     this.mapInstance.removeLayer(id)
   }
 

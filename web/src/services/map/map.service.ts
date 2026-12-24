@@ -1082,9 +1082,13 @@ function mapService() {
       return
     }
 
+    const trips = directionsStore.trips
+    const visibleTripIds = mapStrategy?.shownTripIds()
+    const waiting = queuedTrips.value
     destroy()
     isMapReady.value = false // Reset map ready state
-    queuedTrips.value = null // Clear any queued trips
+    // The new map draws the trips the old one showed.
+    queuedTrips.value = trips && visibleTripIds?.size ? { trips, visibleTripIds } : waiting
     mapStore.settings.engine = mapEngine
 
     // The two engines draw different sets of projections. Carrying a

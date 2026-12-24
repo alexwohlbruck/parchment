@@ -150,6 +150,25 @@ describe('ResselStrategy', () => {
     expect(strategy.mapInstance.getLayer('route')).toBeUndefined()
   })
 
+  it('draws Mapbox light expressions for the theme, and follows a change of theme', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const draw = vi.fn((_name: string, _look: any) => overlay)
+    Object.assign(engine.map, { overlay: draw })
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    strategy.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    strategy.addLayer({ configuration: { id: 'dots', type: 'circle', source: 'places', paint: {
+      'circle-radius': 5,
+      'circle-stroke-color': ['interpolate', ['linear'], ['measure-light', 'brightness'], 0.25, 'black', 0.3, 'white'],
+    } } } as any)
+    expect(draw.mock.calls[0][1].circles).toMatchObject({ radius: 5, edge: 'white' })
+
+    strategy.mapInstance.setPaintProperty('dots', 'circle-radius', 9)
+    strategy.setMapTheme(MapTheme.DARK)
+    expect(overlay.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ circles: { radius: 9, edge: 'black' } }))
+  })
+
   it('gives a tap to the layer under it, and to the map when no layer takes it', async () => {
     const engine = fakeEngine()
     const click = heard('click')

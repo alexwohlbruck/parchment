@@ -36,10 +36,17 @@ export interface CandidateCall {
   time: string
 }
 
+export type StopStatus = 'INCOMING_AT' | 'STOPPED_AT' | 'IN_TRANSIT_TO'
+
 export interface LivePosition {
   lat: number
   lng: number
   at: string
+  /** The stop the feed places the vehicle by, with `status`. */
+  stopId?: string
+  status?: StopStatus
+  /** Worked out from its stop and predicted times rather than measured, as the NYC subway underground. */
+  estimated?: boolean
 }
 
 export interface BoardingCandidate {
@@ -65,6 +72,9 @@ export interface LiveVehicle {
   tripId?: string
   position: { lat: number; lng: number }
   timestamp: string
+  stopId?: string
+  stopStatus?: StopStatus
+  estimated?: boolean
 }
 
 export const EARLY_MINUTES = 10
@@ -163,7 +173,11 @@ export function latestDeparture(plannedMs: number, latestMs?: number): number {
 export function withPositions(candidates: BoardingCandidate[], vehicles: LiveVehicle[]): BoardingCandidate[] {
   return candidates.map((candidate) => {
     const vehicle = vehicles.find((v) => v.tripId && sameRun(candidate.tripId, v.tripId))
-    return vehicle ? { ...candidate, position: { ...vehicle.position, at: vehicle.timestamp } } : candidate
+    if (!vehicle) return candidate
+    const position: LivePosition = { ...vehicle.position, at: vehicle.timestamp }
+    if (vehicle.stopId && vehicle.stopStatus) Object.assign(position, { stopId: vehicle.stopId, status: vehicle.stopStatus })
+    if (vehicle.estimated) position.estimated = true
+    return { ...candidate, position }
   })
 }
 

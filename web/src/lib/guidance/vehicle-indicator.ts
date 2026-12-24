@@ -94,7 +94,7 @@ export function hexToLinear(hex: string): [number, number, number] {
 }
 
 /** On-screen length a model aims for, in CSS pixels. */
-const TARGET_PIXELS: Record<VehicleModel, number> = { hatchback: 64, suv: 68, pickup: 72, bike: 56 }
+export const TARGET_PIXELS: Record<VehicleModel, number> = { hatchback: 64, suv: 68, pickup: 72, bike: 56 }
 /** The most a model is enlarged past life size, so zoomed-out views do not draw a city block of car. */
 const MAX_EXAGGERATION = 10
 

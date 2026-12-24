@@ -5,11 +5,9 @@
 import type { GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl'
 import type { NavRoute } from '@/lib/guidance/nav-route'
 import { drawnLine, drawnOffsetMeters, drawnPoint, drawnProgress, laneOffset, routeGradient, TRAVELLED_CASE_COLOR, TRAVELLED_COLOR } from '@/lib/guidance/route-line'
-import type { CalloutSide } from '@/lib/guidance/turn-callout'
-import type { ManeuverKind } from '@/lib/directions/maneuver'
-import type { RouteHazardKind } from '@/types/directions.types'
+import type { GuidanceRoute, HazardBubble, TurnBubble } from './guidance-map.types'
 import { maneuverIcon, MANEUVER_ICON_STROKE } from '@/lib/directions/maneuver-icon'
-import { HAZARD_TONE_COLORS, isHazardSign, SIGN_PASS_METERS, SIGN_TURN_CLEARANCE_METERS, type HazardTone } from '@/lib/guidance/hazard-callouts'
+import { HAZARD_TONE_COLORS, isHazardSign, SIGN_PASS_METERS, SIGN_TURN_CLEARANCE_METERS } from '@/lib/guidance/hazard-callouts'
 import { hazardIcon, HAZARD_ICON_STROKE } from '@/lib/guidance/hazard-icon'
 import { CalloutMarker } from './callout-marker'
 import { declutter } from '@/lib/guidance/declutter'
@@ -33,10 +31,7 @@ const SHOWN_THROUGH: object = { 'line-occlusion-opacity': 0.5 }
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry>
 
-export interface TurnBubble { at: number; side: CalloutSide; kind: ManeuverKind; text: string; color: string }
-export interface HazardBubble { at: number; kind: RouteHazardKind; tone: HazardTone; text: string | null }
-
-export class GuidanceRouteLayer {
+export class GuidanceRouteLayer implements GuidanceRoute {
   private lastTravelled = -1
   private lastCallout: string | null = null
   private calloutText: string | null = null

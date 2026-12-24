@@ -1,15 +1,23 @@
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { ResselMapFacade, ResselMarkerFacade } from '@/services/map/strategies/ressel-map-facade'
+import { ResselGuidanceRoute, ResselGuidanceVehicle } from '@/services/guidance/ressel-guidance'
 import { mapEventBus } from '@/lib/event-bus'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
+import type { NavRoute } from '@/lib/guidance/nav-route'
+import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
-import type { ResselHit, ResselLook, ResselModule, ResselOptions, ScreenPoint } from '@/types/ressel.types'
+import type { ResselHit, ResselLook, ResselModule, ResselNameGroup, ResselOptions, ResselRequest, ScreenPoint } from '@/types/ressel.types'
+import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import {
+  type Layer,
   type LngLat,
+  MapProjection,
   type MapSettings,
   type MapStyleId,
   MapTheme,
+  ShadowMode,
 } from '@/types/map.types'
 
 interface ResselStrategyOptions {
@@ -21,14 +29,31 @@ interface ResselStrategyOptions {
   onFailure: () => void
 }
 
-const lookOf = ({ mapStyle, theme }: MapSettings): ResselLook => ({ theme: mapStyle, dark: theme === MapTheme.DARK })
+const lookOf = ({ mapStyle, theme, projection }: MapSettings): ResselLook => ({
+  theme: mapStyle,
+  dark: theme === MapTheme.DARK,
+  shape: projection === MapProjection.GLOBE ? 'auto' : 'flat',
+})
+
+const PLACE_NAMES: ResselNameGroup[] = ['places', 'nature']
+const ROAD_NAMES: ResselNameGroup[] = ['roads', 'routes']
+const TRANSIT_NAMES: ResselNameGroup[] = ['transport', 'airports']
+const POI_NAMES: ResselNameGroup[] = ['food', 'shops', 'culture', 'health', 'outdoors', 'education', 'lodging', 'civic', 'other']
+
+const GUIDING_NAMES = Object.fromEntries([...POI_NAMES, ...TRANSIT_NAMES].map(group => [group, false]))
+
+/** Some hosts answer for a missing file with the app's own page, which the engine would take for the file. */
+async function fetchForEngine({ url, signal, priority }: ResselRequest) {
+  const response = await fetch(url, { signal, priority, credentials: 'omit' })
+  return response.headers.get('content-type')?.startsWith('text/html') ? new Response(null, { status: 404 }) : response
+}
 
 /** What the engine opens with, for the app's settings. `tileRoot` has no trailing slash. */
 export function resselOptions(settings: MapSettings, tileRoot: string, language?: string): ResselOptions {
   const { camera } = settings
   const [lon, lat] = resolveMapCenter(camera?.center)
   return {
-    fetch: ({ url, signal, priority }) => fetch(url, { signal, priority, credentials: 'omit' }),
+    fetch: fetchForEngine,
     tiles: tileRoot,
     camera: {
       center: { lon, lat },
@@ -43,11 +68,18 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
 
 /**
  * Ressel, an experimental engine that draws its own look of Barrelman's data.
- * It has no style spec, so the app's style-layer overlays stay off, and it has
- * no switches for buildings, objects, terrain, shadows or label groups yet.
+ * The app's own lines, areas and dots are its overlays; people's layers and
+ * canvases go to it as MapLibre style layers.
  */
 export class ResselStrategy extends MapStrategy {
   declare mapInstance: ResselMapFacade
+  private ownLayers = new Map<string, Layer>()
+  private shown: NonNullable<ResselLook['show']> = {}
+  private terrain?: boolean
+  private stopViewSettled: () => void
+  private guiding = false
+  private guided: ResselGuidanceRoute | null = null
+  private applying: Promise<void> | null = null
 
   constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
     super(container, settings)
@@ -56,13 +88,13 @@ export class ResselStrategy extends MapStrategy {
     if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
 
     this.mapInstance.on('load', () => {
-      this.applyLook()
+      void this.applyLook()
       mapEventBus.emit('load', this.mapInstance as any)
       if (this.mapInstance.overlays) mapEventBus.emit('overlays.ready', this.mapInstance as any)
     })
     this.mapInstance.on('error', onFailure)
     this.mapInstance.on('move', () => mapEventBus.emit('move', this.camera()))
-    this.mapInstance.on('moveend', () => mapEventBus.emit('moveend', this.camera()))
+    this.stopViewSettled = onViewSettled(this.mapInstance as any, () => mapEventBus.emit('moveend', this.camera()))
     this.mapInstance.on('rotateend', () => mapEventBus.emit('rotateend', this.camera()))
     this.mapInstance.on('tap', event => this.tapped(event))
     this.mapInstance.on('contextmenu', ({ lngLat, point, pointer }) => this.emitContextMenu(lngLat, point, pointer))
@@ -79,26 +111,146 @@ export class ResselStrategy extends MapStrategy {
     })
   }
 
-  private applyLook() {
-    void this.mapInstance.engine?.setLook(lookOf(this.options))
+  /** Changes made together reach the engine as one. */
+  private applyLook(): Promise<void> {
+    return this.applying ??= Promise.resolve().then(() => {
+      this.applying = null
+      return this.mapInstance.engine?.setLook({
+        ...lookOf(this.options),
+        show: this.guiding ? { ...this.shown, names: { ...this.shown.names, ...GUIDING_NAMES } } : this.shown,
+        ...(this.terrain !== undefined && { terrain: this.terrain }),
+      })
+    })
+  }
+
+  guidanceRoute(route: NavRoute) {
+    return this.guided = new ResselGuidanceRoute(this.mapInstance, route)
+  }
+
+  guidanceVehicle() {
+    return new ResselGuidanceVehicle(this.mapInstance, () => this.guided?.line ?? null)
+  }
+
+  muteForGuidance(muted: boolean) {
+    this.guiding = muted
+    void this.applyLook()
+    return true
+  }
+
+  private show(change: NonNullable<ResselLook['show']>) {
+    this.shown = { ...this.shown, ...change }
+    void this.applyLook()
+  }
+
+  private showNames(groups: ResselNameGroup[], visible: boolean) {
+    this.show({ names: { ...this.shown.names, ...Object.fromEntries(groups.map(group => [group, visible])) } })
+  }
+
+  setPoiLabels(value: boolean) {
+    this.showNames(POI_NAMES, value)
+  }
+
+  setRoadLabels(value: boolean) {
+    this.showNames(ROAD_NAMES, value)
+  }
+
+  setTransitLabels(value: boolean) {
+    this.showNames(TRANSIT_NAMES, value)
+  }
+
+  setPlaceLabels(value: boolean) {
+    this.showNames(PLACE_NAMES, value)
+  }
+
+  setMap3dBuildings(value: boolean) {
+    this.show({ buildings: value, facades: value, landmarks: value })
+  }
+
+  setMap3dObjects(value: boolean) {
+    this.show({ trees: value })
+  }
+
+  setShadowMode(mode: ShadowMode) {
+    this.show({ shadows: mode !== ShadowMode.OFF })
+  }
+
+  setMap3dTerrain(value: boolean) {
+    this.terrain = value
+    void this.applyLook()
   }
 
   setMapTheme(theme: MapTheme) {
+    if (theme === this.options.theme) return
     this.options.theme = theme
-    this.applyLook()
+    this.relightLayers()
+    void this.applyLook().then(() => {
+      if (this.mapInstance.engine) mapEventBus.emit('restyle', this.mapInstance as any)
+    })
   }
 
   setMapStyle(mapStyle: MapStyleId) {
     this.options.mapStyle = mapStyle
-    this.applyLook()
+    void this.applyLook()
   }
 
-  // The engine has one shape: a globe that is flat close up.
-  setMapProjection() {}
+  setMapProjection(projection: MapProjection) {
+    this.options.projection = projection
+    void this.applyLook()
+  }
 
   setMapLanguage(locale: string) {
     this.mapInstance.engine?.setLanguage([locale.split('-')[0], 'local'])
     return false
+  }
+
+  addSource(id: string, source: { type?: string; data?: unknown }) {
+    if (this.mapInstance.styled) this.mapInstance.styled.addSource(id, source)
+    else this.mapInstance.addSource(id, source)
+  }
+
+  /** The layer without Mapbox-only expressions, which stand for the light of the theme. */
+  private layerSpec(layer: Layer, dark = this.options.theme === MapTheme.DARK) {
+    return mapboxLayerToMaplibreLayer(layer, dark).configuration as unknown as StyleLayer
+  }
+
+  /** Repaints what differs between light and dark, and leaves what services have painted since. */
+  private relightLayers() {
+    const dark = this.options.theme === MapTheme.DARK
+    for (const [id, layer] of this.ownLayers) {
+      const before = this.layerSpec(layer, !dark).paint as Record<string, unknown> | undefined
+      for (const [property, value] of Object.entries(this.layerSpec(layer, dark).paint ?? {})) {
+        if (JSON.stringify(value) !== JSON.stringify(before?.[property])) this.mapInstance.setPaintProperty(id, property, value)
+      }
+    }
+  }
+
+  addLayer(layer: Layer, overwrite = false) {
+    const map = this.mapInstance
+    const { slot: _, ...spec } = this.layerSpec(layer) as StyleLayer & { slot?: string }
+    const source: unknown = spec.source
+    if (source && typeof source === 'object') {
+      const { id, ...options } = source as { id: string }
+      if (overwrite || !map.getSource(id)) this.addSource(id, options)
+      spec.source = id
+    }
+    if (!map.getSource(spec.source)) return
+    if (map.getLayer(spec.id)) {
+      if (!overwrite) return
+      map.removeLayer(spec.id)
+    }
+    this.ownLayers.set(spec.id, layer)
+    if (map.styled?.getSource(spec.source)) return map.styled.addLayer(spec, layer.visible !== false)
+    map.addLayer(spec)
+    if (layer.visible === false) this.toggleLayerVisibility(spec.id, false)
+  }
+
+  removeLayer(id: string) {
+    this.ownLayers.delete(id)
+    this.mapInstance.removeLayer(id)
+  }
+
+  toggleLayerVisibility(id: string, visible: boolean) {
+    this.mapInstance.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
   }
 
   protected createMarker(element: HTMLElement, draggable: boolean) {
@@ -113,6 +265,7 @@ export class ResselStrategy extends MapStrategy {
   }
 
   destroy() {
+    this.stopViewSettled()
     for (const id of [...this.markers.keys()]) this.removeMarker(id)
     this.mapInstance.remove()
   }

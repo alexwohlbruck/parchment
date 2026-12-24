@@ -4,6 +4,7 @@ export interface StyleLayer {
   id: string
   type: string
   source: string
+  filter?: unknown
   layout?: object
   paint?: object
 }
@@ -42,10 +43,22 @@ function gradientStops(expression: unknown[]): [number, string][] {
   return Array.from({ length: stops.length / 2 }, (_, i) => [stops[i * 2] as number, stops[i * 2 + 1] as string])
 }
 
-/** A MapLibre line, fill or circle layer in Ressel's terms, or null for a kind it cannot draw. */
-export function overlayLook({ type, layout, paint = {} }: StyleLayer, order: number): ResselOverlayLook | null {
+/** The test of a filter by one property's value or by kind of geometry, or null for any other filter. */
+function filterTest(filter: unknown): ((feature: any) => boolean) | null {
+  if (!filter) return () => true
+  const [operator, subject, value] = filter as [string, unknown, unknown]
+  if (!Array.isArray(subject)) return null
+  if (operator === 'in' && subject[0] === 'geometry-type' && Array.isArray(value) && value[0] === 'literal') {
+    return ({ geometry }) => value[1].includes(geometry.type)
+  }
+  if ((operator !== '==' && operator !== '!=') || subject[0] !== 'get') return null
+  return ({ properties }) => (properties?.[subject[1]] === value) === (operator === '==')
+}
+
+/** A MapLibre line, fill or circle layer in Ressel's terms, or null for one it cannot draw: another kind, or an involved filter. */
+export function overlayLook({ type, filter, layout, paint = {} }: StyleLayer, order: number): ResselOverlayLook | null {
   const kind = PARTS[type]
-  if (!kind) return null
+  if (!kind || !filterTest(filter)) return null
   const look: Part = {}
   for (const [property, value] of Object.entries(paint)) {
     if (kind.paint[property] && value != null) look[kind.paint[property]] = value
@@ -69,11 +82,12 @@ function outline(geometry: any) {
 const placed = ({ geometry }: any) => [geometry?.coordinates].flat(Infinity).some(Number.isFinite)
 
 /** GeoJSON as a layer of this type sees it: a line layer draws the outlines of areas. */
-export function overlayData(type: string, data: any): ResselOverlayData {
+export function overlayData({ type, filter }: Pick<StyleLayer, 'type' | 'filter'>, data: any): ResselOverlayData {
+  const passes = filterTest(filter)!
   const features = data?.type === 'FeatureCollection' ? data.features : data?.type === 'Feature' ? [data] : []
   return {
     type: 'FeatureCollection',
-    features: features.filter(placed).map((feature: any, index: number) => ({
+    features: features.filter((feature: any) => placed(feature) && passes(feature)).map((feature: any, index: number) => ({
       ...feature,
       id: feature.id ?? index,
       geometry: type === 'line' ? outline(feature.geometry) : feature.geometry,

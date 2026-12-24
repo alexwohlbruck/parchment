@@ -27,7 +27,7 @@ import { withEmissive } from '@/lib/map/style/mapbox-style-compat'
 import { onScopeDispose, watch, type ComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMapStore } from '@/stores/map/map.store'
-import { mapEventBus } from '@/lib/event-bus'
+import { onOverlaysNeeded } from '@/services/map/map-overlay.service'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
@@ -559,7 +559,7 @@ export function useCanvasRendering(
     mountedSources = new Map()
     render()
   }
-  mapEventBus.on('style.load', redraw)
+  const stopRedraws = onOverlaysNeeded(redraw)
 
   /**
    * Fly to a canvas layer's data.
@@ -583,7 +583,7 @@ export function useCanvasRendering(
   }
 
   onScopeDispose(() => {
-    mapEventBus.off('style.load', redraw)
+    stopRedraws()
     teardown()
   })
 

@@ -92,6 +92,12 @@ describe('positions', () => {
     const [placed] = withPositions([candidate], [{ tripId: '5_A1', position: { lat: 1, lng: 2 }, timestamp: at(1) }])
     expect(placed.position).toEqual({ lat: 1, lng: 2, at: at(1) })
   })
+
+  test('keeps the stop and status of a subway train placed by them, marked as estimated', () => {
+    const [candidate] = boardingCandidates({ board: [{ departures: [run('5_A1', '3', 0)] }], later: [], plannedMs: T, routes: ['3'] })
+    const vehicle = { tripId: '5_A1', position: { lat: 1, lng: 2 }, timestamp: at(1), stopId: '5_631S', stopStatus: 'IN_TRANSIT_TO' as const, estimated: true }
+    expect(withPositions([candidate], [vehicle])[0].position).toEqual({ lat: 1, lng: 2, at: at(1), stopId: '5_631S', status: 'IN_TRANSIT_TO', estimated: true })
+  })
 })
 
 describe('sampleStops', () => {

@@ -270,7 +270,7 @@ export class RouteBuilderLineLayer {
     const m = this.map.mapInstance
     if (!m) return
     // isStyleLoaded() is false while any tile loads; only the style itself has to be ready.
-    if (!m.style?._loaded) {
+    if (!m.style?._loaded && !m.overlays) {
       m.once('styledata', () => this.redraw())
       return
     }
@@ -329,6 +329,12 @@ export class RouteBuilderLineLayer {
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': coarse ? 32 : 20 },
       })
+    }
+
+    // Direction symbols need a style's images.
+    if (m.overlays) {
+      this.built = true
+      return
     }
 
     // Direction symbols: one-way legs get travel-direction chevrons;

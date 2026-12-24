@@ -106,6 +106,15 @@ describe('ResselStrategy', () => {
     expect(engine.options().language).toEqual(['de', 'local'])
   })
 
+  it('takes a page for a missing file', async () => {
+    const engine = fakeEngine()
+    vi.stubGlobal('fetch', async () => new Response('<html>', { headers: { 'content-type': 'text/html;charset=utf-8' } }))
+    create(engine.module)
+    const { signal } = new AbortController()
+    const answer = await engine.options().fetch({ url: 'https://app.test/surface.webp', signal, priority: 'high' })
+    expect(answer.status).toBe(404)
+  })
+
   it('opens the place under a tap, and passes a bare tap on', async () => {
     const engine = fakeEngine()
     const clicked = heard('click')
@@ -120,6 +129,101 @@ describe('ResselStrategy', () => {
       { lngLat, point: { x: 5, y: 6 }, poi: { poiType: 'node', osmId: '12', name: 'Café' } },
       { lngLat, point: { x: 5, y: 6 } },
     ])
+  })
+
+  it('draws the layers services add, once, and shows and hides them', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const draw = vi.fn(() => overlay)
+    Object.assign(engine.map, { overlay: draw })
+    const ready = heard('overlays.ready')
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ready).toHaveBeenCalledTimes(1)
+
+    const layer = { visible: false, configuration: { id: 'route', type: 'line', source: 'trip', paint: { 'line-width': 6 } } } as any
+    strategy.addLayer(layer)
+    expect(draw).not.toHaveBeenCalled()
+
+    strategy.addSource('trip', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } } })
+    strategy.addLayer(layer)
+    strategy.addLayer(layer)
+    expect(draw).toHaveBeenCalledTimes(1)
+    expect(overlay.show).toHaveBeenLastCalledWith(false)
+    strategy.toggleLayerVisibility('route', true)
+    expect(overlay.show).toHaveBeenLastCalledWith(true)
+
+    strategy.addLayer(layer, true)
+    expect(overlay.remove).toHaveBeenCalledTimes(1)
+    strategy.removeLayer('route')
+    expect(strategy.mapInstance.getLayer('route')).toBeUndefined()
+  })
+
+  it('draws Mapbox light expressions for the theme, and follows a change of theme', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const draw = vi.fn((_name: string, _look: any) => overlay)
+    Object.assign(engine.map, { overlay: draw })
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    strategy.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    strategy.addLayer({ configuration: { id: 'dots', type: 'circle', source: 'places', paint: {
+      'circle-radius': 5,
+      'circle-stroke-color': ['interpolate', ['linear'], ['measure-light', 'brightness'], 0.25, 'black', 0.3, 'white'],
+    } } } as any)
+    expect(draw.mock.calls[0][1].circles).toMatchObject({ radius: 5, edge: 'white' })
+
+    strategy.mapInstance.setPaintProperty('dots', 'circle-radius', 9)
+    const restyled = heard('restyle')
+    strategy.setMapTheme(MapTheme.DARK)
+    expect(overlay.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ circles: { radius: 9, edge: 'black' } }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(restyled).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends the switches made together as one complete look', async () => {
+    const engine = fakeEngine()
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.setLook.mockClear()
+
+    strategy.setPoiLabels(false)
+    strategy.setRoadLabels(true)
+    strategy.setMap3dObjects(false)
+    strategy.setShadowMode(ShadowMode.OFF)
+    strategy.setMap3dTerrain(false)
+    strategy.setMapProjection(MapProjection.MERCATOR)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(engine.map.setLook).toHaveBeenCalledTimes(1)
+    expect(engine.map.setLook).toHaveBeenCalledWith(expect.objectContaining({
+      theme: expect.any(String),
+      dark: false,
+      terrain: false,
+      shape: 'flat',
+      show: { trees: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
+    }))
+  })
+
+  it('gives a tap to the layer under it, and to the map when no layer takes it', async () => {
+    const engine = fakeEngine()
+    const click = heard('click')
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const saved = vi.fn(event => event.originalEvent.stopPropagation())
+    strategy.mapInstance.on('click', 'saved', saved)
+    const tap = (source: string) => engine.fire('tap', {
+      at, screen: { x: 1, y: 2 }, hits: [{ kind: 'overlay', key: '7', at, source, properties: { id: '7' } }],
+    })
+
+    tap('saved')
+    expect(saved.mock.calls[0][0].features).toEqual([{ properties: { id: '7' } }])
+    expect(click).not.toHaveBeenCalled()
+    tap('other')
+    expect(click).toHaveBeenCalledTimes(1)
+    strategy.mapInstance.off('click', 'saved', saved)
+    tap('saved')
+    expect(saved).toHaveBeenCalledTimes(1)
   })
 
   it('leaves places alone while a tool takes the raw click', async () => {
@@ -233,5 +337,38 @@ describe('ResselStrategy', () => {
     engine.map.visibleArea.mockReturnValue([{ lon: 177, lat: -1 }, { lon: -179, lat: 1 }])
 
     expect(strategy.mapInstance.getBounds()!.toArray()).toEqual([[177, -1], [181, 1]])
+  })
+
+  it('reports a gesture as a drag, and a camera jump with what came with it', async () => {
+    const engine = fakeEngine()
+    const map = create(engine.module).mapInstance
+    await vi.advanceTimersByTimeAsync(0)
+    const heardOf: [string, unknown][] = []
+    for (const type of ['dragstart', 'moveend', 'dragend']) map.on(type, (event: unknown) => heardOf.push([type, event]))
+
+    map.jumpTo({ zoom: 15 }, { followFrame: true })
+    engine.turn(0, 'app')
+    engine.turn(10, 'person')
+
+    expect(heardOf).toEqual([
+      ['moveend', { followFrame: true }],
+      ['dragstart', { originalEvent: true }],
+      ['moveend', { originalEvent: true }],
+      ['dragend', { originalEvent: true }],
+    ])
+  })
+
+  it('hides places and stations while navigating, and shows them after', async () => {
+    const engine = fakeEngine()
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const names = () => (engine.map.setLook.mock.lastCall as any)[0].show?.names ?? {}
+
+    expect(strategy.muteForGuidance(true)).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(Object.values(names())).toContain(false)
+    strategy.muteForGuidance(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(Object.values(names())).not.toContain(false)
   })
 })

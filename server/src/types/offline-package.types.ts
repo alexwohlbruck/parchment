@@ -131,10 +131,42 @@ export const STREET_FLAGS = {
   CAR_FREE: 64,
   /** A busy road: primary, secondary or trunk. */
   BUSY: 128,
+  CAR: 256,
+  /** Cars may only drive from `from` to `to`. */
+  CAR_FORWARD_ONLY: 512,
+  /** Cars may only drive from `to` to `from`. */
+  CAR_BACKWARD_ONLY: 1024,
 } as const
 
+/** Road class of a driving edge, 4 bits at `ROAD_CLASS_SHIFT` of its flags. */
+export const ROAD_CLASS_SHIFT = 11
+export const ROAD_CLASS_MASK = 0xf
+/** Tagged `maxspeed` in km/h, 8 bits at `MAXSPEED_SHIFT` of its flags; 0 when untagged. */
+export const MAXSPEED_SHIFT = 15
+export const MAXSPEED_MASK = 0xff
+
+export const ROAD_CLASS = {
+  OTHER: 0,
+  MOTORWAY: 1,
+  TRUNK: 2,
+  PRIMARY: 3,
+  SECONDARY: 4,
+  TERTIARY: 5,
+  UNCLASSIFIED: 6,
+  RESIDENTIAL: 7,
+  LIVING_STREET: 8,
+  SERVICE: 9,
+  LINK: 10,
+} as const
+
+/** km/h by `ROAD_CLASS`, for edges with no `maxspeed`. */
+export const ROAD_CLASS_DEFAULT_SPEED_KMH = [30, 105, 85, 65, 55, 45, 40, 30, 10, 15, 45] as const
+
+export const STREET_RESTRICTION_KIND = { NO: 0, ONLY: 1 } as const
+
 /**
- * A walk and bike street graph. Integers are coordinates × 1e6.
+ * A walk and bike street graph, or with `profile: 'driving'` a driving one.
+ * Integers are coordinates × 1e6.
  *
  * - `nodes`: flat `[lng, lat, …]`, delta-encoded across the whole array per axis.
  * - `edges`: flat records of 6 — `from`, `to` (node indexes), length in
@@ -143,12 +175,18 @@ export const STREET_FLAGS = {
  * - `shapes`: the intermediate points of every edge in order, flat
  *   `[lng, lat, …]`, each delta-encoded from the previous point of its edge
  *   (the first from the edge's `from` node).
+ * - `restrictions` (driving only): flat records of 3 — from edge, to edge
+ *   (edge indexes), `STREET_RESTRICTION_KIND`. The via node is the node the
+ *   two edges share.
  */
 export interface StreetsPackage extends PackageHeader {
   nodes: number[]
   edges: number[]
   shapes: number[]
   names: string[]
+  profile?: 'driving'
+  restrictions?: number[]
 }
 
 export const STREET_EDGE_STRIDE = 6
+export const STREET_RESTRICTION_STRIDE = 3

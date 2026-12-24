@@ -406,7 +406,8 @@
               },
               "ressel": {
                 "name": "Ressel",
-                "description": "Experimental 3D map, without Parchment's overlays"
+                "description": "Experimental 3D map, with some of Parchment's features still missing",
+                "failed": "Ressel couldn't start, so the map is back on MapLibre"
               }
             }
           }

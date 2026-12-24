@@ -56,9 +56,19 @@ export interface ResselCamera {
   setCovered(covered: Partial<Insets>, options?: { move?: boolean }): void
 }
 
+export type ResselNameGroup =
+  | 'places' | 'nature' | 'roads' | 'routes' | 'airports' | 'food' | 'shops' | 'culture'
+  | 'health' | 'transport' | 'outdoors' | 'education' | 'lodging' | 'civic' | 'other'
+
 export interface ResselLook {
   theme: string
   dark: boolean
+  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shadows', boolean>> & {
+    names?: Partial<Record<ResselNameGroup, boolean>>
+  }
+  terrain?: boolean
+  /** `auto` is a globe from afar and flat near the streets. */
+  shape?: 'flat' | 'auto'
 }
 
 export interface ResselHit {
@@ -68,6 +78,9 @@ export interface ResselHit {
   at: ResselPosition
   /** Only on a place. */
   osm?: { type: 'node' | 'way' | 'relation'; id: string }
+  /** Only on something the app drew: the name of its overlay. */
+  source?: string
+  properties?: Record<string, unknown>
 }
 
 export interface ResselCameraEvent {
@@ -94,10 +107,12 @@ export interface ResselEvents {
   error: { error: Error; source?: string }
 }
 
+export type ResselAnchor = 'center' | 'bottom' | 'bottom-left' | 'bottom-right'
+
 export interface ResselMarkerState {
   at: ResselPosition
   stand: 'ground' | 'surface'
-  anchor: 'center' | 'bottom'
+  anchor: ResselAnchor
   draggable: boolean
   heading: number
   turnsWith: 'map' | 'screen'
@@ -136,6 +151,40 @@ export interface ResselOverlay {
   remove(): void
 }
 
+export interface ResselRouteOptions {
+  path: [lon: number, lat: number][]
+  /** The app's own metres at each point. */
+  along: number[]
+  /** Colours as `#rrggbb`, each up to so many metres along. */
+  legs: { until: number; color: string; casing: string }[]
+  /** Metres to the right of the path to draw it. */
+  beside: number
+  levels: { from: number; until: number; on: 'bridge' | 'ground' }[]
+}
+
+export interface ResselRoute {
+  /** Metres along it everything before which is behind. */
+  progress: number
+  set(options: ResselRouteOptions): void
+  remove(): void
+}
+
+export interface ResselVehicle {
+  /** With `route` and `along` it stands where the route runs, on a bridge or under it. */
+  pose: { at: ResselPosition; heading: number; route?: ResselRoute; along?: number } | undefined
+  set(options: { model: string; color: string }): void
+  remove(): void
+}
+
+/** Made whole or not at all. */
+export interface ResselStyleChange {
+  /** Null takes a layer away. */
+  layers?: Record<string, null>
+  /** On top, or under the layer named in `before`. */
+  add?: object[]
+  sources?: Record<string, object>
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -144,6 +193,15 @@ export interface ResselMap {
   attach(element: HTMLElement, state: Partial<ResselMarkerState> & { at: ResselPosition }): ResselMarker
   /** Absent in modules from before overlays. Throws on a look it cannot use. */
   overlay?(name: string, look: ResselOverlayLook): ResselOverlay
+  /** These three are absent in modules from before navigation. */
+  route?(options: ResselRouteOptions): ResselRoute
+  addVehicleModel?(name: string, model: { vertices: Float32Array; length: number; width: number; pixels: number }): void
+  vehicle?(options: { model: string; color: string }): ResselVehicle
+  /** Sources and layers as the MapLibre style specification writes them; resolves to notes on what was not drawn. Absent in older modules. */
+  addStyleLayers?(name: string, layers: { sources?: Record<string, object>; layers: object[] }, options?: { slot?: 'ground' | 'road' }): Promise<string[]>
+  changeStyleLayers?(name: string, change: ResselStyleChange): Promise<string[]>
+  removeStyleLayers?(name: string): void
+  setStyleData?(name: string, source: string, data: object | string): Promise<void>
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */

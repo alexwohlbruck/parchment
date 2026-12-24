@@ -130,6 +130,7 @@ export class BarrelmanGraphHopperAdapter {
       minElevation: path.elevation_stats?.minElevation,
       // Per-edge data
       edgeSegments,
+      ...(path.structures && { structures: path.structures }),
     }
 
     return {

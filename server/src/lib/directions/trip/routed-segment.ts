@@ -12,5 +12,6 @@ export function routedLegFields(leg: RouteLeg) {
     maxElevation: leg.maxElevation,
     minElevation: leg.minElevation,
     edgeSegments: leg.edgeSegments,
+    ...(leg.structures && { structures: leg.structures }),
   }
 }

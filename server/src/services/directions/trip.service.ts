@@ -2781,6 +2781,7 @@ export class TripService {
           seg.maxElevation = leg.maxElevation
           seg.minElevation = leg.minElevation
           seg.edgeSegments = leg.edgeSegments
+          seg.structures = leg.structures
 
           // Fare validation delay: passing a fare-controlled entrance
           // (turnstiles at subway entrances) costs real time. Counted as
@@ -2885,6 +2886,7 @@ export class TripService {
           seg.maxElevation = leg.maxElevation
           seg.minElevation = leg.minElevation
           seg.edgeSegments = leg.edgeSegments
+          seg.structures = leg.structures
         } catch {
           // GraphHopper failure — the MOTIS leg stands
         }

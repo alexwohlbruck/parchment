@@ -39,6 +39,7 @@ async function segmentRoutes(request: RerouteRequest, alternatives?: number): Pr
       geometry: leg.geometry as Coordinate[],
       instructions: leg.instructions ?? [],
       edgeSegments: leg.edgeSegments,
+      ...(leg.structures && { structures: leg.structures }),
     }))
 }
 

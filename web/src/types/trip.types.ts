@@ -1,5 +1,5 @@
 import type { UserVehicleDto } from '@server/types/vehicle.types'
-import type { RouteEdgeSegment } from '@/types/directions.types'
+import type { RouteEdgeSegment, RouteStructure } from '@/types/directions.types'
 import type { DrivingSide, InstructionLanePlan, LaneGeometry } from '@server/types/unified-routing.types'
 import type {
   VehicleType,
@@ -156,6 +156,7 @@ export interface TripSegment {
   co2?: number // grams
   details?: SegmentDetails
   edgeSegments?: RouteEdgeSegment[]
+  structures?: RouteStructure[]
   drivingSide?: DrivingSide
   laneGeometry?: LaneGeometry
   lanePlan?: InstructionLanePlan[]

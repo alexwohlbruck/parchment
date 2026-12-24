@@ -6,12 +6,13 @@ import { SplitIcon } from 'lucide-vue-next'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import { comparingEngines } from '@/dev/engines/engine-comparison'
-import { hasRessel } from '@/lib/map/ressel/load-ressel'
+import { useMapService } from '@/services/map/map.service'
 import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine } from '@/types/map.types'
 
 const router = useRouter()
 const mapStore = useMapStore()
+const { canUseResselEngine } = useMapService()
 
 function compare() {
   comparingEngines.value = true
@@ -20,7 +21,7 @@ function compare() {
 </script>
 
 <template>
-  <SettingsSection v-if="hasRessel" id="engine-comparison" title="Compare engines">
+  <SettingsSection v-if="canUseResselEngine" id="engine-comparison" title="Compare engines">
     <SettingsItem
       title="Ressel over MapLibre"
       description="One camera, with a divider to drag between them. MapLibre must be the map in use."

@@ -20,6 +20,7 @@ import {
   isPortolanPath,
   isSourceName,
   isTileCoord,
+  isTileSource,
 } from '../../lib/tiles/tile-path'
 import { badTileRequest } from '../../services/tiles/tile-proxy-response'
 import {
@@ -222,7 +223,7 @@ app.get(
   '/barrelman/:source/:z/:x/:y',
   async ({ params, query, headers }) => {
     const { source, z, x, y } = params
-    if (!isSourceName(source) || !isTileCoord(z, x, y)) return badTileRequest()
+    if (!isTileSource(source) || !isTileCoord(z, x, y)) return badTileRequest()
     return proxyMartinTile(params, {
       decks: query.decks === '1',
       acceptEncoding: headers['accept-encoding'],

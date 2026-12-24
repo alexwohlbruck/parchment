@@ -489,6 +489,13 @@ describe('GET /proxy/barrelman/objects/models', () => {
 })
 
 describe('GET /proxy/barrelman/:source/:z/:x/:y', () => {
+  test('passes several sources on as one tile', async () => {
+    const res = await req(app).get('/proxy/barrelman/street_trees,tree_rows/14/4823/6160')
+
+    expect(res.status).toBe(200)
+    expect(fetchCalls).toEqual(['https://barrelman.test/tiles/street_trees,tree_rows/14/4823/6160'])
+  })
+
   test('proxies to the Barrelman host under /tiles', async () => {
     configuredIntegrations = [
       {

@@ -150,6 +150,27 @@ describe('ResselStrategy', () => {
     expect(strategy.mapInstance.getLayer('route')).toBeUndefined()
   })
 
+  it('gives a tap to the layer under it, and to the map when no layer takes it', async () => {
+    const engine = fakeEngine()
+    const click = heard('click')
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const saved = vi.fn(event => event.originalEvent.stopPropagation())
+    strategy.mapInstance.on('click', 'saved', saved)
+    const tap = (source: string) => engine.fire('tap', {
+      at, screen: { x: 1, y: 2 }, hits: [{ kind: 'overlay', key: '7', at, source, properties: { id: '7' } }],
+    })
+
+    tap('saved')
+    expect(saved.mock.calls[0][0].features).toEqual([{ properties: { id: '7' } }])
+    expect(click).not.toHaveBeenCalled()
+    tap('other')
+    expect(click).toHaveBeenCalledTimes(1)
+    strategy.mapInstance.off('click', 'saved', saved)
+    tap('saved')
+    expect(saved).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves places alone while a tool takes the raw click', async () => {
     const engine = fakeEngine()
     const clicked = heard('click')

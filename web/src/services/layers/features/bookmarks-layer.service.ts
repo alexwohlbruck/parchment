@@ -130,6 +130,8 @@ export function useBookmarksLayerService() {
       }
     }
 
+    if (!map.getStyle()) return
+
     // Rasterizing a glyph is async, so a place saved with a not-yet-seen icon
     // draws as a bare dot for a frame or two before the glyph lands.
     void ensureIconImages(map, savedPlaceIconSpecs(places)).then(() => {

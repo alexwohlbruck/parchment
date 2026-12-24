@@ -1,4 +1,5 @@
 import { useMapService } from '@/services/map/map.service'
+import { mapEventBus } from '@/lib/event-bus'
 
 export interface OverlayLayer {
   id: string
@@ -15,6 +16,16 @@ export interface OverlayContent {
   gradientSources?: string[]
   /** Bottom to top. */
   layers: OverlayLayer[]
+}
+
+/** Calls back whenever overlays have to go up again: after a basemap swap or a change of engine. Returns how to stop. */
+export function onOverlaysNeeded(redraw: () => void) {
+  mapEventBus.on('style.load', redraw)
+  mapEventBus.on('overlays.ready', redraw)
+  return () => {
+    mapEventBus.off('style.load', redraw)
+    mapEventBus.off('overlays.ready', redraw)
+  }
 }
 
 /**

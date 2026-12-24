@@ -58,6 +58,7 @@ export class ResselStrategy extends MapStrategy {
     this.mapInstance.on('load', () => {
       this.applyLook()
       mapEventBus.emit('load', this.mapInstance as any)
+      if (this.mapInstance.overlays) mapEventBus.emit('overlays.ready', this.mapInstance as any)
     })
     this.mapInstance.on('error', onFailure)
     this.mapInstance.on('move', () => mapEventBus.emit('move', this.camera()))

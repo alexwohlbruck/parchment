@@ -1,0 +1,406 @@
+import type { FitBoundsOptions, LngLat } from '@/types/map.types'
+import type {
+  Insets,
+  ResselCameraState,
+  ResselMap,
+  ResselMarker,
+  ResselMarkerState,
+  ResselModule,
+  ResselOptions,
+  ResselPosition,
+  ScreenPoint,
+} from '@/types/ressel.types'
+import { unprojectPoint } from '@/lib/map/immersive/immersive-camera'
+import { boundsObject, lngLatObject, toLngLat, toPoint, type PointLike } from '@/lib/map/camera/point-like'
+
+const EASE_SECONDS = 0.3
+const UNCOVERED: Insets = { top: 0, right: 0, bottom: 0, left: 0 }
+
+const position = (value: unknown): ResselPosition => {
+  const { lng, lat } = toLngLat(value)
+  return { lon: lng, lat }
+}
+export const lngLat = ({ lon, lat }: ResselPosition): LngLat => ({ lng: lon, lat })
+
+type Listener = (event?: any) => void
+
+const seconds = (milliseconds?: number) => (milliseconds === undefined ? undefined : milliseconds / 1000)
+
+interface CameraRequest {
+  center?: unknown
+  zoom?: number
+  bearing?: number
+  pitch?: number
+  duration?: number
+  animate?: boolean
+  padding?: Partial<Insets>
+}
+
+/**
+ * Ressel behind the slice of MapLibre's `Map` API the app calls on
+ * `mapInstance`: camera, projection, events and DOM markers. It has no style,
+ * so lookups of one find nothing and features drawn with style layers stay off.
+ */
+export class ResselMapFacade {
+  readonly canvas = document.createElement('canvas')
+  engine: ResselMap | null = null
+
+  /** The camera before the engine is up, and after it is gone. */
+  private camera: ResselCameraState
+  private movedEarly = false
+  private listeners = new Map<string, Set<Listener>>()
+  private markers = new Set<ResselMarkerFacade>()
+  private covered = UNCOVERED
+  private moving = false
+  private bearingAtStart = 0
+  private destroyed = false
+
+  constructor(readonly container: HTMLElement, module: ResselModule, options: ResselOptions) {
+    this.camera = options.camera
+    this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none'
+    container.appendChild(this.canvas)
+
+    void module.Ressel.open(this.canvas, options).then(engine => {
+      if (this.destroyed) {
+        engine.destroy()
+        return
+      }
+      if (this.movedEarly) engine.camera.jump(this.camera)
+      this.engine = engine
+      if (this.covered !== UNCOVERED) engine.camera.setCovered(this.covered)
+      engine.on('camerastart', ({ camera }) => {
+        this.moving = true
+        this.bearingAtStart = camera.bearing
+      })
+      engine.on('camera', () => this.emit('move'))
+      engine.on('cameraend', ({ camera, cause }) => {
+        this.moving = false
+        this.emit('moveend')
+        if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend')
+      })
+      engine.on('tap', ({ hits, at, screen }) => {
+        if (at) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
+      })
+      engine.on('press', ({ at, screen, pointer }) => {
+        if (at) this.emit('contextmenu', { lngLat: lngLat(at), point: screen, pointer })
+      })
+      engine.on('error', ({ error, source }) => {
+        console.error('[ressel]', error)
+        if (source === 'graphics') this.emit('error', { error })
+      })
+      for (const marker of this.markers) marker.attach(engine)
+      this.emit('load')
+    }).catch(error => {
+      if (this.destroyed) return
+      console.error('[ressel] could not start', error)
+      this.emit('error', { error })
+    })
+  }
+
+  on(type: string, listener: Listener) {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set())
+    this.listeners.get(type)!.add(listener)
+    return this
+  }
+
+  off(type: string, listener: Listener) {
+    this.listeners.get(type)?.delete(listener)
+    return this
+  }
+
+  once(type: string, listener: Listener) {
+    const wrapped: Listener = event => {
+      this.off(type, wrapped)
+      listener(event)
+    }
+    return this.on(type, wrapped)
+  }
+
+  private emit(type: string, event?: unknown) {
+    for (const listener of [...(this.listeners.get(type) ?? [])]) listener(event)
+  }
+
+  private get state(): ResselCameraState {
+    return this.engine?.camera.state ?? this.camera
+  }
+
+  getCenter() {
+    return lngLatObject(lngLat(this.state.center))
+  }
+
+  getZoom() {
+    return this.state.zoom
+  }
+
+  getBearing() {
+    return this.state.bearing
+  }
+
+  getPitch() {
+    return this.state.pitch
+  }
+
+  getCanvas() {
+    return this.canvas
+  }
+
+  getCanvasContainer() {
+    return this.container
+  }
+
+  getContainer() {
+    return this.container
+  }
+
+  project(place: unknown): ScreenPoint {
+    return this.engine?.project(position(place)) ?? { x: NaN, y: NaN }
+  }
+
+  unproject(point: PointLike) {
+    const place = this.engine?.unproject(toPoint(point))
+    return place ? lngLatObject(lngLat(place)) : null
+  }
+
+  getBounds() {
+    const area = this.engine?.visibleArea()
+    if (!area?.length) return null
+    // An outline across the date line goes on past 180 instead of around the world.
+    const lons = area.map(({ lon }) => lon + 360 * Math.round((this.state.center.lon - lon) / 360))
+    const lats = area.map(({ lat }) => lat)
+    return boundsObject({
+      west: Math.min(...lons),
+      east: Math.max(...lons),
+      south: Math.min(...lats),
+      north: Math.max(...lats),
+    })
+  }
+
+  private target({ center, zoom, bearing, pitch }: CameraRequest): Partial<ResselCameraState> {
+    return {
+      ...(center !== undefined && { center: position(center) }),
+      ...(zoom !== undefined && { zoom }),
+      ...(bearing !== undefined && { bearing }),
+      ...(pitch !== undefined && { pitch }),
+    }
+  }
+
+  jumpTo(request: CameraRequest) {
+    const camera = this.engine?.camera
+    if (!camera) {
+      this.camera = { ...this.camera, ...this.target(request) }
+      this.movedEarly = true
+      return
+    }
+    // The centre is held before the covered part changes what the middle is.
+    const target = { center: camera.state.center, ...this.target(request) }
+    if (request.padding) this.setPadding(request.padding)
+    camera.jump(target)
+  }
+
+  flyTo(request: CameraRequest) {
+    const camera = this.engine?.camera
+    if (!camera || request.animate === false || request.duration === 0) {
+      this.jumpTo(request)
+      return
+    }
+    if (request.padding) this.setPadding(request.padding)
+    void camera.fly(this.target(request), { seconds: seconds(request.duration) })
+  }
+
+  easeTo(request: CameraRequest) {
+    const camera = this.engine?.camera
+    if (!camera || request.animate === false || request.duration === 0) {
+      this.jumpTo(request)
+      return
+    }
+    if (request.padding) this.setPadding(request.padding)
+    void camera.ease(this.target(request), { seconds: seconds(request.duration) ?? EASE_SECONDS })
+  }
+
+  /** Seen from straight above unless a bearing or pitch is given. */
+  fitBounds([[west, south], [east, north]]: [[number, number], [number, number]], options: FitBoundsOptions = {}) {
+    const camera = this.engine?.camera
+    if (!camera) return
+    const bounds = { west, south, east, north }
+    const { padding = 0, maxZoom, bearing = 0, pitch = 0, duration = 1000 } = options
+    const frame = { maxZoom, bearing, pitch }
+    const instant = options.animate === false || duration === 0
+    if (typeof padding === 'number' && !instant) {
+      void camera.show(bounds, { ...frame, margin: padding, seconds: duration / 1000 })
+      return
+    }
+    const to = typeof padding === 'number'
+      ? camera.frame(bounds, { ...frame, margin: padding })
+      : this.framedBeside(padding, () => camera.frame(bounds, { ...frame, margin: 0 }))
+    if (instant) camera.jump(to)
+    else void camera.fly(to, { seconds: duration / 1000 })
+  }
+
+  /** Frames with other margins on each side: they count as covered while framing, and the centre is moved back afterwards. */
+  private framedBeside(margins: Partial<Insets>, frame: () => ResselCameraState): ResselCameraState {
+    const camera = this.engine!.camera
+    const { top, right, bottom, left } = { ...UNCOVERED, ...margins }
+    const { covered } = this
+    camera.setCovered({
+      top: covered.top + top,
+      right: covered.right + right,
+      bottom: covered.bottom + bottom,
+      left: covered.left + left,
+    }, { move: false })
+    const state = frame()
+    camera.setCovered(covered, { move: false })
+    const viewport = { width: this.container.clientWidth, height: this.container.clientHeight || 1 }
+    const center = unprojectPoint(
+      { x: (viewport.width + right - left) / 2, y: (viewport.height + bottom - top) / 2 },
+      { ...state, center: lngLat(state.center) },
+      viewport,
+    )
+    return center ? { ...state, center: position(center) } : state
+  }
+
+  zoomIn() {
+    this.easeTo({ zoom: this.getZoom() + 1 })
+  }
+
+  zoomOut() {
+    this.easeTo({ zoom: this.getZoom() - 1 })
+  }
+
+  /** The engine watches its canvas itself. */
+  resize() {}
+
+  getPadding(): Insets {
+    return { ...this.covered }
+  }
+
+  setPadding(padding: Partial<Insets>) {
+    this.covered = { ...this.covered, ...padding }
+    this.engine?.camera.setCovered(this.covered)
+  }
+
+  isMoving() {
+    return this.moving
+  }
+
+  isStyleLoaded() {
+    return !!this.engine
+  }
+
+  loaded() {
+    return !!this.engine
+  }
+
+  getStyle() {
+    return undefined
+  }
+
+  getSource() {
+    return undefined
+  }
+
+  getLayer() {
+    return undefined
+  }
+
+  addMarker(marker: ResselMarkerFacade) {
+    this.markers.add(marker)
+    if (this.engine) marker.attach(this.engine)
+  }
+
+  removeMarker(marker: ResselMarkerFacade) {
+    this.markers.delete(marker)
+  }
+
+  remove() {
+    this.destroyed = true
+    this.listeners.clear()
+    this.camera = this.state
+    for (const marker of [...this.markers]) marker.remove()
+    this.engine?.destroy()
+    this.engine = null
+    this.canvas.remove()
+  }
+}
+
+type MarkerChange = Partial<Pick<ResselMarkerState, 'at' | 'heading' | 'turnsWith' | 'offset'>>
+
+/** A DOM element the engine holds at a place, with the slice of MapLibre's `Marker` the app uses. */
+export class ResselMarkerFacade {
+  private map: ResselMapFacade | null = null
+  private marker: ResselMarker | null = null
+  private state: MarkerChange & { at: ResselPosition } = { at: { lon: 0, lat: 0 } }
+  private dragListeners: ['drag' | 'dragend', () => void][] = []
+
+  constructor(readonly element: HTMLElement, private readonly draggable = false) {}
+
+  attach(engine: ResselMap) {
+    this.marker = engine.attach(this.element, {
+      stand: 'surface',
+      anchor: 'center',
+      draggable: this.draggable,
+      ...this.state,
+    })
+    for (const [event, listener] of this.dragListeners) this.listen(event, listener)
+  }
+
+  private listen(event: 'drag' | 'dragend', listener: () => void) {
+    this.marker!.on(event, ({ at }) => {
+      this.state.at = at
+      listener()
+    })
+  }
+
+  private set(change: MarkerChange) {
+    Object.assign(this.state, change)
+    this.marker?.set(change)
+    return this
+  }
+
+  setLngLat(place: unknown) {
+    return this.set({ at: position(place) })
+  }
+
+  getLngLat() {
+    return lngLatObject(lngLat(this.state.at))
+  }
+
+  getElement() {
+    return this.element
+  }
+
+  addTo(map: ResselMapFacade) {
+    this.map = map
+    map.addMarker(this)
+    return this
+  }
+
+  remove() {
+    this.marker?.remove()
+    this.marker = null
+    this.map?.removeMarker(this)
+    this.map = null
+    return this
+  }
+
+  on(event: 'drag' | 'dragend', listener: () => void) {
+    this.dragListeners.push([event, listener])
+    if (this.marker) this.listen(event, listener)
+    return this
+  }
+
+  setOffset(offset: [number, number]) {
+    return this.set({ offset })
+  }
+
+  setRotation(heading: number) {
+    return this.set({ heading })
+  }
+
+  setRotationAlignment(alignment: 'map' | 'viewport' | 'auto') {
+    return this.set({ turnsWith: alignment === 'map' ? 'map' : 'screen' })
+  }
+
+  setPitchAlignment() {
+    return this
+  }
+}

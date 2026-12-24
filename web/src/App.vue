@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { comparingEngines } from '@/dev/engines/engine-comparison'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { DialogType } from '@/types/app.types'
@@ -136,6 +137,10 @@ watch(
     if (isDev) shadePopoverOpen.value = sessionStorage.getItem('dev:shade-popover') === '1'
   },
 )
+
+const EngineComparison = isDev
+  ? defineAsyncComponent(() => import('@/dev/engines/EngineComparison.vue'))
+  : null
 
 const { openExternalLink } = useExternalLink()
 
@@ -353,6 +358,7 @@ function setNavTransitioning(value: boolean) {
   <RouteDialog />
   <component :is="ImpersonationBanner" v-if="isDev" />
   <component :is="BuildingShadePopover" v-if="shadePopoverOpen" />
+  <component :is="EngineComparison" v-if="isDev && comparingEngines" />
   <OnboardingDialog
     v-if="authStore.needsOnboarding || onboardingFinishing"
     @finishing="onboardingFinishing = $event"

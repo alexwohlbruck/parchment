@@ -466,7 +466,36 @@ describe('GET /proxy/barrelman/landmarks/models/:file', () => {
   })
 })
 
+describe('GET /proxy/barrelman/objects/models', () => {
+  test('names the current pack with the key kept server-side', async () => {
+    fetchResponses = [Response.json({ file: 'objects.0123456789ab.pack' }, { headers: { 'cache-control': 'public, max-age=300' } })]
+
+    const res = await req(app).get('/proxy/barrelman/objects/models')
+
+    expect(fetchCalls[0]).toBe('https://barrelman.test/tiles/objects/models')
+    expect(fetchHeaders[0]!.Authorization).toBe('Bearer barrelman-key')
+    expect(res.headers.get('cache-control')).toBe('public, max-age=300')
+    expect(res.body).toEqual({ file: 'objects.0123456789ab.pack' })
+  })
+
+  test('passes a pack on and refuses any other file', async () => {
+    const pack = await req(app).get('/proxy/barrelman/objects/models/objects.0123456789ab.pack')
+    const other = await req(app).get('/proxy/barrelman/objects/models/..%2F..%2Fadmin')
+
+    expect(pack.status).toBe(200)
+    expect(other.status).toBe(404)
+    expect(fetchCalls).toEqual(['https://barrelman.test/tiles/objects/models/objects.0123456789ab.pack'])
+  })
+})
+
 describe('GET /proxy/barrelman/:source/:z/:x/:y', () => {
+  test('passes several sources on as one tile', async () => {
+    const res = await req(app).get('/proxy/barrelman/street_trees,tree_rows/14/4823/6160')
+
+    expect(res.status).toBe(200)
+    expect(fetchCalls).toEqual(['https://barrelman.test/tiles/street_trees,tree_rows/14/4823/6160'])
+  })
+
   test('proxies to the Barrelman host under /tiles', async () => {
     configuredIntegrations = [
       {

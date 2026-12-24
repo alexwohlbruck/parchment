@@ -69,6 +69,9 @@ import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
 import type { ImmersiveStrategy } from '@/services/map/strategies/immersive-strategy'
+import type { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
+import { hasRessel, loadRessel } from '@/lib/map/ressel/load-ressel'
+import type { ResselModule } from '@/types/ressel.types'
 import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
 import { mapEventBus } from '@/lib/event-bus'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
@@ -89,9 +92,12 @@ import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-sta
 // pick the Mapbox engine ever run it. It loads the first time that engine is
 // asked for; MapLibre, the default (and the embed's only engine), never waits
 // on it.
-// The experimental ImmersiveMap engine loads the same way.
+// The experimental ImmersiveMap and Ressel engines load the same way.
 let mapboxStrategyClass: typeof MapboxStrategy | undefined
 let immersiveStrategyClass: typeof ImmersiveStrategy | undefined
+let ressel: { module: ResselModule; Strategy: typeof ResselStrategy } | undefined
+/** Set when Ressel did not load or start, so the map falls back to MapLibre until it is chosen again. */
+let resselFailed = false
 
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
 function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
@@ -104,6 +110,17 @@ function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
     return import('@/services/map/strategies/immersive-strategy').then(m => {
       immersiveStrategyClass = m.ImmersiveStrategy
     })
+  }
+  if (mapEngine === MapEngine.RESSEL && !ressel) {
+    return Promise.all([loadRessel(), import('@/services/map/strategies/ressel-strategy')]).then(
+      ([module, { ResselStrategy: Strategy }]) => {
+        ressel = { module, Strategy }
+      },
+      error => {
+        console.error('[map] Ressel failed to load', error)
+        resselFailed = true
+      },
+    )
   }
   return undefined
 }
@@ -202,6 +219,17 @@ function mapService() {
         return new mapboxStrategyClass!(container, options, accessToken, languageCode)
       case MapEngine.IMMERSIVE:
         return new immersiveStrategyClass!(container as HTMLElement, options, languageCode)
+      case MapEngine.RESSEL:
+        return new ressel!.Strategy(container as HTMLElement, {
+          module: ressel!.module,
+          settings: options,
+          tileRoot: `${api.defaults.baseURL}/proxy/barrelman`,
+          language: languageCode,
+          onFailure: () => {
+            resselFailed = true
+            setMapEngine(MapEngine.MAPLIBRE)
+          },
+        })
       case MapEngine.MAPLIBRE: {
         // Route tile requests through the Parchment server's proxy to avoid
         // CORS issues with the Barrelman tile server.  The proxy handles
@@ -243,13 +271,21 @@ function mapService() {
   const canUseImmersiveEngine = computed(() =>
     hasWebGpu && authService.hasPermission(PermissionId.MAP_IMMERSIVE_ENGINE),
   )
+  const canUseResselEngine = computed(() =>
+    hasRessel && authService.hasPermission(PermissionId.MAP_RESSEL_ENGINE),
+  )
 
   /**
    * Resolve the effective engine, falling back to MapLibre when the user
-   * does not have premium access to Mapbox.
+   * may not use the one asked for or it failed to start.
    */
   function resolveEngine(requested: MapEngine): MapEngine {
-    return resolveMapEngine(requested, canUseMapboxEngine.value, canUseImmersiveEngine.value)
+    return resolveMapEngine(
+      requested,
+      canUseMapboxEngine.value,
+      canUseImmersiveEngine.value,
+      canUseResselEngine.value && !resselFailed,
+    )
   }
 
   watch(canUseMapboxEngine, (canUse) => {
@@ -264,6 +300,12 @@ function mapService() {
     }
   })
 
+  watch(canUseResselEngine, (canUse) => {
+    if (!canUse && mapStore.settings.engine === MapEngine.RESSEL) {
+      setMapEngine(MapEngine.MAPLIBRE)
+    }
+  })
+
   function canInitializeMapEngine(mapEngine: MapEngine): boolean {
     switch (mapEngine) {
       case MapEngine.MAPBOX:
@@ -272,6 +314,8 @@ function mapService() {
         return true // MapLibre always works
       case MapEngine.IMMERSIVE:
         return canUseImmersiveEngine.value
+      case MapEngine.RESSEL:
+        return canUseResselEngine.value
       default:
         return false
     }
@@ -281,8 +325,8 @@ function mapService() {
   let mapGeneration = 0
 
   /**
-   * Starts the map. Synchronous, except the first time Mapbox or ImmersiveMap
-   * is used: its code loads first, and the strategy comes back in a promise.
+   * Starts the map. Synchronous, except the first time Mapbox, ImmersiveMap or
+   * Ressel is used: its code loads first, and the strategy comes back in a promise.
    */
   function initializeMap(
     container: HTMLElement,
@@ -1003,14 +1047,18 @@ function mapService() {
       return
     }
     if (mapEngine === MapEngine.IMMERSIVE && !canUseImmersiveEngine.value) return
+    if (mapEngine === MapEngine.RESSEL && !canUseResselEngine.value) return
 
     // The current map stays up while the new engine's code loads, unless
     // another engine is asked for in the meantime.
     const request = ++engineRequest
+    if (mapEngine === MapEngine.RESSEL) resselFailed = false
     const loading = loadMapEngine(mapEngine)
     if (loading) {
       void loading.then(() => {
-        if (request === engineRequest) setMapEngine(mapEngine)
+        if (request !== engineRequest) return
+        if (mapEngine === MapEngine.RESSEL && !ressel) return
+        setMapEngine(mapEngine)
       })
       return
     }
@@ -1670,6 +1718,7 @@ function mapService() {
 
     canUseMapboxEngine,
     canUseImmersiveEngine,
+    canUseResselEngine,
   }
 }
 

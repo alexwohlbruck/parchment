@@ -6,6 +6,7 @@
 
 * 3D trees have rounder, fuller crowns instead of sharp tips.
 * Park benches and picnic tables in 3D have wooden slats, metal frames and their real size.
+* The Cycling layer's Suitability look now shows where a quiet street crosses a busy road. Crossings with traffic signals or all-way stops look safer than unprotected ones.
 
 ### Fixed
 

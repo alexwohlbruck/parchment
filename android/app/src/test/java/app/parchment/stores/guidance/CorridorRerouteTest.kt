@@ -1,6 +1,7 @@
 package app.parchment.stores.guidance
 
 import app.parchment.lib.guidance.Fix
+import app.parchment.lib.guidance.edgeAt
 import app.parchment.lib.offline.CorridorFixture
 import app.parchment.lib.offline.CorridorFixture.at
 import app.parchment.types.Coordinates
@@ -28,17 +29,17 @@ class CorridorRerouteTest {
     private val base = TEST_BASE_MS
     private val main = (0..100).map { at(0.0, it * 10.0) }
 
-    private fun trip(): TripOption {
+    private fun trip(mode: String = "driving"): TripOption {
         val start = Instant.ofEpochMilli(base)
         val instructions = buildJsonArray {
             add(step("start", main.first(), 1000.0, "Main St"))
             add(step("destination", main.last(), 0.0, null))
         }
         val segment = TimelineSegment(
-            "d0", 0, "driving", "driving", start, start.plusSeconds(90), 90.0, 1000.0, geometry = main,
-            raw = buildJsonObject { put("instructions", instructions) },
+            "d0", 0, mode, mode, start, start.plusSeconds(90), 90.0, 1000.0, geometry = main,
+            raw = buildJsonObject { put("instructions", instructions); put("edgeSegments", edges(0.0, 1000.0, 40)) },
         )
-        return TripOption("t", "driving", "driving", 90.0, 1000.0, listOf(segment), start, start.plusSeconds(90), isRecommended = true, rank = 0)
+        return TripOption("t", mode, mode, 90.0, 1000.0, listOf(segment), start, start.plusSeconds(90), isRecommended = true, rank = 0)
     }
 
     private fun step(type: String, at: Coordinates, distance: Double, street: String?) = buildJsonObject {
@@ -101,7 +102,7 @@ class CorridorRerouteTest {
     }
 
     @Test
-    fun `the server's route replaces the local one only when it goes another way`() = runTest {
+    fun `the server's route replaces the local one when it goes another way`() = runTest {
         val device = corridorDevice()
         val store = guidanceStore(device)
         val elsewhere = listOf(at(40.0, 200.0), at(40.0, -400.0), at(0.0, -400.0))
@@ -112,14 +113,66 @@ class CorridorRerouteTest {
     }
 
     @Test
-    fun `the server's route along the same streets keeps the local one`() = runTest {
+    fun `the server's route along the same streets brings its speed limits`() = runTest {
         val device = corridorDevice()
         val store = guidanceStore(device)
         val same = listOf(at(40.0, 200.0), at(200.0, 200.0), at(200.0, 800.0), at(0.0, 800.0), at(0.0, 1000.0))
-        device.reroutes = { _, _, _ -> segment(same, 140.0) }
+        device.reroutes = { _, _, _ -> JsonObject(segment(same, 140.0) + ("edgeSegments" to edges(0.0, 1000.0, 50))) }
         secondsToNewRoute(device, store)
         runCurrent()
-        assertTrue(store.state.value.segments.first().geometry.toString(), store.state.value.segments.first().geometry.size > same.size)
+        assertEquals(50.0, store.state.value.route!!.segments.first().let { edgeAt(store.state.value.route!!, 10.0) }?.speedLimit)
+    }
+
+    @Test
+    fun `a server route the driver has already passed is left alone`() = runTest {
+        val device = corridorDevice()
+        val store = guidanceStore(device)
+        device.reroutes = { _, _, _ -> segment(listOf(at(-300.0, 200.0), at(-300.0, 1000.0), at(0.0, 1000.0)), 100.0) }
+        secondsToNewRoute(device, store)
+        runCurrent()
+        assertTrue(store.state.value.segments.first().geometry.none { it.lng < main.first().lng - 0.001 })
+    }
+
+    @Test
+    fun `a corridor route keeps the old route's speed limits past the rejoin`() = runTest {
+        val device = corridorDevice()
+        val store = guidanceStore(device)
+        secondsToNewRoute(device, store)
+        val route = store.state.value.route!!
+        assertEquals(40.0, edgeAt(route, route.length - 50)?.speedLimit)
+        assertEquals(null, edgeAt(route, 50.0)?.speedLimit)
+    }
+
+    @Test
+    fun `a missing corridor is asked for less and less often`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = guidanceStore(device)
+        store.start(trip(), 0)
+        runCurrent()
+        repeat(600) { fix(device, 0.0, 5.0, 0.0) }
+        assertTrue("${device.corridorRequests.size}", device.corridorRequests.size in 2..6)
+    }
+
+    /** The fix gate holds back a middling fix after a gap at speed, as out of a tunnel; a walk or a ride wants it. */
+    private fun TestScope.accuracyAfterAGap(mode: String): Double? {
+        val device = FakeGuidanceDevice()
+        val store = guidanceStore(device)
+        store.start(trip(mode), 0)
+        runCurrent()
+        for (t in 0..5) fix(device, 0.0, 11.0 * t, 0.0)
+        advanceTimeBy(9_000)
+        device.onFix?.invoke(Fix((base + testScheduler.currentTime) / 1000.0, at(0.0, 80.0), 45.0, null, null))
+        return store.lastFix()?.accuracy
+    }
+
+    @Test
+    fun `the fix gate holds back rough fixes on a drive only`() = runTest {
+        assertEquals(5.0, accuracyAfterAGap("driving"))
+        assertEquals(45.0, accuracyAfterAGap("walking"))
+    }
+
+    private fun edges(from: Double, to: Double, limit: Int) = buildJsonArray {
+        add(buildJsonObject { put("startDistance", from); put("endDistance", to); put("speedLimit", limit) })
     }
 
     private fun segment(points: List<Coordinates>, seconds: Double): JsonObject = buildJsonObject {

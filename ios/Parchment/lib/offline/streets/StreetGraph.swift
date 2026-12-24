@@ -33,6 +33,7 @@ nonisolated final class StreetGraph: @unchecked Sendable {
 
     private let lock = NSLock()
     private var mainNetworks: [Profile: [Bool]] = [:]
+    private var edgeCells: [Int64: [Int]]?
 
     var nodeCount: Int { nodeLng.count }
 
@@ -168,6 +169,38 @@ nonisolated final class StreetGraph: @unchecked Sendable {
         let start = reverse ? edgeTo[e] : edgeFrom[e]
         for i in adjStart[start]..<adjStart[start + 1] where adjEdge[i] == e && adjReverse[i] == reverse { return i }
         preconditionFailure("edge \(e) has no half from node \(start)")
+    }
+
+    /// Edges by the cells they pass through: a highway edge can run kilometres between its nodes.
+    private func cellsOfEdges() -> [Int64: [Int]] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let edgeCells { return edgeCells }
+        var found: [Int64: [Int]] = [:]
+        for e in edgeFrom.indices {
+            let points = edgePoints(e, reverse: false)
+            for (a, b) in zip(points, points.dropFirst()) {
+                let pieces = max(1, Int((max(abs(b[0] - a[0]), abs(b[1] - a[1])) / (Self.cellDegrees / 2)).rounded(.up)))
+                for k in 0...pieces {
+                    let t = Double(k) / Double(pieces)
+                    let key = Self.cellKey(Self.cell(a[0] + (b[0] - a[0]) * t), Self.cell(a[1] + (b[1] - a[1]) * t))
+                    if found[key]?.last != e { found[key, default: []].append(e) }
+                }
+            }
+        }
+        edgeCells = found
+        return found
+    }
+
+    /// Edges that may pass within `maxMeters` of a point; the caller measures them.
+    func edgesNear(lng: Double, lat: Double, maxMeters: Double) -> Set<Int> {
+        let reach = Int((maxMeters / 111_195 / Self.cellDegrees / max(0.2, cos(lat * .pi / 180))).rounded(.up))
+        let cx = Self.cell(lng), cy = Self.cell(lat), cells = cellsOfEdges()
+        var out: Set<Int> = []
+        for dx in -reach...reach {
+            for dy in -reach...reach { out.formUnion(cells[Self.cellKey(cx + dx, cy + dy)] ?? []) }
+        }
+        return out
     }
 
     /// Nodes within `maxMeters` of a point, nearest first.

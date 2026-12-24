@@ -10,7 +10,10 @@ struct CorridorRerouteTests {
 
     private var segment: TimelineSegment {
         let instructions: [JSONValue] = [step("start", main[0], 1000, "Main St"), step("destination", main[main.count - 1], 0, nil)]
-        return GuidanceFixtures.segment("driving", geometry: main, distance: 1000, duration: 90, raw: ["instructions": .array(instructions)])
+        return GuidanceFixtures.segment("driving", geometry: main, distance: 1000, duration: 90, raw: [
+            "instructions": .array(instructions),
+            "edgeSegments": .array([.object(["startDistance": .number(0), "endDistance": .number(1000), "speedLimit": .number(40)])]),
+        ])
     }
 
     private func step(_ type: String, _ at: Coordinates, _ distance: Double, _ street: String?) -> JSONValue {
@@ -35,7 +38,7 @@ struct CorridorRerouteTests {
     }
 
     /// Drives Main St to 1st St, turns right onto it, and counts seconds until a local route replaces the old one.
-    private func secondsToLocalRoute(_ corridor: TripCorridor) -> (seconds: Int, route: NavRoute, shown: CorridorReroute.Shown)? {
+    private func secondsToLocalRoute(_ corridor: TripCorridor) async -> (seconds: Int, route: NavRoute)? {
         let segment = segment
         let route = NavRoute([NavSegmentInput(segment)])
         let engine = GuidanceEngine(route)
@@ -51,10 +54,10 @@ struct CorridorRerouteTests {
             let fix = Fix(t: t, position: CorridorFixture.at(Double(second) * 11, 200), accuracy: 5, speed: 11, heading: 90)
             engine.pushFix(fix)
             guard engine.isOffRoute, let puck = engine.sample(t) else { continue }
-            guard let shown = CorridorReroute.shown(route: route, index: 0, segment: segment, fromS: puck.s, fix: fix, destination: main[main.count - 1],
+            guard let patch = await CorridorReroute.patch(route: route, index: 0, segment: segment, fromS: puck.s, fix: fix, destination: main[main.count - 1],
                                                     translate: { key, _ in key }, reroute: corridor.reroute) else { return nil }
-            let spliced = Reroute.splice([segment], replaced: 0, fresh: shown.patch)
-            return (second, NavRoute(spliced.map(NavSegmentInput.init)), shown)
+            let spliced = Reroute.splice([segment], replaced: 0, fresh: patch)
+            return (second, NavRoute(spliced.map(NavSegmentInput.init)))
         }
         return nil
     }
@@ -70,28 +73,31 @@ struct CorridorRerouteTests {
 
     @Test func aWrongTurnGetsACorridorRouteWithin4sWithNoConnection() async throws {
         let corridor = try await loaded(CorridorFixture.pkg())
-        let result = try #require(secondsToLocalRoute(corridor))
+        let result = try #require(await secondsToLocalRoute(corridor))
         #expect(result.seconds <= 4, "took \(result.seconds) s")
         #expect(result.route.steps.map(\.instruction.streetName) == ["1st St", "Parallel St", "4th St", "Main St", nil])
     }
 
     @Test func withoutACorridorTheWrongTurnWaitsForTheServer() async throws {
         let corridor = try await loaded(nil)
-        #expect(secondsToLocalRoute(corridor) == nil)
+        #expect(await secondsToLocalRoute(corridor) == nil)
     }
 
-    @Test func theServersRouteReplacesTheLocalOneOnlyWhenItGoesAnotherWay() async throws {
+    @Test func aLocalRouteKeepsTheOldSpeedLimitsPastTheRejoin() async throws {
         let corridor = try await loaded(CorridorFixture.pkg())
-        let shown = try #require(secondsToLocalRoute(corridor)).shown
-        let at = CorridorFixture.at
-        let elsewhere = [at(40, 200), at(40, -400), at(0, -400)]
-        let same = [at(40, 200), at(200, 200), at(200, 800), at(0, 800), at(0, 1000)]
-        #expect(shown.replaced(by: fresh(elsewhere, 500)))
-        #expect(!shown.replaced(by: fresh(same, 140)))
+        let route = try #require(await secondsToLocalRoute(corridor)).route
+        #expect(route.edge(at: route.length - 50)?.speedLimit == 40)
+        #expect(route.edge(at: 50)?.speedLimit == nil)
     }
 
-    private func fresh(_ points: [Coordinates], _ seconds: Double) -> [String: JSONValue] {
-        ["mode": .string("driving"), "duration": .number(seconds), "distance": .number(1000),
-         "geometry": .array(points.map { .object(["lat": .number($0.lat), "lng": .number($0.lng)]) }), "instructions": .array([])]
+    @Test func aMissingCorridorIsAskedForLessAndLessOften() async throws {
+        let requests = Requests()
+        let corridor = try await loaded(nil, requests: requests)
+        let route = NavRoute([NavSegmentInput(segment)])
+        for _ in 0..<20 {
+            corridor.follow(route, s: 0)
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect((2...6).contains(requests.count), "\(requests.count)")
     }
 }

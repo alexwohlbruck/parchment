@@ -233,7 +233,7 @@ On the first fix: follow the route; or join it (walking, cycling and driving wit
 
 - When off route, at most every 10 s: speak the reroute prompt, `POST /directions/reroute` `{ position, heading, speed, destination: the segment's end, mode: walking|cycling|driving, routingPreferences }`, and splice the returned segment in place of the rest of the current segment.
 - 404 = no route there; 502 = engine error. On a retriable network error, walking and cycling fall back to saved offline areas (Offline maps); driving doesn't.
-- **Driving reroutes from the trip's corridor first** ([14i](14i-corridor-reroute.md)): a drive fetches the driving graph around its route when it starts (`POST /offline/corridor`), and when off route the app plans a local route back to the old one (or to the segment's end) from it at once, honouring one-ways and turn restrictions. The status returns to navigating as soon as it's spliced in. `/directions/reroute` still runs; its route replaces the local one only when it takes another way or is clearly faster (`RerouteSwap`), without stopping speech. With no connection, the local route stays.
+- **Driving reroutes from the trip's corridor first** ([14i](14i-corridor-reroute.md)): a drive fetches the driving graph around its route when it starts (`POST /offline/corridor`), and when off route the app plans a local route back to the old one (or to the segment's end) from it at once, honouring one-ways and turn restrictions. The status returns to navigating as soon as it's spliced in. `/directions/reroute` still runs; its route takes over when it arrives, without stopping speech. With no connection, the local route stays.
 
 ### Arrival (`hasArrived`)
 

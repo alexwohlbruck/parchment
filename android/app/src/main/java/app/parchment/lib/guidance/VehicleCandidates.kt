@@ -41,7 +41,6 @@ private fun JsonObject.ms(key: String) = str(key)?.let { runCatching { Instant.p
 
 private fun JsonObject.list(key: String) = (this[key] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
-/** The server's `BoardingCandidates` as the runs vehicle-switch weighs; a run without a time is skipped. */
 private fun stopStatus(wire: String?): VehicleStopStatus? = when (wire) {
     "STOPPED_AT" -> VehicleStopStatus.StoppedAt
     "INCOMING_AT" -> VehicleStopStatus.IncomingAt
@@ -49,6 +48,7 @@ private fun stopStatus(wire: String?): VehicleStopStatus? = when (wire) {
     else -> null
 }
 
+/** The server's `BoardingCandidates` as the runs vehicle-switch weighs; a run without a time is skipped. */
 fun candidateSet(json: JsonObject): CandidateSet = CandidateSet(
     known = (json["stops"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content },
     candidates = json.list("candidates").mapNotNull { c ->

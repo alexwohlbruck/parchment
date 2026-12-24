@@ -154,6 +154,8 @@ final class GuidanceStore {
     static let rerouteGap: TimeInterval = 10
     /// How often the corridor is checked against the route ahead.
     static let corridorCheckGap: TimeInterval = 30
+    /// Farther than this from the server's route, the driver has gone on past where it leaves the local one.
+    private static let serverRouteReachMetres = 60.0
     /// Final arrival ends guidance after this long.
     static let autoEndDelay: TimeInterval = 8
     /// Waiting at a leg end for Continue, before guidance ends.
@@ -303,7 +305,7 @@ final class GuidanceStore {
                       accuracy: location.horizontalAccuracy,
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
-        guard fixGate.push(fix).moved else { return }
+        guard plausible(fix) else { return }
         lastFix = fix
         WatchLinkService.shared.trackPhone(fix.position)
         guard let engine else { return extendHorizon() }
@@ -314,6 +316,14 @@ final class GuidanceStore {
             locationOffSince = nil
         }
         if !foreground { tick() }
+    }
+
+    /// The gate knows how cars move; a ride's estimate and a walk's own filter want even the rough fixes it turns away.
+    private func plausible(_ fix: Fix) -> Bool {
+        let mode = session.map { $0.route.segment(at: puck?.s ?? 0)?.mode ?? $0.mode } ?? roam?.mode.rawValue ?? "driving"
+        if TravelMode.canonical(mode) == "driving" { return fixGate.push(fix).moved }
+        fixGate.reset()
+        return true
     }
 
     /// On the first fix: follow the route, join it with a reroute, or say the traveller is away.
@@ -496,7 +506,7 @@ final class GuidanceStore {
 
     // MARK: Rerouting
 
-    /// A driving reroute shows the corridor's route at once, then the server's only if it is better (14i).
+    /// A driving reroute shows the corridor's route at once, then the server's, which knows the traffic and speed limits (14i).
     private func reroute(segmentIndex: Int, from fix: Fix, local allowLocal: Bool = true) {
         guard let session, session.segments.indices.contains(segmentIndex),
               let destination = session.segments[segmentIndex].geometry.last
@@ -507,24 +517,34 @@ final class GuidanceStore {
         lastRerouteAt = clock
         status = .rerouting
         voice?.rerouting()
-        let local = allowLocal ? CorridorReroute.shown(route: session.route, index: segmentIndex, segment: session.segments[segmentIndex],
-                                                       fromS: puck?.s ?? 0, fix: fix, destination: destination, reroute: corridor.reroute) : nil
-        if let local {
-            splice(local.patch, at: segmentIndex, into: session)
-            status = .navigating
-        }
-        let shown = self.session?.route
+        let fromS = puck?.s ?? 0
         let preferences = routingPreferences(for: mode)
-        Task { [weak self, reroutes] in
+        Task { [weak self, reroutes, corridor] in
+            let local = allowLocal ? await CorridorReroute.patch(route: session.route, index: segmentIndex, segment: session.segments[segmentIndex],
+                                                                 fromS: fromS, fix: fix, destination: destination, reroute: corridor.reroute) : nil
+            if let local, let self, let current = self.session, current.startedAt == session.startedAt, current.route == session.route {
+                self.splice(local, at: segmentIndex, into: current)
+                self.status = .navigating
+            }
+            let shown = self?.session?.route
             let fresh = try? await reroutes.reroute(position: fix.position, heading: fix.heading, speed: fix.speed,
                                                      destination: destination, mode: mode, preferences: preferences)
             guard let self, let current = self.session, current.startedAt == session.startedAt else { return }
             self.rerouting = false
             if self.status == .rerouting { self.status = .navigating }
             guard let fresh else { return }
-            guard let local else { return self.splice(fresh, at: segmentIndex, into: current) }
-            if current.route == shown, local.replaced(by: fresh) { self.splice(fresh, at: 0, into: current) }
+            guard current.route == shown else { return }
+            if local == nil { return self.splice(fresh, at: segmentIndex, into: current) }
+            if self.stillOn(fresh) { self.splice(fresh, at: 0, into: current) }
         }
+    }
+
+    /// Whether the driver, going on along a local route, hasn't already passed where the server's turns off it.
+    private func stillOn(_ fresh: [String: JSONValue]) -> Bool {
+        guard let lastFix else { return true }
+        let line = NavRoute([NavSegmentInput(mode: "driving", geometry: Coordinates.list(fresh["geometry"]))])
+        guard let offset = RouteMatcher.match(line, lastFix.position)?.offset else { return false }
+        return offset <= Self.serverRouteReachMetres + Reroute.leadSeconds * (lastFix.speed ?? 0)
     }
 
     func routingPreferences(for mode: String) -> JSONValue {

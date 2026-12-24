@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 
 /** What a corridor reroute needs from the segment being driven: where it runs on [route] and how long it was planned. */
@@ -36,6 +37,7 @@ fun localRerouteRequest(
         toS = segment.endDistance,
         secondsAfter = { s -> plannedSeconds * (segment.endDistance - s).coerceAtLeast(0.0) / length },
         destination = destination,
+        segmentStart = segment.startDistance,
     )
 }
 
@@ -60,8 +62,21 @@ fun localReroutePatch(local: LocalReroute, request: LocalRerouteRequest, segment
         put("distance", local.distance + (rejoinS?.let { request.toS - it } ?: 0.0))
         put("geometry", JsonArray(local.points.map { point(it) }))
         put("instructions", JsonArray(steps))
-        put("edgeSegments", JsonArray(emptyList()))
+        put("edgeSegments", JsonArray(rejoinS?.let { keptEdges(segment, request, it, local.distance) }.orEmpty()))
         put("hazards", JsonArray(emptyList()))
+    }
+}
+
+/** The old route's edges past the rejoin, so its speed limits and tunnels stay known without a connection. */
+private fun keptEdges(segment: TimelineSegment, request: LocalRerouteRequest, rejoinS: Double, localDistance: Double): List<JsonObject> {
+    val rejoin = rejoinS - request.segmentStart
+    return (segment.raw["edgeSegments"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { edge ->
+        val start = edge.num("startDistance") ?: return@mapNotNull null
+        val end = edge.num("endDistance")?.takeIf { it > rejoin } ?: return@mapNotNull null
+        JsonObject(edge + mapOf(
+            "startDistance" to JsonPrimitive(localDistance + max(0.0, start - rejoin)),
+            "endDistance" to JsonPrimitive(localDistance + end - rejoin),
+        ))
     }
 }
 
@@ -92,5 +107,7 @@ private fun point(c: Coordinates) = buildJsonObject {
     put("lat", c.lat)
     put("lng", c.lng)
 }
+
+private fun JsonObject.num(key: String) = (this[key] as? JsonPrimitive)?.doubleOrNull
 
 private fun JsonObject.str(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

@@ -3,31 +3,17 @@ import ParchmentKit
 
 /// A driving reroute from the trip's corridor (14i), as a patch for the segment being driven.
 nonisolated enum CorridorReroute {
-    /// The local route on screen, and what the server's reroute is measured against.
-    struct Shown {
-        var patch: [String: JSONValue]
-        var compared: ComparedRoute
-        var rejoined: Bool
-
-        /// Whether the server's segment should replace it.
-        func replaced(by fresh: [String: JSONValue]) -> Bool {
-            guard let seconds = fresh["duration"]?.numberValue else { return true }
-            return RerouteSwap.shouldSwap(local: compared, server: ComparedRoute(geometry: Coordinates.list(fresh["geometry"]), seconds: seconds),
-                                          localRejoined: rejoined)
-        }
-    }
-
     /// The local route for segment `index` of `route` from `fix`, through `reroute` (the corridor's router); nil off it.
-    static func shown(route: NavRoute, index: Int, segment: TimelineSegment, fromS: Double, fix: Fix, destination: Coordinates,
-                      translate: Translator = appTranslate, reroute: (LocalRerouteRequest) -> LocalReroute?) -> Shown? {
+    @MainActor
+    static func patch(route: NavRoute, index: Int, segment: TimelineSegment, fromS: Double, fix: Fix, destination: Coordinates,
+                      translate: Translator = appTranslate,
+                      reroute: (LocalRerouteRequest) async -> LocalReroute?) async -> [String: JSONValue]? {
         guard TravelMode.canonical(segment.mode) == "driving", route.segments.indices.contains(index) else { return nil }
         let navSegment = route.segments[index]
         let req = request(route: route, segment: navSegment, plannedSeconds: navSegment.movingSec ?? segment.duration, fromS: fromS,
                           fix: fix, destination: destination)
-        guard let local = reroute(req) else { return nil }
-        let patch = patch(local, request: req, segment: segment, translate: translate)
-        return Shown(patch: patch, compared: ComparedRoute(geometry: local.points, seconds: patch["duration"]?.numberValue ?? local.seconds),
-                     rejoined: local.rejoinS != nil)
+        guard let local = await reroute(req) else { return nil }
+        return patch(local, request: req, segment: segment, translate: translate)
     }
 
     static func request(route: NavRoute, segment: NavSegment, plannedSeconds: Double, fromS: Double, fix: Fix,
@@ -36,7 +22,8 @@ nonisolated enum CorridorReroute {
         let end = segment.endDistance
         return LocalRerouteRequest(position: fix.position, heading: fix.heading, speed: fix.speed, route: route,
                                    fromS: max(segment.startDistance, fromS), toS: end,
-                                   secondsAfter: { plannedSeconds * max(0, end - $0) / length }, destination: destination)
+                                   secondsAfter: { plannedSeconds * max(0, end - $0) / length }, destination: destination,
+                                   segmentStart: segment.startDistance)
     }
 
     /// The corridor route's own maneuvers, then the old ones past the rejoin.
@@ -66,9 +53,21 @@ nonisolated enum CorridorReroute {
             "distance": .number(local.distance + (rejoinS.map { request.toS - $0 } ?? 0)),
             "geometry": .array(local.points.map(point)),
             "instructions": .array(steps),
-            "edgeSegments": .array([]),
+            "edgeSegments": .array(rejoinS.map { keptEdges(segment, request: request, rejoinS: $0, localDistance: local.distance) } ?? []),
             "hazards": .array([]),
         ]
+    }
+
+    /// The old route's edges past the rejoin, so its speed limits and tunnels stay known without a connection.
+    private static func keptEdges(_ segment: TimelineSegment, request: LocalRerouteRequest, rejoinS: Double, localDistance: Double) -> [JSONValue] {
+        let rejoin = rejoinS - request.segmentStart
+        return (segment.raw["edgeSegments"]?.arrayValue ?? []).compactMap { value in
+            guard var edge = value.objectValue, let start = edge["startDistance"]?.numberValue, let end = edge["endDistance"]?.numberValue,
+                  end > rejoin else { return nil }
+            edge["startDistance"] = .number(localDistance + max(0, start - rejoin))
+            edge["endDistance"] = .number(localDistance + end - rejoin)
+            return .object(edge)
+        }
     }
 
     /// Each old instruction with how far along the route it stands.

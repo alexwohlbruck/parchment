@@ -27,6 +27,8 @@ data class LocalRerouteRequest(
     /** Planned seconds left on the route from a distance along it to [toS]. */
     val secondsAfter: (Double) -> Double,
     val destination: Coordinates,
+    /** Where the segment being driven starts on [route]. */
+    val segmentStart: Double = 0.0,
 )
 
 /**
@@ -207,15 +209,7 @@ object StreetReroute {
     private fun starts(graph: StreetGraph, request: LocalRerouteRequest): List<Start> {
         val p = request.position
         val heading = request.heading?.takeIf { (request.speed ?: 0.0) > HEADING_SPEED }
-        val near = HashMap<Int, Projection>()
-        for (n in graph.nodesNear(p.lng, p.lat, START_METRES + 400)) {
-            for (i in graph.adjStart[n] until graph.adjStart[n + 1]) {
-                val e = graph.adjEdge[i]
-                if (e in near || graph.edgeFlags[e] and StreetFlags.CAR == 0) continue
-                val at = project(graph.edgePoints(e, false), p.lng, p.lat) ?: continue
-                if (at.distance <= START_METRES) near[e] = at
-            }
-        }
+        val near = near(graph, p, START_METRES)
         val nearest = near.values.minOfOrNull { it.distance } ?: return emptyList()
         val out = ArrayList<Start>()
         for ((e, at) in near) {
@@ -232,6 +226,16 @@ object StreetReroute {
         }
         return out
     }
+
+    /** The drivable edges within [metres] of [p], and where each passes it. */
+    private fun near(graph: StreetGraph, p: Coordinates, metres: Double): Map<Int, Projection> = buildMap {
+        for (e in graph.edgesNear(p.lng, p.lat, metres)) {
+            if (graph.edgeFlags[e] and StreetFlags.CAR == 0) continue
+            project(graph.edgePoints(e, false), p.lng, p.lat)?.takeIf { it.distance <= metres }?.let { put(e, it) }
+        }
+    }
+
+    fun reaches(graph: StreetGraph, p: Coordinates, metres: Double): Boolean = near(graph, p, metres).isNotEmpty()
 
     private class Projection(val distance: Double, val along: Double, val length: Double, val bearing: Double, val point: DoubleArray)
 

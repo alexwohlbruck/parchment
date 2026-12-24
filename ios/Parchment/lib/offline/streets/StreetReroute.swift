@@ -2,7 +2,7 @@ import Foundation
 import ParchmentKit
 
 /// A driver who has left `route` at `position`, heading back to it between `fromS` and `toS` or on to `destination`.
-nonisolated struct LocalRerouteRequest {
+nonisolated struct LocalRerouteRequest: Sendable {
     var position: Coordinates
     var heading: Double?
     var speed: Double?
@@ -10,13 +10,15 @@ nonisolated struct LocalRerouteRequest {
     var fromS: Double
     var toS: Double
     /// Planned seconds left on the route from a distance along it to `toS`.
-    var secondsAfter: (Double) -> Double
+    var secondsAfter: @Sendable (Double) -> Double
     var destination: Coordinates
+    /// Where the segment being driven starts on `route`.
+    var segmentStart = 0.0
 }
 
 /// A corridor route: the local drive, then the old route from `rejoinS`, or to the destination when `rejoinS` is nil.
 /// When it rejoins, the last maneuver is the turn back onto the old route, without its street name.
-nonisolated struct LocalReroute {
+nonisolated struct LocalReroute: Sendable {
     var points: [Coordinates]
     var maneuvers: [StreetRouter.Maneuver]
     var rejoinS: Double?
@@ -198,15 +200,7 @@ nonisolated enum StreetReroute {
     private static func starts(_ graph: StreetGraph, _ request: LocalRerouteRequest) -> [Start] {
         let p = request.position
         let heading = (request.speed ?? 0) > headingSpeed ? request.heading : nil
-        var near: [Int: Projection] = [:]
-        for n in graph.nodesNear(lng: p.lng, lat: p.lat, maxMeters: startMetres + 400) {
-            for i in graph.adjStart[n]..<graph.adjStart[n + 1] {
-                let e = graph.adjEdge[i]
-                if near[e] != nil || graph.edgeFlags[e] & StreetFlags.car == 0 { continue }
-                guard let at = project(graph.edgePoints(e, reverse: false), lng: p.lng, lat: p.lat), at.distance <= startMetres else { continue }
-                near[e] = at
-            }
-        }
+        let near = near(graph, p, startMetres)
         guard let nearest = near.values.map(\.distance).min() else { return [] }
         var out: [Start] = []
         for (e, at) in near where at.distance <= nearest + startSlack {
@@ -221,6 +215,17 @@ nonisolated enum StreetReroute {
         }
         return out
     }
+
+    /// The drivable edges within `metres` of `p`, and where each passes it.
+    private static func near(_ graph: StreetGraph, _ p: Coordinates, _ metres: Double) -> [Int: Projection] {
+        var out: [Int: Projection] = [:]
+        for e in graph.edgesNear(lng: p.lng, lat: p.lat, maxMeters: metres) where graph.edgeFlags[e] & StreetFlags.car != 0 {
+            if let at = project(graph.edgePoints(e, reverse: false), lng: p.lng, lat: p.lat), at.distance <= metres { out[e] = at }
+        }
+        return out
+    }
+
+    static func reaches(_ graph: StreetGraph, _ p: Coordinates, metres: Double) -> Bool { !near(graph, p, metres).isEmpty }
 
     private static func project(_ points: [[Double]], lng: Double, lat: Double) -> Projection? {
         guard points.count >= 2 else { return nil }

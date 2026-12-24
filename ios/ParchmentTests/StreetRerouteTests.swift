@@ -93,6 +93,23 @@ struct StreetRerouteTests {
         #expect(abs((result.points.first?.lat ?? 0) - CorridorFixture.at(200, 300).lat) < 1e-5)
     }
 
+    /// A 6 km motorway with a node only at each end and at its one exit.
+    @Test func findsTheMotorwayTheCarIsOnFarFromAnyJunction() throws {
+        let points = [0.0, 6000, 9000].map { CorridorFixture.at(0, $0) }
+        let flags = StreetFlags.car | StreetFlags.carForwardOnly | RoadClass.motorway << StreetFlags.roadClassShift
+        let graph = StreetGraph(StreetsPackage(version: 1, bounds: [-81, 35, -80.5, 35.5], nodes: CorridorFixture.encode(points),
+                                               edges: [0, 1, 60_000, flags, -1, 0, 1, 2, 30_000, flags, -1, 0], shapes: [], names: [], profile: "driving"))
+        let middle = CorridorFixture.at(10, 3000)
+        #expect(StreetReroute.reaches(graph, middle, metres: 150))
+        #expect(!StreetReroute.reaches(graph, CorridorFixture.at(400, 3000), metres: 150))
+        let route = NavRoute([NavSegmentInput(mode: "driving", geometry: [points[1], points[2]], duration: 100)])
+        let length = route.length
+        let result = try #require(StreetReroute.reroute(graph, LocalRerouteRequest(
+            position: middle, heading: 0, speed: 30, route: route, fromS: 0, toS: length, secondsAfter: { 100 * (length - $0) / length }, destination: points[2]
+        )))
+        #expect(abs(result.distance - 3000) <= 20)
+    }
+
     @Test func nothingWithinReachOfTheCorridorGivesNoLocalRoute() {
         #expect(reroute(StreetGraph(CorridorFixture.pkg()), 2000, 300, heading: 0) == nil)
     }

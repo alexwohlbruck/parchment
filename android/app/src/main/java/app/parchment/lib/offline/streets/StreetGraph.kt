@@ -162,6 +162,32 @@ class StreetGraph(pkg: StreetsPackage) {
         error("edge $e has no half from node $start")
     }
 
+    /** Edges by the cells they pass through: a highway edge can run kilometres between its nodes. */
+    private val edgeCells: Map<Long, List<Int>> by lazy {
+        val found = HashMap<Long, MutableList<Int>>()
+        for (e in edgeFrom.indices) {
+            edgePoints(e, false).zipWithNext { a, b ->
+                val pieces = max(1, ceil(max(abs(b[0] - a[0]), abs(b[1] - a[1])) / (CELL_DEGREES / 2)).toInt())
+                for (k in 0..pieces) {
+                    val t = k.toDouble() / pieces
+                    val list = found.getOrPut(cellKey(cell(a[0] + (b[0] - a[0]) * t), cell(a[1] + (b[1] - a[1]) * t))) { mutableListOf() }
+                    if (list.lastOrNull() != e) list += e
+                }
+            }
+        }
+        found
+    }
+
+    /** Edges that may pass within [maxMeters] of a point; the caller measures them. */
+    fun edgesNear(lng: Double, lat: Double, maxMeters: Double): Set<Int> {
+        val reach = ceil(maxMeters / 111_195 / CELL_DEGREES / max(0.2, cos(lat * PI / 180))).toInt()
+        val cx = cell(lng)
+        val cy = cell(lat)
+        val out = LinkedHashSet<Int>()
+        for (dx in -reach..reach) for (dy in -reach..reach) edgeCells[cellKey(cx + dx, cy + dy)]?.let(out::addAll)
+        return out
+    }
+
     /** Nodes within [maxMeters] of a point, nearest first. */
     fun nodesNear(lng: Double, lat: Double, maxMeters: Double): List<Int> {
         val cosLat = cos(lat * PI / 180)

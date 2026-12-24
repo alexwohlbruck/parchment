@@ -1,6 +1,6 @@
 # 14i · Corridor rerouting
 
-A missed turn while driving gets a new route at once, from a driving graph of the streets around the route that the app downloads when the drive starts. The server's reroute still runs, and replaces the local one only when it is meaningfully different. With no connection or a weak one, the local route stays.
+A missed turn while driving gets a new route at once, from a driving graph of the streets around the route that the app downloads when the drive starts. The server's reroute still runs, and takes over when it arrives. With no connection or a weak one, the local route stays.
 
 Builds on [14e](14e-guidance.md) (off route, rerouting, the guidance engine), [14h](14h-carplay-android-auto.md) (the car screens) and [21](21-offline.md) (the street package, `StreetGraph`, `StreetRouter`).
 
@@ -12,35 +12,31 @@ Navigation SDKs do this and call it a predictive cache or an onboard router:
 - **HERE SDK** (Navigate edition) has an `OfflineRoutingEngine` that reroutes from cached or installed map data, with the same online-first, offline-fallback pattern.
 - Many SDKs (Mapbox included) also request route alternatives and switch to one at once when the driver follows it at a fork, which avoids a reroute entirely.
 
-What we take: a corridor around the route plus a buffer at the destination, downloaded when guidance starts; a local route shown immediately; the server's route swapped in afterwards. What we leave: tiles. One small graph for the trip is enough for a missed turn and needs no tile cache.
+What we take: a corridor around the route plus a buffer at the destination, downloaded when guidance starts; a local route shown immediately; the server's route taking over afterwards. What we leave: tiles. One small graph for the trip is enough for a missed turn and needs no tile cache.
 
 ## How it works
 
 1. **Driving starts** (phone, Android Auto, CarPlay): the app posts the remaining driving geometry to `POST /offline/corridor` and keeps the returned graph in memory for the trip (`CorridorStore`). Walking and cycling don't fetch one.
 2. **Off route** (14e's detector, plus the faster *turned off* rule below): guidance goes to Rerouting, speaks the reroute prompt once, and runs a local driving A* from the position and heading the location pipeline gives. The result is spliced in as a segment with maneuvers, usually within a frame.
-3. **The server reroute** (`POST /directions/reroute`) runs at the same time. When it returns, it replaces the local route only if it differs meaningfully (below). A swap keeps the announcer's progress and doesn't speak "Rerouting" again; the camera stays on the puck because the route under it barely moves.
+3. **The server reroute** (`POST /directions/reroute`) runs at the same time. When it returns, it takes over from the local route (below). The swap keeps the announcer's progress and doesn't speak "Rerouting" again; the camera stays on the puck because the route under it barely moves.
 4. **No connection or a slow one:** the local route stays, and the car stops showing "Can't reroute without a connection" for misses inside the corridor.
-5. **Leaving the corridor** (no driving node within 150 m of the position), or nearing its end: the app fetches a new corridor around the route it is now following.
+5. **Leaving the corridor** (no drivable street within 150 m of the driving ahead), or nearing its end: the app fetches a new corridor around the route it is now following. The same route is never fetched again within 15 km, and a failed fetch is retried less and less often, from every 30 s to every 5 min.
 
 ### Local reroute
 
 `StreetReroute.reroute(graph, request)` on both platforms.
 
-- **Start:** the driving edges within 60 m of the position and no more than 15 m farther than the nearest, travelled on from the projected point in the direction of travel. Above 3 m/s an edge direction more than 60° off the heading is skipped, so the route starts down the road the car is on, not behind it or on the road it just left.
+- **Start:** the driving edges (not nodes: a motorway edge can run kilometres between junctions) within 60 m of the position and no more than 15 m farther than the nearest, travelled on from the projected point in the direction of travel. Above 3 m/s an edge direction more than 60° off the heading is skipped, so the route starts down the road the car is on, not behind it or on the road it just left.
 - **Search:** edge-based Dijkstra (state = directed edge), so turn restrictions and U-turns can be costed. U-turns cost 60 s and are allowed only at dead ends. Cost is time: edge length over its speed (the tagged `maxspeed`, else the road class's default, below).
 - **Targets:** the destination node, and every graph node within 15 m of the old route ahead of the position. Reaching a rejoin node costs the drive there, a 4 s turn when it turns onto the route, and the old route's remaining time from that point (scaled from the segment's planned duration). A rejoin is only usable when turning onto the route there is no sharper than 135°, so it never means turning back. The cheapest target wins; a drive to the destination that meets the old route on the way follows the old route from the first such node.
-- **Result:** the local path, then the old route from the rejoin point. Maneuvers come from `StreetRouter.maneuvers` for the local part, a turn onto the old route's street at the rejoin, then the old route's remaining instructions (lanes, exits and all). Edge attributes and hazards of the replaced segment are dropped until the server's route arrives.
-- **Budget:** the search stops at 30 min of cost. On a 20 km × 2 km grid (8.2 k edges, about what a 20 km urban corridor carries) the reroute takes 18 ms on the JVM (Android unit tests) and 60–65 ms in a Debug build on the iOS simulator; a release build on a phone should be well under 100 ms.
+- **Result:** the local path, then the old route from the rejoin point. Maneuvers come from `StreetRouter.maneuvers` for the local part, a turn onto the old route's street at the rejoin, then the old route's remaining instructions (lanes, exits and all). The old route's edge attributes past the rejoin are kept, so speed limits and tunnels stay known offline; those of the local part and the hazards wait for the server's route.
+- **Budget:** the search runs off the main thread and stops at 30 min of cost. On a 20 km × 2 km grid (8.2 k edges, about what a 20 km urban corridor carries) the reroute takes 18 ms on the JVM (Android unit tests) and 60–65 ms in a Debug build on the iOS simulator; a release build on a phone should be well under 100 ms.
 
-### When the server's route replaces the local one (`RerouteSwap`)
+### The server's route takes over
 
-It replaces it when any holds:
+The server's route always replaces the local one when it arrives, without stopping speech: it knows the traffic, and it carries the speed limits, tunnels, lanes and hazards a local route can't. Along the same streets the driver sees no change.
 
-- under 85 % of the server geometry lies within 20 m of the local geometry (the first 3 km of each), or
-- its duration is more than 60 s and 10 % shorter, or
-- the local route rejoined nowhere and went straight to the destination.
-
-Otherwise the local route stays and only its duration takes the server's value.
+It is dropped only when the driver has already gone past where it leaves the local route: their last fix is farther from it than 60 m plus the 8 s lead a server reroute starts with.
 
 ### Off route, faster
 
@@ -103,7 +99,6 @@ The web's street-graph decoder keeps flags in a `Uint16Array`, which would drop 
 | Graph and router | | | `lib/offline/streets/StreetGraph.kt`, `StreetRouter.kt` (`Profile.Driving`), `StreetReroute.kt` | `lib/offline/streets/StreetGraph.swift`, `StreetRouter.swift`, `StreetReroute.swift` |
 | Trip corridor | | | `services/guidance/CorridorService.kt`, `stores/guidance/TripCorridor.kt`, `lib/guidance/CorridorReroute.kt` | `services/guidance/CorridorService.swift`, `stores/guidance/TripCorridor.swift`, `lib/guidance/CorridorReroute.swift` |
 | Off route | | | `core/…/lib/guidance/OffRoute.kt` | `ParchmentKit/lib/guidance/OffRoute.swift` |
-| Swap rule | | | `core/…/lib/guidance/RerouteSwap.kt` | `ParchmentKit/lib/guidance/RerouteSwap.swift` |
 | Test server | | `scripts/native-test-server/fixtures/corridor.ts` (`POST /offline/corridor`) | | |
 
 ## Needs a real drive

@@ -62,14 +62,11 @@ import app.parchment.lib.guidance.speechDelivery
 import app.parchment.lib.guidance.speechDuration
 import app.parchment.lib.guidance.speechWindow
 import app.parchment.lib.guidance.spliceReroute
-import app.parchment.lib.guidance.ComparedRoute
-import app.parchment.lib.guidance.coordinates
 import app.parchment.lib.guidance.localReroutePatch
+import app.parchment.lib.guidance.matchToRoute
+import app.parchment.lib.guidance.REROUTE_LEAD_SECONDS
 import app.parchment.lib.guidance.localRerouteRequest
-import app.parchment.lib.guidance.shouldSwapReroute
 import app.parchment.types.StreetsPackage
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.doubleOrNull
 import app.parchment.lib.guidance.summarizeProgress
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.directions.LanePlan
@@ -111,7 +108,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 enum class GuidanceStatus(val id: String) { Navigating("navigating"), Rerouting("rerouting"), Arrived("arrived"), Away("away") }
 
@@ -194,6 +190,8 @@ private const val KNOWN_FIX_MAX_AGE_S = 120.0
 private const val BACKGROUND_INTERVAL_MS = 1_000L
 private const val REROUTE_MIN_INTERVAL_MS = 10_000L
 private const val CORRIDOR_CHECK_MS = 30_000L
+/** Farther than this and the lead it starts with from the server's route, the driver has gone on past where it leaves the local one. */
+private const val SERVER_ROUTE_REACH_METRES = 60.0
 private const val START_BEARING_WINDOW = 20.0
 private const val AUTO_END_MS = 8_000L
 /** A native constant: how long arrived guidance waits for Continue before it ends. */
@@ -476,13 +474,20 @@ class GuidanceStore(
         }
     }
 
+    /** The gate knows how cars move; a ride's estimate and a walk's own filter want even the rough fixes it turns away. */
+    private fun plausible(fix: Fix): Boolean {
+        if (_state.value.travelMode == "driving") return fixGate.push(fix).moved
+        fixGate.reset()
+        return true
+    }
+
     private fun applyInterval(ms: Long) {
         fixIntervalMs = ms
         engine?.setFixInterval(ms.toDouble())
         val walkingInBackground = !device.isForeground && _state.value.travelMode == "walking"
         val interval = if (walkingInBackground) maxOf(ms, WALKING_BACKGROUND_INTERVAL_MS) else ms
         device.startLocation(interval, onFix = { fix ->
-            if (!fixGate.push(fix).moved) return@startLocation
+            if (!plausible(fix)) return@startLocation
             lastFix = fix
             engine?.pushFix(fix, nowSec)
         }, onAvailability = ::locationAvailability)
@@ -678,14 +683,15 @@ class GuidanceStore(
         device.stopSpeech()
         _state.update { it.copy(status = GuidanceStatus.Rerouting) }
         announce(Announcement.Reroute, puck.s)
-        val local = if (joinSegment == null) localReroute(route, index, segment, puck, destination) else null
-        if (local != null) {
-            reshape(spliceReroute(_state.value.segments, index, local.patch))
-            turnAroundWatch = TurnAroundWatch()
-            _state.update { it.copy(status = GuidanceStatus.Navigating) }
-        }
-        val shown = _state.value.route
         try {
+            val local = if (joinSegment == null) localReroute(route, index, segment, puck, destination) else null
+            if (_state.value.route !== route) return
+            if (local != null) {
+                reshape(spliceReroute(_state.value.segments, index, local))
+                turnAroundWatch = TurnAroundWatch()
+                _state.update { it.copy(status = GuidanceStatus.Navigating) }
+            }
+            val shown = _state.value.route
             val origin = puckOrigin(puck)
             val fresh = device.reroute(
                 position = from?.position ?: origin.position,
@@ -696,8 +702,9 @@ class GuidanceStore(
                 preferences = preferences.routing.value.forMode(segment.mode),
             ) ?: return
             if (_state.value.route !== shown) return
-            if (local != null && !local.replacedBy(fresh)) return
-            reshape(spliceReroute(_state.value.segments, if (local != null) 0 else index, fresh), keepSpeech = local != null)
+            val next = spliceReroute(_state.value.segments, if (local != null) 0 else index, fresh)
+            if (local != null && !stillOn(next.first())) return
+            reshape(next, keepSpeech = local != null)
             turnAroundWatch = TurnAroundWatch()
         } catch (e: CancellationException) {
             throw e
@@ -708,16 +715,15 @@ class GuidanceStore(
         }
     }
 
-    private class ShownReroute(val patch: JsonObject, val compared: ComparedRoute, val rejoined: Boolean) {
-        fun replacedBy(fresh: JsonObject): Boolean {
-            val geometry = (fresh["geometry"] as? JsonArray)?.let(::coordinates).orEmpty()
-            val seconds = (fresh["duration"] as? JsonPrimitive)?.doubleOrNull ?: return true
-            return shouldSwapReroute(compared, ComparedRoute(geometry, seconds), rejoined)
-        }
+    /** Whether the traveller, driving on along a local route, hasn't already passed where [segment] turns off it. */
+    private fun stillOn(segment: TimelineSegment): Boolean {
+        val fix = engine?.diagnostics?.lastFix ?: return true
+        val offset = matchToRoute(buildNavRoute(listOf(navSegmentInput(segment))), fix.position)?.offset ?: return false
+        return offset <= SERVER_ROUTE_REACH_METRES + REROUTE_LEAD_SECONDS * (fix.speed ?: 0.0)
     }
 
     /** A driving reroute from the trip's corridor, at once and with no connection (14i). */
-    private fun localReroute(route: NavRoute, index: Int, segment: TimelineSegment, puck: PuckState, destination: Coordinates): ShownReroute? {
+    private suspend fun localReroute(route: NavRoute, index: Int, segment: TimelineSegment, puck: PuckState, destination: Coordinates): JsonObject? {
         if (segment.mode != "driving") return null
         val navSegment = route.segments.getOrNull(index) ?: return null
         val fix = engine?.diagnostics?.lastFix
@@ -732,9 +738,7 @@ class GuidanceStore(
             destination = destination,
         )
         val local = corridor.reroute(request) ?: return null
-        val patch = localReroutePatch(local, request, segment, t)
-        val seconds = (patch["duration"] as? JsonPrimitive)?.doubleOrNull ?: local.seconds
-        return ShownReroute(patch, ComparedRoute(local.points, seconds), local.rejoinS != null)
+        return localReroutePatch(local, request, segment, t)
     }
 
     /** Plans the rest of the segment again from here, as after the driver changes what the route avoids. */

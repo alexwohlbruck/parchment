@@ -123,6 +123,26 @@ class StreetRerouteTest {
         assertTrue(result.points.first().let { abs(it.lat - CorridorFixture.at(200.0, 300.0).lat) < 1e-5 })
     }
 
+    /** A 6 km motorway with a node only at each end and at its one exit. */
+    @Test
+    fun `finds the motorway the car is on far from any junction`() {
+        val points = listOf(CorridorFixture.at(0.0, 0.0), CorridorFixture.at(0.0, 6000.0), CorridorFixture.at(0.0, 9000.0))
+        val scaled = points.map { (it.lng * 1e6).roundToLong() to (it.lat * 1e6).roundToLong() }
+        val nodes = scaled.flatMapIndexed { i, (x, y) -> if (i == 0) listOf(x, y) else listOf(x - scaled[i - 1].first, y - scaled[i - 1].second) }
+        val flags = StreetFlags.CAR or StreetFlags.CAR_FORWARD_ONLY or (RoadClass.MOTORWAY shl StreetFlags.ROAD_CLASS_SHIFT)
+        val edges = listOf(0, 1, 60_000, flags, -1, 0, 1, 2, 30_000, flags, -1, 0).map(Int::toLong)
+        val graph = StreetGraph(StreetsPackage(1, listOf(-81.0, 35.0, -80.5, 35.5), nodes, edges, profile = "driving"))
+        val middle = CorridorFixture.at(10.0, 3000.0)
+        assertTrue(StreetReroute.reaches(graph, middle, 150.0))
+        assertFalse(StreetReroute.reaches(graph, CorridorFixture.at(400.0, 3000.0), 150.0))
+        val route = buildNavRoute(listOf(NavSegmentInput(mode = "driving", geometry = listOf(points[1], points[2]), duration = 100.0)))
+        val result = StreetReroute.reroute(
+            graph,
+            LocalRerouteRequest(middle, 0.0, 30.0, route, 0.0, route.length, { s -> 100 * (route.length - s) / route.length }, points[2]),
+        )!!
+        assertEquals(3000.0, result.distance, 20.0)
+    }
+
     @Test
     fun `nothing within reach of the corridor gives no local route`() {
         assertNull(reroute(StreetGraph(CorridorFixture.pkg()), 2000.0, 300.0, heading = 0.0))

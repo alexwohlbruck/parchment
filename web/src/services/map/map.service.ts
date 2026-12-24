@@ -71,7 +71,8 @@ import { storeToRefs } from 'pinia'
 import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
 import type { ImmersiveStrategy } from '@/services/map/strategies/immersive-strategy'
 import type { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
-import { hasRessel, loadRessel } from '@/lib/map/ressel/load-ressel'
+import { loadRessel } from '@/lib/map/ressel/load-ressel'
+import { useResselAccess } from '@/services/map/ressel-access'
 import type { ResselModule } from '@/types/ressel.types'
 import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
 import { mapEventBus } from '@/lib/event-bus'
@@ -278,9 +279,7 @@ function mapService() {
   const canUseImmersiveEngine = computed(() =>
     hasWebGpu && authService.hasPermission(PermissionId.MAP_IMMERSIVE_ENGINE),
   )
-  const canUseResselEngine = computed(() =>
-    hasRessel && authService.hasPermission(PermissionId.MAP_RESSEL_ENGINE),
-  )
+  const canUseResselEngine = useResselAccess(authService.hasPermission)
 
   /**
    * Resolve the effective engine, falling back to MapLibre when the user

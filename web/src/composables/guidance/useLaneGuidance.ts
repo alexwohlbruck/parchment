@@ -24,7 +24,7 @@ export function useLaneGuidance() {
     progress => {
       const route = guidance.route
       const next = progress?.next
-      if (!map?.getStyle() || !route || !next || progress.distanceToNext == null || progress.distanceToNext > LOOK_WITHIN_METERS) return
+      if (!map?.style || !route || !next || progress.distanceToNext == null || progress.distanceToNext > LOOK_WITHIN_METERS) return
       if (guidance.lanePlans.has(next.index) || travelModeAt(route, next.startDistance) !== 'driving') return
       const last = tried.get(next.index)
       if (last && Date.now() - last < RETRY_MS) return

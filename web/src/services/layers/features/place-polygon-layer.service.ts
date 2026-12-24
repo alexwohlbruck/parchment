@@ -29,7 +29,7 @@ export function usePlacePolygonLayerService() {
     if (map.getLayer(PLACE_POLYGON_STROKE_LAYER_ID)) map.removeLayer(PLACE_POLYGON_STROKE_LAYER_ID)
     if (map.getSource(PLACE_POLYGON_SOURCE_ID)) map.removeSource(PLACE_POLYGON_SOURCE_ID)
 
-    mapStrategy.addSource(PLACE_POLYGON_SOURCE_ID, {
+    map.addSource(PLACE_POLYGON_SOURCE_ID, {
       type: 'geojson',
       data: EMPTY_PLACE_POLYGON_GEOJSON,
     })

@@ -655,6 +655,7 @@ function mapService() {
     initStep('notes', () => notesLayerService.initializeNotesLayer(mapStrategy))
     initStep('bookmarks', () => bookmarksLayerService.initializeBookmarksLayer(mapStrategy))
     initStep('timeline', () => timelineLayerService.initializeTimelineLayer(mapStrategy, fitBounds))
+    initStep('layers', () => layersService.initializeLayers(layers.value, mapStrategy))
     initStep('trips', showQueuedTrips)
     if (mapStore.settings.startupLocation === StartupLocation.LOCATE_ME) locateUser()
   }

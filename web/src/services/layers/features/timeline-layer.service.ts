@@ -126,7 +126,7 @@ export function useTimelineLayerService() {
     function ensurePathsScaffolding() {
       for (const id of [PATHS_SOURCE, TRANSIT_SOURCE]) {
         try {
-          mapStrategy.addSource(id, { type: 'geojson', data: EMPTY_FC })
+          mapStrategy.mapInstance.addSource(id, { type: 'geojson', data: EMPTY_FC })
         } catch {
           // Source may already exist (style change re-init). Ignore.
         }

@@ -31,14 +31,14 @@ class WatchTransitService(private val api: ApiClient) {
     /** `GET /transit/departures`: the boards within [radiusM] of [at]. */
     suspend fun boards(at: Coordinates, radiusM: Int, nowMs: Long): List<NearbyBoard> {
         val query = listOf("lat" to at.lat, "lng" to at.lng, "radius" to radiusM, "n" to RUNS, "windowMinutes" to WINDOW_MINUTES, "time" to Instant.ofEpochMilli(nowMs))
-            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8)}" }
+            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8.name())}" }
         return nearbyBoards(api.get<JsonElement>("/transit/departures?$query", timeoutMs = TIMEOUT_MS))
     }
 
     /** `GET /transit/departures` within 50 m of a ride's stop from [fromMs], as the phone's departure board asks. */
     suspend fun departures(at: Coordinates, fromMs: Double): List<NearbyDeparture> {
         val query = listOf("lat" to at.lat, "lng" to at.lng, "radius" to STOP_RADIUS_M, "n" to BOARD_FETCH_COUNT, "time" to Instant.ofEpochMilli(fromMs.toLong()))
-            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8)}" }
+            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8.name())}" }
         return nearbyDepartures(api.get<JsonElement>("/transit/departures?$query", timeoutMs = TIMEOUT_MS))
     }
 
@@ -46,7 +46,7 @@ class WatchTransitService(private val api: ApiClient) {
     suspend fun alerts(query: AlertQuery): List<ServiceAlert> {
         if (query.routeIds.isEmpty()) return emptyList()
         val params = listOfNotNull(query.feedId?.let { "feedId" to it }, "routeIds" to query.routeIds.joinToString(","))
-            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8).replace("+", "%20")}" }
+            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8.name()).replace("+", "%20")}" }
         return api.get<ServiceAlertsResponse>("/transit/alerts?$params", timeoutMs = TIMEOUT_MS).alerts
     }
 
@@ -59,7 +59,7 @@ class WatchTransitService(private val api: ApiClient) {
         val all = regions ?: (portolan("index.json") as? JsonArray)?.mapNotNull { decode(PortolanIndexEntry.serializer(), it) }?.also { regions = it }.orEmpty()
         for (feed in feedsAt(all, at.lat, at.lng)) {
             if (feed in routeIndexes) continue
-            val routes = (portolan("${URLEncoder.encode(feed, Charsets.UTF_8).replace("+", "%20")}/routes.json") as? JsonObject)
+            val routes = (portolan("${URLEncoder.encode(feed, Charsets.UTF_8.name()).replace("+", "%20")}/routes.json") as? JsonObject)
                 ?.mapNotNull { (id, entry) -> decode(PortolanBullet.serializer(), entry)?.let { id to it } }?.toMap()
             routeIndexes[feed] = routes
         }

@@ -63,7 +63,7 @@ class AuthService(private val api: ApiClient, private val passkeys: PasskeyServi
 
     /** `prf-enroll/options`: one credential, to read its PRF output. Null when dismissed. */
     suspend fun assertExistingPasskeyForPrf(activity: Activity, server: String, credentialId: String): PrfAssertion? {
-        val options = api.send("POST", "auth/passkeys/${URLEncoder.encode(credentialId, Charsets.UTF_8)}/prf-enroll/options", server = server)
+        val options = api.send("POST", "auth/passkeys/${URLEncoder.encode(credentialId, Charsets.UTF_8.name())}/prf-enroll/options", server = server)
         return passkeys.authenticate(activity, options)?.let(::assertionOf)
     }
 

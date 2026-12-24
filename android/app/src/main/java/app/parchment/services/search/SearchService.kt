@@ -96,7 +96,7 @@ class SearchService(
     suspend fun categories(): List<CategoryResult> = api.get<CategoriesResponse>("/search/categories?maxResults=1000").categories
 
     private fun searchQuery(query: String, center: Coordinates, maxResults: Int?, autocomplete: Boolean): String = listOfNotNull(
-        query.takeIf { it.isNotBlank() }?.let { "q=" + URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20") },
+        query.takeIf { it.isNotBlank() }?.let { "q=" + URLEncoder.encode(it, Charsets.UTF_8.name()).replace("+", "%20") },
         "lat=${center.lat.plain()}",
         "lng=${center.lng.plain()}",
         "radius=$SEARCH_RADIUS_METRES",

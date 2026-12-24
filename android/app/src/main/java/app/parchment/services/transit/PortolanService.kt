@@ -53,7 +53,7 @@ class PortolanService(private val api: ApiClient) {
     private fun <T> decode(serializer: kotlinx.serialization.KSerializer<T>, element: JsonElement): T? =
         runCatching { json.decodeFromJsonElement(serializer, element) }.getOrNull()
 
-    private fun encode(feed: String) = URLEncoder.encode(feed, Charsets.UTF_8).replace("+", "%20")
+    private fun encode(feed: String) = URLEncoder.encode(feed, Charsets.UTF_8.name()).replace("+", "%20")
 
     private companion object {
         const val BASE = "/proxy/portolan"

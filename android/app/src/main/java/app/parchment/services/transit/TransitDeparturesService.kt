@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonElement
 class TransitDeparturesService(private val api: ApiClient) {
     suspend fun near(point: Coordinates, n: Int, from: Instant): List<NearbyDeparture> {
         val query = listOf("lat" to point.lat.toString(), "lng" to point.lng.toString(), "radius" to "50", "n" to n.toString(), "time" to from.toString())
-            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8)}" }
+            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8.name())}" }
         return nearbyDepartures(api.get<JsonElement>("/transit/departures?$query"))
     }
 

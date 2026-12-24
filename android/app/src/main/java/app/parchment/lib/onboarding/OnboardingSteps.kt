@@ -85,7 +85,7 @@ object OnboardingProfile {
     }
 
     /** `encodeURIComponent`: Java's form encoding, with spaces and its extra escapes undone. */
-    private fun encodeUriComponent(value: String): String = URLEncoder.encode(value, Charsets.UTF_8)
+    private fun encodeUriComponent(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
         .replace("+", "%20").replace("%21", "!").replace("%27", "'").replace("%28", "(").replace("%29", ")").replace("%7E", "~")
 }
 
@@ -102,7 +102,7 @@ sealed interface OsmCallback {
             val query = runCatching { URI(url).rawQuery }.getOrNull().orEmpty()
             val params = query.split('&').filter { it.isNotEmpty() }.associate {
                 val (k, v) = it.split('=', limit = 2).let { parts -> parts[0] to parts.getOrElse(1) { "" } }
-                URLDecoder.decode(k, Charsets.UTF_8) to URLDecoder.decode(v, Charsets.UTF_8)
+                URLDecoder.decode(k, Charsets.UTF_8.name()) to URLDecoder.decode(v, Charsets.UTF_8.name())
             }
             return if (params["status"] == "connected") Connected else Failed(params["message"]?.takeIf { it.isNotEmpty() })
         }

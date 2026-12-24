@@ -293,12 +293,12 @@ object RoutePath {
         return if (params.isEmpty()) "" else params.joinToString("&", prefix = "?") { (key, value) -> "${encode(key)}=${encode(value)}" }
     }
 
-    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
 
     // A path segment keeps a literal "+", unlike a query value.
-    private fun decode(segment: String) = URLDecoder.decode(segment.replace("+", "%2B"), Charsets.UTF_8)
+    private fun decode(segment: String) = URLDecoder.decode(segment.replace("+", "%2B"), Charsets.UTF_8.name())
 
-    private fun decodeQuery(value: String) = URLDecoder.decode(value, Charsets.UTF_8)
+    private fun decodeQuery(value: String) = URLDecoder.decode(value, Charsets.UTF_8.name())
 
     private const val PASSKEYS_SECTION = "passkeys"
     private const val SESSIONS_SECTION = "sessions"

@@ -43,7 +43,7 @@ class PlaceService(private val api: ApiClient, private val scope: CoroutineScope
 
     /** `GET /places/widgets/<type>`: an async widget's data, or a further page of related places. */
     suspend fun widget(type: String, params: Map<String, String>): WidgetResponse =
-        api.get("/places/widgets/${URLEncoder.encode(type, Charsets.UTF_8)}?" + queryString(params))
+        api.get("/places/widgets/${URLEncoder.encode(type, Charsets.UTF_8.name())}?" + queryString(params))
 
     /** The place at a point (`GET /geocoding/reverse`), for a dropped pin or a dragged stop. */
     suspend fun reverseGeocode(point: Coordinates): Place? =

@@ -1,5 +1,7 @@
 package app.parchment.components.guidance
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -128,7 +130,7 @@ fun rememberAlternativeRoutes(store: GuidanceStore, canvas: MapCanvasState, serv
             store.publishOffer(null)
         }
     }
-    LaunchedEffect(store.state.value.route) { routes.show(null) }
+    LaunchedEffect(store, routes) { store.state.map { it.route }.distinctUntilChanged().collect { routes.show(null) } }
     LaunchedEffect(routes) {
         while (true) {
             delay(ALTERNATIVES_CHECK_INTERVAL_MS)

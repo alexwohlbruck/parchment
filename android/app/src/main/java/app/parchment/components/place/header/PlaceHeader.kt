@@ -1,5 +1,6 @@
 package app.parchment.components.place.header
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.LogoTile
@@ -71,7 +72,6 @@ import app.parchment.types.Place
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import java.text.NumberFormat
-import java.util.Locale
 
 /** Geometry words a place's type can fall back to, which say nothing about it. */
 private val GEOMETRY_TYPES = setOf("Point", "LineString", "Polygon", "MultiPolygon", "Line", "Area", "poi")
@@ -133,7 +133,7 @@ fun PlaceHeader(
         if (stationLines.isNotEmpty()) StationLineBullets(stationLines, stationAt, stationFeedId)
         if (rating != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(String.format(Locale.getDefault(), "%.1f", rating * 5), style = MaterialTheme.typography.bodyMedium)
+                Text(String.format(LocalConfiguration.current.locales[0], "%.1f", rating * 5), style = MaterialTheme.typography.bodyMedium)
                 StarRating(rating)
                 place.ratings?.reviewCount?.value?.takeIf { it > 0 }?.let {
                     Text("(${NumberFormat.getIntegerInstance().format(it.toLong())})", style = MaterialTheme.typography.bodyMedium, color = secondary)

@@ -15,7 +15,7 @@ import kotlinx.serialization.json.putJsonObject
 class WatchSearchService(private val api: ApiClient) {
     /** `GET /search?autocomplete=true`. */
     suspend fun autocomplete(query: String, at: Coordinates): AutocompleteResponse {
-        val q = URLEncoder.encode(query, Charsets.UTF_8).replace("+", "%20")
+        val q = URLEncoder.encode(query, Charsets.UTF_8.name()).replace("+", "%20")
         return api.get("/search?q=$q&lat=${at.lat.plain()}&lng=${at.lng.plain()}&radius=$RADIUS_M&autocomplete=true", timeoutMs = TIMEOUT_MS)
     }
 

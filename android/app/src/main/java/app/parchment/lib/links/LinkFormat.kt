@@ -63,7 +63,7 @@ object LinkFormat {
     }
 
     private fun decode(value: String): String =
-        runCatching { URLDecoder.decode(value, Charsets.UTF_8) }.getOrElse { value.replace('+', ' ') }
+        runCatching { URLDecoder.decode(value, Charsets.UTF_8.name()) }.getOrElse { value.replace('+', ' ') }
 
     private fun params(query: String): Map<String, String> {
         val map = linkedMapOf<String, String>()

@@ -1,5 +1,6 @@
 package app.parchment.components.map
 
+import android.annotation.SuppressLint
 import android.content.Context
 import org.maplibre.android.location.engine.LocationEngineDefault
 import androidx.compose.runtime.Composable
@@ -67,6 +68,7 @@ internal fun GuidanceRouteEffect(state: MapCanvasState, mapView: MapView) {
         }
         map.locationComponent.takeIf { it.isLocationComponentActivated }?.apply {
             locationEngine = null
+            @SuppressLint("MissingPermission") // Activated only once location is allowed.
             isLocationComponentEnabled = false
         }
         val marker = NavigationMarker(map, mapView)
@@ -78,6 +80,7 @@ internal fun GuidanceRouteEffect(state: MapCanvasState, mapView: MapView) {
             marker.remove()
             map.locationComponent.takeIf { it.isLocationComponentActivated && state.guidance == null }?.apply {
                 locationEngine = LocationEngineDefault.getDefaultLocationEngine(context)
+                @SuppressLint("MissingPermission")
                 isLocationComponentEnabled = true
             }
         }

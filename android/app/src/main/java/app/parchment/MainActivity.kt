@@ -1,5 +1,6 @@
 package app.parchment
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_PATH = "open-path"
     }
 
+    @SuppressLint("ThreadConstraint") // The debug widget fixture only sets sample data in memory.
     override fun onCreate(savedInstanceState: Bundle?) {
         LaunchSplash.install(this, fresh = savedInstanceState == null)
         super.onCreate(savedInstanceState)
@@ -101,6 +103,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @SuppressLint("RestrictedApi") // Lint mistakes the public Activity method for the library-only one it overrides.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val typing = getSystemService(InputMethodManager::class.java)?.isAcceptingText == true
         val container = (application as ParchmentApp).container

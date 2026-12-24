@@ -17,7 +17,7 @@ internal object WidgetTransit {
     /** Boards within [radiusM] of [at] from `GET /transit/departures`, with the curated bullets there loaded; empty on failure. */
     suspend fun boards(container: AppContainer, at: Coordinates, nowMs: Long, radiusM: Int, runs: Int = 12): List<NearbyBoard> {
         val query = listOf("lat" to at.lat, "lng" to at.lng, "radius" to radiusM, "n" to runs, "windowMinutes" to 90, "time" to Instant.ofEpochMilli(nowMs))
-            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8)}" }
+            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8.name())}" }
         val boards = attempt { nearbyBoards(container.api.get<JsonElement>("/transit/departures?$query")) }.orEmpty()
         boards.map { Coordinates(it.lat, it.lng) }.distinct().forEach { container.portolanStore.ensureBulletsAt(it) }
         return boards

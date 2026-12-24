@@ -1,5 +1,6 @@
 package app.parchment.components.place.reviews
 
+import androidx.compose.ui.platform.LocalConfiguration
 import app.parchment.components.moderation.ContentActionsMenu
 import app.parchment.lib.moderation.ReportTarget
 import android.text.format.DateUtils
@@ -45,7 +46,6 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.types.Place
 import java.text.NumberFormat
 import java.time.Instant
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -100,7 +100,7 @@ fun ReviewsSection(place: Place, openUrl: (String) -> Unit, onChanged: suspend (
             Text(t("place.reviews.title", emptyMap()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if (rating != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(String.format(Locale.getDefault(), "%.1f", rating * 5), style = MaterialTheme.typography.displaySmall)
+                    Text(String.format(LocalConfiguration.current.locales[0], "%.1f", rating * 5), style = MaterialTheme.typography.displaySmall)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         StarRating(rating)
                         if (reviewCount > 0) {

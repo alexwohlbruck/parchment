@@ -178,7 +178,7 @@ class MangroveReviewService(
         fun parseCallback(url: String): MangroveCallback? {
             val fragment = url.substringAfter('#', "").takeIf { it.isNotEmpty() } ?: return null
             val values = fragment.split('&').associate { pair ->
-                URLDecoder.decode(pair.substringBefore('='), Charsets.UTF_8) to URLDecoder.decode(pair.substringAfter('=', ""), Charsets.UTF_8)
+                URLDecoder.decode(pair.substringBefore('='), Charsets.UTF_8.name()) to URLDecoder.decode(pair.substringAfter('=', ""), Charsets.UTF_8.name())
             }.filterValues { it.isNotEmpty() }
             val token = values["session_token"] ?: return null
             val reviewer = values["reviewer_id"] ?: return null

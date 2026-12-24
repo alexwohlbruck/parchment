@@ -1,5 +1,6 @@
 package app.parchment.router
 
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -209,7 +210,7 @@ private fun LaunchIdentityDialog(mode: RecoveryWordsMode) {
 /** The Home screen setting (`startIndex`): half for Library, unless the launch opens a routed view over the map. */
 @Composable
 private fun homeSheetDetent(route: Route?): SheetDetent {
-    val start = LocalAppContainer.current.appStore.homeSheetStart.value
+    val start = LocalAppContainer.current.appStore.homeSheetStart.collectAsState().value
     val routed = route != null && route.container in ROUTED_CONTAINERS
     return if (start == HomeSheetStart.Library && !routed) SheetDetent.Half else SheetDetent.Peek
 }

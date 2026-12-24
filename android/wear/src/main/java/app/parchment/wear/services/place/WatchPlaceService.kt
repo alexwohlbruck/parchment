@@ -15,7 +15,7 @@ import java.net.URLEncoder
 class WatchPlaceService(private val api: ApiClient) {
     /** `GET /places/details?fields=watch`. */
     suspend fun details(place: WatchPlace): Place {
-        val query = detailsQuery(place).entries.joinToString("&") { (key, value) -> "$key=${URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")}" }
+        val query = detailsQuery(place).entries.joinToString("&") { (key, value) -> "$key=${URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")}" }
         return api.get("/places/details?$query", timeoutMs = TIMEOUT_MS)
     }
 

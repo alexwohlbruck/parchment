@@ -1,5 +1,6 @@
 package app.parchment.components.widgets
 
+import androidx.compose.runtime.collectAsState
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -50,7 +51,6 @@ import app.parchment.stores.UnitSystem
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle as DayStyle
-import java.util.Locale
 
 /** Your week (23i): distance moved this week as a ring against last week's, places and new places, and a strip of days by mode. */
 class YourWeekWidget : GlanceAppWidget() {
@@ -84,7 +84,7 @@ class YourWeekWidget : GlanceAppWidget() {
                 Box(GlanceModifier.size(RING), contentAlignment = Alignment.Center) {
                     Image(ImageProvider(ring(context, weekRing(week))), contentDescription = null, modifier = GlanceModifier.size(RING))
                     Text(
-                        formatDistance(week.distance, context.container.appStore.unitSystem.value == UnitSystem.Metric, precision = 0),
+                        formatDistance(week.distance, context.container.appStore.unitSystem.collectAsState().value == UnitSystem.Metric, precision = 0),
                         style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                         maxLines = 1,
                     )
@@ -101,7 +101,7 @@ class YourWeekWidget : GlanceAppWidget() {
                     Row(GlanceModifier.fillMaxWidth()) {
                         week.days.forEach { day ->
                             Text(
-                                Instant.ofEpochMilli(day.startMs).atZone(ZoneId.systemDefault()).dayOfWeek.getDisplayName(DayStyle.NARROW, Locale.getDefault()),
+                                Instant.ofEpochMilli(day.startMs).atZone(ZoneId.systemDefault()).dayOfWeek.getDisplayName(DayStyle.NARROW, context.resources.configuration.locales[0]),
                                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp, textAlign = TextAlign.Center),
                                 modifier = GlanceModifier.defaultWeight(),
                             )

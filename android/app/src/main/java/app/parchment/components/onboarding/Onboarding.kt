@@ -121,7 +121,7 @@ fun OnboardingScreen() {
                     SecureWindow()
                     var checking by remember { mutableStateOf(false) }
                     val scope = rememberCoroutineScope()
-                    remember { if (container.identityStore.pending == null) container.identityStore.startSetup() }
+                    remember { if (container.identityStore.pending == null) container.identityStore.startSetup(); true }
                     WordsStep(
                         mode = RecoveryWordsMode.Setup,
                         checking = checking,

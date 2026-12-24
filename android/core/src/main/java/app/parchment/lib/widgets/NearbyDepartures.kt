@@ -55,7 +55,7 @@ data class NearbyStation(
     val distance: Double,
     val lines: List<NearbyLine>,
 ) {
-    val path get() = "/place/location/${URLEncoder.encode(name, Charsets.UTF_8).replace("+", "%20")}/$lat/$lng"
+    val path get() = "/place/location/${URLEncoder.encode(name, Charsets.UTF_8.name()).replace("+", "%20")}/$lat/$lng"
 }
 
 /** A fix older than this gives way to the saved stops. */

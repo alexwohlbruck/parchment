@@ -87,7 +87,7 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
             },
         )
     }
-    remember(mode) { if (mode == RecoveryWordsMode.Setup && store.pending == null) store.startSetup() }
+    remember(mode) { if (mode == RecoveryWordsMode.Setup && store.pending == null) store.startSetup(); true }
     LaunchedEffect(mode) {
         if (mode != RecoveryWordsMode.Import) return@LaunchedEffect
         store.refreshSlots()

@@ -71,7 +71,7 @@ class OsmAccountService(private val api: ApiClient, private val selectedServer: 
 
     companion object {
         /** The account's public profile, which the web's account menu links to. */
-        fun profileUrl(displayName: String) = "https://www.openstreetmap.org/user/" + java.net.URLEncoder.encode(displayName, Charsets.UTF_8).replace("+", "%20")
+        fun profileUrl(displayName: String) = "https://www.openstreetmap.org/user/" + java.net.URLEncoder.encode(displayName, Charsets.UTF_8.name()).replace("+", "%20")
     }
 
     /** Only the hosted server's callback lands on a web origin the app claims. */

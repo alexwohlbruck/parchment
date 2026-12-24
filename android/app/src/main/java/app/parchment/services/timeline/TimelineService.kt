@@ -53,6 +53,6 @@ class TimelineService(private val api: ApiClient) : LocationHistoryFetching {
         val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
         fun path(base: String, query: Map<String, String>) =
-            base + "?" + query.entries.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8)}" }
+            base + "?" + query.entries.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8.name())}" }
     }
 }

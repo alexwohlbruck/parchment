@@ -1,5 +1,6 @@
 package app.parchment.views.debug
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetHost
@@ -37,6 +38,7 @@ class WidgetGalleryActivity : Activity() {
     private lateinit var host: AppWidgetHost
     private val ids = mutableListOf<Int>()
 
+    @SuppressLint("ThreadConstraint") // The debug widget fixture only sets sample data in memory.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val container = (application as ParchmentApp).container

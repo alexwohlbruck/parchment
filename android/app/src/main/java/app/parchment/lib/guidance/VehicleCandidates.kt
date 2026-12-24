@@ -13,7 +13,7 @@ import kotlinx.serialization.json.doubleOrNull
 
 private fun iso(ms: Double) = Instant.ofEpochMilli(ms.toLong()).toString()
 
-private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8)
+private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
 
 /** `GET /transit/boarding-candidates`' query for [ride], or null when the ride can't be looked up. */
 fun candidateQuery(ride: TransitSegmentInput, directionId: String?, earliestMs: Double? = null, latestMs: Double? = null): String? {

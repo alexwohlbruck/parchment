@@ -138,6 +138,13 @@ export function mapCommands(context: CommandContext): Command[] {
                     description: t('palette.commands.chooseMapEngine.arguments.engine.values.immersive.description'),
                   }]
                 : []),
+              ...(mapService.canUseResselEngine.value
+                ? [{
+                    value: 'ressel' as const,
+                    name: t('palette.commands.chooseMapEngine.arguments.engine.values.ressel.name'),
+                    description: t('palette.commands.chooseMapEngine.arguments.engine.values.ressel.description'),
+                  }]
+                : []),
             ]
           },
         },

@@ -54,7 +54,7 @@ const isDraggingEdge = ref(false)
 const { isActive, close: closeRadius, captureClicks, releaseClicks } = useMapTool({
   id: 'radius',
   onClick: handleMapClick,
-  onStyleLoad: syncRadiusMarkers,
+  onRedraw: syncRadiusMarkers,
 })
 
 const {

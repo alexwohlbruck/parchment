@@ -123,4 +123,20 @@ class RideReplayTest {
         assertFalse(run.any { it.first < actual[5].arrive && it.second.arrived })
         assertTrue(run.last().second.arrived)
     }
+
+    @Test fun `reads a trace iOS wrote`() {
+        val trace = decodeRideTrace(
+            sequenceOf(
+                """{"realtime":true,"start":{"s":300,"t":1000},"stops":[{"departure":1000,"key":"a","name":"A","s":300,"time":1000},{"key":"b","name":"B","s":900,"time":121000}],"type":"ride"}""",
+                """{"a":[0,0,9.81],"r":[0,0,0],"t":1,"type":"motion"}""",
+                """{"calls":{"b":150000},"known":["b"],"now":2000,"still":false,"stop":{"status":"InTransitTo","stop":"b","t":1500},"type":"tick"}""",
+            ),
+        )!!
+        assertEquals(listOf("a", "b"), trace.stops.map { it.key })
+        assertTrue(trace.realtime)
+        val tick = trace.events.last() as RideTick
+        assertEquals(RideVehicleStop(1500.0, "b", VehicleStopStatus.InTransitTo), tick.observation.vehicleStop)
+        assertEquals(mapOf("b" to 150_000.0), tick.calls)
+        assertEquals(false, tick.observation.still)
+    }
 }

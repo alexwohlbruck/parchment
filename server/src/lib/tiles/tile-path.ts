@@ -4,6 +4,12 @@ const SOURCE_NAME_RE = /^[a-z0-9_-]{1,64}$/i
 export const isTileCoord = (...values: string[]) => values.every((v) => TILE_COORD_RE.test(v))
 export const isSourceName = (...values: string[]) => values.every((v) => SOURCE_NAME_RE.test(v))
 
+/** One tile source, or a few joined by commas, which Barrelman answers as one tile. */
+export const isTileSource = (source: string) => {
+  const names = source.split(',')
+  return names.length <= 8 && isSourceName(...names)
+}
+
 /** A Photorealistic 3D Tiles path: the root tileset, or a tileset or glTF under a dataset. */
 export const isGoogle3dPath = (path: string) =>
   /^(root\.json|datasets\/[\w-]+\/files\/[\w.-]+\.(json|glb))$/.test(path)

@@ -3,7 +3,7 @@ import { containingPlaces, isContainingPlace } from './containing-area'
 
 describe('isContainingPlace', () => {
   test('keeps the areas around ARVACI Coffee in Brooklyn', () => {
-    const kept = [
+    const kept: Record<string, string>[] = [
       { boundary: 'administrative', admin_level: '7', name: 'Brooklyn', border_type: 'borough' },
       { boundary: 'administrative', admin_level: '6', place: 'county', name: 'Kings County' },
       { boundary: 'administrative', admin_level: '5', name: 'New York' },

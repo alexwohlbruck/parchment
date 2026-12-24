@@ -79,6 +79,8 @@ public nonisolated final class GuidanceEngine {
     private static let lossAfterSec = 5.0
     private static let lossAfterIntervals = 2.5
     private static let strideLearnSec = 10.0
+    /// How far past the match the route's own heading is read, so a missed turn shows as a wrong course.
+    private static let aheadMetres = 30.0
 
     private struct Anchor {
         var t: Double
@@ -186,8 +188,15 @@ public nonisolated final class GuidanceEngine {
             offset: match.offset, accuracy: fix.accuracy, speed: fix.speed,
             courseError: fix.heading.map { Bearing.delta(match.bearing, $0) }, s: match.s,
             distanceToManeuver: step.map { $0.startDistance - match.s } ?? .infinity,
-            travelled: travelled(to: fix)
+            travelled: travelled(to: fix),
+            courseErrorAhead: fix.heading.map { Bearing.delta(bearingAhead(match.s), $0) }
         ))
+    }
+
+    private func bearingAhead(_ s: Double) -> Double {
+        let to = min(route.length, s + Self.aheadMetres)
+        if to - s < 1 { return route.bearing(at: s) }
+        return Geodesy.bearingDeg(route.point(at: s), route.point(at: to))
     }
 
     /// Metres moved since the last fix: the reported speed over the gap, else the straight line.

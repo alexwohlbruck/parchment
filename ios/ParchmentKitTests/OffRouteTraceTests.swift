@@ -142,3 +142,57 @@ struct OffRouteTraceTests {
         #expect(!detector.isOffRoute)
     }
 }
+
+struct OffRouteTurnTests {
+    /// Drives `cityDrive` at 11 m/s, 1 fix a second, and goes `bearing` after its first turn at 600 m.
+    private func secondsToLeaveAtTurn(_ bearing: Double, missed: Bool) -> Int? {
+        let route = NavRoute([F.cityDrive()])
+        let engine = GuidanceEngine(route)
+        var t = 0.0, s = 0.0
+        while s < 600 {
+            t += 1
+            engine.pushFix(Fix(t: t, position: route.point(at: s), accuracy: 5, speed: 11, heading: 0))
+            s += 11
+        }
+        var position = route.point(at: 600)
+        for second in 1...30 {
+            if missed { position = Geodesy.project(position, speedMps: 11, headingDeg: bearing, seconds: 1) } else { s += 11 }
+            t += 1
+            engine.pushFix(Fix(t: t, position: missed ? position : route.point(at: s), accuracy: 5, speed: 11,
+                               heading: missed ? bearing : route.bearing(at: s)))
+            if engine.isOffRoute { return second }
+        }
+        return nil
+    }
+
+    @Test func missingATurnAt40KmhIsNoticedWithin3s() {
+        #expect((secondsToLeaveAtTurn(0, missed: true) ?? .max) <= 3)
+    }
+
+    @Test func turningTheWrongWayAt40KmhIsNoticedWithin3s() {
+        #expect((secondsToLeaveAtTurn(270, missed: true) ?? .max) <= 3)
+    }
+
+    @Test func takingTheTurnAsPlannedNeverLeavesTheRoute() {
+        #expect(secondsToLeaveAtTurn(90, missed: false) == nil)
+    }
+
+    @Test func aFastCourseOffTheRouteNeedsTheOffsetToKeepGrowing() {
+        var detector = OffRouteDetector(options: .driving)
+        let beside = OffRouteInput(offset: 25, accuracy: 5, speed: 12, courseError: 70, s: 200, distanceToManeuver: 500)
+        for _ in 1...3 { check(!detector.update(beside)) }
+    }
+
+    @Test func theTurnOffRuleWaitsOutsideAManeuversZone() {
+        var detector = OffRouteDetector(options: .driving)
+        var turning = OffRouteInput(offset: 21, accuracy: 5, speed: 12, courseError: 70, s: 200, distanceToManeuver: 20)
+        check(!detector.update(turning))
+        turning.offset = 24
+        check(!detector.update(turning))
+    }
+
+    @Test func walkingAndCyclingDontUseTheTurnOffRule() {
+        #expect(OffRouteOptions.walking.turnOffSpeed == .infinity)
+        #expect(OffRouteOptions.cycling.turnOffSpeed == .infinity)
+    }
+}

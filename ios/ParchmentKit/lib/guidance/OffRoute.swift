@@ -17,6 +17,8 @@ public nonisolated struct OffRouteInput: Equatable, Sendable {
     public var distanceToManeuver: Double
     /// Metres moved since the previous fix.
     public var travelled = 0.0
+    /// Fix course minus the bearing of the route just ahead of the match, which a missed turn points away from.
+    public var courseErrorAhead: Double?
 }
 
 public nonisolated struct OffRouteOptions: Equatable, Sendable {
@@ -42,15 +44,20 @@ public nonisolated struct OffRouteOptions: Equatable, Sendable {
     /// Held this far off (or 2.5× the accuracy) for `parallelDistance`, the traveller is on another road.
     public var parallelOffset = 25.0
     public var parallelDistance = 150.0
+    /// Above this speed, a course `turnOffCourse` off the route ahead with the offset growing past `turnOffOffset` is a turn off it.
+    public var turnOffSpeed = 6.0
+    public var turnOffCourse = 50.0
+    public var turnOffOffset = 20.0
+    public var turnOffFixes = 2
 
     public static let driving = OffRouteOptions()
     public static let cycling = OffRouteOptions(minRadius: 30, accuracyMargin: 10, maneuverZone: 25, courseLimit: 90, minCourseSpeed: 2,
                                                 departureGrace: 25, departureReach: 150, looseOffset: 10, looseSpeed: 1.5, crossingCourse: 90,
-                                                divergeDistance: 20, parallelOffset: 20, parallelDistance: 100)
+                                                divergeDistance: 20, parallelOffset: 20, parallelDistance: 100, turnOffSpeed: .infinity)
     /// Walking course is noisy; only heading back along the route counts.
     public static let walking = OffRouteOptions(minRadius: 20, accuracyMargin: 8, maneuverZone: 15, courseLimit: 120, minCourseSpeed: 0.8,
                                                 departureGrace: 10, departureReach: 100, minStrikes: 6, looseOffset: 10, looseSpeed: 0.8, crossingCourse: 120,
-                                                divergeDistance: 20, parallelOffset: .infinity, parallelDistance: .infinity)
+                                                divergeDistance: 20, parallelOffset: .infinity, parallelDistance: .infinity, turnOffSpeed: .infinity)
 
     public static func of(_ mode: String) -> OffRouteOptions {
         switch TravelMode.canonical(mode) {
@@ -71,6 +78,8 @@ public nonisolated struct OffRouteDetector: Sendable {
     private var snapStreak = 0
     private var divergeRun = 0.0
     private var parallelRun = 0.0
+    private var lastOffset: Double?
+    private var turningOff = 0
     /// Closest the traveller has come to the route while inside the departure grace.
     private var departureOffset = Double.infinity
     public var options: OffRouteOptions
@@ -93,6 +102,7 @@ public nonisolated struct OffRouteDetector: Sendable {
     public mutating func update(_ input: OffRouteInput) -> Bool {
         let radius = radius(accuracy: input.accuracy, distanceToManeuver: input.distanceToManeuver)
         updateDivergence(input, radius: radius)
+        let turnedOff = turnedOff(input)
 
         if isOffRoute {
             let back = input.offset < radius * options.rejoinFraction && !wrongCourse(input, minSpeed: options.looseSpeed)
@@ -126,13 +136,27 @@ public nonisolated struct OffRouteDetector: Sendable {
         }
 
         let needed = max(options.minStrikes, Int((input.accuracy / 4).rounded()))
-        if strikes >= needed || divergeRun >= options.divergeDistance || parallelRun >= options.parallelDistance {
+        if strikes >= needed || divergeRun >= options.divergeDistance || parallelRun >= options.parallelDistance || turnedOff {
             isOffRoute = true
             isDiverging = true
             rejoinStreak = 0
         }
         return isOffRoute
     }
+
+    /// Driving away from the line at speed on a course that isn't the route's ahead, outside a maneuver's zone.
+    private mutating func turnedOff(_ input: OffRouteInput) -> Bool {
+        let growing = lastOffset.map { input.offset > $0 + Self.offsetGrowth } ?? false
+        lastOffset = input.offset
+        let offset = max(options.turnOffOffset, input.accuracy * 1.5 + options.accuracyMargin / 3)
+        let away = (input.courseErrorAhead ?? input.courseError).map { abs($0) > options.turnOffCourse } == true
+            && input.speed.map { $0 > options.turnOffSpeed } == true
+            && input.offset > offset && growing && input.distanceToManeuver > options.maneuverZone
+        turningOff = away ? turningOff + 1 : 0
+        return turningOff >= options.turnOffFixes
+    }
+
+    private static let offsetGrowth = 1.0
 
     /// Two fixes off the line on a disagreeing course let the puck go; two near it and along it take it back.
     private mutating func updateDivergence(_ input: OffRouteInput, radius: Double) {
@@ -156,6 +180,8 @@ public nonisolated struct OffRouteDetector: Sendable {
         snapStreak = 0
         divergeRun = 0
         parallelRun = 0
+        lastOffset = nil
+        turningOff = 0
         departureOffset = .infinity
     }
 }

@@ -2,6 +2,8 @@
   "basketball-hoop": true,
   "basketball-hoop-far": true,
   "bench": true,
+  "bench-backless": true,
+  "bench-backless-far": true,
   "bench-far": true,
   "bike-rack": true,
   "bike-rack-far": true,

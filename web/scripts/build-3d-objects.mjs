@@ -2,8 +2,8 @@
 /**
  * Builds the models the 3D object layer draws.
  *
- * Everything here is generated. Trees are built from lumpy ellipsoids and
- * jittered cone tiers, so a crown is round from every side — including straight
+ * Everything here is generated. Trees are turned from a smooth, gently lumpy
+ * outline with a blunt top, so a crown is round from every side — including straight
  * down, where a low-poly game asset reads as a hexagon. Street furniture is
  * built from boxes and cylinders, because a bin is a drum and a bench is a few
  * slats, and getting the proportions right at 1.8m is what carries recognition.
@@ -873,6 +873,67 @@ function toGlb(name, parts) {
 // Street furniture
 // ---------------------------------------------------------------------------
 
+/** Wooden slats across x, each `[z, y]` its middle, `w` deep and `t` thick, with worn edges close up. */
+function slats(m, q, at, { w, t, tilt = 0, half }) {
+  for (const [z, y] of at) extrude(m, slat(z, y, w, t, tilt, q.seg ? 1 : 0, q.seg ? 0.009 : 0.0005), -half, half)
+  return m
+}
+
+/** What faces along x turned to face along z. */
+const quarterTurn = m => ({ ...m, ...Object.fromEntries(['position', 'normal'].map(k =>
+  [k, m[k].flatMap((_, i) => (i % 3 ? [] : [m[k][i + 2], m[k][i + 1], -m[k][i]]))])) })
+
+/** A bench 1.8 m long facing -z, its seat at 45 cm and the top of its back at 84. */
+function bench(q, back) {
+  const near = q.seg > 0
+  const wood = mesh()
+  const metal = mesh()
+  const lean = (70 * Math.PI) / 180
+  if (near) slats(wood, q, [-0.19, -0.102, -0.014, 0.074, 0.162].map(z => [z, 0.436 - z * 0.05]), { w: 0.075, t: 0.034, tilt: -0.05, half: 0.9 })
+  else slats(wood, q, [[-0.014, 0.436]], { w: 0.42, t: 0.034, tilt: -0.05, half: 0.9 })
+  // Along the back's lean from the seat up, in front of the uprights.
+  const up = k => [0.205 + Math.cos(lean) * k, 0.505 + Math.sin(lean) * k]
+  if (back) {
+    if (near) slats(wood, q, [0.035, 0.118, 0.201, 0.284].map(up), { w: 0.07, t: 0.03, tilt: lean, half: 0.9 })
+    else slats(wood, q, [up(0.16)], { w: 0.32, t: 0.03, tilt: lean, half: 0.9 })
+  }
+  const end = near
+    ? [leg([-0.25, 0], [-0.195, 0.41], 0.045), leg([0.27, 0], [0.2, 0.42], 0.045), bar([-0.235, 0.402], [0.225, 0.386], 0.034),
+       bar([-0.205, 0.17], [0.225, 0.17], 0.022),
+       ...(back ? [bar([0.21, 0.4], [0.352, 0.83], 0.042), bar([-0.2, 0.4], [-0.225, 0.645], 0.036), bar([-0.27, 0.655], [0.29, 0.645], 0.034)] : [])]
+    : [leg([-0.25, 0], [-0.195, 0.42], 0.05), back ? leg([0.2, 0], [0.345, 0.83], 0.05) : leg([0.27, 0], [0.2, 0.42], 0.05)]
+  // Set in from the ends of the slats, and each bar a hair off the next so no faces coincide.
+  for (const side of [-1, 1])
+    end.forEach((profile, k) => extrude(metal, profile, side * 0.78 - 0.024 + k * 0.0011, side * 0.78 + 0.024 - k * 0.0011))
+  return [{ role: 'wood', ...wood }, { role: 'metal', ...metal }]
+}
+
+/** A picnic table 1.8 m long and 1.5 across, its top at 75 cm and its benches at 45. */
+function picnicTable(q) {
+  const near = q.seg > 0
+  const wood = mesh()
+  const metal = mesh()
+  if (near) {
+    slats(wood, q, [-0.304, -0.152, 0, 0.152, 0.304].map(z => [z, 0.728]), { w: 0.138, t: 0.044, half: 0.9 })
+    slats(wood, q, [-0.682, -0.54, 0.54, 0.682].map(z => [z, 0.428]), { w: 0.128, t: 0.044, half: 0.9 })
+  } else {
+    slats(wood, q, [[0, 0.728]], { w: 0.746, t: 0.044, half: 0.9 })
+    slats(wood, q, [[-0.611, 0.428], [0.611, 0.428]], { w: 0.27, t: 0.044, half: 0.9 })
+  }
+  for (const x of [-0.62, 0.62]) {
+    const legs = [leg([-0.6, 0], [-0.2, 0.7], 0.09), leg([0.6, 0], [0.2, 0.7], 0.09)]
+    if (near) legs.push(bar([-0.735, 0.362], [0.735, 0.362], 0.085), bar([-0.34, 0.664], [0.34, 0.664], 0.08))
+    // The cross-pieces are bolted to the outside of the legs.
+    legs.forEach((profile, k) => extrude(wood, profile, x - 0.022 + (k > 1 ? Math.sign(x) * 0.0445 : 0), x + 0.022 + (k > 1 ? Math.sign(x) * 0.0445 : 0)))
+  }
+  if (near)
+    for (const side of [-1, 1]) {
+      const brace = quarterTurn(extrude(mesh(), bar([side * 0.03, 0.69], [side * 0.6, 0.345], 0.03), -0.015, 0.015))
+      merge(metal, brace)
+    }
+  return near ? [{ role: 'wood', ...wood }, { role: 'metal', ...metal }] : [{ role: 'wood', ...wood }]
+}
+
 /**
  * Generated rather than sourced, because these are simple solids whose
  * *proportions* carry the recognition — a bin is a 0.9m drum, a bench is 1.8m
@@ -1009,6 +1070,12 @@ function bar([z0, y0], [z1, y1], w) {
   return [[z0 + nz, y0 + ny], [z1 + nz, y1 + ny], [z1 - nz, y1 - ny], [z0 - nz, y0 - ny]].reverse()
 }
 
+/** The same, cut level at both ends, to stand on the ground. */
+function leg([z0, y0], [z1, y1], w) {
+  const reach = (Math.hypot(z1 - z0, y1 - y0) / Math.abs(y1 - y0)) * w / 2
+  return [[z0 + reach, y0], [z1 + reach, y1], [z1 - reach, y1], [z0 - reach, y0]]
+}
+
 /** Detail per level for furniture: arc segments, drum sides, slat count, ribs. */
 const FURN_NEAR = { seg: 2, sides: 24, slats: 4, ribs: 16 }
 const FURN_FAR = { seg: 0, sides: 6, slats: 1, ribs: 0 }
@@ -1056,45 +1123,14 @@ const FURNITURE = {
       { role: 'interior', ...opening },
     ]
   }),
-  // A park bench after 2GIS's: two flat end panels in a seat-and-back
-  // silhouette, one thick seat plank and one wide back plank, all one colour.
-  bench: furnLod(q => {
-    const L = 0.86
-    const parts = mesh()
-    // The end panel's outline (z forward-back, y up). The model faces -z, so
-    // the back is at +z. Splayed legs, a seat shelf, a tall back with a head.
-    const panel = q.slats > 1
-      ? [[-0.34, 0], [-0.22, 0], [-0.17, 0.26], [-0.09, 0.36], [0.11, 0.37], [0.25, 0.3],
-         [0.32, 0.07], [0.33, 0], [0.46, 0.01], [0.38, 0.45], [0.43, 1.01], [0.52, 1.03],
-         [0.52, 1.12], [0.43, 1.16], [0.33, 1.15], [0.27, 1.08], [0.14, 0.68], [-0.04, 0.6],
-         [-0.2, 0.61], [-0.32, 0.55], [-0.34, 0.48]]
-      : [[-0.34, 0], [-0.2, 0], [-0.2, 0.36], [0.28, 0.36], [0.28, 0], [0.42, 0],
-         [0.46, 1.12], [0.3, 1.12], [-0.34, 0.6]]
-    for (const x of [-L - 0.03, L + 0.03]) extrude(parts, panel, x - 0.03, x + 0.03)
-    // Seat: one thick plank resting on the panels' shelf.
-    extrude(parts, [[-0.33, 0.47], [0.24, 0.47], [0.26, 0.56], [-0.31, 0.58]], -L, L)
-    // Back: a wide plank following the panels' lean.
-    extrude(parts, [[0.2, 0.66], [0.28, 0.65], [0.43, 1.06], [0.35, 1.08]], -L + 0.001, L - 0.001)
-    return [{ role: 'bench', ...parts }]
-  }),
-  // Long axis across x like the bench, so a table facing its path sits along it.
-  'picnic-table': furnLod(q => {
-    const L = 0.9
-    const wood = mesh()
-    extrude(wood, [[-0.38, 0.72], [0.38, 0.72], [0.38, 0.77], [-0.38, 0.77]], -L, L)
-    for (const z of [-0.62, 0.62])
-      extrude(wood, [[z - 0.14, 0.42], [z + 0.14, 0.42], [z + 0.14, 0.46], [z - 0.14, 0.46]], -L, L)
-    for (const x of [-L + 0.2, L - 0.2]) {
-      if (!q.seg) {
-        box(wood, [x - 0.05, 0, -0.5], [x + 0.05, 0.71, 0.5])
-        continue
-      }
-      extrude(wood, bar([-0.6, 0], [0.02, 0.71], 0.08), x - 0.04, x + 0.04)
-      extrude(wood, bar([0.6, 0], [-0.02, 0.71], 0.08), x - 0.04, x + 0.04)
-      extrude(wood, [[-0.76, 0.36], [0.76, 0.36], [0.76, 0.41], [-0.76, 0.41]], x - 0.04, x + 0.04)
-    }
-    return [{ role: 'wood', ...wood }]
-  }),
+  // A park bench: wooden slats with gaps between them, on cast metal ends with
+  // legs, armrests and a back that leans.
+  bench: furnLod(q => bench(q, true)),
+  // The same bench without its back and arms, for `backrest=no`.
+  'bench-backless': furnLod(q => bench(q, false)),
+  // The picnic table of every park: planks on two A-frames that carry its
+  // benches too. Long axis across x like the bench, so it sits along its path.
+  'picnic-table': furnLod(picnicTable),
   // Sheffield stands, each hoop square to the kerb so bikes park across it.
   'bike-rack': furnLod(q => {
     const metal = mesh()
@@ -1612,6 +1648,97 @@ function blob(m, [cx, cy, cz], [rx, ry, rz], { seed = 1, lump = 0.12, subdivisio
   return m
 }
 
+/**
+ * A tree's crown, turned from its outline: `points` are heights up the crown and how wide it is there,
+ * as shares of its size, and between and beyond them the outline runs on smoothly to blunt ends.
+ *
+ * Every level of detail is cut from the same outline and the same lumps, the far one at just these points,
+ * so a tree keeps its shape as levels switch, and no top comes to a tip however few triangles it has.
+ */
+function crown(m, { from, to, radii: [rx, rz], points, seed = 1, lump = 0.05, ripple = 0, tiers = 0 }, { sides, rings }) {
+  const r = rng(seed)
+  const wave = (low, high) => {
+    const d = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1]
+    const l = Math.hypot(...d) || 1
+    return { d: d.map(c => c / l), f: low + r() * (high - low), p: r() * Math.PI * 2, a: 0.5 + r() * 0.5 }
+  }
+  const waves = Array.from({ length: 4 }, () => wave(2, 5))
+  const ripples = Array.from({ length: 6 }, () => wave(7, 11))
+  const sum = (list, [x, y, z]) => list.reduce((t, w) => t + w.a * Math.sin((x * w.d[0] + y * w.d[1] + z * w.d[2]) * w.f + w.p), 0) / list.length
+  const smooth = smoothOutline(points)
+  // Tiers of branches, each drawn in a little above its skirt. Too shallow to keep far off.
+  const outline = t => smooth(t) * (tiers && rings > points.length ? 1 - 0.22 * (1 - t) * ((t * (tiers + 0.35)) % 1) ** 1.5 : 1)
+  const ring = (t, n) => Array.from({ length: n }, (_, i) => {
+    const a = ((i + 0.5) / n) * Math.PI * 2
+    const [c, s] = [Math.cos(a), Math.sin(a)]
+    const flat = Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2))
+    const dir = [c * flat, 2 * t - 1, s * flat]
+    const k = outline(t) * (1 + lump * sum(waves, dir) + (rings > points.length ? ripple * sum(ripples, dir) : 0))
+    return [c * k, s * k]
+  })
+  // Lumps move the widest point, so the crown is fitted back to its size, by the same amount at every level.
+  const dense = Array.from({ length: 24 }, (_, k) => ring((k + 0.5) / 24, 32)).flat()
+  const widest = [0, 1].map(k => Math.max(...dense.map(p => Math.abs(p[k]))))
+  // A polygon lies inside its circle: half of what it loses is given back.
+  const fuller = (1 + 1 / Math.cos(Math.PI / sides)) / 2
+  const place = (t, n) => ring(t, n).map(([x, z]) => [(x / widest[0]) * rx * fuller, from + (to - from) * t, (z / widest[1]) * rz * fuller])
+  const loops = ringHeights(points, rings, tiers).map(t => place(t, sides))
+  for (let k = 0; k < loops.length - 1; k++)
+    for (let i = 0; i < sides; i++) quad(m, loops[k][i], loops[k + 1][i], loops[k + 1][(i + 1) % sides], loops[k][(i + 1) % sides])
+  const middle = loop => [0, 2].map(k => loop.reduce((t, p) => t + p[k], 0) / sides)
+  const [low, high] = [loops[0], loops.at(-1)]
+  const [bottom, top] = [middle(low), middle(high)]
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides
+    face(m, low[j], [bottom[0], from, bottom[1]], low[i])
+    face(m, high[i], [top[0], to, top[1]], high[j])
+  }
+  return m
+}
+
+/** Heights of a crown's rings: its outline's own points, and the rest spread evenly over the gaps along it, ends included. */
+function ringHeights(points, count, tiers = 0) {
+  if (tiers && count > points.length) {
+    // The top of each tier and the skirt of the next, one just over the other.
+    const step = 1 / (tiers + 0.35)
+    return Array.from({ length: tiers }, (_, k) => [k ? k * step + 0.004 : step * 0.1, (k + 0.55) * step, (k + 1) * step - 0.004]).flat().concat(0.96)
+  }
+  const at = points.map(p => p[0])
+  while (at.length < count) {
+    const gaps = [...at, 1].map((t, i) => t - (at[i - 1] ?? 0))
+    const i = gaps.indexOf(Math.max(...gaps))
+    // Beyond the last point the crown rounds off, faster the nearer its end.
+    if (i === at.length) at.push(1 - gaps[i] * 0.4)
+    else at.splice(i, 0, i ? at[i] - gaps[i] / 2 : gaps[0] * 0.4)
+  }
+  return at
+}
+
+/** A smooth curve through an outline's points that never overshoots them, closed at both ends by rounded caps. */
+function smoothOutline(points) {
+  const n = points.length
+  const slopes = points.slice(1).map(([t, r], i) => (r - points[i][1]) / (t - points[i][0]))
+  const tangent = points.map((_, i) => {
+    if (i === 0 || i === n - 1) return slopes[i ? n - 2 : 0]
+    const [a, b] = [slopes[i - 1], slopes[i]]
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b)
+  })
+  return t => {
+    const cap = (i, end) => {
+      const [at, r] = points[i]
+      const x = Math.min(1, (t - at) / (end - at))
+      return Math.max(0, r + tangent[i] * 0.5 * (t - at)) * Math.sqrt(Math.max(0, 1 - x ** 2.4))
+    }
+    if (t < points[0][0]) return cap(0, 0)
+    if (t > points[n - 1][0]) return cap(n - 1, 1)
+    const i = Math.max(1, points.findIndex(p => t <= p[0]))
+    const [[t0, r0], [t1, r1]] = [points[i - 1], points[i]]
+    const h = t1 - t0
+    const x = (t - t0) / h
+    return r0 * (1 + 2 * x) * (1 - x) ** 2 + tangent[i - 1] * h * x * (1 - x) ** 2 + r1 * x * x * (3 - 2 * x) + tangent[i] * h * x * x * (x - 1)
+  }
+}
+
 const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
@@ -1789,19 +1916,6 @@ function crownOf(count, seed, { length, lengthVariety = 0.15, arch }) {
   })
 }
 
-const SPRUCE_TIERS = [[2.6, 2.9, 2.2, 171], [4.6, 2.3, 2.1, 172], [6.5, 1.7, 1.9, 173], [8.2, 1.05, 1.9, 174]]
-const SPRUCE_CONE = [[3.66, 2.9, 6.44, 171]]
-
-function spruce(q, tiers) {
-  const crown = mesh()
-  for (const [y, radius, rise, seed] of tiers)
-    blob(crown, [0, y, 0], [radius, rise, radius], { subdivisions: q.cone, seed, lump: 0.05, flat: 0.25, taper: 0.8 })
-  return [
-    { role: 'bark', ...cylinder(mesh(), q.sides, 0.38, 0.1, 0, 9) },
-    { role: 'needles', ...crown },
-  ]
-}
-
 /**
  * The trees, generated. Modelled in metres; `toUnit` rescales each to one unit
  * tall, and the layer scales height and spread per instance.
@@ -1810,15 +1924,15 @@ function spruce(q, tiers) {
  * feature's id, so a street is a row of different trees rather than one tree
  * repeated.
  */
-/** Detail per level: crown subdivisions for broadleaf and conifer, and trunk sides. */
-const NEAR = { crown: 3, cone: 2, sides: 7 }
-const FAR = { crown: 1, cone: 1, sides: 4 }
+/** Detail per level: how a crown is cut round and up, broadleaf and conifer, shrub subdivisions, and trunk sides. */
+const NEAR = { leaves: { sides: 20, rings: 15 }, cone: { sides: 16, rings: 10 }, crown: 3, sides: 7 }
+const FAR = { leaves: { sides: 8, rings: 5 }, cone: { sides: 8, rings: 5 }, crown: 1, sides: 4 }
 
 /**
  * A tree whose far variant is itself at lower detail, rather than a fitted
  * proxy — so a distant tree keeps its own silhouette and swapping is invisible.
  */
-const CROWN = { crown: 2, cone: 2, sides: 3 }
+const CROWN = { leaves: { sides: 16, rings: 10 }, cone: { sides: 16, rings: 10 }, crown: 2, sides: 3 }
 
 /**
  * A tree's crown alone, for the inside of a wood where no trunk shows. Built at
@@ -1838,13 +1952,21 @@ const BARE_SUFFIX = '-bare'
  * A broadleaf: a trunk under one smooth crown, and the same tree bare for winter.
  * The bare form keeps the crown's envelope, so it is fitted with the leafy one and the two swap in place.
  */
-function broadleaf({ trunk: [base, top, height], role, at, radii, ...crown }) {
+function broadleaf({ trunk: [base, top, height], role, ...shape }) {
   const leafy = q => [
     { role: 'bark', ...cylinder(mesh(), q.sides, base, top, 0, height) },
-    { role, ...blob(mesh(), at, radii, { subdivisions: q.crown, ...crown }) },
+    { role, ...crown(mesh(), shape, q.leaves) },
   ]
-  const bare = q => bareTree(q, { base, top, height, at, radii, seed: crown.seed })
+  const bare = q => bareTree(q, { base, top, height, shape })
   return Object.assign(lod(leafy), { bare: () => bare(NEAR), bareFar: () => bare(FAR) })
+}
+
+/** A conifer: a trunk run up into its crown. */
+function conifer({ trunk: [base, top, height], farSides = FAR.cone.sides, ...shape }) {
+  return lod(q => [
+    { role: 'bark', ...cylinder(mesh(), q.sides, base, top, 0, height) },
+    { role: 'needles', ...crown(mesh(), shape, q === FAR ? { ...q.cone, sides: farSides } : q.cone) },
+  ])
 }
 
 /**
@@ -1852,10 +1974,12 @@ function broadleaf({ trunk: [base, top, height], role, at, radii, ...crown }) {
  * toward the crown's envelope, each fork thinner and more upright. Far off, where the
  * limbs are too thin to resolve, a shell of fine twigs the layer draws as a veil (see `twigs`).
  */
-function bareTree(q, { base, top, height, at, radii, seed }) {
-  const r = rng(seed + 1000)
+function bareTree(q, { base, top, height, shape }) {
+  const r = rng(shape.seed + 1000)
   const near = q === NEAR
-  const [rx, ry, rz] = radii
+  const [rx, rz] = shape.radii
+  const ry = (shape.to - shape.from) / 2
+  const at = [0, shape.from + ry, 0]
   const bark = cylinder(mesh(), q.sides, base, top, 0, height)
   const sides = near ? 4 : 3
   const depth = near ? 2 : 1
@@ -1897,7 +2021,7 @@ function bareTree(q, { base, top, height, at, radii, seed }) {
   }
 
   if (near) return [{ role: 'bark', ...bark }]
-  const twigs = blob(mesh(), [at[0], at[1] + ry * 0.04, at[2]], radii.map(c => c * 0.9), { subdivisions: 1, seed, lump: 0.1, flat: 0.75 })
+  const twigs = crown(mesh(), { ...shape, to: shape.to - ry * 0.06, radii: shape.radii.map(c => c * 0.94) }, FAR.leaves)
   return [{ role: 'bark', ...bark }, { role: 'twigs', ...twigs }]
 }
 
@@ -1926,33 +2050,21 @@ const TREES = {
   // puffs: read from map distance a crown is a single mass, and the light
   // gradient across it carries the form better than its outline does.
   // Ovoid: the common street tree, taller than wide.
-  'tree-broadleaf-a': broadleaf({ trunk: [0.32, 0.22, 4.4], role: 'foliage', at: [0, 6.4, 0], radii: [2.8, 4.1, 2.8], seed: 11, lump: 0.05, ripple: 0.07, flat: 0.8, taper: 0.16 }),
+  'tree-broadleaf-a': broadleaf({ trunk: [0.32, 0.22, 4.4], role: 'foliage', from: 3.25, to: 10.62, radii: [2.65, 2.63], points: [[0.03, 0.42], [0.2, 0.86], [0.44, 1], [0.74, 0.86], [0.93, 0.48]], seed: 11, lump: 0.1, ripple: 0.12 }),
   // Round: a full, broad crown.
-  'tree-broadleaf-b': broadleaf({ trunk: [0.42, 0.28, 4.2], role: 'foliage', at: [0, 5.6, 0], radii: [3.5, 3.4, 3.5], seed: 23, lump: 0.06, ripple: 0.07, flat: 0.75, taper: 0.1 }),
+  'tree-broadleaf-b': broadleaf({ trunk: [0.42, 0.28, 4.2], role: 'foliage', from: 3.04, to: 9.05, radii: [3.32, 3.4], points: [[0.04, 0.5], [0.22, 0.9], [0.47, 1], [0.75, 0.86], [0.93, 0.5]], seed: 23, lump: 0.1, ripple: 0.12 }),
   // Columnar: narrow and tall.
-  'tree-broadleaf-c': broadleaf({ trunk: [0.22, 0.15, 3.8], role: 'foliage', at: [0, 6.8, 0], radii: [2.2, 4.9, 2.2], seed: 37, lump: 0.05, ripple: 0.06, flat: 0.85, taper: 0.2 }),
+  'tree-broadleaf-c': broadleaf({ trunk: [0.22, 0.15, 3.8], role: 'foliage', from: 2.63, to: 11.75, radii: [2.04, 1.97], points: [[0.03, 0.5], [0.17, 0.87], [0.44, 1], [0.77, 0.86], [0.945, 0.5]], seed: 37, lump: 0.09, ripple: 0.1 }),
   // Irregular: a gently lopsided crown, the odd one out in a row.
-  'tree-broadleaf-d': broadleaf({ trunk: [0.34, 0.23, 4.4], role: 'foliage', at: [0, 6, 0], radii: [3.1, 3.7, 2.7], seed: 54, lump: 0.1, ripple: 0.08, flat: 0.75, taper: 0.12 }),
-  // Spruce: a smooth cone, widest low down.
-  'tree-conifer-a': lod(q => [
-    { role: 'bark', ...cylinder(mesh(), q.sides, 0.22, 0.12, 0, 5.2) },
-    { role: 'needles', ...blob(mesh(), [0, 6.6, 0], [2.7, 5.4, 2.7], { subdivisions: q.cone, seed: 70, lump: 0.04, flat: 0.45, taper: 0.85 }) },
-  ]),
+  'tree-broadleaf-d': broadleaf({ trunk: [0.34, 0.23, 4.4], role: 'foliage', from: 3.29, to: 9.76, radii: [2.98, 2.62], points: [[0.04, 0.46], [0.24, 0.9], [0.52, 1], [0.76, 0.86], [0.93, 0.5]], seed: 54, lump: 0.26, ripple: 0.14 }),
+  // Spruce: a smooth taper, widest low down, to a soft blunt top.
+  'tree-conifer-a': conifer({ trunk: [0.22, 0.12, 5.2], from: 4.19, to: 11.98, radii: [1.85, 1.83], points: [[0.02, 0.72], [0.12, 1], [0.42, 0.82], [0.74, 0.55], [0.94, 0.28]], seed: 70, lump: 0.07 }),
   // Pine: a soft, slightly tapered column.
-  'tree-conifer-b': lod(q => [
-    { role: 'bark', ...cylinder(mesh(), q.sides, 0.22, 0.14, 0, 6.2) },
-    { role: 'needles', ...blob(mesh(), [0, 8, 0], [2.2, 4.2, 2.2], { subdivisions: q.cone, seed: 80, lump: 0.07, flat: 0.7, taper: 0.4 }) },
-  ]),
-  // Fir: tall and narrow, coming to a point.
-  'tree-conifer-c': lod(q => [
-    { role: 'bark', ...cylinder(mesh(), q.sides, 0.2, 0.1, 0, 5.6) },
-    { role: 'needles', ...blob(mesh(), [0, 7, 0], [2, 6.2, 2], { subdivisions: q.cone, seed: 90, lump: 0.04, flat: 0.4, taper: 0.9 }) },
-  ]),
-  // Cypress: a slim flame.
-  'tree-conifer-d': lod(q => [
-    { role: 'bark', ...cylinder(mesh(), q.sides, 0.18, 0.12, 0, 3) },
-    { role: 'needles', ...blob(mesh(), [0, 5.6, 0], [1.75, 4.6, 1.75], { subdivisions: q.cone, seed: 100, lump: 0.05, flat: 0.8, taper: 0.55 }) },
-  ]),
+  'tree-conifer-b': conifer({ trunk: [0.22, 0.14, 6.2], from: 5.12, to: 12.14, radii: [1.79, 1.81], points: [[0.03, 0.55], [0.2, 0.95], [0.44, 1], [0.76, 0.78], [0.94, 0.42]], seed: 80, lump: 0.12 }),
+  // Fir: tall and narrow.
+  'tree-conifer-c': conifer({ trunk: [0.2, 0.1, 5.6], from: 4.56, to: 13.25, radii: [1.33, 1.35], points: [[0.02, 0.72], [0.13, 1], [0.45, 0.84], [0.78, 0.57], [0.95, 0.3]], seed: 90, lump: 0.07 }),
+  // Cypress: a slim column.
+  'tree-conifer-d': conifer({ trunk: [0.18, 0.12, 3], from: 1.92, to: 10.18, radii: [1.34, 1.34], points: [[0.03, 0.5], [0.19, 0.9], [0.4, 1], [0.76, 0.76], [0.95, 0.38]], seed: 100, lump: 0.09 }),
   // Palms. Two feather palms after the royal and coconut palms — a crownshaft,
   // long arching fronds — and a fan palm after Washingtonia and Sabal: a
   // straighter trunk under a tighter, rounder crown of fans on stalks.
@@ -2045,19 +2157,15 @@ const TREES = {
     }),
     farEvery: 2, farStations: [0.4],
   }),
-  // Spruce in tiers: stacked skirts of branches, each with a flat underside.
-  // Far off the tiers merge, so one cone stands in for them.
-  // The cone spans the tiers top to bottom, flat underside and all, so the
-  // far tree hangs as low as the near one. Built through `lod` for the crown
-  // a wood's interior draws, since `forest.ts` plants this as a conifer.
-  'tree-conifer-e': lod(q => spruce(q, q === FAR ? SPRUCE_CONE : SPRUCE_TIERS)),
-  // Pines built from layered, drooping needle skirts: a tall pine with an
-  // open, ragged crown high on a bare trunk, and a full conical fir.
-  'tree-pine-a': lod(q => pine(q, 211, 15, [[6.8, 2.6, 1.45], [8.3, 3.1, 1.5], [9.8, 2.6, 1.45], [11.1, 2.5, 1.4], [12.3, 1.8, 1.35], [13.3, 1.1, 1.3], [14.1, 0.6, 0.9]], { trunk: 14, base: 0.38, stubs: 4, lobes: 6, ragged: 0.4 })),
-  'tree-pine-b': lod(q => pine(q, 221, 14, [[2.8, 4, 2.6], [4.3, 3.6, 2.6], [5.8, 3.2, 2.5], [7.3, 2.7, 2.4], [8.7, 2.1, 2.3], [10, 1.5, 2.2], [11.3, 0.9, 2.7]], { trunk: 12, base: 0.45 })),
+  // Spruce in tiers: soft skirts of branches, one over the other. Built through
+  // `lod` for the crown a wood's interior draws, since `forest.ts` plants this as a conifer.
+  'tree-conifer-e': conifer({ trunk: [0.38, 0.1, 9], from: 2.05, to: 10.12, radii: [2, 2], points: [[0.04, 0.88], [0.13, 1], [0.42, 0.76], [0.73, 0.46], [0.94, 0.23]], tiers: 4, seed: 171, lump: 0.08 }),
+  // A tall pine with a rounded crown high on a bare trunk, and a full, broad fir.
+  'tree-pine-a': conifer({ trunk: [0.38, 0.08, 14], farSides: 7, from: 6.74, to: 15, radii: [2.2, 2.51], points: [[0.05, 0.5], [0.26, 0.9], [0.5, 1], [0.75, 0.8], [0.93, 0.44]], seed: 211, lump: 0.3 }),
+  'tree-pine-b': conifer({ trunk: [0.47, 0.08, 12], farSides: 7, from: 2.7, to: 14, radii: [3.88, 3.87], points: [[0.04, 0.88], [0.14, 1], [0.44, 0.76], [0.75, 0.45], [0.94, 0.23]], tiers: 6, seed: 221, lump: 0.1 }),
   // Flowering cherries: a short stout trunk under a wide, low crown in blossom.
-  'tree-blossom-a': broadleaf({ trunk: [0.55, 0.36, 2.8], role: 'blossom', at: [0, 5, 0], radii: [3.9, 3, 3.9], seed: 202, lump: 0.18, ripple: 0.14, flat: 0.6 }),
-  'tree-blossom-b': broadleaf({ trunk: [0.46, 0.3, 3.2], role: 'blossom', at: [0, 5.4, 0], radii: [3.3, 3.2, 3.3], seed: 211, lump: 0.16, ripple: 0.14, flat: 0.7, taper: 0.06 }),
+  'tree-blossom-a': broadleaf({ trunk: [0.55, 0.36, 2.8], role: 'blossom', from: 3.29, to: 8.31, radii: [4.15, 3.88], points: [[0.05, 0.56], [0.25, 0.94], [0.46, 1], [0.72, 0.86], [0.92, 0.48]], seed: 202, lump: 0.3, ripple: 0.2 }),
+  'tree-blossom-b': broadleaf({ trunk: [0.46, 0.3, 3.2], role: 'blossom', from: 3.13, to: 8.65, radii: [3.2, 3.32], points: [[0.04, 0.5], [0.23, 0.9], [0.48, 1], [0.75, 0.84], [0.93, 0.47]], seed: 211, lump: 0.26, ripple: 0.2 }),
 }
 
 // ---------------------------------------------------------------------------
@@ -2099,114 +2207,6 @@ const AREAS = {
 }
 
 // ---------------------------------------------------------------------------
-
-/** A thin three-sided limb from `a` to `b`, capped at both ends. */
-function limb(m, a, b, r0, r1) {
-  const d = b.map((c, i) => c - a[i])
-  const len = Math.hypot(...d) || 1
-  const t = d.map(c => c / len)
-  const up = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]
-  const u = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]]
-  const ul = Math.hypot(...u)
-  u.forEach((c, i) => { u[i] = c / ul })
-  const v = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]]
-  const at = (p, r, k) => {
-    const ang = (k / 3) * Math.PI * 2
-    return p.map((c, i) => c + (Math.cos(ang) * u[i] + Math.sin(ang) * v[i]) * r)
-  }
-  const lo = [0, 1, 2].map(k => at(a, r0, k))
-  const hi = [0, 1, 2].map(k => at(b, r1, k))
-  for (let k = 0; k < 3; k++) quad(m, lo[k], hi[k], hi[(k + 1) % 3], lo[(k + 1) % 3])
-  face(m, lo[2], lo[1], lo[0])
-  face(m, hi[0], hi[1], hi[2])
-  return m
-}
-
-/**
- * One layer of needles: a closed star of drooping lobes around the trunk, each
- * ridged down its middle, notched once along each edge, and lifting at the tip.
- */
-function needleLayer(m, y, radius, rise, lobes, phase, { barbs = true, reach = () => 1 } = {}) {
-  const step = (Math.PI * 2) / lobes
-  const at = (r, a, h) => [Math.cos(a) * r, y + h, Math.sin(a) * r]
-  const apex = [0, y + rise, 0]
-  const under = [0, y + rise * 0.12, 0]
-  const valleys = Array.from({ length: lobes }, (_, i) => at(radius * 0.5, (i + phase + 0.5) * step, rise * 0.3))
-  for (let i = 0; i < lobes; i++) {
-    const a = (i + phase) * step
-    const R = radius * reach(i)
-    const [prev, next] = [valleys[(i + lobes - 1) % lobes], valleys[i]]
-    const m1 = at(R * 0.45, a, rise * 0.5)
-    const m2 = at(R * 0.8, a, -rise * 0.04)
-    const tip = at(R, a, rise * 0.04)
-    face(m, apex, m1, prev)
-    face(m, apex, next, m1)
-    if (barbs) {
-      const [bl, nl] = [at(R * 0.68, a - step * 0.33, -rise * 0.02), at(R * 0.76, a - step * 0.08, rise * 0.08)]
-      const [br, nr] = [at(R * 0.68, a + step * 0.33, -rise * 0.02), at(R * 0.76, a + step * 0.08, rise * 0.08)]
-      face(m, prev, m1, bl), face(m, bl, m1, nl), face(m, nl, m1, m2), face(m, nl, m2, tip)
-      face(m, m1, next, br), face(m, m1, br, nr), face(m, m1, nr, m2), face(m, m2, nr, tip)
-      for (const [u, v] of [[prev, bl], [bl, nl], [nl, tip], [tip, nr], [nr, br], [br, next]]) face(m, under, u, v)
-    } else {
-      face(m, prev, m1, m2), face(m, prev, m2, tip), face(m, m1, next, m2), face(m, m2, next, tip)
-      face(m, under, prev, tip), face(m, under, tip, next)
-    }
-  }
-  return m
-}
-
-/** A drooping tier for the far model: a star-pointed cone, notched between its points. */
-function skirt(m, y, radius, rise, points, phase) {
-  const rim = Array.from({ length: points * 2 }, (_, i) => {
-    const a = ((i + phase) / (points * 2)) * Math.PI * 2
-    const out = i % 2 ? radius * 0.62 : radius
-    return [Math.cos(a) * out, y - (i % 2 ? 0 : rise * 0.22), Math.sin(a) * out]
-  })
-  const apex = [0, y + rise, 0]
-  const under = [0, y + rise * 0.15, 0]
-  for (let i = 0; i < rim.length; i++) {
-    const j = (i + 1) % rim.length
-    face(m, rim[i], apex, rim[j])
-    face(m, rim[j], under, rim[i])
-  }
-  return m
-}
-
-/**
- * A pine: a trunk with a few dead stubs below a crown of stacked needle layers,
- * each [y, radius, rise], rotated so their lobes interleave. `ragged` varies
- * lobe length and stunts the odd one. Far off, three star-pointed skirts.
- */
-function pine(q, seed, height, layers, { trunk, base, stubs = 0, lobes = 7, ragged = 0 }) {
-  const r = rng(seed)
-  const bark = cylinder(mesh(), q.sides, base, 0.08, 0, trunk)
-  const needles = mesh()
-  const top = layers.at(-1)
-  const crownTop = top[0] + top[2]
-  if (q.crown <= 1) {
-    const picks = [0, Math.floor(layers.length / 3), Math.floor((layers.length * 2) / 3)]
-    picks.forEach((i, k) => {
-      const [y, radius] = layers[i]
-      const next = k === 2 ? crownTop : layers[picks[k + 1]][0] + layers[picks[k + 1]][2] * 0.6
-      // Based so its drooping points stop level with the layer's own.
-      const base = (y + 0.22 * next) / 1.22
-      skirt(needles, base, radius * 0.9, next - base, 6, k * 0.5)
-    })
-    return [{ role: 'bark', ...bark }, { role: 'needles', ...needles }]
-  }
-  for (let k = 0; k < stubs; k++) {
-    const y = layers[0][0] * (0.35 + (k / stubs) * 0.5)
-    const ang = k * 2.4 + r()
-    limb(bark, [0, y, 0], [Math.cos(ang) * (base + 0.2), y + 0.2, Math.sin(ang) * (base + 0.2)], 0.06, 0.02)
-  }
-  layers.forEach(([y, radius, rise], t) => {
-    const last = t === layers.length - 1
-    const stunted = [Math.floor(r() * lobes), Math.floor(r() * lobes)]
-    const reach = i => (ragged && stunted.includes(i) ? 0.5 : 1 - ragged * r())
-    needleLayer(needles, y, radius, rise, last ? 5 : lobes, t * 0.5 + r() * 0.3, { barbs: radius > 1.4, reach })
-  })
-  return [{ role: 'bark', ...bark }, { role: 'needles', ...needles }]
-}
 
 async function main() {
   await mkdir(OUT, { recursive: true })
@@ -2250,7 +2250,7 @@ async function main() {
       far = ownFar
       // Shaded as the near model is, or the switch between them is a pop
       // from soft to faceted even where the outline holds.
-      const leaves = far.filter(p => LEAVES.includes(p.role))
+      const leaves = far.filter(p => CANOPY.has(p.role))
       if (leaves.length) smoothNormals(leaves, CREASE_DEGREES)
       if (soft) far.forEach(p => smoothNormals([p], SOFT_CREASE))
     }
@@ -2288,7 +2288,7 @@ async function main() {
     if (build.crown) await emit(`${name}${CROWN_SUFFIX}`, build.crown(), build.crownFar(), fit)
     if (build.bare) await emit(`${name}${BARE_SUFFIX}`, build.bare(), build.bareFar(), fit, true)
   }
-  for (const [name, build] of Object.entries(FURNITURE)) await emit(name, build(), build.far?.())
+  for (const [name, build] of Object.entries(FURNITURE)) await emit(name, build(), build.far?.(), build.fit)
   for (const [name, build] of Object.entries(SPORTS)) await emit(name, build(), build.far?.())
   for (const [name, build] of Object.entries(FIXTURES)) await emit(name, build(), build.far?.(), build.fit, false, build.soft)
   for (const [name, build] of Object.entries(LINES)) await emit(name, build(), build.far?.(), build.fit, build.open)
@@ -2309,9 +2309,12 @@ async function main() {
   for (const name of Object.keys(sorted)) if (!UNPACKED.test(name)) packed.push([name, new Uint8Array(await readFile(join(OUT, `${name}.glb`)))])
   const pack = packModels(packed)
   const file = `objects.${createHash('sha256').update(pack).digest('hex').slice(0, 12)}.pack`
-  for (const old of await readdir(OUT)) if (/^objects\.[0-9a-f]+\.pack$/.test(old) && old !== file) await rm(join(OUT, old))
+  // The pack before this one stays for a release: a page opened before the deploy may only ask for it afterwards.
+  const last = JSON.parse(await readFile(PACK_MANIFEST, 'utf8'))
+  const previous = last.file === file ? last.previous : last.file
+  for (const old of await readdir(OUT)) if (/^objects\.[0-9a-f]+\.pack$/.test(old) && old !== file && old !== previous) await rm(join(OUT, old))
   await writeFile(join(OUT, file), pack)
-  await writeFile(PACK_MANIFEST, `${JSON.stringify({ file }, null, 2)}\n`)
+  await writeFile(PACK_MANIFEST, `${JSON.stringify({ file, previous }, null, 2)}\n`)
 
   for (const line of written) console.log(line)
   const loose = Object.values(manifest).filter(s => !s).length

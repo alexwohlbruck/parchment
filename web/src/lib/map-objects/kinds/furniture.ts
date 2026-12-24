@@ -15,6 +15,7 @@ export const FURNITURE_MODELS = {
   'waste-basket': '/models/waste-basket.glb',
   recycling: '/models/recycling.glb',
   bench: '/models/bench.glb',
+  'bench-backless': '/models/bench-backless.glb',
   'picnic-table': '/models/picnic-table.glb',
   'bike-rack': '/models/bike-rack.glb',
   'drinking-water': '/models/drinking-water.glb',
@@ -31,8 +32,9 @@ type FurnitureModel = keyof typeof FURNITURE_MODELS
 const HEIGHT: Record<FurnitureModel, number> = {
   'waste-basket': 0.94,
   recycling: 0.94,
-  bench: 1.16,
-  'picnic-table': 0.77,
+  bench: 0.837,
+  'bench-backless': 0.464,
+  'picnic-table': 0.75,
   'bike-rack': 0.85,
   'drinking-water': 1.0,
   fountain: 2.08,
@@ -59,7 +61,7 @@ const MODEL_FOR: Record<string, FurnitureModel> = {
 }
 
 /** Models whose front is obvious enough that a guessed angle looks wrong. */
-const NEEDS_DIRECTION = new Set<FurnitureModel>(['bench', 'picnic-table', 'billboard'])
+const NEEDS_DIRECTION = new Set<FurnitureModel>(['bench', 'bench-backless', 'picnic-table', 'billboard'])
 
 /** The eight compass points, for `direction=NE` and friends. */
 const COMPASS: Record<string, number> = {
@@ -114,8 +116,9 @@ export function headingToBearing(heading: number): number {
 
 export function furnitureInstance(feature: any, lng: number, lat: number): ObjectInstance | null {
   const props = feature.properties ?? {}
-  const model = MODEL_FOR[props.kind]
-  if (!model) return null
+  const plain = MODEL_FOR[props.kind]
+  if (!plain) return null
+  const model = plain === 'bench' && props.backrest === 'no' ? 'bench-backless' : plain
 
   const seed = props.id ?? feature.id ?? `${lng},${lat}`
   const heading = bearingOf(props.direction)

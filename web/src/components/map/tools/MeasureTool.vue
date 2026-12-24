@@ -3,6 +3,7 @@ import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-
 import { useMapStore } from '@/stores/map/map.store'
 import { watch, onMounted, onUnmounted, ref, computed } from 'vue'
 import { useMapService } from '@/services/map/map.service'
+import { useMapOverlay } from '@/services/map/map-overlay.service'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useMapTool } from '@/composables/map/useMapTool'
 import { useUndoScope } from '@/composables/useUndoScope'
@@ -71,7 +72,7 @@ const { isActive, close: closeMeasure, captureClicks, releaseClicks } = useMapTo
   id: 'measure',
   onClick: handleMapClick,
   onStyleLoad: () => {
-    addMeasureLayers()
+    overlay.add()
     updateMeasureLineSource()
     syncMeasureMarkers()
   },
@@ -105,37 +106,25 @@ const distanceHint = computed(() => formatDistance(totalDistanceMeters.value))
 const areaHint = computed(() => formatArea(areaSquareMeters.value))
 
 function setLineSourceData(coords: number[][]) {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getSource(MEASURE_SOURCE_ID)) return
-  const source = map.getSource(MEASURE_SOURCE_ID) as { setData: (data: unknown) => void } | undefined
-  if (!source) return
-  if (coords.length >= 2) {
-    source.setData(
-      withGroundProfiles({
-        type: 'Feature',
-        properties: {},
-        geometry: { type: 'LineString', coordinates: coords },
-      } as GeoJSON.Feature),
-    )
-  } else {
-    source.setData(EMPTY_MEASURE_LINE_GEOJSON)
-  }
+  overlay.setData(
+    MEASURE_SOURCE_ID,
+    coords.length >= 2
+      ? withGroundProfiles({
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates: coords },
+        } as GeoJSON.Feature)
+      : EMPTY_MEASURE_LINE_GEOJSON,
+  )
 }
 
 function setFillSourceData(ring: number[][] | null) {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getSource(MEASURE_FILL_SOURCE_ID)) return
-  const source = map.getSource(MEASURE_FILL_SOURCE_ID) as { setData: (data: unknown) => void } | undefined
-  if (!source) return
-  if (ring && ring.length >= 4) {
-    source.setData({
-      type: 'Feature',
-      properties: {},
-      geometry: { type: 'Polygon', coordinates: [ring] },
-    })
-  } else {
-    source.setData(EMPTY_MEASURE_FILL_GEOJSON)
-  }
+  overlay.setData(
+    MEASURE_FILL_SOURCE_ID,
+    ring && ring.length >= 4
+      ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }
+      : EMPTY_MEASURE_FILL_GEOJSON,
+  )
 }
 
 function updateMeasureLineSource() {
@@ -184,77 +173,36 @@ function getMeasureLineCasingColor(): string {
   return adjustLightness(primary, -22)
 }
 
+const overlay = useMapOverlay(() => ({
+  sources: {
+    [MEASURE_SOURCE_ID]: EMPTY_MEASURE_LINE_GEOJSON,
+    [MEASURE_FILL_SOURCE_ID]: EMPTY_MEASURE_FILL_GEOJSON,
+  },
+  layers: [
+    drawnOverlayLayer({
+      id: MEASURE_FILL_LAYER_ID,
+      ...MEASURE_FILL_LAYER_SPEC,
+      paint: { ...MEASURE_FILL_LAYER_SPEC.paint, 'fill-color': getMeasureLineColor() },
+    }, mapStore.settings.engine),
+    drawnOverlayLayer({
+      id: MEASURE_LINE_CASE_LAYER_ID,
+      ...MEASURE_LINE_CASE_LAYER_SPEC,
+      paint: { ...MEASURE_LINE_CASE_LAYER_SPEC.paint, 'line-color': getMeasureLineCasingColor() },
+    }, mapStore.settings.engine),
+    drawnOverlayLayer({
+      id: MEASURE_LAYER_ID,
+      ...MEASURE_LINE_LAYER_SPEC,
+      paint: { ...MEASURE_LINE_LAYER_SPEC.paint, 'line-color': getMeasureLineColor() },
+    }, mapStore.settings.engine),
+  ],
+}))
+
 function setMeasureLineColor() {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getStyle()) return
-  if (map.getLayer(MEASURE_LAYER_ID)) {
-    map.setPaintProperty(MEASURE_LAYER_ID, 'line-color', getMeasureLineColor())
-  }
-  if (map.getLayer(MEASURE_LINE_CASE_LAYER_ID)) {
-    map.setPaintProperty(
-      MEASURE_LINE_CASE_LAYER_ID,
-      'line-color',
-      getMeasureLineCasingColor(),
-    )
-  }
-  if (map.getLayer(MEASURE_FILL_LAYER_ID)) {
-    map.setPaintProperty(
-      MEASURE_FILL_LAYER_ID,
-      'fill-color',
-      getMeasureLineColor(),
-    )
-  }
-}
-
-function addMeasureLayers() {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getStyle()) return
-  if (map.getSource(MEASURE_SOURCE_ID)) return
-  map.addSource(MEASURE_SOURCE_ID, {
-    type: 'geojson',
-    data: EMPTY_MEASURE_LINE_GEOJSON,
+  overlay.paint('line-color', {
+    [MEASURE_LAYER_ID]: getMeasureLineColor(),
+    [MEASURE_LINE_CASE_LAYER_ID]: getMeasureLineCasingColor(),
   })
-  map.addSource(MEASURE_FILL_SOURCE_ID, {
-    type: 'geojson',
-    data: EMPTY_MEASURE_FILL_GEOJSON,
-  })
-  map.addLayer(drawnOverlayLayer({
-    id: MEASURE_FILL_LAYER_ID,
-    ...MEASURE_FILL_LAYER_SPEC,
-    paint: {
-      ...MEASURE_FILL_LAYER_SPEC.paint,
-      'fill-color': getMeasureLineColor(),
-    },
-  }, mapStore.settings.engine))
-  map.addLayer(drawnOverlayLayer({
-    id: MEASURE_LINE_CASE_LAYER_ID,
-    ...MEASURE_LINE_CASE_LAYER_SPEC,
-    paint: {
-      ...MEASURE_LINE_CASE_LAYER_SPEC.paint,
-      'line-color': getMeasureLineCasingColor(),
-    },
-  }, mapStore.settings.engine))
-  map.addLayer(drawnOverlayLayer({
-    id: MEASURE_LAYER_ID,
-    ...MEASURE_LINE_LAYER_SPEC,
-    paint: {
-      ...MEASURE_LINE_LAYER_SPEC.paint,
-      'line-color': getMeasureLineColor(),
-    },
-  }, mapStore.settings.engine))
-}
-
-function removeMeasureLayers() {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getStyle()) return
-  if (map.getLayer(MEASURE_LAYER_ID)) map.removeLayer(MEASURE_LAYER_ID)
-  if (map.getLayer(MEASURE_LINE_CASE_LAYER_ID))
-    map.removeLayer(MEASURE_LINE_CASE_LAYER_ID)
-  if (map.getLayer(MEASURE_FILL_LAYER_ID))
-    map.removeLayer(MEASURE_FILL_LAYER_ID)
-  if (map.getSource(MEASURE_SOURCE_ID)) map.removeSource(MEASURE_SOURCE_ID)
-  if (map.getSource(MEASURE_FILL_SOURCE_ID))
-    map.removeSource(MEASURE_FILL_SOURCE_ID)
+  overlay.paint('fill-color', { [MEASURE_FILL_LAYER_ID]: getMeasureLineColor() })
 }
 
 const MEASURE_MARKER_PREFIX = 'measure-dot-'
@@ -379,12 +327,12 @@ watch(
     if (!active) {
       draggingState.value = null
       releaseClicks()
-      removeMeasureLayers()
+      overlay.remove()
       removeMeasureMarkers()
       return
     }
     captureClicks()
-    addMeasureLayers()
+    overlay.add()
     updateMeasureLineSource()
     syncMeasureMarkers()
   },
@@ -401,14 +349,14 @@ watch(
 
 onMounted(() => {
   if (isActive.value) {
-    addMeasureLayers()
+    overlay.add()
     updateMeasureLineSource()
     syncMeasureMarkers()
   }
 })
 
 onUnmounted(() => {
-  removeMeasureLayers()
+  overlay.remove()
   removeMeasureMarkers()
 })
 </script>

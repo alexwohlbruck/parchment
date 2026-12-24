@@ -1,20 +1,15 @@
-/** A ribbon vertex this close to a point, degrees, is the same station: about 1.5 km at mid latitudes. */
-const NEAR_LNG = 0.02
-const NEAR_LAT = 0.015
+import { distanceToLine } from '@/lib/geo/geo-line'
 
-/** How many of `points` lie on a ribbon feature's geometry. */
-export function pointsCovered(feature: any, points: [number, number][]): number {
-  if (!points.length) return 0
+/** Farther than this from every ribbon, metres, a point says nothing about its route. */
+const REACH = 1500
+/** Ribbons this much farther than the nearest are as near: tiles round their geometry, and tracks run side by side. */
+const LEVEL = 50
+
+/** Metres from a point to a ribbon feature's geometry. */
+export function distanceToRibbon(feature: any, point: [number, number]): number {
   const g = feature.geometry
-  const parts: any[] = g?.type === 'MultiLineString' ? g.coordinates : [g?.coordinates ?? []]
-  let n = 0
-  for (const [plng, plat] of points) {
-    const near = parts.some(line =>
-      line.some(([lng, lat]: [number, number]) => Math.abs(lng - plng) < NEAR_LNG && Math.abs(lat - plat) < NEAR_LAT),
-    )
-    if (near) n++
-  }
-  return n
+  const parts: [number, number][][] = g?.type === 'MultiLineString' ? g.coordinates : [g?.coordinates ?? []]
+  return Math.min(...parts.map(part => distanceToLine(part, point)))
 }
 
 export interface RouteTokenCandidate {
@@ -25,19 +20,25 @@ export interface RouteTokenCandidate {
 
 /**
  * Every token on `ribbons` that could be `routeId` (the id itself, or a feed-prefixed `fN:id`),
- * scored by how many points along the route's path its ribbons cover.
+ * scored by how many points along the route's path have its ribbons nearest. Nearest, and once
+ * a point, so a line in many pieces close by does not outscore the one the points lie on.
  */
 export function routeTokenCandidates(ribbons: Iterable<any>, routeId: string, along: [number, number][]): RouteTokenCandidate[] {
   const suffix = `:${routeId}`
-  const hits = new Map<string, number>()
-  const seen = new Map<string, boolean>()
+  const nearest = new Map<string, number[]>()
   for (const f of ribbons) {
-    for (const token of String(f.properties?.routes ?? '').split(',')) {
-      const exact = token === routeId
-      if (!exact && !token.endsWith(suffix)) continue
-      if (!seen.has(token)) seen.set(token, exact)
-      hits.set(token, (hits.get(token) ?? 0) + pointsCovered(f, along))
+    const tokens = String(f.properties?.routes ?? '').split(',').filter(t => t === routeId || t.endsWith(suffix))
+    if (!tokens.length) continue
+    const distances = along.map(point => distanceToRibbon(f, point))
+    for (const token of tokens) {
+      const known = nearest.get(token)
+      nearest.set(token, known ? known.map((d, i) => Math.min(d, distances[i])) : distances)
     }
   }
-  return [...seen].map(([token, exact]) => ({ token, exact, covered: hits.get(token) ?? 0 }))
+  const best = along.map((_, i) => Math.min(REACH, ...[...nearest.values()].map(d => d[i])))
+  return [...nearest].map(([token, distances]) => ({
+    token,
+    exact: token === routeId,
+    covered: distances.filter((d, i) => d <= REACH && d <= best[i] + LEVEL).length,
+  }))
 }

@@ -399,6 +399,15 @@
               "maplibre": {
                 "name": "MapLibre GL",
                 "description": "Un fork de Mapbox GL v1 con una licencia de código abierto"
+              },
+              "immersive": {
+                "name": "ImmersiveMap",
+                "description": "Mapa WebGPU experimental, sin las capas de Parchment"
+              },
+              "ressel": {
+                "name": "Ressel",
+                "description": "Mapa 3D experimental; todavía faltan algunas funciones de Parchment",
+                "failed": "Ressel no pudo iniciarse; el mapa vuelve a usar MapLibre"
               }
             }
           }
@@ -4764,6 +4773,17 @@
           "confirmDescription": "Se borran todas las conversaciones guardadas en todos tus dispositivos."
         },
         "see": "Ver todas"
+      },
+      "memory": {
+        "title": "Memoria",
+        "item": "Lo que Ask recuerda",
+        "description": "Nada aún | 1 cosa | {count} cosas",
+        "forget": "Olvidar esto",
+        "clear": {
+          "action": "Olvidar todo",
+          "confirmTitle": "¿Olvidar todo?",
+          "confirmDescription": "Ask olvida lo que le has contado, en todos tus dispositivos."
+        }
       },
       "key": {
         "title": "Clave y modelo",

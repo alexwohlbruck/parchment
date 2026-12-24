@@ -59,6 +59,8 @@ import {
 import { expectedMissPenaltySec } from '../../lib/directions/connection-risk'
 import { waypointLocation } from '../../lib/directions/street-hint'
 import { isPublicParking } from '../../lib/directions/parking-access'
+import { isSingleFamilyHome } from '../../lib/directions/home-destination'
+import { buildingAt } from '../place/arrival-points.service'
 import { isRiddenVehicle } from '../../lib/directions/vehicle-routing-mode'
 import {
   CO2_PER_METER,
@@ -136,7 +138,11 @@ export class TripService {
     const dataSources: DataSource[] = []
 
     const excluded = activeExclusions(request.excludedModes, request.selectedMode)
-    const tabModes = this.getModesToGenerate(request.selectedMode)
+    const tripDistanceM = metersBetween(
+      request.waypoints[0].location,
+      request.waypoints[request.waypoints.length - 1].location,
+    )
+    const tabModes = modesToGenerate(request.selectedMode, tripDistanceM)
     const modes = tabModes.filter((mode) => !(excluded as ReadonlySet<string>).has(mode))
     const offersBikeshare = tabModes.includes('biking') && !excluded.has('bikeshare')
 
@@ -187,31 +193,14 @@ export class TripService {
     // routed drive and walk for every candidate space, which is most of the
     // routing a short trip does. An explicit driving request still gets it.
     const drivingIsPlausible = request.selectedMode === 'driving'
-      || metersBetween(
-        request.waypoints[0].location,
-        request.waypoints[request.waypoints.length - 1].location,
-      ) >= TripService.WALKABLE_TRIP_M
+      || tripDistanceM >= TripService.WALKABLE_TRIP_M
 
     if (useParking) {
       if (modes.includes('driving') && drivingIsPlausible) {
-        modePromises.push(
-          this.planDrivingWithParkingTrip(request, dataSources)
-            .then((trip) => trip ? [trip] : [])
-            .catch((error) => {
-              logError('Parking-aware driving failed', error)
-              return []
-            }),
-        )
+        modePromises.push(this.planParkedOrDirect(request, 'driving', dataSources))
       }
       if (modes.includes('biking')) {
-        modePromises.push(
-          this.planBikingWithParkingTrip(request, dataSources)
-            .then((trip) => trip ? [trip] : [])
-            .catch((error) => {
-              logError('Parking-aware biking failed', error)
-              return []
-            }),
-        )
+        modePromises.push(this.planParkedOrDirect(request, 'biking', dataSources))
       }
     }
 
@@ -418,10 +407,6 @@ export class TripService {
    * Determine which modes to generate based on user selection
    * Walking is always included as it can be combined with any mode
    */
-  private getModesToGenerate(selectedMode?: SelectedMode): Mode[] {
-    return modesToGenerate(selectedMode)
-  }
-
   /**
    * Narrow each transit leg's interchangeable routes to those running at both
    * of its stops around the time it is ridden.
@@ -880,10 +865,47 @@ export class TripService {
     }
   }
 
+  /** The ride ending at a parking spot, or straight to the door of a house or where there's none to park in. */
+  private async planParkedOrDirect(
+    request: TripRequest,
+    mode: 'driving' | 'biking',
+    dataSources: DataSource[],
+  ): Promise<TripResponse[]> {
+    const destination = request.waypoints[request.waypoints.length - 1].location
+    const parked = await this.isHome(destination)
+      .then((home) => {
+        if (home) return null
+        return mode === 'driving'
+          ? this.planDrivingWithParkingTrip(request, dataSources)
+          : this.planBikingWithParkingTrip(request, dataSources)
+      })
+      .catch((error) => {
+        logError(`Parking-aware ${mode} failed`, error)
+        return null
+      })
+    if (parked) return [parked]
+    const direct = await this.planModeTrip(request, mode, dataSources).catch((error) => {
+      logError(`Failed to plan ${mode} trip`, error)
+      return null
+    })
+    return direct ? [direct] : []
+  }
+
+  private async isHome(location: Coordinate): Promise<boolean> {
+    const building = await buildingAt(location.lat, location.lng).catch((error) => {
+      logError('Destination building lookup failed', error)
+      return null
+    })
+    return isSingleFamilyHome(building)
+  }
+
   /** Search radius for parking lots near a destination (meters). */
   private static readonly PARKING_SEARCH_RADIUS = 500
   /** Maximum parking results to evaluate. */
   private static readonly PARKING_MAX_CANDIDATES = 3
+  /** Past this, each candidate costs a full long-distance drive, and the
+   *  nearest lot is the one worth pricing. */
+  private static readonly PARKING_SINGLE_CANDIDATE_TRIP_M = 50_000
   /**
    * Max gap (m) allowed between where the drive ends and where the walk
    * begins. A larger gap means GraphHopper snapped them to opposite sides of
@@ -952,7 +974,9 @@ export class TripService {
         }
       })
       .sort((a, b) => a.distToDest - b.distToDest)
-      .slice(0, TripService.PARKING_MAX_CANDIDATES)
+      .slice(0, metersBetween(from.location, to.location) > TripService.PARKING_SINGLE_CANDIDATE_TRIP_M
+        ? 1
+        : TripService.PARKING_MAX_CANDIDATES)
 
     // Evaluate each candidate parking spot concurrently and pick the best
     // total time. Previously a serial loop: the drive+walk route calls within
@@ -2757,6 +2781,7 @@ export class TripService {
           seg.maxElevation = leg.maxElevation
           seg.minElevation = leg.minElevation
           seg.edgeSegments = leg.edgeSegments
+          seg.structures = leg.structures
 
           // Fare validation delay: passing a fare-controlled entrance
           // (turnstiles at subway entrances) costs real time. Counted as
@@ -2861,6 +2886,7 @@ export class TripService {
           seg.maxElevation = leg.maxElevation
           seg.minElevation = leg.minElevation
           seg.edgeSegments = leg.edgeSegments
+          seg.structures = leg.structures
         } catch {
           // GraphHopper failure — the MOTIS leg stands
         }

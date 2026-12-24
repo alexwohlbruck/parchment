@@ -1,6 +1,7 @@
 import type {
   RouteInstruction,
   RouteEdgeSegment,
+  RouteStructure,
   Coordinate,
   DrivingSide,
   InstructionLanePlan,
@@ -29,6 +30,7 @@ export interface RerouteSegment {
   geometry: Coordinate[]
   instructions: RouteInstruction[]
   edgeSegments?: RouteEdgeSegment[]
+  structures?: RouteStructure[]
   drivingSide?: DrivingSide
   laneGeometry?: LaneGeometry
   lanePlan?: InstructionLanePlan[]

@@ -321,6 +321,12 @@ export const settingsIndex: SettingsPageDef[] = [
         items: [{ titleKey: 'settings.ask.history.save.title' }, { titleKey: 'settings.ask.history.keep.title' }],
       },
       {
+        id: 'ask-memory',
+        titleKey: 'settings.ask.memory.title',
+        keywords: ['remember', 'forget', 'facts', 'personalize'],
+        items: [{ titleKey: 'settings.ask.memory.item' }],
+      },
+      {
         id: 'ask-key',
         titleKey: 'settings.ask.key.title',
         keywords: ['openrouter', 'api key', 'model'],

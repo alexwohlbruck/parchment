@@ -27,6 +27,7 @@ import { PermissionId } from '../../types/auth.types'
 import { hasPermission } from '../../services/auth/auth.service'
 import { getPermissions } from '../../services/auth/permissions.service'
 import { logger } from '../../lib/logger'
+import { listOpenRouterModels } from '../../services/integrations/openrouter/openrouter-models.service'
 import { canWriteRecord, canWriteScope, resolveCreateScope } from '../../lib/integrations/integration-scope'
 import { refreshObservability } from '../../services/integrations/observability.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
@@ -197,6 +198,37 @@ app.get(
     detail: {
       tags: ['Integrations'],
       summary: 'Get all available integrations (metadata only)',
+    },
+  },
+)
+
+app.get(
+  '/openrouter/models',
+  async ({ status }) => {
+    try {
+      return await listOpenRouterModels()
+    } catch (error) {
+      logger.warn({ error }, 'Could not list OpenRouter models')
+      return status(502, { message: 'OpenRouter is unavailable' })
+    }
+  },
+  {
+    response: {
+      200: t.Array(
+        t.Object({
+          id: t.String(),
+          name: t.String(),
+          provider: t.Optional(t.String()),
+          inputPrice: t.Number({ description: 'USD per million input tokens' }),
+          outputPrice: t.Number({ description: 'USD per million output tokens' }),
+        }),
+      ),
+      502: t.Object({ message: t.String() }),
+    },
+    detail: {
+      tags: ['Integrations'],
+      summary: 'List OpenRouter models that can call tools',
+      description: 'Newest first, without free, batch or retired variants. Cached for a day.',
     },
   },
 )

@@ -14,15 +14,18 @@ import type {
   ChatRequest,
   ChatResponse,
   LanguageModelCapability,
+  ReasoningEffort,
 } from '../../../types/language-model.types'
 
 export interface OpenRouterConfig extends IntegrationConfig {
   apiKey: string
   model?: string
+  reasoningEffort?: ReasoningEffort
 }
 
 export const OPENROUTER_API = 'https://openrouter.ai/api/v1'
-export const DEFAULT_OPENROUTER_MODEL = 'anthropic/claude-haiku-5.5'
+export const DEFAULT_OPENROUTER_MODEL = 'meta/muse-ember-1.1'
+export const DEFAULT_REASONING_EFFORT: ReasoningEffort = 'minimal'
 
 const REQUEST_TIMEOUT_MS = 60_000
 
@@ -55,6 +58,7 @@ export class OpenRouterIntegration implements Integration<OpenRouterConfig> {
     this.config = {
       apiKey: config.apiKey.trim(),
       model: config.model?.trim() || DEFAULT_OPENROUTER_MODEL,
+      reasoningEffort: config.reasoningEffort || DEFAULT_REASONING_EFFORT,
     }
     this.initialized = true
   }
@@ -87,6 +91,7 @@ export class OpenRouterIntegration implements Integration<OpenRouterConfig> {
         model: this.config.model,
         provider: PRIVATE_PROVIDER_ROUTING,
         messages: this.config.model?.startsWith('anthropic/') ? withCacheBreakpoints(messages) : messages,
+        reasoning: { effort: this.config.reasoningEffort },
         ...(tools?.length ? { tools, tool_choice: toolChoice ?? 'auto' } : {}),
         ...(maxTokens ? { max_tokens: maxTokens } : {}),
         ...(webSearch

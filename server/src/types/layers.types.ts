@@ -13,6 +13,8 @@ export const LayerType = {
 export const MapEngine = {
   MAPBOX: 'mapbox',
   MAPLIBRE: 'maplibre',
+  IMMERSIVE: 'immersive',
+  RESSEL: 'ressel',
 } as const
 
 export type LayerType = (typeof LayerType)[keyof typeof LayerType]

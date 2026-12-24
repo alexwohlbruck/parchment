@@ -31,3 +31,7 @@ server/data/uploads/
 
 # Per-developer Codex config (may hold local MCP tokens)
 .codex/
+
+# The experimental map engine is put on a server by hand, never in the repo or an image
+server/data/engines/
+web/public/ressel-module/

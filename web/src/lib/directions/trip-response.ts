@@ -76,6 +76,7 @@ function mapSegment(seg: TripSegment, id: string, legIndex: number) {
     maxElevation: seg.maxElevation,
     minElevation: seg.minElevation,
     edgeSegments: seg.edgeSegments,
+    structures: seg.structures,
     drivingSide: seg.drivingSide,
     laneGeometry: seg.laneGeometry,
     lanePlan: seg.lanePlan,

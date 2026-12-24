@@ -96,7 +96,7 @@ const {
 const { isActive, close: closeTool, captureClicks, releaseClicks } = useMapTool({
   id: 'isochrone',
   onClick: data => isochroneStore.setOrigin(data.lngLat),
-  onStyleLoad: () => syncOriginMarker(),
+  onRedraw: () => syncOriginMarker(),
 })
 
 const {

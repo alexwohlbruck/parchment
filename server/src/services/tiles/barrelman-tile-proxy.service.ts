@@ -90,34 +90,25 @@ interface MartinFetch {
  */
 const martinInflight = new Map<string, Promise<MartinFetch>>()
 
-/**
- * 3D landmark placements and models. They may live on another host than the
- * tiles (see `resolveLandmarksConfig`) and are not cached here: placements are
- * tiny, and models are immutable, so the browser and the edge hold them.
- */
-export async function proxyLandmarks(
+/** Passes a Barrelman file on as it came, uncached here: the upstream's cache-control already fits each kind of answer. */
+async function passThrough(
+  service: string,
   path: string,
+  config: { host?: string; apiKey?: string } | undefined,
   acceptEncoding?: string,
 ): Promise<Response> {
-  const config = resolveLandmarksConfig()
   if (!config?.host)
-    return new Response('Landmarks not configured', { status: 501 })
+    return new Response(`${service} not configured`, { status: 501 })
   try {
     // Compressed as the upstream sent it, never unzipped here to be sent on plain: a model is a third the size gzipped.
-    const response = await fetch(
-      new URL(`/tiles/landmarks/${path}`, config.host),
-      {
-        headers: {
-          ...(config.apiKey
-            ? { Authorization: `Bearer ${config.apiKey}` }
-            : {}),
-          'Accept-Encoding': acceptsGzip(acceptEncoding) ? 'gzip' : 'identity',
-        },
-        decompress: false,
-      } as BunFetchRequestInit & { decompress: false },
-    )
-    // Passed on as they came: a 204 is an empty tile, and the upstream's
-    // cache-control is already right for each kind of answer.
+    const response = await fetch(new URL(`/tiles/${path}`, config.host), {
+      headers: {
+        ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+        'Accept-Encoding': acceptsGzip(acceptEncoding) ? 'gzip' : 'identity',
+      },
+      decompress: false,
+    } as BunFetchRequestInit & { decompress: false })
+    // A 204 is an empty tile.
     const headers: Record<string, string> = {
       ...PUBLIC_TILE_CORS,
       vary: 'accept-encoding',
@@ -131,16 +122,29 @@ export async function proxyLandmarks(
       if (response.headers.has(name))
         headers[name] = response.headers.get(name)!
     if (!response.ok)
-      logError(`Landmarks proxy: ${response.status} for ${path}`)
+      logError(`${service} proxy: ${response.status} for ${path}`)
     return new Response(response.ok ? response.body : null, {
       status: response.status,
       headers,
     })
   } catch (error) {
-    logError('Landmarks proxy error', error, { path })
+    logError(`${service} proxy error`, error, { path })
     return new Response('Proxy error', { status: 502 })
   }
 }
+
+/** 3D landmark placements and models. They may live on another host than the tiles (see `resolveLandmarksConfig`). */
+export const proxyLandmarks = (path: string, acceptEncoding?: string) =>
+  passThrough('Landmarks', `landmarks/${path}`, resolveLandmarksConfig(), acceptEncoding)
+
+/** Models of trees and street furniture: the name of the current pack, or the pack `file` names. */
+export const proxyObjectModels = (file?: string, acceptEncoding?: string) =>
+  passThrough(
+    'Object models',
+    file ? `objects/models/${file}` : 'objects/models',
+    resolveBarrelmanConfig(),
+    acceptEncoding,
+  )
 
 export async function proxyBridgeModel(
   file: string,

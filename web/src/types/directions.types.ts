@@ -11,6 +11,7 @@ export type {
   RoutingPreferences,
   RouteLeg,
   RouteEdgeSegment,
+  RouteStructure,
   RouteHazard,
   RouteHazardKind,
   RouteSummary,

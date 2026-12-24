@@ -7,3 +7,5 @@
 **/.DS_Store
 **/build
 **/*.log
+server/data/engines
+web/public/ressel-module

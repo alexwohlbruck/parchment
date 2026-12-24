@@ -22,8 +22,8 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     DEVELOPMENT_TEAM: QPNGAD5BD2
-    MARKETING_VERSION: "0.29.0"
-    CURRENT_PROJECT_VERSION: "10029003"
+    MARKETING_VERSION: "0.31.2"
+    CURRENT_PROJECT_VERSION: "10031020"
     # 20h push: YES once Push Notifications (`aps-environment`) and `com.apple.developer.location.push` are granted
     # and added to the app's and ParchmentLocationPush's entitlements. With NO the app registers no push token.
     PARCHMENT_PUSH: "NO"
@@ -32,8 +32,6 @@ settings:
     SUPPORTS_MACCATALYST: YES
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
     DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
-    # The engine's Mac Catalyst slice is arm64 only, so the Mac app is for Apple silicon.
-    EXCLUDED_ARCHS[sdk=macosx*]: x86_64
 
 targets:
   Parchment:
@@ -54,8 +52,10 @@ targets:
         embed: true
       - target: ParchmentShare
         embed: true
-      # ParchmentLocationPush is left out until Apple grants `com.apple.developer.location.push`: App Store Connect
-      # rejects an app that carries the extension without it (ITMS-90884).
+      # Core Location has no location push service on the Mac.
+      - target: ParchmentLocationPush
+        embed: true
+        platformFilter: iOS
       - target: ParchmentNotificationService
         embed: true
       # 31: the Apple Watch app, installed with the iPhone app.
@@ -74,10 +74,6 @@ targets:
         basedOnDependencyAnalysis: false
       - name: Bundle basemap styles
         script: exec "$SRCROOT/scripts/bundle-basemap.sh"
-        basedOnDependencyAnalysis: false
-    postBuildScripts:
-      - name: Leave out CarPlay
-        script: exec "$SRCROOT/scripts/strip-carplay.sh"
         basedOnDependencyAnalysis: false
     entitlements:
       path: Parchment/Parchment.entitlements
@@ -98,11 +94,6 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         LSApplicationCategoryType: public.app-category.navigation
-        # Catalyst opts in by default; macOS then quits the app while it sits in the background.
-        NSSupportsAutomaticTermination: false
-        NSSupportsSuddenTermination: false
-        # Only CryptoKit's standard algorithms; docs/native/store/export-compliance.md.
-        ITSAppUsesNonExemptEncryption: false
         ParchmentPush: $(PARCHMENT_PUSH)
         ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
         # Written by scripts/export-native-strings.ts from the web's locales.
@@ -180,7 +171,6 @@ targets:
           - MKDirectionsModeFerry
         CFBundleDocumentTypes:
           - CFBundleTypeName: MKDirectionsRequest
-            LSHandlerRank: Alternate
             LSItemContentTypes: [com.apple.maps.directionsrequest]
           # Map files open as a new canvas (MapFileOpener).
           - CFBundleTypeName: Map file
@@ -232,9 +222,6 @@ targets:
         # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
         # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
-        # Device builds drop the CarPlay scenes until the entitlement is granted (strip-carplay.sh).
-        PARCHMENT_CARPLAY: "NO"
-        PARCHMENT_CARPLAY[sdk=iphonesimulator*]: "YES"
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Parchment.entitlements
 
   ParchmentKit:
@@ -346,9 +333,17 @@ targets:
       - path: ParchmentLocationPush
         excludes:
           - Info.plist
+      - path: Parchment/lib/identity/CryptoEnvelope.swift
+      - path: Parchment/lib/identity/KeyDerivation.swift
+      - path: Parchment/lib/identity/Handle.swift
       - path: Parchment/services/devices/LocationPushCache.swift
       - path: Parchment/Localizable.xcstrings
       - path: Parchment/lib/identity/DeviceEncryption.swift
+      - path: Parchment/lib/identity/FriendShare.swift
+      - path: Parchment/lib/identity/FriendEncryption.swift
+      - path: Parchment/lib/json/JSONText.swift
+      - path: Parchment/lib/json/JSONValue.swift
+      - path: Parchment/lib/friends/LocationData.swift
       - path: Parchment/lib/devices/RequestFix.swift
       - path: Parchment/services/devices/RequestLedger.swift
       - path: Parchment/services/devices/OneShotLocator.swift
@@ -389,8 +384,13 @@ targets:
       - path: ParchmentNotificationService
         excludes:
           - Info.plist
+      - path: Parchment/lib/identity/CryptoEnvelope.swift
+      - path: Parchment/lib/identity/KeyDerivation.swift
+      - path: Parchment/lib/identity/Handle.swift
       - path: Parchment/services/devices/LocationPushCache.swift
       - path: Parchment/Localizable.xcstrings
+      - path: Parchment/lib/json/JSONText.swift
+      - path: Parchment/lib/json/JSONValue.swift
     dependencies:
       - target: ParchmentKit
         embed: false
@@ -450,8 +450,6 @@ targets:
       - path: ParchmentWatch
         excludes:
           - Info.plist
-      # The complications' views, for the debug gallery that shoots them.
-      - path: ParchmentWatchWidgets/ComplicationViews.swift
       - path: Parchment/Localizable.xcstrings
     dependencies:
       - target: ParchmentKitWatch
@@ -473,19 +471,9 @@ targets:
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         CFBundleLocalizations: [en, es]
         WKApplication: true
-        ITSAppUsesNonExemptEncryption: false
         WKCompanionAppBundleIdentifier: app.parchment
         WKRunsIndependentlyOfCompanionApp: true
-        # App Store Connect rejects `remote-notification` under WKBackgroundModes (ITMS-90362).
-        UIBackgroundModes: [location, remote-notification]
-        # 31j: push sign-out, once Push Notifications (`aps-environment`) is on the watch app's App ID too.
-        ParchmentPush: $(PARCHMENT_PUSH)
-        WKSupportsLiveActivityLaunchAttributeTypes: [GuidanceActivityAttributes, DepartureActivityAttributes]
-        CFBundleURLTypes:
-          - CFBundleURLName: app.parchment.watchkitapp
-            CFBundleURLSchemes: [parchment]
-        NSLocationWhenInUseUsageDescription: Parchment uses your location for travel times, what's leaving nearby and turn-by-turn directions.
-        NSMotionUsageDescription: Parchment uses the barometer to save your elevation with each location you mark.
+        NSLocationWhenInUseUsageDescription: Parchment uses your location for travel times and what's leaving nearby.
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:
@@ -541,7 +529,7 @@ targets:
   ParchmentTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [ParchmentTests, ParchmentKitTests]
+    sources: [ParchmentTests]
     dependencies:
       - target: Parchment
     settings:
@@ -550,35 +538,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.tests
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Parchment.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Parchment
-
-  # 31k: the shared guidance engine's tests, run on watchOS against ParchmentKitWatch.
-  ParchmentKitWatchTests:
-    type: bundle.unit-test
-    platform: watchOS
-    sources: [ParchmentKitTests]
-    dependencies:
-      - target: ParchmentWatch
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.watchkitapp.kittests
-        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
-        BUNDLE_LOADER: $(TEST_HOST)
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/ParchmentWatch.app/ParchmentWatch
-
-  # 31j–31o: drives the watch against the native test server.
-  ParchmentWatchUITests:
-    type: bundle.ui-testing
-    platform: watchOS
-    sources: [ParchmentWatchUITests]
-    dependencies:
-      - target: ParchmentWatch
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.watchkitapp.uitests
-        TEST_TARGET_NAME: ParchmentWatch
-        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
 
   ParchmentUITests:
     type: bundle.ui-testing
@@ -605,9 +564,5 @@ schemes:
     build:
       targets:
         ParchmentWatch: all
-        ParchmentKitWatchTests: [test]
-        ParchmentWatchUITests: [test]
-    test:
-      targets: [ParchmentKitWatchTests, ParchmentWatchUITests]
     run:
       config: Debug

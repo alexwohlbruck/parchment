@@ -96,8 +96,17 @@ describe('locateMove', () => {
 
 describe('resolveMapEngine', () => {
   it('falls back to MapLibre without access to Mapbox', () => {
-    expect(resolveMapEngine(MapEngine.MAPBOX, false)).toBe(MapEngine.MAPLIBRE)
-    expect(resolveMapEngine(MapEngine.MAPBOX, true)).toBe(MapEngine.MAPBOX)
-    expect(resolveMapEngine(MapEngine.MAPLIBRE, false)).toBe(MapEngine.MAPLIBRE)
+    expect(resolveMapEngine(MapEngine.MAPBOX, false, true, false)).toBe(MapEngine.MAPLIBRE)
+    expect(resolveMapEngine(MapEngine.MAPBOX, true, true, false)).toBe(MapEngine.MAPBOX)
+    expect(resolveMapEngine(MapEngine.MAPLIBRE, false, false, false)).toBe(MapEngine.MAPLIBRE)
+  })
+
+  it('falls back to MapLibre where ImmersiveMap cannot run', () => {
+    expect(resolveMapEngine(MapEngine.IMMERSIVE, true, false, false)).toBe(MapEngine.MAPLIBRE)
+    expect(resolveMapEngine(MapEngine.IMMERSIVE, false, true, false)).toBe(MapEngine.IMMERSIVE)
+  })
+  it('falls back to MapLibre where Ressel cannot run', () => {
+    expect(resolveMapEngine(MapEngine.RESSEL, true, true, false)).toBe(MapEngine.MAPLIBRE)
+    expect(resolveMapEngine(MapEngine.RESSEL, false, false, true)).toBe(MapEngine.RESSEL)
   })
 })

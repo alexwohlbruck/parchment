@@ -32,7 +32,7 @@ import {
 } from '../../lib/web-place/preset-schema'
 import { contactLinks, pageText, siteLinks, siteNames } from '../../lib/web-place/html-text'
 import { sameName, typedName } from '../../lib/web-place/name-match'
-import { hostOf, socialPage } from '../../lib/web-place/listing-site'
+import { hostOf, isListingSite, isSignInWall, socialPage } from '../../lib/web-place/listing-site'
 import type { ChatMessage } from '../../types/language-model.types'
 import type { LatLng } from '../../types/ask.types'
 import type { WebPlaceOptions } from './web-place.service'
@@ -67,6 +67,7 @@ interface Page {
   assets?: Map<string, BundledAsset>
 }
 
+/** The page couldn't be opened: null. Otherwise the business it describes, if any. */
 export async function readSite(
   website: string,
   query: string,
@@ -109,7 +110,7 @@ export async function readSite(
   show(business)
   if (business) business = await readFields(business, text, options)
   show(business)
-  return business ? { business, url: home.url, names } : null
+  return { business, url: home.url, names }
 }
 
 function pickBusiness(found: SiteBusiness[], query: string, near: LatLng): SiteBusiness | undefined {
@@ -142,6 +143,7 @@ async function fetchPage(start: string, signal?: AbortSignal): Promise<Page | nu
       const location = response.headers.location
       if (response.status >= 300 && location) {
         url = new URL(location, url).href
+        if (isSignInWall(url)) return null
         continue
       }
       const type = String(response.headers['content-type'] ?? '')
@@ -152,6 +154,40 @@ async function fetchPage(start: string, signal?: AbortSignal): Promise<Page | nu
     }
   } catch (error) {
     if (!axios.isCancel(error)) logError('Failed to read a business website', error, { url })
+  }
+  return null
+}
+
+const PRESS_BRIEF =
+  "Find news articles or local guides that give this business's street address. Reply with only their URLs, one per line, newest first. Never the business's own pages, social media, maps, directories, review, booking or delivery pages. Reply NONE if none give one. A place after a comma is where the business is."
+
+const MAX_ARTICLES = 3
+
+/** The business as an article about it describes it, for when its own pages give no street address. */
+export async function readPress(query: string, options: WebPlaceOptions): Promise<{ business: SiteBusiness; url: string } | null> {
+  if (!options.model) return null
+  options.progress?.('press', query)
+  const { message } = await options.model.complete({
+    messages: [
+      { role: 'system', content: PRESS_BRIEF },
+      { role: 'user', content: query },
+    ],
+    webSearch: { maxResults: 5 },
+    maxTokens: SITE_TOKENS,
+    signal: options.signal,
+  })
+  const articles = [
+    ...new Set([...(message.content ?? '').matchAll(/https?:\/\/[^\s"'<>)\]]+/g)].map(([url]) => url.replace(/[.,;]+$/, ''))),
+  ]
+    .filter((url) => !isListingSite(url) && !socialPage(url))
+    .slice(0, MAX_ARTICLES)
+  const name = query.split(',')[0].trim()
+  for (const url of articles) {
+    const page = await fetchPage(url, options.signal)
+    if (!page) continue
+    options.progress?.('press', hostOf(page.url))
+    const business = await readWithModel(pagesText([page]), query, options)
+    if (business?.address?.street && !business.closed && typedName(name, business.name)) return { business, url: page.url }
   }
   return null
 }

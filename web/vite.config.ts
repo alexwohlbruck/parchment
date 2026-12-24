@@ -257,7 +257,8 @@ export default defineConfig({
     // starts: "Loading Worker ... blocked because of a disallowed MIME type".
     // Excluding it serves the package's own ESM straight from node_modules, so
     // the worker URL resolves next to the module that asks for it.
-    exclude: ['maplibre-gl'],
+    // ImmersiveMap finds its workers, wasm and assets the same way.
+    exclude: ['maplibre-gl', '@artembobkin/immersive-map'],
   },
   server: {
     port: parseInt(process.env.VITE_PORT || '5173'),

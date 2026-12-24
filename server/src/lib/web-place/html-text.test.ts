@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { contactLinks, pageText, siteNames } from './html-text'
 import { nameMatch, sameName, typedName } from './name-match'
-import { facebookPage, instagramProfile, isListingSite } from './listing-site'
+import { facebookPage, instagramProfile, isListingSite, isSignInWall } from './listing-site'
 
 describe('isListingSite', () => {
   test.each([
@@ -45,6 +45,17 @@ describe('instagramProfile', () => {
     ['https://homestretch.example/', undefined],
   ])('%s', (url, profile) => {
     expect<string | undefined>(instagramProfile(url)).toBe(profile)
+  })
+})
+
+describe('isSignInWall', () => {
+  test.each<[string, boolean]>([
+    ['https://www.instagram.com/accounts/login/?next=%2Fjyuuni.clt%2F', true],
+    ['https://www.facebook.com/login/?next=x', true],
+    ['https://www.instagram.com/jyuuni.clt/', false],
+    ['https://cafe.example/login', false],
+  ])('%s', (url, walled) => {
+    expect(isSignInWall(url)).toBe(walled)
   })
 })
 

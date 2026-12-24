@@ -194,6 +194,16 @@ export const permissions: {
     description: 'Create API keys that skip every rate limit',
   },
   {
+    id: PermissionId.MAP_IMMERSIVE_ENGINE,
+    name: 'ImmersiveMap engine',
+    description: 'Switch the map to the experimental ImmersiveMap engine',
+  },
+  {
+    id: PermissionId.MAP_RESSEL_ENGINE,
+    name: 'Ressel engine',
+    description: 'Switch the map to the experimental Ressel engine',
+  },
+  {
     id: PermissionId.MODERATION_MANAGE,
     name: 'Moderate content',
     description: 'Review reports about reviews, map notes, Ask answers and users',

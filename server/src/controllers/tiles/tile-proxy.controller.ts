@@ -16,9 +16,11 @@ import {
   isBridgeModelFile,
   isGoogle3dPath,
   isLandmarkModelFile,
+  isObjectModelFile,
   isPortolanPath,
   isSourceName,
   isTileCoord,
+  isTileSource,
 } from '../../lib/tiles/tile-path'
 import { badTileRequest } from '../../services/tiles/tile-proxy-response'
 import {
@@ -33,6 +35,7 @@ import {
   proxyBridgeModel,
   proxyLandmarks,
   proxyMartinTile,
+  proxyObjectModels,
 } from '../../services/tiles/barrelman-tile-proxy.service'
 import { proxyPortolanFile } from '../../services/tiles/portolan-tile-proxy.service'
 
@@ -181,6 +184,21 @@ app.get(
 )
 
 app.get(
+  '/barrelman/objects/models',
+  ({ headers }) => proxyObjectModels(undefined, headers['accept-encoding']),
+  { detail: { tags: ['Proxy'], summary: 'Proxy the name of the current object model pack' } },
+)
+
+app.get(
+  '/barrelman/objects/models/:file',
+  ({ params: { file }, headers }) => {
+    if (!isObjectModelFile(file)) return notFound()
+    return proxyObjectModels(file, headers['accept-encoding'])
+  },
+  { detail: { tags: ['Proxy'], summary: 'Proxy tree and street furniture models' } },
+)
+
+app.get(
   '/barrelman/bridges/models/:file',
   async ({ params: { file }, headers }) => {
     if (!isBridgeModelFile(file)) return notFound()
@@ -205,7 +223,7 @@ app.get(
   '/barrelman/:source/:z/:x/:y',
   async ({ params, query, headers }) => {
     const { source, z, x, y } = params
-    if (!isSourceName(source) || !isTileCoord(z, x, y)) return badTileRequest()
+    if (!isTileSource(source) || !isTileCoord(z, x, y)) return badTileRequest()
     return proxyMartinTile(params, {
       decks: query.decks === '1',
       acceptEncoding: headers['accept-encoding'],

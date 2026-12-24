@@ -18,6 +18,7 @@ RUN bun install --frozen-lockfile
 # Copy web source code
 COPY web/. ./
 COPY server/src ../server/src
+COPY docs/native/store ../docs/native/store
 
 # Build without TypeScript checking (TypeScript checking should be done in development)
 # This is necessary because vue-tsc has issues with module resolution in Docker environments

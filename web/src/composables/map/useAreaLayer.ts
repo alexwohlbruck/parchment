@@ -1,9 +1,8 @@
 import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-buildings'
 import { useMapStore } from '@/stores/map/map.store'
 import { computed, onUnmounted, watch } from 'vue'
-import { useMapService } from '@/services/map/map.service'
+import { onOverlaysNeeded, useMapOverlay } from '@/services/map/map-overlay.service'
 import { useThemeStore } from '@/stores/theme.store'
-import { mapEventBus } from '@/lib/event-bus'
 import { themePrimaryHex } from '@/lib/color/theme-color'
 import { AREA_FILL_LAYER_SPEC, AREA_LINE_LAYER_SPEC } from '@/lib/layers/tool-layers'
 
@@ -26,7 +25,7 @@ const DEFAULT_PAINT: AreaLayerPaint = {
 /**
  * Polygons painted in the theme colour while `active` holds. By default each
  * feature shades itself through an `opacity` property. Layers are restored
- * after a basemap swap, which drops them.
+ * after a basemap swap or a change of engine, which drop them.
  */
 export function useAreaLayer(
   ids: AreaLayerIds,
@@ -34,7 +33,6 @@ export function useAreaLayer(
   data: () => GeoJSON.Feature | GeoJSON.FeatureCollection,
   paint: AreaLayerPaint = DEFAULT_PAINT,
 ) {
-  const mapService = useMapService()
   const mapStore = useMapStore()
   const themeStore = useThemeStore()
 
@@ -42,58 +40,38 @@ export function useAreaLayer(
     () => themePrimaryHex(themeStore.themePrimary),
   )
 
-  function mapInstance() {
-    const map = mapService.mapStrategy?.mapInstance
-    return map && map.getStyle() ? map : null
-  }
+  const overlay = useMapOverlay(() => ({
+    sources: { [ids.source]: withGroundProfiles(data()) },
+    layers: [
+      drawnOverlayLayer({
+        id: ids.fill,
+        ...AREA_FILL_LAYER_SPEC,
+        source: ids.source,
+        paint: { ...paint.fill, 'fill-color': color.value },
+      }, mapStore.settings.engine),
+      drawnOverlayLayer({
+        id: ids.line,
+        ...AREA_LINE_LAYER_SPEC,
+        source: ids.source,
+        paint: { ...paint.line, 'line-color': color.value },
+      }, mapStore.settings.engine),
+    ],
+  }))
 
-  function add() {
-    const map = mapInstance()
-    if (!map || map.getSource(ids.source)) return
-    map.addSource(ids.source, { type: 'geojson', data: withGroundProfiles(data()) })
-    map.addLayer(drawnOverlayLayer({
-      id: ids.fill,
-      ...AREA_FILL_LAYER_SPEC,
-      source: ids.source,
-      paint: { ...paint.fill, 'fill-color': color.value },
-    }, mapStore.settings.engine))
-    map.addLayer(drawnOverlayLayer({
-      id: ids.line,
-      ...AREA_LINE_LAYER_SPEC,
-      source: ids.source,
-      paint: { ...paint.line, 'line-color': color.value },
-    }, mapStore.settings.engine))
-  }
-
-  function remove() {
-    const map = mapInstance()
-    if (!map) return
-    if (map.getLayer(ids.line)) map.removeLayer(ids.line)
-    if (map.getLayer(ids.fill)) map.removeLayer(ids.fill)
-    if (map.getSource(ids.source)) map.removeSource(ids.source)
-  }
-
-  function update() {
-    const source = mapInstance()?.getSource(ids.source) as
-      | { setData: (data: unknown) => void }
-      | undefined
-    source?.setData(withGroundProfiles(data()))
-  }
+  const update = () => overlay.setData(ids.source, withGroundProfiles(data()))
 
   function recolor() {
-    const map = mapInstance()
-    if (!map) return
-    if (map.getLayer(ids.fill)) map.setPaintProperty(ids.fill, 'fill-color', color.value)
-    if (map.getLayer(ids.line)) map.setPaintProperty(ids.line, 'line-color', color.value)
+    overlay.paint('fill-color', { [ids.fill]: color.value })
+    overlay.paint('line-color', { [ids.line]: color.value })
   }
 
-  function onStyleLoad() {
+  function redraw() {
     if (!active()) return
-    add()
+    overlay.add()
     update()
   }
 
-  watch(active, on => (on ? (add(), update()) : remove()), { immediate: true })
+  watch(active, on => (on ? (overlay.add(), update()) : overlay.remove()), { immediate: true })
   watch(data, () => {
     if (active()) update()
   })
@@ -101,10 +79,10 @@ export function useAreaLayer(
     if (active()) recolor()
   })
 
-  mapEventBus.on('style.load', onStyleLoad)
+  const stopRedraw = onOverlaysNeeded(redraw)
   onUnmounted(() => {
-    mapEventBus.off('style.load', onStyleLoad)
-    remove()
+    stopRedraw()
+    overlay.remove()
   })
 
   return { color }

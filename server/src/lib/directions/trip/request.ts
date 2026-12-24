@@ -73,11 +73,30 @@ export function continuingLegRequest(request: TripRequest): TripRequest {
   }
 }
 
+/** Beyond these straight-line distances nobody walks or cycles the whole way,
+ *  and routing it costs GraphHopper seconds and gigabytes of heap per query. */
+export const MAX_WALKING_TRIP_M = 100_000
+export const MAX_BIKING_TRIP_M = 300_000
+
+const MAX_TRIP_M: Partial<Record<Mode, number>> = {
+  walking: MAX_WALKING_TRIP_M,
+  biking: MAX_BIKING_TRIP_M,
+}
+
+/** Whether a trip this long can be made by `mode` from end to end. */
+export function withinModeReach(mode: Mode, distanceM: number): boolean {
+  return distanceM <= (MAX_TRIP_M[mode] ?? Infinity)
+}
+
 /**
- * Determine which modes to generate based on user selection
- * Walking is always included as it can be combined with any mode
+ * Determine which modes to generate based on user selection and trip length.
+ * Walking accompanies every tab, until the trip is too long to walk.
  */
-export function modesToGenerate(selectedMode: SelectedMode | undefined): Mode[] {
+export function modesToGenerate(selectedMode: SelectedMode | undefined, distanceM = 0): Mode[] {
+  return modesForTab(selectedMode).filter((mode) => withinModeReach(mode, distanceM))
+}
+
+function modesForTab(selectedMode: SelectedMode | undefined): Mode[] {
   switch (selectedMode) {
     case 'multi':
       return ['walking', 'driving', 'biking', 'transit']

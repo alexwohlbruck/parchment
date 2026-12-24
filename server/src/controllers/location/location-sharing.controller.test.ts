@@ -56,8 +56,29 @@ const getEncryptedLocationsFromFriends = mock(async (_userId: string) => [
   },
 ])
 
+const acceptedFriendHandles = async (userId: string, handles: string[]) => {
+  const friends = new Set<string>()
+  for (const handle of handles) if (await isFriend(userId, handle)) friends.add(handle)
+  return friends
+}
+const locationSharingConfigsForFriends = async (userId: string, handles: string[]) => {
+  const configs = new Map<string, ConfigRow>()
+  for (const handle of handles) {
+    const config = await getLocationSharingConfigForFriend(userId, handle)
+    if (config) configs.set(handle, config)
+  }
+  return configs
+}
+const idleSweep = { dueBy: () => undefined }
+
 mock.module('../../services/friends/friendships.service', () => ({
   isFriend,
+  acceptedFriendHandles,
+}))
+mock.module('../../services/location/location-sweep.service', () => ({
+  LOCATION_RETENTION_MS: 24 * 60 * 60 * 1000,
+  shareExpirySweep: idleSweep,
+  staleLocationSweep: idleSweep,
 }))
 mock.module('../../services/federation/federation.service', () => ({
   isLocalHandle: (handle: string) => !handle.toLowerCase().endsWith('@remote.test'),
@@ -97,12 +118,14 @@ mock.module('../../services/location/location-request.service', () => ({
   resolveRequest,
   refreshPrimary,
   notifySharesChanged,
+  onRequestHoldSweep: idleSweep,
 }))
 mock.module('../../services/location/location-e2ee.service', () => ({
   getLocationSharingConfigs,
   setLocationSharingConfig,
   disableLocationSharing,
   getLocationSharingConfigForFriend,
+  locationSharingConfigsForFriends,
   storeEncryptedLocation,
   getEncryptedLocationsFromFriends,
 }))
@@ -318,6 +341,7 @@ describe('POST /location/e2ee/update — authorization gates', () => {
       'alice@peer.test',
       'cipher',
       'nonce-1',
+      TEST_USER.alias,
     )
   })
 

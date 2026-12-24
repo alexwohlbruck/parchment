@@ -60,6 +60,8 @@ export enum MapProjection {
 export const ENGINE_PROJECTIONS: Record<MapEngine, MapProjection[]> = {
   [MapEngine.MAPBOX]: Object.values(MapProjection),
   [MapEngine.MAPLIBRE]: [MapProjection.MERCATOR, MapProjection.GLOBE],
+  [MapEngine.IMMERSIVE]: [MapProjection.MERCATOR, MapProjection.GLOBE],
+  [MapEngine.RESSEL]: [MapProjection.MERCATOR, MapProjection.GLOBE],
 }
 
 export enum MapTheme {
@@ -242,6 +244,8 @@ export type MapEvents = {
   // programmatic camera moves). Drives the north-up and city-grid snap.
   rotateend: MapCamera
   'style.load': MapInstance
+  /** An engine without a style is up and can draw overlays; there is no `style.load` then. */
+  'overlays.ready': MapInstance
   /** The live style repainted in place, for a theme switch, without a `style.load`. */
   restyle: MapInstance
   contextmenu: {

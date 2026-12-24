@@ -22,7 +22,7 @@ export class AlternativeRouteLayer {
           'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 12, 4, 18, 14],
         },
       },
-      map.getLayer(BENEATH) ? BENEATH : slotBeforeId(map.getStyle().layers, 'middle'),
+      map.getLayer(BENEATH) ? BENEATH : slotBeforeId(map.getStyle()?.layers ?? [], 'middle'),
     )
   }
 

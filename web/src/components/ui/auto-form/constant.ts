@@ -6,10 +6,12 @@ import AutoFormFieldFile from './AutoFormFieldFile.vue'
 import AutoFormFieldInput from './AutoFormFieldInput.vue'
 import AutoFormFieldNumber from './AutoFormFieldNumber.vue'
 import AutoFormFieldObject from './AutoFormFieldObject.vue'
+import AutoFormFieldSuggest from './AutoFormFieldSuggest.vue'
 
 export const INPUT_COMPONENTS = {
   date: AutoFormFieldDate,
   select: AutoFormFieldEnum,
+  suggest: AutoFormFieldSuggest,
   radio: AutoFormFieldEnum,
   checkbox: AutoFormFieldBoolean,
   switch: AutoFormFieldBoolean,

@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNotNull, lte } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNotNull, lte, min } from 'drizzle-orm'
 import { db } from '../../db'
 import { clientOrigin } from '../../config/origins.config'
 import { deviceCodes, type DeviceCode } from '../../schema/device-codes.schema'
@@ -16,13 +16,12 @@ import type { CompanionDevice } from '../../lib/auth/companion-device'
 import type { DeviceCodeRequest } from '../../types/auth.types'
 import { isUniqueViolation } from '../../lib/db/unique-violation'
 import { publicSessionId } from '../../lib/auth/public-session-id'
-import { logger } from '../../lib/logger'
 import { createCompanionSession, type CompanionSessionGrant } from './companion-session.service'
 import { endSessions } from './user-sessions.service'
+import { dueSweep } from '../system/due-sweep.service'
 
 const DEVICE_CODE_PREFIX = 'pdc_'
 const INSERT_ATTEMPTS = 5
-const SWEEP_INTERVAL_MS = 60 * 60 * 1000
 
 export interface DeviceCodeIssue {
   deviceCode: string
@@ -49,6 +48,7 @@ export async function requestDeviceCode(
         createdAt: now,
         expiresAt,
       })
+      deviceCodeSweep.dueBy(expiresAt)
       return {
         deviceCode,
         userCode,
@@ -164,11 +164,20 @@ export async function sweepDeviceCodes(now = new Date()): Promise<void> {
   await db.delete(deviceCodes).where(lte(deviceCodes.expiresAt, now))
 }
 
-let sweepTimer: ReturnType<typeof setInterval> | null = null
+async function nextDeviceCodeExpiry(): Promise<Date | null> {
+  const [row] = await db.select({ next: min(deviceCodes.expiresAt) }).from(deviceCodes)
+  return row?.next ?? null
+}
+
+export const deviceCodeSweep = dueSweep({
+  name: 'Device code sweep',
+  run: async (now) => {
+    await sweepDeviceCodes(now)
+    return nextDeviceCodeExpiry()
+  },
+})
 
 export function startDeviceCodeSweep() {
   if (process.env.NODE_ENV === 'test') return
-  const run = () => sweepDeviceCodes().catch((err) => logger.error({ err }, 'Device code sweep failed'))
-  sweepTimer ??= setInterval(run, SWEEP_INTERVAL_MS)
-  sweepTimer.unref?.()
+  deviceCodeSweep.start()
 }

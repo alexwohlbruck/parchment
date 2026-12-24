@@ -26,6 +26,7 @@ export function useGuidanceVehicle() {
     out.elevation = ground(out.lng, out.lat) + deckLiftAt(puck.s)
     return true
   }
+  const own = strategy.guidanceVehicle()
   const layer = markRaw(new VehicleLayer(readPose))
   let unregisterTick: (() => void) | null = null
   const last = { lng: NaN, lat: NaN, bearing: NaN }
@@ -39,7 +40,8 @@ export function useGuidanceVehicle() {
       last.lng = puck.position.lng
       last.lat = puck.position.lat
       last.bearing = bearing
-      map.triggerRepaint()
+      if (own) own.move({ ...puck.position, bearing, along: puck.snapped ? puck.s : undefined })
+      else map.triggerRepaint()
     }
     return 'active'
   }
@@ -49,14 +51,16 @@ export function useGuidanceVehicle() {
   }
 
   function show(model: VehicleModel | null, color: string) {
-    layer.setVehicle(model, color)
+    last.lng = NaN
+    if (own) own.show(model, color)
+    else layer.setVehicle(model, color)
     if (model) {
-      attach()
+      if (!own) attach()
       unregisterTick ??= registerTick(tick)
     } else {
       unregisterTick?.()
       unregisterTick = null
-      if (map!.getLayer(VEHICLE_LAYER_ID)) map!.removeLayer(VEHICLE_LAYER_ID)
+      if (!own && map!.getLayer(VEHICLE_LAYER_ID)) map!.removeLayer(VEHICLE_LAYER_ID)
     }
   }
 
@@ -66,7 +70,7 @@ export function useGuidanceVehicle() {
     { immediate: true },
   )
   const onStyle = () => {
-    if (guidance.vehicle.indicator !== 'arrow') attach()
+    if (!own && guidance.vehicle.indicator !== 'arrow') attach()
   }
   map.on('style.load', onStyle)
 

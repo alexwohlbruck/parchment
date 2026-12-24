@@ -1,6 +1,6 @@
 // A bubble pinned to the map by its tail, as one DOM marker rebuilt only when what it shows changes.
 
-import { Marker, type Map as MaplibreMap } from 'maplibre-gl'
+import { Marker } from 'maplibre-gl'
 import type { LngLat } from '@/types/map.types'
 import { MANEUVER_FAINT_OPACITY, MIRROR_TRANSFORM } from '@/lib/directions/maneuver-icon'
 
@@ -26,11 +26,17 @@ const TAIL_CLIP = {
   above: 'polygon(0 0, 100% 0, 50% 100%)',
 }
 
+type CalloutAnchor = (typeof ANCHOR)[CalloutPlacement]
+type CalloutPin = { getElement(): HTMLElement } & Record<'setLngLat' | 'addTo' | 'remove', (given?: any) => unknown>
+export type NewCalloutPin = (element: HTMLElement, anchor: CalloutAnchor) => CalloutPin
+
+const maplibrePin: NewCalloutPin = (element, anchor) => new Marker({ element, anchor })
+
 export class CalloutMarker {
-  private marker: Marker | null = null
+  private marker: CalloutPin | null = null
   private key = ''
 
-  constructor(private readonly map: MaplibreMap) {}
+  constructor(private readonly map: unknown, private readonly newPin = maplibrePin) {}
 
   show(view: CalloutView | null): void {
     if (!view) return this.hide()
@@ -43,7 +49,9 @@ export class CalloutMarker {
     this.hide()
     this.key = key
     // The tail's tip is the anchor, so the bubble points at `at`.
-    this.marker = new Marker({ element: bubble(view), anchor: ANCHOR[view.placement] }).setLngLat(at).addTo(this.map)
+    this.marker = this.newPin(bubble(view), ANCHOR[view.placement])
+    this.marker.setLngLat(at)
+    this.marker.addTo(this.map)
   }
 
   bounds(): DOMRect | null {

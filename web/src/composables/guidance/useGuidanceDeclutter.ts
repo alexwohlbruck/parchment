@@ -5,8 +5,13 @@ import { guidanceHiddenLayers, mutedWhileGuiding } from '@/lib/guidance/guidance
 
 /** Mutes the basemap's points of interest, stations and pins while guiding, and brings them back after. */
 export function useGuidanceDeclutter(stationStep: () => boolean) {
-  const map = useMapStore().getMapStrategy()?.mapInstance as MaplibreMap | undefined
-  if (!map) return
+  const strategy = useMapStore().getMapStrategy()
+  const map = strategy?.mapInstance as MaplibreMap | undefined
+  if (!strategy || !map) return
+  if (strategy.muteForGuidance(true)) {
+    onScopeDispose(() => strategy.muteForGuidance(false))
+    return
+  }
   const seen = new Set<string>()
   const muted = new Set<string>()
 

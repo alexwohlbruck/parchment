@@ -19,6 +19,7 @@ import {
   TrainFrontIcon,
   XIcon,
   GlobeIcon,
+  BrainIcon,
 } from 'lucide-vue-next'
 import { Spinner } from '@/components/ui/spinner'
 import AskLoader from './AskLoader.vue'
@@ -53,6 +54,7 @@ const TOOL_ICONS: Record<string, Component> = {
   my_vehicles: CarIcon,
   web_search: GlobeIcon,
   find_place_on_web: GlobeIcon,
+  remember: BrainIcon,
 }
 
 const open = ref(false)

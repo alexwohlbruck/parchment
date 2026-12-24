@@ -9,6 +9,7 @@ import {
   type MapEvents,
   type MapBounds,
   type MarkerId,
+  MarkerIds,
   type LngLat,
   LayerType,
   LocateFlySpeed,
@@ -69,13 +70,19 @@ import { IntegrationId } from '@/types/integrations.types'
 import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
+import type { ImmersiveStrategy } from '@/services/map/strategies/immersive-strategy'
+import type { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
+import { loadRessel } from '@/lib/map/ressel/load-ressel'
+import { useResselAccess } from '@/services/map/ressel-access'
+import type { ResselModule } from '@/types/ressel.types'
 import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
 import { mapEventBus } from '@/lib/event-bus'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { AppRoute } from '@/router/app-route'
 import { useRouter } from 'vue-router'
 import { ref, watch, computed, Component } from 'vue'
-import { storedLocale } from '@/lib/i18n'
+import { storedLocale, translate } from '@/lib/i18n'
+import { toast } from '@/lib/toast'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useOrientationService } from '@/services/device/orientation.service'
 import { useSearchStore } from '@/stores/search.store'
@@ -89,15 +96,46 @@ import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-sta
 // pick the Mapbox engine ever run it. It loads the first time that engine is
 // asked for; MapLibre, the default (and the embed's only engine), never waits
 // on it.
+// The experimental ImmersiveMap and Ressel engines load the same way.
 let mapboxStrategyClass: typeof MapboxStrategy | undefined
+let immersiveStrategyClass: typeof ImmersiveStrategy | undefined
+let ressel: { module: ResselModule; Strategy: typeof ResselStrategy } | undefined
+/** Set when Ressel did not load or start, so the map falls back to MapLibre until it is chosen again. */
+let resselFailed = false
+
+function resselFailedToStart() {
+  resselFailed = true
+  toast.error(translate('palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed'))
+}
 
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
 function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
-  if (mapEngine !== MapEngine.MAPBOX || mapboxStrategyClass) return undefined
-  return import('@/services/map/strategies/mapbox-strategy').then(m => {
-    mapboxStrategyClass = m.MapboxStrategy
-  })
+  if (mapEngine === MapEngine.MAPBOX && !mapboxStrategyClass) {
+    return import('@/services/map/strategies/mapbox-strategy').then(m => {
+      mapboxStrategyClass = m.MapboxStrategy
+    })
+  }
+  if (mapEngine === MapEngine.IMMERSIVE && !immersiveStrategyClass) {
+    return import('@/services/map/strategies/immersive-strategy').then(m => {
+      immersiveStrategyClass = m.ImmersiveStrategy
+    })
+  }
+  if (mapEngine === MapEngine.RESSEL && !ressel) {
+    return Promise.all([loadRessel(), import('@/services/map/strategies/ressel-strategy')]).then(
+      ([module, { ResselStrategy: Strategy }]) => {
+        ressel = { module, Strategy }
+      },
+      error => {
+        console.error('[map] Ressel failed to load', error)
+        resselFailedToStart()
+      },
+    )
+  }
+  return undefined
 }
+
+/** ImmersiveMap needs WebGPU, and is offered in development builds only while it lacks the app's overlays. */
+const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator
 
 function mapService() {
   const mapStore = useMapStore()
@@ -192,6 +230,19 @@ function mapService() {
     switch (mapEngine) {
       case MapEngine.MAPBOX:
         return new mapboxStrategyClass!(container, options, accessToken, languageCode)
+      case MapEngine.IMMERSIVE:
+        return new immersiveStrategyClass!(container as HTMLElement, options, languageCode)
+      case MapEngine.RESSEL:
+        return new ressel!.Strategy(container as HTMLElement, {
+          module: ressel!.module,
+          settings: options,
+          tileRoot: `${api.defaults.baseURL}/proxy/barrelman`,
+          language: languageCode,
+          onFailure: () => {
+            resselFailedToStart()
+            setMapEngine(MapEngine.MAPLIBRE)
+          },
+        })
       case MapEngine.MAPLIBRE: {
         // Route tile requests through the Parchment server's proxy to avoid
         // CORS issues with the Barrelman tile server.  The proxy handles
@@ -230,17 +281,38 @@ function mapService() {
   const canUseMapboxEngine = computed(() =>
     authService.hasPermission(PermissionId.PREMIUM_LAYERS),
   )
+  const canUseImmersiveEngine = computed(() =>
+    hasWebGpu && authService.hasPermission(PermissionId.MAP_IMMERSIVE_ENGINE),
+  )
+  const canUseResselEngine = useResselAccess(authService.hasPermission)
 
   /**
    * Resolve the effective engine, falling back to MapLibre when the user
-   * does not have premium access to Mapbox.
+   * may not use the one asked for or it failed to start.
    */
   function resolveEngine(requested: MapEngine): MapEngine {
-    return resolveMapEngine(requested, canUseMapboxEngine.value)
+    return resolveMapEngine(
+      requested,
+      canUseMapboxEngine.value,
+      canUseImmersiveEngine.value,
+      canUseResselEngine.value && !resselFailed,
+    )
   }
 
   watch(canUseMapboxEngine, (canUse) => {
     if (!canUse && mapStore.settings.engine === MapEngine.MAPBOX) {
+      setMapEngine(MapEngine.MAPLIBRE)
+    }
+  })
+
+  watch(canUseImmersiveEngine, (canUse) => {
+    if (!canUse && mapStore.settings.engine === MapEngine.IMMERSIVE) {
+      setMapEngine(MapEngine.MAPLIBRE)
+    }
+  })
+
+  watch(canUseResselEngine, (canUse) => {
+    if (!canUse && mapStore.settings.engine === MapEngine.RESSEL) {
       setMapEngine(MapEngine.MAPLIBRE)
     }
   })
@@ -251,6 +323,10 @@ function mapService() {
         return integrationsStore.isMapboxEngineActive && canUseMapboxEngine.value
       case MapEngine.MAPLIBRE:
         return true // MapLibre always works
+      case MapEngine.IMMERSIVE:
+        return canUseImmersiveEngine.value
+      case MapEngine.RESSEL:
+        return canUseResselEngine.value
       default:
         return false
     }
@@ -260,8 +336,8 @@ function mapService() {
   let mapGeneration = 0
 
   /**
-   * Starts the map. Synchronous, except the first time the Mapbox engine is
-   * used: its code loads first, and the strategy comes back in a promise.
+   * Starts the map. Synchronous, except the first time Mapbox, ImmersiveMap or
+   * Ressel is used: its code loads first, and the strategy comes back in a promise.
    */
   function initializeMap(
     container: HTMLElement,
@@ -353,6 +429,8 @@ function mapService() {
     bindMapEvent('style.load', async () => {
       onStyleLoad()
     })
+
+    bindMapEvent('overlays.ready', onOverlaysReady)
 
     bindMapEvent('restyle', () => {
       const restylers = [
@@ -559,6 +637,38 @@ function mapService() {
     }
   }
 
+  // An overlay that throws must not take the rest of the map with it.
+  function initStep(name: string, run: () => void) {
+    try {
+      run()
+    } catch (error) {
+      console.error(`[map] ${name} failed to initialize`, error)
+    }
+  }
+
+  function showQueuedTrips() {
+    if (!queuedTrips.value) return
+    showTrips(queuedTrips.value.trips, queuedTrips.value.visibleTripIds)
+    queuedTrips.value = null
+  }
+
+  /** What an engine without a style can show of the app's own: markers, lines and areas. */
+  function onOverlaysReady() {
+    initStep('settings', setConfigProperties)
+    initStep('place polygons', () => {
+      placePolygonLayerService.initializePlacePolygonLayers(mapStrategy)
+      placePolygonLayerService.updatePlacePolygonColors(mapStrategy)
+    })
+    initStep('markers', () => markerLayersService.initializeMarkerLayers(mapStrategy, fitBounds))
+    initStep('search results', () => searchResultsLayerService.initializeSearchResultsLayer(mapStrategy))
+    initStep('notes', () => notesLayerService.initializeNotesLayer(mapStrategy))
+    initStep('bookmarks', () => bookmarksLayerService.initializeBookmarksLayer(mapStrategy))
+    initStep('timeline', () => timelineLayerService.initializeTimelineLayer(mapStrategy, fitBounds))
+    initStep('layers', () => layersService.initializeLayers(layers.value, mapStrategy))
+    initStep('trips', showQueuedTrips)
+    if (mapStore.settings.startupLocation === StartupLocation.LOCATE_ME) locateUser()
+  }
+
   function onStyleLoad() {
     const initializeAfterStyleLoad = () => {
       if (!styleParsed()) {
@@ -582,16 +692,6 @@ function mapService() {
         searchResultsLayerService.createSearchResultsLayer(),
         ...layers.value,
       ]
-      // Each overlay initializes independently, so one that throws must not
-      // take the rest of the map with it.
-      const initStep = (name: string, run: () => void) => {
-        try {
-          run()
-        } catch (error) {
-          console.error(`[map] ${name} failed to initialize`, error)
-        }
-      }
-
       initStep('layers', () =>
         layersService.initializeLayers(allLayers, mapStrategy),
       )
@@ -694,10 +794,7 @@ function mapService() {
       }
 
       // Show queued trips if any
-      if (queuedTrips.value) {
-        showTrips(queuedTrips.value.trips, queuedTrips.value.visibleTripIds)
-        queuedTrips.value = null
-      }
+      showQueuedTrips()
 
       // Note: Waypoint markers are automatically managed by WaypointsLayer
 
@@ -985,21 +1082,31 @@ function mapService() {
       router.push({ name: AppRoute.ACCOUNT, hash: '#plan' })
       return
     }
+    if (mapEngine === MapEngine.IMMERSIVE && !canUseImmersiveEngine.value) return
+    if (mapEngine === MapEngine.RESSEL && !canUseResselEngine.value) return
 
     // The current map stays up while the new engine's code loads, unless
     // another engine is asked for in the meantime.
     const request = ++engineRequest
+    if (mapEngine === MapEngine.RESSEL) resselFailed = false
     const loading = loadMapEngine(mapEngine)
     if (loading) {
       void loading.then(() => {
-        if (request === engineRequest) setMapEngine(mapEngine)
+        if (request !== engineRequest) return
+        if (mapEngine === MapEngine.RESSEL && !ressel) return
+        setMapEngine(mapEngine)
       })
       return
     }
 
+    const trips = directionsStore.trips
+    const visibleTripIds = mapStrategy?.shownTripIds()
+    const waiting = queuedTrips.value
+    const selectedPlace = mapStrategy?.markers.get(MarkerIds.SELECTED_POI)?.getLngLat()
     destroy()
     isMapReady.value = false // Reset map ready state
-    queuedTrips.value = null // Clear any queued trips
+    // The new map draws the trips the old one showed.
+    queuedTrips.value = trips && visibleTripIds?.size ? { trips, visibleTripIds } : waiting
     mapStore.settings.engine = mapEngine
 
     // The two engines draw different sets of projections. Carrying a
@@ -1026,6 +1133,7 @@ function mapService() {
     // Re-binds the bus listeners too: destroy() above removed them all, and
     // without them the new map would never fire onMapLoad / onStyleLoad.
     createStrategy(mapContainer, mapEngine)
+    if (selectedPlace) mapStrategy?.addMarker(MarkerIds.SELECTED_POI, selectedPlace)
   }
 
   function setMapProjection(projection: MapProjection) {
@@ -1671,6 +1779,8 @@ function mapService() {
       markerLayersService.clearHighlightedInstructionPoint,
 
     canUseMapboxEngine,
+    canUseImmersiveEngine,
+    canUseResselEngine,
   }
 }
 

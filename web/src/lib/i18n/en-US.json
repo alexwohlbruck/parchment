@@ -399,6 +399,15 @@
               "maplibre": {
                 "name": "MapLibre GL",
                 "description": "Parchment's own map style, with shadows and 3D trees"
+              },
+              "immersive": {
+                "name": "ImmersiveMap",
+                "description": "Experimental WebGPU map, without Parchment's overlays"
+              },
+              "ressel": {
+                "name": "Ressel",
+                "description": "Experimental 3D map, with some of Parchment's features still missing",
+                "failed": "Ressel couldn't start, so the map is back on MapLibre"
               }
             }
           }
@@ -4818,6 +4827,17 @@
           "confirmDescription": "Every saved conversation is deleted from all your devices."
         },
         "see": "See all"
+      },
+      "memory": {
+        "title": "Memory",
+        "item": "What Ask remembers",
+        "description": "Nothing yet | 1 thing | {count} things",
+        "forget": "Forget this",
+        "clear": {
+          "action": "Forget all",
+          "confirmTitle": "Forget everything?",
+          "confirmDescription": "Ask forgets what you've told it, on all your devices."
+        }
       },
       "key": {
         "title": "Key and model",

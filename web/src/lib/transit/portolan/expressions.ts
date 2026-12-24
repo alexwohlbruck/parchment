@@ -704,7 +704,7 @@ export function labelFontFor(layers: any[], fallback: string[]): string[] {
  * depend on tile iteration order — the same route resolving differently
  * from one rescan to the next.
  *
- * `covered` is how many points sampled along the route's own path lie on
+ * `covered` is how many points sampled along the route's own path are nearest to
  * that token's ribbons. Real coverage decides; an exact id breaks a tie;
  * the token itself breaks what remains, so the result is a pure function of
  * the candidate set.

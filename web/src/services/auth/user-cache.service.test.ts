@@ -2,7 +2,7 @@ import { describe, test, expect, beforeEach } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { setActivePinia, createPinia } from 'pinia'
-import { ACCOUNT_SCOPES, clearAllUserCaches } from '@/services/auth/user-cache.service'
+import { accountScopes, clearAllUserCaches } from '@/services/auth/user-cache.service'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import type { Bookmark } from '@/types/library.types'
@@ -41,7 +41,7 @@ const DEVICE_STORAGE_KEYS = new Set([
   'vueuse-color-scheme',
 ])
 
-const accountKeys = ACCOUNT_SCOPES.flatMap(scope => scope.storageKeys ?? [])
+const accountKeys = accountScopes().flatMap(scope => scope.storageKeys ?? [])
 
 function storeSources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

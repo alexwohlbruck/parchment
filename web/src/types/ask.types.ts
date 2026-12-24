@@ -46,6 +46,8 @@ export interface AskExchange {
   browse?: QueryIntent
   followUps?: string[]
   sources?: AskSource[]
+  /** What the tools found, sent back with follow-ups. */
+  notes?: string[]
   /** When the question was sent and answered, for "Searched for 6s". */
   startedAt: number
   finishedAt?: number
@@ -59,6 +61,12 @@ export interface AskExchange {
   route?: { id: string; name: string }
   status: 'running' | 'done' | 'error'
   error?: string
+}
+
+/** A fact the user told Ask, kept for later conversations. */
+export interface AskMemory {
+  text: string
+  at: number
 }
 
 /** A conversation as kept in history, end-to-end encrypted on the account. */

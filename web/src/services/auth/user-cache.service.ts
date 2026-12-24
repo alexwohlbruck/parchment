@@ -25,32 +25,40 @@ import { locationSettingsAccountScope } from '@/stores/friends/location-settings
 import { friendKeyPinsAccountScope } from '@/stores/friends/friend-key-pins.store'
 import { blocksAccountScope } from '@/stores/moderation/blocks.store'
 
-/** Everything the web keeps for an account. Device-level state (device id, theme, server, settings) stays out. */
-export const ACCOUNT_SCOPES: readonly AccountScope[] = [
-  authAccountScope,
-  integrationsAccountScope,
-  layersAccountScope,
-  categoryAccountScope,
-  mangroveAccountScope,
-  syncAccountScope,
-  historyAccountScope,
-  timelineAccountScope,
-  vehiclesAccountScope,
-  recentsAccountScope,
-  bookmarksAccountScope,
-  collectionsAccountScope,
-  encryptedPointsAccountScope,
-  collectionKeysAccountScope,
-  routesAccountScope,
-  canvasesAccountScope,
-  savedTripsAccountScope,
-  friendsAccountScope,
-  devicesAccountScope,
-  locationSettingsAccountScope,
-  friendKeyPinsAccountScope,
-  blocksAccountScope,
-  { storageKeys: ['onboarding-step'] },
-]
+/**
+ * Everything the web keeps for an account. Device-level state (device id, theme, server, settings) stays out.
+ *
+ * A function, not a module-level array: these stores import, through auth, this module back, so in a bundle where
+ * this module is evaluated before a store finishes (the embed build), reading the scopes at load throws
+ * "Cannot access … before initialization" and nothing mounts. Read them only when signing out.
+ */
+export function accountScopes(): readonly AccountScope[] {
+  return [
+    authAccountScope,
+    integrationsAccountScope,
+    layersAccountScope,
+    categoryAccountScope,
+    mangroveAccountScope,
+    syncAccountScope,
+    historyAccountScope,
+    timelineAccountScope,
+    vehiclesAccountScope,
+    recentsAccountScope,
+    bookmarksAccountScope,
+    collectionsAccountScope,
+    encryptedPointsAccountScope,
+    collectionKeysAccountScope,
+    routesAccountScope,
+    canvasesAccountScope,
+    savedTripsAccountScope,
+    friendsAccountScope,
+    devicesAccountScope,
+    locationSettingsAccountScope,
+    friendKeyPinsAccountScope,
+    blocksAccountScope,
+    { storageKeys: ['onboarding-step'] },
+  ]
+}
 
 function isStoreCreated(storeId: string): boolean {
   return !!getActivePinia()?.state.value[storeId]
@@ -58,7 +66,8 @@ function isStoreCreated(storeId: string): boolean {
 
 /** Wipe the signed-out account's data from memory and browser storage. */
 export async function clearAllUserCaches(): Promise<void> {
-  for (const scope of ACCOUNT_SCOPES) {
+  const scopes = accountScopes()
+  for (const scope of scopes) {
     if (!scope.clear || (scope.storeId && !isStoreCreated(scope.storeId))) continue
     try {
       scope.clear()
@@ -68,7 +77,7 @@ export async function clearAllUserCaches(): Promise<void> {
   }
   // useStorage writes the cleared defaults back on the next tick; remove the keys after that.
   await nextTick()
-  for (const key of ACCOUNT_SCOPES.flatMap(scope => scope.storageKeys ?? [])) {
+  for (const key of scopes.flatMap(scope => scope.storageKeys ?? [])) {
     try {
       localStorage.removeItem(key)
     } catch (error) {

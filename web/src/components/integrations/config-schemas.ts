@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { REASONING_EFFORTS, type LanguageModelOption } from '@server/types/language-model.types'
+import { listOpenRouterModels } from '@/services/integrations/integrations.service'
 import type { IntegrationDefinition } from '@/types/integrations.types'
 import {
   DependencyType,
@@ -7,6 +9,13 @@ import {
 } from '@/components/ui/auto-form/interface'
 
 // TODO: i18n translate error messages
+
+const toPickerOption = (model: LanguageModelOption) => ({
+  value: model.id,
+  label: model.name,
+  detail: model.inputPrice ? `$${model.inputPrice}/M` : 'Free',
+  group: model.provider,
+})
 
 export interface SchemaConfig {
   fieldConfig?: Config<any>
@@ -74,12 +83,30 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
     fieldConfig: {
       apiKey: {
         label: 'API key',
-        inputProps: { type: 'password', autocomplete: 'new-password' },
       },
       model: {
         label: 'Model',
-        description: 'Any OpenRouter model id that supports tools',
-        inputProps: { placeholder: 'anthropic/claude-haiku-5.5' },
+        component: 'suggest',
+        inputProps: { placeholder: 'Muse Ember 1.1' },
+        picker: {
+          pinned: [
+            { value: 'meta/muse-ember-1.1', label: 'Muse Ember 1.1' },
+            { value: 'anthropic/claude-haiku-5.5', label: 'Claude Haiku 5.5' },
+            { value: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol' },
+            { value: 'anthropic/claude-sonnet-5.5', label: 'Claude Sonnet 5.5' },
+          ],
+          load: async () => (await listOpenRouterModels()).map(toPickerOption),
+          pinnedHeading: 'Recommended',
+          ungroupedHeading: 'Other',
+          searchPlaceholder: 'Search models',
+          customLabel: id => `Use ${id}`,
+          emptyLabel: 'No models match',
+        },
+      },
+      reasoningEffort: {
+        label: 'Thinking',
+        description: 'Less thinking answers faster',
+        inputProps: { placeholder: 'Minimal' },
       },
     },
   },
@@ -206,6 +233,7 @@ export const configSchemas: Record<
   openrouterSchema: z.object({
     apiKey: z.string().min(1, 'API key is required'),
     model: z.string().optional(),
+    reasoningEffort: z.enum(REASONING_EFFORTS).optional(),
   }),
 
   quackbackSchema: z.object({

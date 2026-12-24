@@ -5,6 +5,7 @@ import {
   isLandmarkModelFile,
   isPortolanPath,
   isSourceName,
+  isTileSource,
   isTileCoord,
 } from './tile-path'
 
@@ -21,6 +22,14 @@ describe('tile path checks', () => {
     expect(isSourceName('a/b')).toBe(false)
     expect(isSourceName('')).toBe(false)
     expect(isSourceName('x'.repeat(65))).toBe(false)
+  })
+
+  test('takes a few tile sources joined by commas', () => {
+    expect(isTileSource('detail')).toBe(true)
+    expect(isTileSource('street_trees,tree_rows')).toBe(true)
+    expect(isTileSource('street_trees,')).toBe(false)
+    expect(isTileSource('street_trees,../admin')).toBe(false)
+    expect(isTileSource(Array(9).fill('a').join(','))).toBe(false)
   })
 
   test('3D tile paths are the root or a file under a dataset', () => {

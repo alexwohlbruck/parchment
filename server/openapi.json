@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.29.0"
+    "version": "0.31.2"
   },
   "tags": [
     {
@@ -1375,6 +1375,16 @@
                     "const": "find-on-web",
                     "type": "string"
                   },
+                  "memory": {
+                    "maxItems": 50,
+                    "description": "Facts the user told Ask in earlier conversations, kept end-to-end encrypted by the app. Sending it, even empty, lets the model save new ones with `memory` events.",
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "type": "string"
+                    }
+                  },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
                     "type": "string"
@@ -1742,6 +1752,16 @@
                     "const": "find-on-web",
                     "type": "string"
                   },
+                  "memory": {
+                    "maxItems": 50,
+                    "description": "Facts the user told Ask in earlier conversations, kept end-to-end encrypted by the app. Sending it, even empty, lets the model save new ones with `memory` events.",
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "type": "string"
+                    }
+                  },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
                     "type": "string"
@@ -2108,6 +2128,16 @@
                     "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
                     "const": "find-on-web",
                     "type": "string"
+                  },
+                  "memory": {
+                    "maxItems": 50,
+                    "description": "Facts the user told Ask in earlier conversations, kept end-to-end encrypted by the app. Sending it, even empty, lets the model save new ones with `memory` events.",
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "type": "string"
+                    }
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -9482,6 +9512,96 @@
                                         ]
                                       }
                                     },
+                                    "structures": {
+                                      "description": "Bridges, tunnels and covered ways along the segment. Absent where not looked up.",
+                                      "type": "array",
+                                      "items": {
+                                        "additionalProperties": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "startDistance": {
+                                            "description": "Metres from the segment start.",
+                                            "type": "number"
+                                          },
+                                          "endDistance": {
+                                            "description": "Metres from the segment start.",
+                                            "type": "number"
+                                          },
+                                          "kind": {
+                                            "anyOf": [
+                                              {
+                                                "const": "bridge",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "tunnel",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "covered",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "ground",
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "layer": {
+                                            "type": "number"
+                                          },
+                                          "ways": {
+                                            "description": "OSM way ids.",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "deck": {
+                                            "type": "string"
+                                          },
+                                          "source": {
+                                            "anyOf": [
+                                              {
+                                                "const": "surveyed",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "mapped",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "estimated",
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "profile": {
+                                            "description": "`[metres along, metres above sea level, metres above ground]`, null where not known. Absent where the height is not known.",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "items": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "startDistance",
+                                          "endDistance",
+                                          "kind",
+                                          "ways"
+                                        ]
+                                      }
+                                    },
                                     "hazards": {
                                       "type": "array",
                                       "items": {
@@ -13322,6 +13442,96 @@
                             ]
                           }
                         },
+                        "structures": {
+                          "description": "Bridges, tunnels and covered ways along the segment. Absent where not looked up.",
+                          "type": "array",
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object",
+                            "properties": {
+                              "startDistance": {
+                                "description": "Metres from the segment start.",
+                                "type": "number"
+                              },
+                              "endDistance": {
+                                "description": "Metres from the segment start.",
+                                "type": "number"
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "const": "bridge",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "tunnel",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "covered",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "ground",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "layer": {
+                                "type": "number"
+                              },
+                              "ways": {
+                                "description": "OSM way ids.",
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "deck": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "anyOf": [
+                                  {
+                                    "const": "surveyed",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "mapped",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "estimated",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "profile": {
+                                "description": "`[metres along, metres above sea level, metres above ground]`, null where not known. Absent where the height is not known.",
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "required": [
+                              "startDistance",
+                              "endDistance",
+                              "kind",
+                              "ways"
+                            ]
+                          }
+                        },
                         "hazards": {
                           "type": "array",
                           "items": {
@@ -14200,6 +14410,96 @@
                               "required": [
                                 "startDistance",
                                 "endDistance"
+                              ]
+                            }
+                          },
+                          "structures": {
+                            "description": "Bridges, tunnels and covered ways along the segment. Absent where not looked up.",
+                            "type": "array",
+                            "items": {
+                              "additionalProperties": true,
+                              "type": "object",
+                              "properties": {
+                                "startDistance": {
+                                  "description": "Metres from the segment start.",
+                                  "type": "number"
+                                },
+                                "endDistance": {
+                                  "description": "Metres from the segment start.",
+                                  "type": "number"
+                                },
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "const": "bridge",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "tunnel",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "covered",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "ground",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "layer": {
+                                  "type": "number"
+                                },
+                                "ways": {
+                                  "description": "OSM way ids.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  }
+                                },
+                                "deck": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "anyOf": [
+                                    {
+                                      "const": "surveyed",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "mapped",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "estimated",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "profile": {
+                                  "description": "`[metres along, metres above sea level, metres above ground]`, null where not known. Absent where the height is not known.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "required": [
+                                "startDistance",
+                                "endDistance",
+                                "kind",
+                                "ways"
                               ]
                             }
                           },
@@ -20307,6 +20607,192 @@
         "responses": {
           "200": {}
         }
+      }
+    },
+    "/integrations/openrouter/models": {
+      "get": {
+        "responses": {
+          "200": {
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "inputPrice": {
+                  "description": "USD per million input tokens",
+                  "type": "number"
+                },
+                "outputPrice": {
+                  "description": "USD per million output tokens",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "inputPrice",
+                "outputPrice"
+              ]
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "provider": {
+                        "type": "string"
+                      },
+                      "inputPrice": {
+                        "description": "USD per million input tokens",
+                        "type": "number"
+                      },
+                      "outputPrice": {
+                        "description": "USD per million output tokens",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "inputPrice",
+                      "outputPrice"
+                    ]
+                  }
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "provider": {
+                        "type": "string"
+                      },
+                      "inputPrice": {
+                        "description": "USD per million input tokens",
+                        "type": "number"
+                      },
+                      "outputPrice": {
+                        "description": "USD per million output tokens",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "inputPrice",
+                      "outputPrice"
+                    ]
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "provider": {
+                        "type": "string"
+                      },
+                      "inputPrice": {
+                        "description": "USD per million input tokens",
+                        "type": "number"
+                      },
+                      "outputPrice": {
+                        "description": "USD per million output tokens",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "inputPrice",
+                      "outputPrice"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getIntegrationsOpenrouterModels",
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "List OpenRouter models that can call tools",
+        "description": "Newest first, without free, batch or retired variants. Cached for a day."
       }
     },
     "/integrations/{id}": {
@@ -29023,6 +29509,14 @@
                             {
                               "const": "maplibre",
                               "type": "string"
+                            },
+                            {
+                              "const": "immersive",
+                              "type": "string"
+                            },
+                            {
+                              "const": "ressel",
+                              "type": "string"
                             }
                           ]
                         }
@@ -29192,6 +29686,14 @@
                           {
                             "const": "maplibre",
                             "type": "string"
+                          },
+                          {
+                            "const": "immersive",
+                            "type": "string"
+                          },
+                          {
+                            "const": "ressel",
+                            "type": "string"
                           }
                         ]
                       }
@@ -29348,6 +29850,14 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29465,6 +29975,14 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29581,6 +30099,14 @@
                         },
                         {
                           "const": "maplibre",
+                          "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
                           "type": "string"
                         }
                       ]
@@ -29726,6 +30252,14 @@
                           },
                           {
                             "const": "maplibre",
+                            "type": "string"
+                          },
+                          {
+                            "const": "immersive",
+                            "type": "string"
+                          },
+                          {
+                            "const": "ressel",
                             "type": "string"
                           }
                         ]
@@ -29884,6 +30418,14 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -29999,6 +30541,14 @@
                         {
                           "const": "maplibre",
                           "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
+                          "type": "string"
                         }
                       ]
                     }
@@ -30113,6 +30663,14 @@
                         },
                         {
                           "const": "maplibre",
+                          "type": "string"
+                        },
+                        {
+                          "const": "immersive",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ressel",
                           "type": "string"
                         }
                       ]
@@ -31345,6 +31903,14 @@
                                 },
                                 {
                                   "const": "maplibre",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "immersive",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "ressel",
                                   "type": "string"
                                 }
                               ]
@@ -47115,6 +47681,40 @@
         }
       }
     },
+    "/proxy/barrelman/objects/models": {
+      "get": {
+        "operationId": "getProxyBarrelmanObjectsModels",
+        "tags": [
+          "Proxy"
+        ],
+        "summary": "Proxy the name of the current object model pack",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/proxy/barrelman/objects/models/{file}": {
+      "get": {
+        "operationId": "getProxyBarrelmanObjectsModelsByFile",
+        "tags": [
+          "Proxy"
+        ],
+        "summary": "Proxy tree and street furniture models",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "file",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/proxy/barrelman/bridges/models/{file}": {
       "get": {
         "operationId": "getProxyBarrelmanBridgesModelsByFile",
@@ -57327,7 +57927,7 @@
           "Transit"
         ],
         "summary": "Runs a rider may have boarded in place of the planned one",
-        "description": "Runs leaving the boarding stop from 10 minutes before to 20 minutes after `departure` (widened by `earliest` and `latest`): any run of `routes` in the leg's direction, and runs of other routes that also call at the alighting stop. Each lists the given later stops it calls at (`calls`, at most ten sampled, the alighting stop always kept), so an express can be told from a local, and carries its live `position` when the feed publishes vehicle positions. `stops` names the later stops whose boards could be read: a run missing from one of those does not call there.",
+        "description": "Runs leaving the boarding stop from 10 minutes before to 20 minutes after `departure` (widened by `earliest` and `latest`): any run of `routes` in the leg's direction, and runs of other routes that also call at the alighting stop. Each lists the given later stops it calls at (`calls`, at most ten sampled, the alighting stop always kept), so an express can be told from a local, and carries its live `position` when the feed publishes vehicle positions. A position may name the stop the vehicle is by (`stopId`, `status`: `STOPPED_AT`, `INCOMING_AT` or `IN_TRANSIT_TO`); `estimated: true` means its coordinates were worked out from that stop and predicted times, as for the NYC subway. `stops` names the later stops whose boards could be read: a run missing from one of those does not call there.",
         "responses": {
           "200": {}
         }

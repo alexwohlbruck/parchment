@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.31.1"
+    "version": "0.31.2"
   },
   "tags": [
     {
@@ -55943,7 +55943,7 @@
           "Transit"
         ],
         "summary": "Runs a rider may have boarded in place of the planned one",
-        "description": "Runs leaving the boarding stop from 10 minutes before to 20 minutes after `departure` (widened by `earliest` and `latest`): any run of `routes` in the leg's direction, and runs of other routes that also call at the alighting stop. Each lists the given later stops it calls at (`calls`, at most ten sampled, the alighting stop always kept), so an express can be told from a local, and carries its live `position` when the feed publishes vehicle positions. `stops` names the later stops whose boards could be read: a run missing from one of those does not call there.",
+        "description": "Runs leaving the boarding stop from 10 minutes before to 20 minutes after `departure` (widened by `earliest` and `latest`): any run of `routes` in the leg's direction, and runs of other routes that also call at the alighting stop. Each lists the given later stops it calls at (`calls`, at most ten sampled, the alighting stop always kept), so an express can be told from a local, and carries its live `position` when the feed publishes vehicle positions. A position may name the stop the vehicle is by (`stopId`, `status`: `STOPPED_AT`, `INCOMING_AT` or `IN_TRANSIT_TO`); `estimated: true` means its coordinates were worked out from that stop and predicted times, as for the NYC subway. `stops` names the later stops whose boards could be read: a run missing from one of those does not call there.",
         "responses": {
           "200": {}
         }

@@ -11,8 +11,12 @@ import android.os.PowerManager
 import android.view.Surface
 import android.widget.FrameLayout
 import app.parchment.components.map.readRoadGlyphs
+import app.parchment.components.map.readRoads
 import app.parchment.lib.car.RoamPose
 import app.parchment.lib.car.RoamTracker
+import app.parchment.lib.geo.distanceMeters
+import app.parchment.lib.location.Road
+import app.parchment.lib.location.RoadMatcher
 import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.DEFAULT_CAMERA_TUNING
 import app.parchment.lib.guidance.FollowFrame
@@ -169,6 +173,10 @@ class CarMapSurface(
     private var painted: GuidanceDrawing? = null
     private var follow = GuidanceFollowCamera()
     private val roam = RoamTracker()
+    private val roadMatcher = RoadMatcher()
+    private var roads: List<Road> = emptyList()
+    private var roadsAt: Coordinates? = null
+    private var roadsReadAt = 0L
     private val roamSprings = CameraSprings()
     private var roamZoom: Double? = null
     private var roamLoop: Job? = null
@@ -518,14 +526,25 @@ class CarMapSurface(
     // Location
 
     /**
-     * Free roam: each fix feeds the roam loop, which glides the car's arrow and a heading-up camera between them. The
-     * cluster's map moves its dot with each fix, north-up.
+     * Free roam: each gated fix, snapped to the street it's on, feeds the roam loop, which glides the car's arrow and a
+     * heading-up camera between them; fixes lost in a tunnel are dead-reckoned. The cluster's map moves its dot with
+     * each fix, north-up.
      */
     private fun watchLocation() = scope.launch {
         if (!cluster) {
-            container.carPlanner.location.motion.filterNotNull().collect { fix ->
-                roam.push(fix.position, fix.speed, fix.heading, fix.atMs / 1000.0)
-                speedOverlay?.roamSpeed = fix.speed
+            val location = container.carPlanner.location
+            launch {
+                while (isActive) {
+                    delay(COAST_TICK_MS)
+                    location.coast()
+                }
+            }
+            location.motion.filterNotNull().collect { motion ->
+                val snap = if (guided == null) roadMatcher.match(motion.track, roads) else null
+                if (guided != null) roadMatcher.reset()
+                refreshRoads(motion.position)
+                roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
+                speedOverlay?.roamSpeed = motion.speed
             }
             return@launch
         }
@@ -534,6 +553,16 @@ class CarMapSurface(
             drawDot()
             if (following && routes.isEmpty()) moveTo(here, animate = true)
         }
+    }
+
+    /** Re-reads the streets around the car once it has moved on, or as more tiles load. */
+    private fun refreshRoads(at: Coordinates) {
+        val now = System.currentTimeMillis()
+        val from = roadsAt
+        if (from != null && distanceMeters(from, at) < ROADS_REREAD_METERS && now - roadsReadAt < ROADS_REREAD_MS) return
+        roadsAt = at
+        roadsReadAt = now
+        style.readRoads(at) { roads = it }
     }
 
     private val roaming get() = !cluster && guided == null && roam.sample(nowSec()) != null
@@ -945,6 +974,9 @@ class CarMapSurface(
         const val RESUME_AFTER_MS = 8_000L
         const val MOVE_MS = 800
         const val FLING_DAMPING = 8f
+        const val COAST_TICK_MS = 1_000L
+        const val ROADS_REREAD_METERS = 120.0
+        const val ROADS_REREAD_MS = 5_000L
         const val FLING_MS = 300L
         const val LANE_LOOK_NS = 500_000_000L
         /** Google Maps' idle tilt in 3D, gentler than guidance's. */

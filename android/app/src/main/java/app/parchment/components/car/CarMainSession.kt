@@ -27,6 +27,7 @@ import app.parchment.lib.car.carNavigateRequest
 import app.parchment.lib.car.carReplanOffer
 import app.parchment.lib.car.phoneTrip
 import app.parchment.lib.guidance.NavRoute
+import app.parchment.services.car.CarSensorFeed
 import app.parchment.stores.guidance.GuidanceState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -52,6 +53,9 @@ class CarMainSession : Session() {
     /** Android Auto's test drive: the next guidance in this session drives its route (`NF-7`). */
     private var autoDrive = false
     private var watching: AutoCloseable? = null
+    private val sensors by lazy {
+        CarSensorFeed(carContext, container.carPlanner.location) { speed -> container.guidanceStore.carSpeed(speed) }
+    }
 
     override fun onCreateScreen(intent: Intent): Screen {
         container = (carContext.applicationContext as ParchmentApp).container
@@ -87,12 +91,14 @@ class CarMainSession : Session() {
             override fun onStart(owner: LifecycleOwner) {
                 container.carConnected.value = true
                 watching = container.carPlanner.location.watch()
+                sensors.start()
             }
 
             override fun onStop(owner: LifecycleOwner) {
                 container.carConnected.value = false
                 watching?.close()
                 watching = null
+                sensors.stop()
             }
 
             override fun onDestroy(owner: LifecycleOwner) {

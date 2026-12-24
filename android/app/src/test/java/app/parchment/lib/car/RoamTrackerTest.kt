@@ -41,12 +41,4 @@ class RoamTrackerTest {
         assertEquals(45.0, tracker.sample(2.5)!!.heading!!, 0.0)
         assertEquals(0.0, distanceMeters(start, tracker.sample(4.0)!!.position), 0.5)
     }
-
-    @Test
-    fun `a provider without speed or course gets them from the last fix, unless it barely moved`() {
-        val (speed, course) = courseBetween(start, 0.0, projectLatLng(start, 20.0, 135.0, 1.0), 2.0)!!
-        assertEquals(10.0, speed, 0.1)
-        assertEquals(135.0, course, 0.5)
-        assertNull(courseBetween(start, 0.0, projectLatLng(start, 2.0, 90.0, 1.0), 1.0))
-    }
 }

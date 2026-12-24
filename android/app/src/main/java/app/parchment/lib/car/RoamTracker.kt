@@ -1,7 +1,5 @@
 package app.parchment.lib.car
 
-import app.parchment.lib.geo.bearingDeg
-import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.geo.projectLatLng
 import app.parchment.types.Coordinates
 import kotlin.math.exp
@@ -43,18 +41,4 @@ class RoamTracker {
         val decay = exp(-(tSec - fixAt).coerceAtLeast(0.0) / EASE_SEC)
         return RoamPose(Coordinates(base.lat + correction.lat * decay, base.lng + correction.lng * decay), course, speed)
     }
-}
-
-/** Moved less than this between fixes, their course is noise. */
-private const val MIN_COURSE_METERS = 3.0
-
-/**
- * Speed (m/s) and course from two fixes, for a provider that reports neither; null when they're too close in place or
- * time to say.
- */
-fun courseBetween(from: Coordinates, fromSec: Double, to: Coordinates, toSec: Double): Pair<Double, Double>? {
-    val dt = toSec - fromSec
-    val moved = distanceMeters(from, to)
-    if (dt <= 0 || moved < MIN_COURSE_METERS) return null
-    return moved / dt to bearingDeg(from, to)
 }

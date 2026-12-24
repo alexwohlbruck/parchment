@@ -36,6 +36,8 @@ import app.parchment.lib.guidance.transitAnnouncement
 import app.parchment.lib.guidance.transitSegmentInput
 import app.parchment.lib.guidance.announcementText
 import app.parchment.lib.guidance.unrepeated
+import app.parchment.lib.location.FixGate
+import app.parchment.lib.location.moved
 import app.parchment.lib.guidance.spokenRoadNumbers
 import app.parchment.lib.guidance.buildNavRoute
 import app.parchment.lib.guidance.cardinal
@@ -244,6 +246,7 @@ class GuidanceStore(
     private var headingHome = false
     private var arrivalSide: RoadSide? = null
     private var lastFix: Fix? = null
+    private val fixGate = FixGate()
 
     val transit = TransitGuidance(scope, transitService, object : TransitHost {
         override val engine get() = this@GuidanceStore.engine
@@ -290,6 +293,7 @@ class GuidanceStore(
     /** Guides [leg] of [trip], or [segments] when resuming it as last replanned; call only from a visible Start tap. */
     fun start(trip: TripOption, leg: Int, segments: List<TimelineSegment>? = null) {
         if (_state.value.isActive) stopSession()
+        fixGate.reset()
         startedAt = now()
         lastFix = recentKnownFix()
         val background = device.startBackground()
@@ -311,6 +315,7 @@ class GuidanceStore(
     /** Guidance with no destination along whatever road is ahead; call only from a visible tap. */
     fun startRoam(mode: FreeMode) {
         if (_state.value.isActive) stopSession()
+        fixGate.reset()
         startedAt = now()
         lastFix = recentKnownFix()
         val background = device.startBackground()
@@ -320,6 +325,11 @@ class GuidanceStore(
         startSensors()
         startTicker()
         roaming.begin(mode)
+    }
+
+    /** The car's speedometer, which carries the puck through a tunnel at the car's real speed. */
+    fun carSpeed(speed: Double) {
+        engine?.pushCarSpeed(nowSec, speed)
     }
 
     /** The system's last fix, when recent enough to place the puck before the first fresh one arrives. */
@@ -447,6 +457,7 @@ class GuidanceStore(
         val walkingInBackground = !device.isForeground && _state.value.travelMode == "walking"
         val interval = if (walkingInBackground) maxOf(ms, WALKING_BACKGROUND_INTERVAL_MS) else ms
         device.startLocation(interval, onFix = { fix ->
+            if (!fixGate.push(fix).moved) return@startLocation
             lastFix = fix
             engine?.pushFix(fix, nowSec)
         }, onAvailability = ::locationAvailability)

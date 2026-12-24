@@ -77,6 +77,8 @@ private const val REACH_MARGIN = 20.0
 /** Without a usable fix for this long, or this many requested intervals, the signal is lost. */
 private const val LOSS_AFTER_SEC = 5.0
 private const val LOSS_AFTER_INTERVALS = 2.5
+/** The car's speedometer counts for coasting while it's this fresh. */
+private const val CAR_SPEED_FRESH_SEC = 3.0
 private const val STRIDE_LEARN_SEC = 10.0
 /** A fix's course is trusted above this speed, m/s; looser below it once the fixes have left the route's line. */
 private const val COURSE_SPEED = 3.0
@@ -129,6 +131,7 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     private var estimated = false
     private var motionAt: Double? = null
     private var pressure: PressureReading? = null
+    private var carSpeed: Pair<Double, Double>? = null
 
     val isOffRoute: Boolean get() = offRoute.isOffRoute
 
@@ -165,6 +168,11 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         stillness.push(sample)
         pedometer.push(sample)
         heading.integrate(sample.t, yaw.push(sample))
+    }
+
+    /** The car's own speedometer, m/s at [t], which carries the estimate through a tunnel at the car's real pace. */
+    fun pushCarSpeed(t: Double, speed: Double) {
+        carSpeed = t to speed
     }
 
     /** [now] is the wall-clock time the fix is handled; fixes arrive late. */
@@ -341,13 +349,17 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         val f = filter
         val last = lastGood
         if (!estimated || f == null || last == null || t <= f.time) return
+        val s = f.state.s
         val coast = coastSpeed(
             CoastInput(
-                mode = segmentAt(navRoute, f.state.s)?.mode ?: "driving",
+                mode = segmentAt(navRoute, s)?.mode ?: "driving",
                 speed = last.v,
                 lostFor = t - last.t,
                 stepSpeed = pedometer.speed(t),
                 still = stillness.isStill(),
+                tunnel = edgeAt(navRoute, s)?.roadEnvironment == "tunnel",
+                carSpeed = carSpeed?.takeIf { t - it.first <= CAR_SPEED_FRESH_SEC }?.second,
+                maxSpeed = plausibleSpeed(navRoute, s),
             ),
         )
         f.coast(t, coast.speed, coast.sigma)

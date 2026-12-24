@@ -44853,13 +44853,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Experimental 3D map, without Parchment's overlays"
+            "value": "Experimental 3D map, with some of Parchment's features still missing"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mapa 3D experimental, sin las capas de Parchment"
+            "value": "Mapa 3D experimental; todavía faltan algunas funciones de Parchment"
+          }
+        }
+      }
+    },
+    "palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel couldn't start, so the map is back on MapLibre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel no pudo iniciarse; el mapa vuelve a usar MapLibre"
           }
         }
       }

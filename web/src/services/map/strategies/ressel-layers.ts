@@ -29,7 +29,7 @@ export class ResselLayers {
       setData: (next: unknown) => {
         source.data = next
         for (const { spec, overlay } of this.layers) {
-          if (spec.source === id) overlay.set(overlayData(spec.type, next))
+          if (spec.source === id) overlay.set(overlayData(spec, next))
         }
       },
     }
@@ -48,10 +48,16 @@ export class ResselLayers {
     const order = (this.layers.at(-1)?.order ?? -1) + 1
     const look = overlayLook(spec, order)
     if (!look) return
-    const overlay = this.draw(spec.id, look)
+    let overlay: ResselOverlay
+    try {
+      overlay = this.draw(spec.id, look)
+    } catch (error) {
+      console.warn(`[ressel] layer ${spec.id} not drawn`, error)
+      return
+    }
     const visibility = (spec.layout as { visibility?: string } | undefined)?.visibility
     if (visibility === 'none') overlay.show(false)
-    overlay.set(overlayData(spec.type, this.sources.get(spec.source)?.data))
+    overlay.set(overlayData(spec, this.sources.get(spec.source)?.data))
     this.layers.push({ spec, overlay, order })
   }
 

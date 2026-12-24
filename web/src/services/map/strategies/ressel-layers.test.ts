@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResselLayers } from '@/services/map/strategies/ressel-layers'
 import type { ResselOverlayLook } from '@/types/ressel.types'
 
@@ -44,6 +44,30 @@ describe('ResselLayers', () => {
     expect(drawn.get('line')!.data.features).toEqual([])
     layers.getSource('area')!.setData({ type: 'FeatureCollection', features: [empty, area, { ...area, geometry: null }] })
     expect(drawn.get('fill')!.data.features).toHaveLength(1)
+  })
+
+  it('draws only what a simple filter lets through, and no layer with another filter', () => {
+    const straight = (value: boolean) => ({ ...area, properties: { straight: value } })
+    layers.addSource('legs', { data: { type: 'FeatureCollection', features: [straight(true), straight(false), area] } })
+    layers.addLayer({ id: 'is', type: 'line', source: 'legs', filter: ['==', ['get', 'straight'], true] })
+    layers.addLayer({ id: 'not', type: 'line', source: 'legs', filter: ['!=', ['get', 'straight'], true] })
+    layers.addLayer({ id: 'areas', type: 'fill', source: 'legs', filter: ['in', ['geometry-type'], ['literal', ['Polygon']]] })
+    layers.addLayer({ id: 'lines', type: 'fill', source: 'legs', filter: ['in', ['geometry-type'], ['literal', ['LineString']]] })
+    expect(drawn.get('areas')!.data.features).toHaveLength(3)
+    expect(drawn.get('lines')!.data.features).toHaveLength(0)
+    layers.addLayer({ id: 'other', type: 'line', source: 'legs', filter: ['has', 'straight'] })
+    expect(drawn.get('is')!.data.features).toHaveLength(1)
+    expect(drawn.get('not')!.data.features).toHaveLength(2)
+    expect(drawn.has('other')).toBe(false)
+  })
+
+  it('leaves out a layer whose look the engine refuses', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    layers = new ResselLayers(() => { throw new Error('lines.width') })
+    layers.addLayer({ id: 'line', type: 'line', source: 'area' })
+    expect(layers.getLayer('line')).toBeUndefined()
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
   })
 
   it('repaints one property and keeps the rest', () => {

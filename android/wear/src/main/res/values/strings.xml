@@ -2638,7 +2638,8 @@
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__mapbox__name">Mapbox GL</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__maplibre__description">Parchment\'s own map style, with shadows and 3D trees</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__maplibre__name">MapLibre GL</string>
-    <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__description">Experimental 3D map, without Parchment\'s overlays</string>
+    <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__description">Experimental 3D map, with some of Parchment\'s features still missing</string>
+    <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__failed">Ressel couldn\'t start, so the map is back on MapLibre</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__name">Ressel</string>
     <string name="palette__commands__chooseMapEngine__description">Changes how the map looks and what it can show</string>
     <string name="palette__commands__chooseMapEngine__name">Choose map engine</string>

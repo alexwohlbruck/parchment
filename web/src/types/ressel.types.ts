@@ -68,6 +68,9 @@ export interface ResselHit {
   at: ResselPosition
   /** Only on a place. */
   osm?: { type: 'node' | 'way' | 'relation'; id: string }
+  /** Only on something the app drew: the name of its overlay. */
+  source?: string
+  properties?: Record<string, unknown>
 }
 
 export interface ResselCameraEvent {

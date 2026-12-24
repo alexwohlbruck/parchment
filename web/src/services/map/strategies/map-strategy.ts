@@ -550,14 +550,18 @@ export class MapStrategy {
     source?.setData?.(data)
   }
 
-  /** Returns whether the shown trips changed. */
-  setTrips(trips: TripsResponse, visibleTripIds: Set<string>): boolean {
-    // Idempotent: if we already show exactly these trips, skip destroy+recreate
-    const currentTripIds = new Set(
+  shownTripIds(): Set<string> {
+    return new Set(
       [...this.layerGroups.keys()]
         .filter(k => k.startsWith('trip-'))
         .map(k => k.slice('trip-'.length)),
     )
+  }
+
+  /** Returns whether the shown trips changed. */
+  setTrips(trips: TripsResponse, visibleTripIds: Set<string>): boolean {
+    // Idempotent: if we already show exactly these trips, skip destroy+recreate
+    const currentTripIds = this.shownTripIds()
     if (
       currentTripIds.size === visibleTripIds.size &&
       [...visibleTripIds].every(id => currentTripIds.has(id))

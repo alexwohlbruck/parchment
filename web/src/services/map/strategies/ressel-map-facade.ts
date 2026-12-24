@@ -2,6 +2,7 @@ import type { FitBoundsOptions, LngLat } from '@/types/map.types'
 import type {
   Insets,
   ResselCameraState,
+  ResselHit,
   ResselMap,
   ResselMarker,
   ResselMarkerState,
@@ -11,6 +12,7 @@ import type {
   ScreenPoint,
 } from '@/types/ressel.types'
 import { ResselLayers } from '@/services/map/strategies/ressel-layers'
+import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import { unprojectPoint } from '@/lib/map/immersive/immersive-camera'
 import { boundsObject, lngLatObject, toLngLat, toPoint, type PointLike } from '@/lib/map/camera/point-like'
 
@@ -39,20 +41,20 @@ interface CameraRequest {
 
 /**
  * Ressel behind the slice of MapLibre's `Map` API the app calls on
- * `mapInstance`: camera, projection, events and DOM markers. It has no style,
- * so lookups of one find nothing and features drawn with style layers stay off,
- * except those that go through `useMapOverlay`.
+ * `mapInstance`: camera, projection, events, DOM markers and the app's own line,
+ * fill and circle layers. It has no style, so the basemap's layers are not found.
  */
 export class ResselMapFacade {
   readonly canvas = document.createElement('canvas')
   engine: ResselMap | null = null
-  /** Where `useMapOverlay` draws. */
+  /** The app's own layers. */
   overlays: ResselLayers | null = null
 
   /** The camera before the engine is up, and after it is gone. */
   private camera: ResselCameraState
   private movedEarly = false
   private listeners = new Map<string, Set<Listener>>()
+  private layerListeners: { type: string; layer: string; listener: Listener }[] = []
   private markers = new Set<ResselMarkerFacade>()
   private covered = UNCOVERED
   private moving = false
@@ -84,7 +86,7 @@ export class ResselMapFacade {
         if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend')
       })
       engine.on('tap', ({ hits, at, screen }) => {
-        if (at) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
+        if (at && !this.tapLayers({ hits, at, screen })) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
       })
       engine.on('press', ({ at, screen, pointer }) => {
         if (at) this.emit('contextmenu', { lngLat: lngLat(at), point: screen, pointer })
@@ -102,14 +104,25 @@ export class ResselMapFacade {
     })
   }
 
-  on(type: string, listener: Listener) {
+  on(type: string, layerOrListener: string | Listener, layerListener?: Listener) {
+    if (typeof layerOrListener === 'string') {
+      this.layerListeners.push({ type, layer: layerOrListener, listener: layerListener! })
+      return this
+    }
+    const listener = layerOrListener
     if (!this.listeners.has(type)) this.listeners.set(type, new Set())
     this.listeners.get(type)!.add(listener)
     return this
   }
 
-  off(type: string, listener: Listener) {
-    this.listeners.get(type)?.delete(listener)
+  off(type: string, layerOrListener: string | Listener, layerListener?: Listener) {
+    if (typeof layerOrListener === 'string') {
+      this.layerListeners = this.layerListeners.filter(
+        entry => entry.type !== type || entry.layer !== layerOrListener || entry.listener !== layerListener,
+      )
+      return this
+    }
+    this.listeners.get(type)?.delete(layerOrListener)
     return this
   }
 
@@ -119,6 +132,26 @@ export class ResselMapFacade {
       listener(event)
     }
     return this.on(type, wrapped)
+  }
+
+  /** Offers a tap to the layers under it, topmost first, as MapLibre's layer `click`. True once one has taken it. */
+  private tapLayers({ hits, at, screen }: { hits: ResselHit[]; at: ResselPosition; screen: ScreenPoint }) {
+    let taken = false
+    for (const { kind, source, properties } of hits) {
+      if (kind !== 'overlay') continue
+      const event = {
+        features: [{ properties }],
+        lngLat: lngLatObject(lngLat(at)),
+        point: screen,
+        originalEvent: { stopPropagation: () => { taken = true }, preventDefault() {} },
+        preventDefault() {},
+      }
+      for (const entry of [...this.layerListeners]) {
+        if (entry.type === 'click' && entry.layer === source) entry.listener(event)
+      }
+      if (taken) return true
+    }
+    return false
   }
 
   private emit(type: string, event?: unknown) {
@@ -299,12 +332,36 @@ export class ResselMapFacade {
     return undefined
   }
 
-  getSource() {
-    return undefined
+  getSource(id: string) {
+    return this.overlays?.getSource(id)
   }
 
-  getLayer() {
-    return undefined
+  getLayer(id: string) {
+    return this.overlays?.getLayer(id)
+  }
+
+  addSource(id: string, source: { type?: string; data?: unknown }) {
+    if (source.type === 'geojson') this.overlays?.addSource(id, { data: source.data })
+  }
+
+  removeSource(id: string) {
+    this.overlays?.removeSource(id)
+  }
+
+  addLayer(layer: StyleLayer) {
+    this.overlays?.addLayer(layer)
+  }
+
+  removeLayer(id: string) {
+    this.overlays?.removeLayer(id)
+  }
+
+  setLayoutProperty(id: string, property: string, value: unknown) {
+    this.overlays?.setLayoutProperty(id, property, value)
+  }
+
+  setPaintProperty(id: string, property: string, value: unknown) {
+    this.overlays?.setPaintProperty(id, property, value)
   }
 
   addMarker(marker: ResselMarkerFacade) {
@@ -319,6 +376,7 @@ export class ResselMapFacade {
   remove() {
     this.destroyed = true
     this.listeners.clear()
+    this.layerListeners = []
     this.camera = this.state
     for (const marker of [...this.markers]) marker.remove()
     this.engine?.destroy()
@@ -341,7 +399,7 @@ export class ResselMarkerFacade {
 
   attach(engine: ResselMap) {
     this.marker = engine.attach(this.element, {
-      stand: 'surface',
+      stand: 'ground',
       anchor: 'center',
       draggable: this.draggable,
       ...this.state,

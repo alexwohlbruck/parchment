@@ -103,6 +103,25 @@ describe('the Ressel engine on the device', () => {
     expect(keptBuild()).toBeNull()
     expect(kept()).toEqual([])
   })
+
+  it('is not fetched any further once it goes, and leaves nothing when that fetch fails', async () => {
+    serve('one')
+    fetched.mockImplementationOnce(async url => {
+      await forgetRessel()
+      return new Response(`body of ${url}`)
+    })
+    await keepRessel(ROOT)
+    expect(fetched).toHaveBeenCalledOnce()
+    expect(kept()).toEqual([])
+
+    fetched.mockImplementationOnce(async url => new Response(url)).mockImplementationOnce(async () => {
+      await forgetRessel()
+      throw new TypeError('Failed to fetch')
+    })
+    await expect(keepRessel(ROOT)).rejects.toThrow()
+    expect(kept()).toEqual([])
+    expect(keptBuild()).toBeNull()
+  })
 })
 
 describe('tiles saved for the engine', () => {

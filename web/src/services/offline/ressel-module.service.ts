@@ -45,17 +45,22 @@ export async function keepRessel(tileRoot: string, signal?: AbortSignal): Promis
   const started = forgotten
   const module = await askForRessel()
   const build = module && buildOf(module.path)
-  if (!module?.files?.length || !build) return
+  if (!module?.files?.length || !build || forgotten !== started) return
   const cache = await caches.open(RESSEL_CACHE)
   const entry = absolute(module.path)
   const wanted = module.files.map(({ name }) => new URL(name, entry).href)
-  for (const url of wanted) {
-    if (!(await cache.match(keptKey(url)))) await keep(cache, url, keptKey(url), signal)
+  try {
+    for (const url of wanted) {
+      if (forgotten !== started) return
+      if (!(await cache.match(keptKey(url)))) await keep(cache, url, keptKey(url), signal)
+    }
+    const needed = new Set([...wanted.map(keptKey), ...(await keepModels(cache, tileRoot, signal))])
+    if (forgotten !== started) return
+    setKeptBuild(build)
+    for (const request of await cache.keys()) if (!needed.has(request.url)) await cache.delete(request)
+  } finally {
+    if (forgotten !== started) await forgetRessel()
   }
-  const needed = new Set([...wanted.map(keptKey), ...(await keepModels(cache, tileRoot, signal))])
-  if (forgotten !== started) return forgetRessel()
-  setKeptBuild(build)
-  for (const request of await cache.keys()) if (!needed.has(request.url)) await cache.delete(request)
 }
 
 /** Takes the engine off this device. */

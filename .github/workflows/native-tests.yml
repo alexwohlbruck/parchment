@@ -34,7 +34,7 @@ jobs:
         run: bun scripts/export-native-strings.ts --check
 
       - name: Run script tests
-        run: bun test scripts/export-native-strings.test.ts scripts/native/testflight-notes.test.ts scripts/native/deploy-version.test.ts
+        run: bun test scripts/export-native-strings.test.ts scripts/native/testflight-notes.test.ts scripts/native/deploy-version.test.ts scripts/native/build-number.test.ts scripts/native/google-play.test.ts scripts/native/development-certificate.test.ts
 
   android:
     name: Android unit tests and lint

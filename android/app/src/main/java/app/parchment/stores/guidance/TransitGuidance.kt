@@ -27,7 +27,10 @@ import app.parchment.lib.guidance.StationSensors
 import app.parchment.lib.guidance.TransitSegmentInput
 import app.parchment.lib.guidance.TransitStage
 import app.parchment.lib.guidance.VEHICLE_ACCURACY
-import app.parchment.lib.guidance.VehicleFix
+import app.parchment.lib.guidance.RideVehicleStop
+import app.parchment.lib.guidance.MotionSample
+import app.parchment.lib.guidance.RideTick
+import app.parchment.lib.guidance.RideTraceRecorder
 import app.parchment.lib.guidance.aboardSegment
 import app.parchment.lib.guidance.adoptItinerary
 import app.parchment.lib.guidance.advanceProgress
@@ -83,6 +86,7 @@ interface TransitHost {
     /** Follows [segments] from now on in place of the leg's current ones. */
     fun replace(segments: List<TimelineSegment>)
     fun forgetSpoken(predicate: (String) -> Boolean)
+    fun keepAwake(awake: Boolean) = Unit
 }
 
 /** Debug builds: stages the plan and answers for the server, so a transit state can be reached at will. */
@@ -92,6 +96,11 @@ interface TransitScenario {
 }
 
 data class StationGuide(val target: StationGuideTarget, val progress: StationProgress)
+
+/** Lines that can run where no fix reaches; a ride on one keeps the processor awake from boarding, before fixes stop. */
+private val UNDERGROUND_LINES = setOf("subway", "rail", "tram")
+
+private class RideRun(val segment: Int, val run: VehicleCandidate, val known: Set<String>)
 
 /** Where the vehicle awaited on ride [segmentIndex] stands relative to the stop. */
 data class BoardingApproach(val segmentIndex: Int, val approach: Approach)
@@ -152,7 +161,11 @@ class TransitGuidance(
 
     private var ride: Pair<Int, RideEstimator>? = null
     private val alightWatch = AlightWatch()
-    private var rideVehicle: Pair<Int, VehicleFix>? = null
+    private var rideRun: RideRun? = null
+
+    /** Debug builds: a recorder for each ride, so real rides can be replayed in tests. */
+    var traces: (() -> RideTraceRecorder?)? = null
+    private var trace: RideTraceRecorder? = null
     private var boarded = mutableSetOf<Int>()
     private var lastStage: TransitStage? = null
     private var finishedGuides = mutableSetOf<String>()
@@ -179,7 +192,7 @@ class TransitGuidance(
         boarded = mutableSetOf()
         lastStage = null
         stationStepsTo = null
-        rideVehicle = null
+        rideRun = null
         _state.value = TransitGuidanceState()
         boarding.clear()
         recovery.clear()
@@ -222,16 +235,26 @@ class TransitGuidance(
             leaveRide()
             return stage
         }
-        val estimator = ride?.takeIf { it.first == index }?.second
-            ?: RideEstimator(stops, rideStart(stage, stops, puck.s, nowMs), realtime = host.inputs.getOrNull(index)?.realTimeData == true).also { ride = index to it }
+        val estimator = ride?.takeIf { it.first == index }?.second ?: run {
+            val start = rideStart(stage, stops, puck.s, nowMs)
+            val realtime = host.inputs.getOrNull(index)?.realTimeData == true
+            trace = traces?.invoke()?.also { it.begin(stops, start, realtime) }
+            RideEstimator(stops, start, realtime).also { ride = index to it }
+        }
         val span = route.segments[index]
         val raw = diagnostics?.rawFix
         val fix = raw?.let { rideFix(route, span, it, 0.0) }
-        val vehicle = rideVehicle?.takeIf { it.first == index }?.second?.let {
-            rideFix(route, span, Fix(it.atMs / 1000, it.position, VEHICLE_ACCURACY, null, null), 0.0)
-        }
-        val estimate = estimator.update(RideObservation(nowMs, fix, diagnostics?.sensorStill, vehicle))
+        val live = rideRun?.takeIf { it.segment == index }
+        val calls = live?.run?.takeIf { it.realTime == true }?.calls?.associate { it.stop to it.timeMs }
+        if (calls != null) estimator.retime(calls, live.known, nowMs)
+        val seen = live?.run?.position
+        val vehicle = seen?.takeIf { !it.estimated }?.let { rideFix(route, span, Fix(it.atMs / 1000, it.position, VEHICLE_ACCURACY, null, null), 0.0) }
+        val vehicleStop = seen?.let { p -> p.stop?.let { stop -> p.status?.let { RideVehicleStop(p.atMs, stop, it) } } }
+        val observation = RideObservation(nowMs, fix, diagnostics?.sensorStill, vehicle, vehicleStop)
+        trace?.tick(RideTick(observation, calls, live?.known.orEmpty()))
+        val estimate = estimator.update(observation)
         _state.update { it.copy(rideEstimate = estimate) }
+        host.keepAwake(!estimate.fresh || getRouteTypeKey(routeTypeValue(host.inputs.getOrNull(index)?.routeType)) in UNDERGROUND_LINES)
         engine?.hold(if (estimate.fresh) null else estimate.shownS)
         val judged = estimatedStage(if (estimate.fresh) stage else transitStage(route, host.inputs, host.rides, estimatedPuck(puck, estimate), nowMs), estimate)
         val off = alightWatch.update(
@@ -256,15 +279,23 @@ class TransitGuidance(
         host.engine?.relocate(host.furthestS, nowMs / 1000)
     }
 
-    /** The ridden vehicle was seen at [fix]. */
-    internal fun observeRideVehicle(segment: Int, fix: VehicleFix) {
-        rideVehicle = segment to fix
+    /** The feed's latest on the run being ridden on [segment]: where it is and its times at the [known] stops. */
+    internal fun observeRideVehicle(segment: Int, run: VehicleCandidate, known: List<String>) {
+        rideRun = RideRun(segment, run, known.toSet())
+    }
+
+    /** A motion sample, kept in the ride's trace while one is recorded. */
+    fun pushMotion(sample: MotionSample) {
+        trace?.motion(sample)
     }
 
     internal fun leaveRide() {
         alightWatch.reset()
+        trace?.end()
+        trace = null
         if (ride == null) return
         ride = null
+        host.keepAwake(false)
         _state.update { it.copy(rideEstimate = null) }
         host.engine?.hold(null)
     }

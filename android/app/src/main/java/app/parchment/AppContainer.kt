@@ -93,6 +93,7 @@ import app.parchment.services.guidance.DockSource
 import app.parchment.services.guidance.FacingService
 import app.parchment.services.guidance.FillingDockSource
 import app.parchment.services.guidance.RerouteService
+import app.parchment.services.guidance.RideTraceFiles
 import app.parchment.services.guidance.RoutePrefetchService
 import app.parchment.services.guidance.RouteSearchService
 import app.parchment.services.guidance.SimulatedLocation
@@ -610,7 +611,9 @@ class AppContainer(context: Context) {
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
         rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
         tripStarted = { trip, segments -> TripMemoryRecorder.record(context, scope, widgetStore, trip, segments) },
-    )
+    ).also { store ->
+        if (BuildConfig.DEBUG) RideTraceFiles(context).let { files -> store.transit.traces = files::open }
+    }
     /** The free-roam mode last started, which My location offers first. */
     val freeRoamMode: StateFlow<FreeMode> = storage.state(FREE_ROAM_MODE) { id -> FreeMode.entries.find { it.id == id } ?: FreeMode.Driving }
     /** The traveller's facing each frame, from the route, the course and the compass. */

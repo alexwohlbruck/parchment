@@ -63,6 +63,7 @@ const mapService = useMapService()
 const { settings } = storeToRefs(mapStore)
 
 const isMaplibre = computed(() => settings.value.engine === MapEngine.MAPLIBRE)
+const hasSceneSwitches = computed(() => isMaplibre.value || settings.value.engine === MapEngine.RESSEL)
 
 // Convert radius to slider format (array)
 const sliderRadius = ref([radius.value])
@@ -219,7 +220,7 @@ const handleColorChange = (value: unknown) => {
       </SettingsItem>
 
       <SettingsItem
-        v-if="settings.engine === MapEngine.MAPLIBRE"
+        v-if="hasSceneSwitches"
         :title="$t('settings.mapSettings.configuration.3dObjects')"
         :icon="TreePineIcon"
       >
@@ -241,7 +242,7 @@ const handleColorChange = (value: unknown) => {
       </SettingsItem>
 
       <SettingsItem
-        v-if="isMaplibre"
+        v-if="hasSceneSwitches"
         :title="$t('settings.mapSettings.configuration.shadows.title')"
         :icon="SunIcon"
       >

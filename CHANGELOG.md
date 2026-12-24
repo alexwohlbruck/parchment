@@ -4,6 +4,8 @@
 
 ### Changed
 
+* The Cycling layer's Suitability look now shows where a quiet street crosses a busy road. Crossings with traffic signals or all-way stops look safer than unprotected ones.
+
 ### Fixed
 
 * Directions no longer stop working after a few searches in a row, or while the routing engine restarts for an update.

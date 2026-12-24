@@ -1,6 +1,5 @@
 import { onUnmounted, watch } from 'vue'
-import { useMapService } from '@/services/map/map.service'
-import { mapEventBus } from '@/lib/event-bus'
+import { onOverlaysNeeded, useMapOverlay } from '@/services/map/map-overlay.service'
 import type { LngLatPair } from '@/lib/directions/route-track'
 
 const PROFILE_SOURCE = 'route-insights-profile'
@@ -33,50 +32,39 @@ const empty = { type: 'FeatureCollection' as const, features: [] }
 
 /** The route's analysis drawn on the map: its line coloured by profile, a picked-out stretch and the chart's hover point. */
 export function useRouteInsightsLayer(options: RouteInsightsLayerOptions) {
-  const mapService = useMapService()
   let orderFrame: number | null = null
 
-  function mapInstance() {
-    const map = mapService.mapStrategy?.mapInstance
-    return map && map.getStyle() ? map : null
+  const lineData = (coordinates: LngLatPair[] | null) =>
+    coordinates && coordinates.length > 1 ? line(coordinates) : empty
+
+  function hoverData() {
+    const point = options.hoverPoint()
+    return point ? { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: point } } : empty
   }
 
-  function setSource(id: string, data: unknown, lineMetrics = false) {
-    const map = mapInstance()
-    if (!map) return
-    const source = map.getSource(id) as { setData: (data: unknown) => void } | undefined
-    if (source) source.setData(data)
-    else map.addSource(id, { type: 'geojson', data, ...(lineMetrics && { lineMetrics: true }) } as never)
-  }
-
-  function ensureLayers() {
-    const map = mapInstance()
-    if (!map) return
-    if (!map.getSource(HIGHLIGHT_SOURCE)) setSource(HIGHLIGHT_SOURCE, empty)
-    if (!map.getSource(HOVER_SOURCE)) setSource(HOVER_SOURCE, empty)
-    if (!map.getSource(PROFILE_SOURCE)) setSource(PROFILE_SOURCE, empty, true)
-    const missing = [HIGHLIGHT_LAYER, PROFILE_LAYER, HOVER_LAYER].some(id => !map.getLayer(id))
-    if (!missing) return
-    if (!map.getLayer(HIGHLIGHT_LAYER)) {
-      map.addLayer({
+  const overlay = useMapOverlay(() => ({
+    sources: {
+      [HIGHLIGHT_SOURCE]: lineData(options.highlight()),
+      [HOVER_SOURCE]: hoverData(),
+      [PROFILE_SOURCE]: lineData(options.geometry()),
+    },
+    gradientSources: [PROFILE_SOURCE],
+    layers: [
+      {
         id: HIGHLIGHT_LAYER,
         type: 'line',
         source: HIGHLIGHT_SOURCE,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': options.color(), 'line-width': 16, 'line-opacity': 0.3, 'line-blur': 1 },
-      } as never)
-    }
-    if (!map.getLayer(PROFILE_LAYER)) {
-      map.addLayer({
+      },
+      {
         id: PROFILE_LAYER,
         type: 'line',
         source: PROFILE_SOURCE,
         layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
         paint: { 'line-width': 5 },
-      } as never)
-    }
-    if (!map.getLayer(HOVER_LAYER)) {
-      map.addLayer({
+      },
+      {
         id: HOVER_LAYER,
         type: 'circle',
         source: HOVER_SOURCE,
@@ -87,74 +75,51 @@ export function useRouteInsightsLayer(options: RouteInsightsLayerOptions) {
           'circle-stroke-width': 3,
           'circle-pitch-alignment': 'map',
         },
-      } as never)
-    }
-    scheduleOrder()
-  }
+      },
+    ],
+  }))
 
   /** The builder re-adds its line whenever it redraws, so restack after it has. */
   function scheduleOrder() {
     if (orderFrame !== null) return
     orderFrame = requestAnimationFrame(() => {
       orderFrame = null
-      const map = mapInstance()
-      if (!map) return
-      const below = (id: string) => (map.getLayer(id) ? id : undefined)
-      if (map.getLayer(HIGHLIGHT_LAYER)) map.moveLayer(HIGHLIGHT_LAYER, below(BUILDER_CASE_LAYER))
-      if (map.getLayer(PROFILE_LAYER)) map.moveLayer(PROFILE_LAYER, below(BUILDER_SYMBOL_LAYER))
-      if (map.getLayer(HOVER_LAYER)) map.moveLayer(HOVER_LAYER)
+      overlay.moveBelow(HIGHLIGHT_LAYER, BUILDER_CASE_LAYER)
+      overlay.moveBelow(PROFILE_LAYER, BUILDER_SYMBOL_LAYER)
+      overlay.moveBelow(HOVER_LAYER)
     })
   }
 
   function renderProfile() {
     const geometry = options.geometry()
     const gradient = options.gradient()
-    ensureLayers()
-    setSource(PROFILE_SOURCE, geometry.length > 1 ? line(geometry) : empty)
-    const map = mapInstance()
-    if (!map?.getLayer(PROFILE_LAYER)) return
+    overlay.add()
+    overlay.setData(PROFILE_SOURCE, lineData(geometry))
     scheduleOrder()
-    if (gradient && geometry.length > 1) {
-      map.setPaintProperty(PROFILE_LAYER, 'line-gradient', gradient as never)
-      map.setLayoutProperty(PROFILE_LAYER, 'visibility', 'visible')
-    } else {
-      map.setLayoutProperty(PROFILE_LAYER, 'visibility', 'none')
-    }
+    const shown = !!gradient && geometry.length > 1
+    if (shown) overlay.paint('line-gradient', { [PROFILE_LAYER]: gradient })
+    overlay.show(PROFILE_LAYER, shown)
   }
 
   function renderHighlight() {
-    const stretch = options.highlight()
-    ensureLayers()
-    setSource(HIGHLIGHT_SOURCE, stretch && stretch.length > 1 ? line(stretch) : empty)
+    overlay.add()
+    overlay.setData(HIGHLIGHT_SOURCE, lineData(options.highlight()))
   }
 
   function renderHover() {
-    const point = options.hoverPoint()
-    ensureLayers()
-    setSource(HOVER_SOURCE, point
-      ? { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: point } }
-      : empty)
+    overlay.add()
+    overlay.setData(HOVER_SOURCE, hoverData())
   }
 
   function recolor() {
-    const map = mapInstance()
-    if (!map) return
-    if (map.getLayer(HIGHLIGHT_LAYER)) map.setPaintProperty(HIGHLIGHT_LAYER, 'line-color', options.color())
-    if (map.getLayer(HOVER_LAYER)) map.setPaintProperty(HOVER_LAYER, 'circle-stroke-color', options.color())
+    overlay.paint('line-color', { [HIGHLIGHT_LAYER]: options.color() })
+    overlay.paint('circle-stroke-color', { [HOVER_LAYER]: options.color() })
   }
 
   function renderAll() {
-    if (!mapInstance()) return
     renderHighlight()
     renderHover()
     renderProfile()
-  }
-
-  function remove() {
-    const map = mapInstance()
-    if (!map) return
-    for (const id of [HOVER_LAYER, PROFILE_LAYER, HIGHLIGHT_LAYER]) if (map.getLayer(id)) map.removeLayer(id)
-    for (const id of [HOVER_SOURCE, PROFILE_SOURCE, HIGHLIGHT_SOURCE]) if (map.getSource(id)) map.removeSource(id)
   }
 
   watch([options.geometry, options.gradient], renderProfile, { immediate: true })
@@ -162,10 +127,10 @@ export function useRouteInsightsLayer(options: RouteInsightsLayerOptions) {
   watch(options.hoverPoint, renderHover, { immediate: true })
   watch(options.color, recolor)
 
-  mapEventBus.on('style.load', renderAll)
+  const stopRedraw = onOverlaysNeeded(renderAll)
   onUnmounted(() => {
-    mapEventBus.off('style.load', renderAll)
+    stopRedraw()
     if (orderFrame !== null) cancelAnimationFrame(orderFrame)
-    remove()
+    overlay.remove()
   })
 }

@@ -44847,6 +44847,57 @@
         }
       }
     },
+    "palette.commands.chooseMapEngine.arguments.engine.values.ressel.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental 3D map, with some of Parchment's features still missing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapa 3D experimental; todavía faltan algunas funciones de Parchment"
+          }
+        }
+      }
+    },
+    "palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel couldn't start, so the map is back on MapLibre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel no pudo iniciarse; el mapa vuelve a usar MapLibre"
+          }
+        }
+      }
+    },
+    "palette.commands.chooseMapEngine.arguments.engine.values.ressel.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressel"
+          }
+        }
+      }
+    },
     "palette.commands.chooseMapEngine.description": {
       "extractionState": "manual",
       "localizations": {

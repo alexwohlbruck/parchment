@@ -7,7 +7,7 @@ import {
   type ImmersiveMapSettings,
 } from '@artembobkin/immersive-map'
 import type { FitBoundsOptions, LngLat } from '@/types/map.types'
-import { resolveMapCenter } from '@/lib/map/camera/map-camera'
+import { boundsObject, lngLatObject, toLngLat, toPoint, type PointLike } from '@/lib/map/camera/point-like'
 import {
   immersiveZoomFromMaplibre,
   maplibreZoomFromImmersive,
@@ -23,7 +23,6 @@ const TAP_TOLERANCE_PX = 6
 const TAP_MAX_MS = 400
 
 type Listener = (event?: any) => void
-type PointLike = [number, number] | { x: number; y: number }
 
 interface Padding {
   top: number
@@ -43,19 +42,6 @@ interface CameraRequest {
 }
 
 const NO_PADDING: Padding = { top: 0, bottom: 0, left: 0, right: 0 }
-
-function toPoint(point: PointLike) {
-  return Array.isArray(point) ? { x: point[0], y: point[1] } : point
-}
-
-function toLngLat(value: unknown): LngLat {
-  const [lng, lat] = resolveMapCenter(value)
-  return { lng, lat }
-}
-
-function lngLatObject({ lng, lat }: LngLat) {
-  return { lng, lat, toArray: () => [lng, lat] as [number, number] }
-}
 
 /**
  * ImmersiveMap behind the slice of MapLibre's `Map` API the app calls on
@@ -267,14 +253,7 @@ export class ImmersiveMapFacade {
     })
     const lngs = corners.map(c => c.lng)
     const lats = corners.map(c => c.lat)
-    const [west, east, south, north] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)]
-    return {
-      getNorth: () => north,
-      getSouth: () => south,
-      getEast: () => east,
-      getWest: () => west,
-      toArray: () => [[west, south], [east, north]],
-    }
+    return boundsObject({ north: Math.max(...lats), south: Math.min(...lats), east: Math.max(...lngs), west: Math.min(...lngs) })
   }
 
   /** The engine camera a request asks for; padding it names applies from here on. */

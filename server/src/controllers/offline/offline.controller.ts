@@ -1,7 +1,8 @@
 /**
  * Offline region packages: places to search, a transit timetable and a street
  * graph for one bounding box, built by Barrelman. The app saves them with a
- * region so search and directions work with no connection.
+ * region so search and directions work with no connection. A driving corridor
+ * around a route lets the app reroute a missed turn on its own.
  */
 
 import { Elysia, t } from 'elysia'
@@ -20,7 +21,10 @@ const UPSTREAM_PATHS = {
   places: '/search/region',
   timetable: '/transit/timetable',
   streets: '/route/graph',
+  corridor: '/route/corridor',
 } as const
+
+const CORRIDOR_MAX_POINTS = 5000
 
 const bboxQuery = t.Object({
   bbox: t.String({
@@ -31,15 +35,28 @@ const bboxQuery = t.Object({
   days: t.Optional(t.Numeric({ minimum: 1, maximum: 21 })),
 })
 
+const corridorBody = t.Object({
+  geometry: t.Array(t.Object({ lat: t.Number(), lng: t.Number() }), {
+    minItems: 2,
+    maxItems: CORRIDOR_MAX_POINTS,
+    description: 'The route still to drive, from the current position to the destination.',
+  }),
+  radius: t.Optional(t.Number({ minimum: 250, maximum: 2000, description: 'Metres around the route for every drivable street (default 1000).' })),
+  majorRadius: t.Optional(t.Number({ minimum: 250, maximum: 5000, description: 'Metres around the route for main roads and their ramps (default 2000).' })),
+  destinationRadius: t.Optional(t.Number({ minimum: 250, maximum: 5000, description: 'Metres around the destination for every drivable street (default 1500).' })),
+})
+
 async function packageResponse(
   kind: keyof typeof UPSTREAM_PATHS,
   query: Record<string, unknown>,
   request: Request,
   transform?: (body: string) => string,
+  requestBody?: unknown,
 ): Promise<Response> {
   const upstream = await requestBarrelman(UPSTREAM_PATHS[kind], query, {
     timeoutMs: PACKAGE_TIMEOUT_MS,
     forwardErrorBody: true,
+    body: requestBody,
   })
   if (!upstream.ok) return upstream
   let body = await upstream.text()
@@ -84,6 +101,20 @@ app.get('/timetable', ({ query, request }) => packageResponse('timetable', query
 app.get('/streets', ({ query, request }) => packageResponse('streets', query, request), {
   query: bboxQuery,
   detail: detail('Street graph package', 'A walking and cycling street graph covering the box.'),
+})
+
+app.post('/corridor', ({ body: { geometry, ...radii }, request }) =>
+  packageResponse('corridor', {}, request, undefined, {
+    line: geometry.map(({ lat, lng }) => [lng, lat]),
+    ...radii,
+  }), {
+  body: corridorBody,
+  detail: detail(
+    'Driving corridor package',
+    'A driving street graph (`profile: "driving"`) around the route and its destination, with one-way, road class, ' +
+      'speed limit and turn restrictions, so the app can reroute a missed turn without a connection. ' +
+      'The route is thinned to a point every 25 m and cut after 80 km.',
+  ),
 })
 
 export default app

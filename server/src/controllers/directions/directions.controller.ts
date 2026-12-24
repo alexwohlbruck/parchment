@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia'
-import { makeClientRateLimit, tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { DIRECTIONS_RATE_LIMITS } from '../../types/rate-limit.types'
 import { CoordinateSchema, RoutingPreferencesSchema, TripModeTokenSchema, VehicleSchema } from '../../types/directions-api.types'
 import { randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
@@ -129,7 +130,7 @@ const ModeEstimatesSchema = t.Object({
 const app = new Elysia({ prefix: '/directions' })
   .use(i18nPlugin)
   .use(optionalAuth)
-  .use(makeClientRateLimit({ name: 'directions', limit: 60 }))
+  .onBeforeHandle(tieredRateLimitHandler({ name: 'directions', ...DIRECTIONS_RATE_LIMITS }))
 
 /**
  * Plan a multimodal trip (replaces original directions endpoint)

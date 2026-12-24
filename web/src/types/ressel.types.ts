@@ -1,5 +1,7 @@
 /** The part of the Ressel engine's module the app uses. The engine is not a dependency: see `lib/map/ressel/load-ressel.ts`. */
 
+import type { RouteStructure } from '@/types/directions.types'
+
 export interface ScreenPoint {
   x: number
   y: number
@@ -160,6 +162,8 @@ export interface ResselRouteOptions {
   /** Metres to the right of the path to draw it. */
   beside: number
   levels: { from: number; until: number; on: 'bridge' | 'ground' }[]
+  /** Heights along the path, which win over `levels`. Modules from before them ignore it. */
+  structures?: RouteStructure[]
 }
 
 export interface ResselRoute {

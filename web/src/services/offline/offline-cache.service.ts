@@ -1,11 +1,14 @@
 import { api } from '@/lib/api'
 import { OFFLINE_CACHE, offlineCacheKey, SIZE_HEADER, savedSize, toSavedResponse } from '@/lib/offline/offline-cache-key'
-import { regionUrls } from '@/lib/offline/region-plan'
+import { regionUrls, regionUrlsByPace } from '@/lib/offline/region-plan'
 import { packageUrl } from '@/lib/offline/offline-packages'
 import type { OfflinePackageKind } from '@/types/offline-package.types'
 import type { Bounds, OfflinePackageRef, OfflineRegion } from '@/types/offline.types'
 
 const CONCURRENCY = 6
+const GENTLE_CONCURRENCY = 2
+const TOO_MANY_REQUESTS = 429
+const MAX_WAITS = 4
 const PROGRESS_INTERVAL_MS = 250
 
 export interface DownloadProgress {
@@ -21,14 +24,25 @@ const PACKAGE_TIMEOUT_MS = 240_000
 
 export const isOfflineStorageSupported = () => typeof caches !== 'undefined'
 
-async function saveOne(cache: Cache, url: string, refresh: boolean, signal: AbortSignal): Promise<number | null> {
+/** Waits and asks again while the server says there are too many requests. */
+async function fetchPatiently(url: string, init: { signal: AbortSignal }): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, init)
+    if (response.status !== TOO_MANY_REQUESTS || attempt === MAX_WAITS) return response
+    const wait = Number(response.headers.get('retry-after')) || 2 ** attempt
+    await new Promise(resolve => setTimeout(resolve, wait * 1000))
+    init.signal.throwIfAborted()
+  }
+}
+
+async function saveOne(cache: Cache, url: string, refresh: boolean, signal: AbortSignal, patient = false): Promise<number | null> {
   const key = offlineCacheKey(url)
   if (!refresh) {
     const hit = await cache.match(key)
     if (hit) return savedSize(hit)
   }
   try {
-    const saved = await toSavedResponse(await fetch(url, { signal }))
+    const saved = await toSavedResponse(await (patient ? fetchPatiently : fetch)(url, { signal }))
     if (!saved) return null
     await cache.put(key, saved)
     return savedSize(saved)
@@ -67,7 +81,7 @@ export async function downloadRegion(
   opts: { signal: AbortSignal; refresh?: boolean; onProgress: (p: DownloadProgress) => void },
 ): Promise<DownloadProgress> {
   const cache = await caches.open(OFFLINE_CACHE)
-  const urls = regionUrls(region)
+  const { usual, gentle } = regionUrlsByPace(region)
   const progress: DownloadProgress = { saved: 0, failed: 0, bytes: 0 }
   let lastReport = 0
 
@@ -78,10 +92,10 @@ export async function downloadRegion(
     opts.onProgress({ ...progress })
   }
 
-  async function worker() {
+  async function worker(urls: Generator<string>, patient = false) {
     for (let next = urls.next(); !next.done; next = urls.next()) {
       opts.signal.throwIfAborted()
-      const size = await saveOne(cache, next.value, !!opts.refresh, opts.signal)
+      const size = await saveOne(cache, next.value, !!opts.refresh, opts.signal, patient)
       if (size === null) progress.failed++
       else {
         progress.saved++
@@ -103,7 +117,8 @@ export async function downloadRegion(
     }
   })()
 
-  await Promise.all([packages, ...Array.from({ length: CONCURRENCY - 1 }, worker)])
+  await Promise.all([packages, ...Array.from({ length: CONCURRENCY - 1 }, () => worker(usual))])
+  await Promise.all(Array.from({ length: GENTLE_CONCURRENCY }, () => worker(gentle, true)))
   report(true)
   return progress
 }

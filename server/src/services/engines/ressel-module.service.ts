@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { relative, resolve } from 'node:path'
 
 /**
  * Ressel's web module, kept on the server's data volume and in no image or
@@ -48,19 +48,38 @@ async function readOrNull(path: string) {
   return readFile(path).catch(() => null)
 }
 
-/** The path of the build in use for this user, or null when the server has none. */
-export async function resselModulePath(userId: string) {
+const typeOf = (path: string) => CONTENT_TYPES[path.split('.').pop() ?? '']
+
+const isServed = (parts: string[]) => parts.length <= 2 && parts.every(part => NAME.test(part)) && !!typeOf(parts.join('/'))
+
+export interface ResselModule {
+  path: string
+  /** Everything a device needs to keep the build. */
+  files: { name: string; bytes: number }[]
+}
+
+async function filesOf(build: string) {
+  const root = resolve(moduleDir(), build)
+  const entries = await readdir(root, { recursive: true, withFileTypes: true })
+  const names = entries
+    .filter(entry => entry.isFile())
+    .map(entry => relative(root, resolve(entry.parentPath, entry.name)))
+    .filter(name => isServed(name.split('/')))
+  return Promise.all(names.sort().map(async name => ({ name, bytes: (await stat(resolve(root, name))).size })))
+}
+
+/** The build in use, addressed for this user, or null when the server has none. */
+export async function resselModule(userId: string): Promise<ResselModule | null> {
   const build = (await readOrNull(resolve(moduleDir(), 'current')))?.toString().trim()
   if (!build || !NAME.test(build)) return null
   if (!(await Bun.file(resolve(moduleDir(), build, ENTRY)).exists())) return null
-  return `/engines/ressel/${signPass(userId)}/${build}/${ENTRY}`
+  return { path: `/engines/ressel/${signPass(userId)}/${build}/${ENTRY}`, files: await filesOf(build) }
 }
 
 /** One file of a build, such as `ressel.mjs` or `fonts/name.ttf`. */
 export async function resselModuleFile(build: string, path: string) {
   const parts = path.split('/')
-  const type = CONTENT_TYPES[path.split('.').pop() ?? '']
-  if (!type || parts.length > 2 || ![build, ...parts].every(part => NAME.test(part))) return null
+  if (!NAME.test(build) || !isServed(parts)) return null
   const body = await readOrNull(resolve(moduleDir(), build, ...parts))
-  return body && { body, type }
+  return body && { body, type: typeOf(path) }
 }

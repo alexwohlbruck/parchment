@@ -72,7 +72,18 @@ export function planRegion(
   return { sources, files: [...files], total: tiles + files.size, estimatedBytes, optionBytes }
 }
 
-export function* regionUrls(region: Pick<OfflineRegion, 'bounds' | 'sources' | 'files'>): Generator<string> {
+type RegionTiles = Pick<OfflineRegion, 'bounds' | 'sources' | 'files'>
+
+export function* regionUrls(region: RegionTiles): Generator<string> {
   yield* region.files
   for (const source of region.sources) yield* sourceTileUrls(source, region.bounds)
+}
+
+/** What to fetch at the usual pace, and what to ask for gently after it. */
+export function regionUrlsByPace(region: RegionTiles): { usual: Generator<string>; gentle: Generator<string> } {
+  const { bounds, sources, files } = region
+  return {
+    usual: regionUrls({ bounds, files, sources: sources.filter(source => !source.gentle) }),
+    gentle: regionUrls({ bounds, files: [], sources: sources.filter(source => source.gentle) }),
+  }
 }

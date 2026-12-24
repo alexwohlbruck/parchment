@@ -27,6 +27,8 @@ interface ResselStrategyOptions {
   /** Where the map's data is served, without a trailing slash. */
   tileRoot: string
   language?: string
+  /** Bearings a turn may snap to there, by the settings of that moment. */
+  snapBearings: (center: LngLat) => number[]
   onFailure: () => void
 }
 
@@ -95,9 +97,13 @@ export class ResselStrategy extends MapStrategy {
   private guided: ResselGuidanceRoute | null = null
   private applying: Promise<void> | null = null
 
-  constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
+  constructor(container: HTMLElement, { module, settings, tileRoot, language, snapBearings, onFailure }: ResselStrategyOptions) {
     super(container, settings)
-    this.mapInstance = new ResselMapFacade(container, module, resselOptions(settings, tileRoot, language))
+    this.mapInstance = new ResselMapFacade(container, module, {
+      ...resselOptions(settings, tileRoot, language),
+      // North is one of the app's bearings, so that its setting counts at once.
+      gestures: { snapNorth: 0, snapBearings: ({ lon, lat }) => snapBearings({ lng: lon, lat }) },
+    })
 
     if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
 

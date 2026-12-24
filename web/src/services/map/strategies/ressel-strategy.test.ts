@@ -64,9 +64,11 @@ function fakeEngine() {
   }
 }
 
+const snapBearings = vi.fn((_center: { lng: number; lat: number }) => [0, 29])
+
 const create = (module: ResselModule, onFailure = vi.fn()) =>
   new ResselStrategy(document.createElement('div'), {
-    module, settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', language: 'de', onFailure,
+    module, settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', language: 'de', snapBearings, onFailure,
   })
 
 const stops: (() => void)[] = []
@@ -236,6 +238,15 @@ describe('ResselStrategy', () => {
     engine.fire('tap', { at, screen: { x: 5, y: 6 }, hits: [cafe] })
 
     expect(clicked.mock.calls[0][0]).not.toHaveProperty('poi')
+  })
+
+  it('lets the engine ask where a turn may snap to', async () => {
+    const engine = fakeEngine()
+    create(engine.module)
+    const { snapNorth, snapBearings: ask } = engine.options().gestures!
+    expect(snapNorth).toBe(0)
+    expect(ask!(at)).toEqual([0, 29])
+    expect(snapBearings).toHaveBeenLastCalledWith(lngLat)
   })
 
   it('reports the end of a turn only when a person made it', async () => {

@@ -96,6 +96,16 @@ class RoadMatcherTest {
     }
 
     @Test
+    fun `stays on its road at a red light while multipath drifts the fixes off it`() {
+        val matcher = RoadMatcher()
+        for (t in 0..5) matcher.match(tracked(t, 1.0, 10.0 * t, 10.0, 0.0, accuracy = 25.0), grid)
+        for (t in 6..20) {
+            val snap = matcher.match(tracked(t, 20.0, 52.0, 0.0, null, accuracy = 25.0), grid)
+            assertEquals("t=$t", 0.0, east(snap!!.position), 0.5)
+        }
+    }
+
+    @Test
     fun `nothing near enough means no snap`() {
         assertNull(RoadMatcher().match(tracked(0, 40.0, 500.0, 15.0, 0.0), grid))
     }

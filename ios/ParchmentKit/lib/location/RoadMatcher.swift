@@ -34,6 +34,7 @@ public nonisolated struct RoadMatchOptions: Sendable {
     public var snapSpeed = 3.0
     public var minRadius = 12.0
     public var maxRadius = 30.0
+    /// How far a stopped car may drift off its road, or as far as its fixes are uncertain.
     public var holdRadius = 10.0
     public var headingSigma = 25.0
     /// Bonus for staying on the road the car was on, or one joined to it: a parallel road needs to be clearly better.
@@ -79,7 +80,7 @@ public nonisolated final class RoadMatcher {
         for road in roads {
             let continues = previous.map { passesNear(road, $0.position) } ?? false
             if !moving && !continues { continue }
-            let reach = !moving ? options.holdRadius : continues ? options.maxRadius : radius
+            let reach = !moving ? min(max(spread, options.holdRadius), options.maxRadius) : continues ? options.maxRadius : radius
             for i in 0..<max(0, road.points.count - 1) {
                 guard let candidate = score(road, i, at.position, course, sigma, reach, expected, continues) else { continue }
                 if best == nil || candidate.score > best!.score { best = candidate }

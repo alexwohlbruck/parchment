@@ -104,6 +104,59 @@ struct FixGateTests {
         for t in 0...20 { gate.push(fix(t, 0, 30 * Double(t), speed: 30, heading: 0)) }
         #expect(Geodesy.distanceMeters(gate.estimate(110)!.position, gate.estimate(320)!.position) < 0.01)
     }
+
+    @Test func middlingFixesAfterAGapAtSpeedWinOnceTheyAgree() {
+        let gate = FixGate()
+        for t in 0...10 { gate.push(fix(t, 0, 13 * Double(t), speed: 13, heading: 0)) }
+        let verdicts = (20...23).map { gate.push(fix($0, 130, 130, accuracy: 35, speed: 0)) }
+        #expect(verdicts.contains(.reanchored))
+        #expect(error(gate, 23, 130, 130) < 10)
+    }
+
+    @Test func sparseMiddlingFixesOnFootAreAllTaken() {
+        let gate = FixGate()
+        for i in 0...10 { #expect(gate.push(fix(i * 12, 0, 16 * Double(i), accuracy: 40, speed: 1.3, heading: 0)) == .accepted) }
+    }
+
+    @Test func aRoughFirstPositionGivesWayToBetterOnes() {
+        let gate = FixGate()
+        gate.push(fix(0, 900, 0, accuracy: 1400))
+        #expect(gate.push(fix(1, 100, 0, accuracy: 150)) == .accepted)
+        #expect(gate.push(fix(2, 0, 0, accuracy: 10)) == .accepted)
+        #expect(error(gate, 2, 0, 0) < 20)
+    }
+
+    @Test func aCellTowerFixAfterALongSilenceDoesNotMoveTheCar() {
+        let gate = FixGate()
+        gate.push(fix(0, 0, 0, speed: 0))
+        #expect(gate.push(fix(200, 700, 0, accuracy: 1500)) == .coarse)
+        #expect(error(gate, 200, 0, 0) < 1)
+    }
+
+    @Test func aSlowCarLosingItsFixesInAGarageStaysPut() {
+        let gate = FixGate()
+        for t in 0...10 { gate.push(fix(t, 0, 5 * Double(t), speed: 5, heading: 0)) }
+        #expect(error(gate, 90, 0, 50) < 60)
+    }
+
+    @Test func deadReckoningFollowsABendInItsRoad() throws {
+        let bend = (0...90).map { deg in
+            let a = Double(deg) * .pi / 180
+            return at(1000 * (1 - cos(a)), 300 + 1000 * sin(a))
+        }
+        let road = Road(points: [at(0, 0)] + bend)
+        let gate = FixGate(), matcher = RoadMatcher()
+        for t in 0...10 {
+            gate.push(fix(t, 0, 25 * Double(t), speed: 25, heading: 0))
+            _ = matcher.match(gate.estimate(Double(t))!, roads: [road])
+        }
+        for t in 11...60 {
+            let snap = try #require(matcher.match(gate.estimate(Double(t))!, roads: [road]))
+            #expect(snap.offset < 5)
+            gate.follow(Double(t), position: snap.position, bearing: snap.bearing)
+        }
+        #expect(LocalMetres.between(origin, gate.estimate(60)!.position).east > 400)
+    }
 }
 
 struct RoadMatcherTests {
@@ -162,6 +215,14 @@ struct RoadMatcherTests {
         for t in 0...5 { _ = matcher.match(tracked(t, 1, 10 * Double(t), 10, 0), roads: grid) }
         for t in 6...20 {
             #expect(matcher.match(tracked(t, 6, 52, 0, nil), roads: grid).map { abs(local($0.position).east) < 0.5 } == true)
+        }
+    }
+
+    @Test func staysOnItsRoadAtARedLightThroughMultipath() {
+        let matcher = RoadMatcher()
+        for t in 0...5 { _ = matcher.match(tracked(t, 1, 10 * Double(t), 10, 0, accuracy: 25), roads: grid) }
+        for t in 6...20 {
+            #expect(matcher.match(tracked(t, 20, 52, 0, nil, accuracy: 25), roads: grid).map { abs(local($0.position).east) < 0.5 } == true)
         }
     }
 

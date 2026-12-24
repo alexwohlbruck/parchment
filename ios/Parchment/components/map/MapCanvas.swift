@@ -35,6 +35,8 @@ struct MapCanvas: UIViewRepresentable {
 
     /// Faster than a cyclist, so only a phone in a car locks to the street.
     static let snapSpeed = 9.0
+    /// Shorter than the car's: the phone may be on a train, which no street follows.
+    static let coastSec = 20.0
     /// Above the phone's peek, clear of the floating sheet on Home-button phones too, where it sits higher off the bottom edge.
     @MainActor static var phoneAttributionMargins: CGPoint { CGPoint(x: 16, y: MobileNavigation.peekHeight + 24) }
 
@@ -47,7 +49,7 @@ struct MapCanvas: UIViewRepresentable {
         MapRequestAuth.shared.install()
         let view = CanvasMapView(frame: .zero)
         view.delegate = context.coordinator
-        let locations = FilteredLocationManager(snapSpeed: MapCanvas.snapSpeed)
+        let locations = FilteredLocationManager(snapSpeed: MapCanvas.snapSpeed, coastSec: MapCanvas.coastSec)
         locations.roads = { [weak view] in view?.roads(near: $0) ?? [] }
         view.locationManager = locations
         view.onResize = { [weak coordinator = context.coordinator] in coordinator?.viewDidResize() }

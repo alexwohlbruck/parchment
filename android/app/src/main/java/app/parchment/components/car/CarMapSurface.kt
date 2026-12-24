@@ -542,6 +542,7 @@ class CarMapSurface(
             location.motion.filterNotNull().collect { motion ->
                 val snap = if (guided == null) roadMatcher.match(motion.track, roads) else null
                 if (guided != null) roadMatcher.reset()
+                snap?.let { location.follow(motion.track, it.position, it.bearing) }
                 refreshRoads(motion.position)
                 roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
                 speedOverlay?.roamSpeed = motion.speed

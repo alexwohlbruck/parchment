@@ -14,15 +14,19 @@ final class FilteredLocationManager: NSObject, @preconcurrency MLNLocationManage
     var roads: ((Coordinates) -> [Road])?
 
     private let manager = CLLocationManager()
-    private let gate = FixGate()
+    private let gate: FixGate
     private let matcher: RoadMatcher
     private var nearby: [Road] = []
     private var nearbyAt: (place: Coordinates, t: Date)?
     private var lastFix: CLLocation?
     private var coaster: Timer?
 
-    /// `snapSpeed` is the pace above which the dot locks to a street: any driving pace in the car, faster than a cyclist on the phone.
-    init(snapSpeed: Double) {
+    /// `snapSpeed` is the pace above which the dot locks to a street: any driving pace in the car, faster than a cyclist on
+    /// the phone. `coastSec` is how long it carries on without fixes.
+    init(snapSpeed: Double, coastSec: Double = 90) {
+        var gateOptions = FixGateOptions()
+        gateOptions.coastSec = coastSec
+        gate = FixGate(options: gateOptions)
         var options = RoadMatchOptions()
         options.snapSpeed = snapSpeed
         matcher = RoadMatcher(options: options)
@@ -41,6 +45,10 @@ final class FilteredLocationManager: NSObject, @preconcurrency MLNLocationManage
     func requestWhenInUseAuthorization() { manager.requestWhenInUseAuthorization() }
 
     func startUpdatingLocation() {
+        // Where the dot was when updates stopped says nothing about where dead reckoning would have it now.
+        gate.reset()
+        matcher.reset()
+        lastFix = nil
         manager.startUpdatingLocation()
         coaster?.invalidate()
         coaster = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -98,6 +106,7 @@ final class FilteredLocationManager: NSObject, @preconcurrency MLNLocationManage
         guard let tracked = gate.estimate(t) else { return }
         refreshRoads(near: tracked.position)
         let snap = matcher.match(tracked, roads: nearby)
+        if let snap, tracked.estimated { gate.follow(t, position: snap.position, bearing: snap.bearing) }
         let position = snap?.position ?? tracked.position
         let location = CLLocation(coordinate: CLLocationCoordinate2D(latitude: position.lat, longitude: position.lng),
                                   altitude: altitude, horizontalAccuracy: tracked.accuracy, verticalAccuracy: -1,

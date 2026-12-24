@@ -49,7 +49,10 @@ public nonisolated struct FixGateOptions: Sendable {
     public var reanchorFixes = 3
     /// How long dead reckoning carries the last speed and course on before the position holds: a long tunnel.
     public var coastSec = 90.0
-    /// After a gap this long, only a fix this good may end it.
+    /// Slower than this without a speedometer, a car that loses its fixes is likelier in a garage than a tunnel.
+    public var tunnelSpeed = 12.0
+    public var slowCoastSec = 10.0
+    /// After a gap this long at speed, a fix worse than `trustedAccuracy` needs others to agree with it.
     public var gapSec = 8.0
     public var trustedAccuracy = 25.0
     public var speedSigma = 0.6
@@ -64,6 +67,7 @@ public nonisolated final class FixGate {
     private static let headingSpeed = 1.5
     private static let velocityVariance = 1.0
     private static let estimatedAfterSec = 2.5
+    private static let speedometerFreshSec = 3.0
 
     private let options: FixGateOptions
     private var at: Coordinates?
@@ -73,6 +77,7 @@ public nonisolated final class FixGate {
     private var pp = 0.0, pv = 0.0, vv = 0.0
     private var lastFix: Fix?
     private var lastAcceptedAt = -Double.infinity
+    private var speedometerAt = -Double.infinity
     private var heading: Double?
     private var pending: [Fix] = []
 
@@ -86,21 +91,27 @@ public nonisolated final class FixGate {
         heading = nil
         pending = []
         lastAcceptedAt = -.infinity
+        speedometerAt = -.infinity
     }
 
     @discardableResult
     public func push(_ fix: Fix) -> FixVerdict {
-        guard at != nil, let last = lastFix else {
+        guard let position = at, let last = lastFix else {
             seed(fix)
             return .accepted
         }
         if fix.t <= last.t { return .stale }
-        if fix.t - lastAcceptedAt > options.coastSec {
+        let gap = fix.t - lastAcceptedAt
+        let coarse = fix.accuracy > options.maxAccuracy && fix.accuracy > last.accuracy
+        if gap > options.coastSec {
+            if coarse, Geodesy.distanceMeters(position, fix.position) <= fix.accuracy { return .coarse }
             seed(fix)
             return .reanchored
         }
-        if fix.accuracy > options.maxAccuracy { return .coarse }
-        if fix.t - lastAcceptedAt > options.gapSec && fix.accuracy > options.trustedAccuracy { return .coarse }
+        if coarse { return .coarse }
+        if gap > options.gapSec, fix.accuracy > options.trustedAccuracy, hypot(ve, vn) >= options.courseSpeed {
+            return reject(fix) == .reanchored ? .reanchored : .coarse
+        }
         if plausible(fix, last) {
             propagate(fix.t)
             measure(fix)
@@ -113,6 +124,7 @@ public nonisolated final class FixGate {
     /// The car's own speedometer, folded in as the length of the velocity.
     public func pushSpeed(t: Double, speed: Double) {
         guard at != nil, t >= time else { return }
+        speedometerAt = t
         propagate(t)
         let current = hypot(ve, vn)
         let unit: (Double, Double)
@@ -131,10 +143,20 @@ public nonisolated final class FixGate {
         if at != nil && hypot(ve, vn) < Self.headingSpeed { heading = Bearing.normalize(bearing) }
     }
 
+    /// Dead reckoning has the car on a road at `t`: carries on from `position` along `bearing`, so it follows the bends.
+    public func follow(_ t: Double, position: Coordinates, bearing: Double) {
+        guard at != nil, t >= time, t - lastAcceptedAt > Self.estimatedAfterSec else { return }
+        propagate(t)
+        let speed = hypot(ve, vn)
+        at = position
+        (ve, vn) = (speed * sin(rad(bearing)), speed * cos(rad(bearing)))
+        heading = bearing
+    }
+
     /// Where the filter puts the car at `t`, dead-reckoned past the last fix.
     public func estimate(_ t: Double) -> TrackedPosition? {
         guard let at else { return nil }
-        let dt = min(max(0, t - time), max(0, options.coastSec - (time - lastAcceptedAt)))
+        let dt = carried(t)
         let sigma = propagatedPp(dt).squareRoot()
         return TrackedPosition(t: t, position: LocalMetres.offset(at, east: ve * dt, north: vn * dt), speed: hypot(ve, vn),
                                heading: heading, sigma: sigma, accuracy: lastFix?.accuracy ?? sigma,
@@ -207,6 +229,13 @@ public nonisolated final class FixGate {
         pending = []
     }
 
+    /// Seconds of travel dead reckoning adds by `t`, up to its limit.
+    private func carried(_ t: Double) -> Double {
+        let trusted = hypot(ve, vn) >= options.tunnelSpeed || time - speedometerAt <= Self.speedometerFreshSec
+        let limit = trusted ? options.coastSec : min(options.slowCoastSec, options.coastSec)
+        return min(max(0, t - time), max(0, limit - (time - lastAcceptedAt)))
+    }
+
     private func propagatedPp(_ dt: Double) -> Double {
         let q = options.accelSigma * options.accelSigma
         return pp + 2 * dt * pv + dt * dt * vv + q * dt * dt * dt * dt / 4
@@ -216,7 +245,8 @@ public nonisolated final class FixGate {
         guard let position = at else { return }
         let dt = min(t - time, options.coastSec)
         guard dt > 0 else { return }
-        at = LocalMetres.offset(position, east: ve * dt, north: vn * dt)
+        let moved = carried(t)
+        at = LocalMetres.offset(position, east: ve * moved, north: vn * moved)
         let q = options.accelSigma * options.accelSigma
         let nextPp = propagatedPp(dt)
         let nextPv = pv + dt * vv + q * dt * dt * dt / 2
@@ -266,7 +296,7 @@ public nonisolated final class FixGate {
     /// Metres east and north from the filter's prediction at the fix's time to the fix.
     private func residual(_ fix: Fix) -> (Double, Double) {
         guard let position = at else { return (0, 0) }
-        let dt = max(0, min(fix.t - time, options.coastSec))
+        let dt = carried(fix.t)
         return LocalMetres.between(LocalMetres.offset(position, east: ve * dt, north: vn * dt), fix.position)
     }
 }

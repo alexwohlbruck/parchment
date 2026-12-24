@@ -47,7 +47,12 @@ class CarLocation(private val context: Context) {
     /** Starts updates for one car screen; the returned handle stops them once every screen has let go. */
     @SuppressLint("MissingPermission")
     fun watch(): AutoCloseable {
-        if (watchers++ == 0) start()
+        if (watchers++ == 0) {
+            // Where the car was when the screen went away says nothing about where dead reckoning would have it now.
+            gate.reset()
+            moving.value = null
+            start()
+        }
         var closed = false
         return AutoCloseable {
             if (closed) return@AutoCloseable
@@ -84,6 +89,11 @@ class CarLocation(private val context: Context) {
     fun receiveSpeed(speed: Double) = gate.pushSpeed(elapsedSec(), speed)
 
     fun receiveCompass(bearing: Double) = gate.pushCompass(bearing)
+
+    /** Dead reckoning has the car on a street: it goes on along that street rather than straight ahead. */
+    fun follow(track: TrackedPosition, position: Coordinates, bearing: Double) {
+        if (track.estimated) gate.follow(track.t, position, bearing)
+    }
 
     /** Carries the car on at its last speed and course once fixes are overdue; called about once a second. */
     fun coast() {

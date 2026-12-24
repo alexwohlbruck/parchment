@@ -25,6 +25,7 @@ data class RoadMatchOptions(
     val snapSpeed: Double = 3.0,
     val minRadius: Double = 12.0,
     val maxRadius: Double = 30.0,
+    /** How far a stopped car may drift off its road, or as far as its fixes are uncertain. */
     val holdRadius: Double = 10.0,
     val headingSigma: Double = 25.0,
     /** Bonus for staying on the road the car was on, or one joined to it: a parallel road needs to be clearly better. */
@@ -59,7 +60,7 @@ class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
             val continues = previous != null && passesNear(road, previous.position)
             if (!moving && !continues) continue
             val reach = when {
-                !moving -> options.holdRadius
+                !moving -> spread.coerceIn(options.holdRadius, options.maxRadius)
                 continues -> options.maxRadius
                 else -> radius
             }

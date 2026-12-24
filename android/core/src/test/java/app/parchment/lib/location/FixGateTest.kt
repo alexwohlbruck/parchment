@@ -124,4 +124,61 @@ class FixGateTest {
         val held = gate.estimate(20.0 + 90)!!.position
         assertEquals(0.0, distanceMeters(held, gate.estimate(20.0 + 300)!!.position), 0.01)
     }
+
+    @Test
+    fun `middling fixes after a gap at speed win once they agree instead of being ignored`() {
+        val gate = FixGate()
+        for (t in 0..10) gate.push(fix(t, 0.0, 13.0 * t, speed = 13.0, heading = 0.0))
+        val verdicts = (20..23).map { gate.push(fix(it, 130.0, 130.0, accuracy = 35.0, speed = 0.0)) }
+        assertTrue(verdicts.toString(), FixVerdict.Reanchored in verdicts)
+        assertTrue(gate.error(23, 130.0, 130.0) < 10)
+    }
+
+    @Test
+    fun `sparse middling fixes on foot are all taken`() {
+        val gate = FixGate()
+        for (i in 0..10) assertEquals(FixVerdict.Accepted, gate.push(fix(i * 12, 0.0, 16.0 * i, accuracy = 40.0, speed = 1.3, heading = 0.0)))
+    }
+
+    @Test
+    fun `a rough first position gives way to better ones`() {
+        val gate = FixGate()
+        gate.push(fix(0, 900.0, 0.0, accuracy = 1400.0))
+        assertEquals(FixVerdict.Accepted, gate.push(fix(1, 100.0, 0.0, accuracy = 150.0)))
+        assertEquals(FixVerdict.Accepted, gate.push(fix(2, 0.0, 0.0, accuracy = 10.0)))
+        assertTrue(gate.error(2, 0.0, 0.0) < 20)
+    }
+
+    @Test
+    fun `a cell-tower fix after a long silence doesn't move a car it could still be around`() {
+        val gate = FixGate()
+        gate.push(fix(0, 0.0, 0.0, speed = 0.0))
+        assertEquals(FixVerdict.Coarse, gate.push(fix(200, 700.0, 0.0, accuracy = 1500.0)))
+        assertTrue(gate.error(200, 0.0, 0.0) < 1)
+    }
+
+    @Test
+    fun `a slow car losing its fixes in a garage isn't driven on through the block`() {
+        val gate = FixGate()
+        for (t in 0..10) gate.push(fix(t, 0.0, 5.0 * t, speed = 5.0, heading = 0.0))
+        assertTrue(gate.error(90, 0.0, 50.0) < 60)
+    }
+
+    @Test
+    fun `dead reckoning follows a bend in the road it is matched to`() {
+        val road = Road((0..90).map { val a = Math.toRadians(it.toDouble()); at(1000 * (1 - kotlin.math.cos(a)), 300 + 1000 * kotlin.math.sin(a)) }.let { listOf(at(0.0, 0.0)) + it })
+        val gate = FixGate()
+        val matcher = RoadMatcher()
+        for (t in 0..10) {
+            gate.push(fix(t, 0.0, 25.0 * t, speed = 25.0, heading = 0.0))
+            matcher.match(gate.estimate(t.toDouble())!!, listOf(road))
+        }
+        for (t in 11..60) {
+            val snap = matcher.match(gate.estimate(t.toDouble())!!, listOf(road))
+            assertTrue("t=$t", snap != null && snap.offset < 5)
+            gate.follow(t.toDouble(), snap!!.position, snap.bearing)
+        }
+        val end = metresBetween(origin, gate.estimate(60.0)!!.position)
+        assertTrue("$end", end.first > 400)
+    }
 }

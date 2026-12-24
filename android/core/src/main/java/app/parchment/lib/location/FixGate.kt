@@ -51,7 +51,10 @@ data class FixGateOptions(
     val reanchorFixes: Int = 3,
     /** How long dead reckoning carries the last speed and course on before the position holds: a long tunnel. */
     val coastSec: Double = 90.0,
-    /** After a gap this long, only a fix this good may end it. */
+    /** Slower than this without a speedometer, a car that loses its fixes is likelier in a garage than a tunnel. */
+    val tunnelSpeed: Double = 12.0,
+    val slowCoastSec: Double = 10.0,
+    /** After a gap this long at speed, a fix worse than [trustedAccuracy] needs others to agree with it. */
     val gapSec: Double = 8.0,
     val trustedAccuracy: Double = 25.0,
     val speedSigma: Double = 0.6,
@@ -73,6 +76,7 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
     private var vv = 0.0
     private var lastFix: Fix? = null
     private var lastAcceptedAt = Double.NEGATIVE_INFINITY
+    private var speedometerAt = Double.NEGATIVE_INFINITY
     private var heading: Double? = null
     private val pending = ArrayList<Fix>()
 
@@ -82,6 +86,7 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
         heading = null
         pending.clear()
         lastAcceptedAt = Double.NEGATIVE_INFINITY
+        speedometerAt = Double.NEGATIVE_INFINITY
     }
 
     fun push(fix: Fix): FixVerdict {
@@ -92,12 +97,17 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
             return FixVerdict.Accepted
         }
         if (fix.t <= last.t) return FixVerdict.Stale
-        if (fix.t - lastAcceptedAt > options.coastSec) {
+        val gap = fix.t - lastAcceptedAt
+        val coarse = fix.accuracy > options.maxAccuracy && fix.accuracy > last.accuracy
+        if (gap > options.coastSec) {
+            if (coarse && distanceMeters(position, fix.position) <= fix.accuracy) return FixVerdict.Coarse
             seed(fix)
             return FixVerdict.Reanchored
         }
-        if (fix.accuracy > options.maxAccuracy) return FixVerdict.Coarse
-        if (fix.t - lastAcceptedAt > options.gapSec && fix.accuracy > options.trustedAccuracy) return FixVerdict.Coarse
+        if (coarse) return FixVerdict.Coarse
+        if (gap > options.gapSec && fix.accuracy > options.trustedAccuracy && hypot(ve, vn) >= options.courseSpeed) {
+            return if (reject(fix) == FixVerdict.Reanchored) FixVerdict.Reanchored else FixVerdict.Coarse
+        }
         if (plausible(fix, last)) {
             propagate(fix.t)
             measure(fix)
@@ -110,6 +120,7 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
     /** The car's own speedometer, folded in as the length of the velocity. */
     fun pushSpeed(t: Double, speed: Double) {
         if (at == null || t < time) return
+        speedometerAt = t
         propagate(t)
         val current = hypot(ve, vn)
         val bearing = heading
@@ -126,10 +137,21 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
         if (at != null && hypot(ve, vn) < HEADING_SPEED) heading = (bearing % 360 + 360) % 360
     }
 
+    /** Dead reckoning has the car on a road at [t]: carries on from [position] along [bearing], so it follows the bends. */
+    fun follow(t: Double, position: Coordinates, bearing: Double) {
+        if (at == null || t < time || t - lastAcceptedAt <= ESTIMATED_AFTER_SEC) return
+        propagate(t)
+        val speed = hypot(ve, vn)
+        at = position
+        ve = speed * sin(Math.toRadians(bearing))
+        vn = speed * cos(Math.toRadians(bearing))
+        heading = bearing
+    }
+
     /** Where the filter puts the car at [t], dead-reckoned past the last fix. */
     fun estimate(t: Double): TrackedPosition? {
         val position = at ?: return null
-        val dt = (t - time).coerceIn(0.0, max(0.0, options.coastSec - (time - lastAcceptedAt)))
+        val dt = carried(t)
         val speed = hypot(ve, vn)
         val sigma = sqrt(propagatedPp(dt))
         val accuracy = lastFix?.accuracy ?: sigma
@@ -207,6 +229,12 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
         pending.clear()
     }
 
+    /** Seconds of travel dead reckoning adds by [t], up to its limit. */
+    private fun carried(t: Double): Double {
+        val limit = if (hypot(ve, vn) >= options.tunnelSpeed || time - speedometerAt <= SPEEDOMETER_FRESH_SEC) options.coastSec else options.slowCoastSec
+        return (t - time).coerceIn(0.0, max(0.0, limit - (time - lastAcceptedAt)))
+    }
+
     private fun propagatedPp(dt: Double): Double {
         val q = options.accelSigma * options.accelSigma
         return pp + 2 * dt * pv + dt * dt * vv + q * dt * dt * dt * dt / 4
@@ -216,7 +244,8 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
         val position = at ?: return
         val dt = min(t - time, options.coastSec)
         if (dt <= 0) return
-        at = offset(position, ve * dt, vn * dt)
+        val moved = carried(t)
+        at = offset(position, ve * moved, vn * moved)
         val q = options.accelSigma * options.accelSigma
         val nextPp = propagatedPp(dt)
         val nextPv = pv + dt * vv + q * dt * dt * dt / 2
@@ -278,7 +307,7 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
     /** Metres east and north from the filter's prediction at the fix's time to the fix. */
     private fun residual(fix: Fix): Pair<Double, Double> {
         val position = at ?: return 0.0 to 0.0
-        val dt = min(fix.t - time, options.coastSec).coerceAtLeast(0.0)
+        val dt = carried(fix.t)
         return metresBetween(offset(position, ve * dt, vn * dt), fix.position)
     }
 
@@ -286,6 +315,7 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
         const val HEADING_SPEED = 1.5
         const val VELOCITY_VARIANCE = 1.0
         const val ESTIMATED_AFTER_SEC = 2.5
+        const val SPEEDOMETER_FRESH_SEC = 3.0
     }
 }
 

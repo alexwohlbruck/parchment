@@ -32,6 +32,8 @@ export interface BarrelmanRequestOptions {
    * parameter and its limit, which is worth surfacing.
    */
   forwardErrorBody?: boolean
+  /** Sent as a JSON POST body. */
+  body?: unknown
 }
 
 /**
@@ -93,6 +95,7 @@ export async function requestBarrelman(
     cacheControl = 'no-cache',
     timeoutMs = DEFAULT_BARRELMAN_TIMEOUT_MS,
     forwardErrorBody = false,
+    body,
   } = options
 
   const config = resolveBarrelmanConfig()
@@ -113,18 +116,21 @@ export async function requestBarrelman(
     headers['Authorization'] = `Bearer ${config.apiKey}`
   }
 
-  const response = await fetch(
-    `${config.host}${path}?${params}`,
-    { headers, signal: AbortSignal.timeout(timeoutMs) },
-  )
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  const response = await fetch(`${config.host}${path}?${params}`, {
+    headers,
+    signal: AbortSignal.timeout(timeoutMs),
+    ...(body !== undefined && { method: 'POST', body: JSON.stringify(body) }),
+  })
 
   if (!response.ok) {
     // Return a clean JSON error instead of forwarding upstream HTML. Opting
     // in to forwardErrorBody passes a JSON body straight through; anything
     // else upstream sends (an HTML error page, say) still gets replaced.
-    const body = forwardErrorBody ? await safeJson(response) : null
+    const errorBody = forwardErrorBody ? await safeJson(response) : null
     return new Response(
-      JSON.stringify(fromUpstreamError(body, `Upstream error: ${response.status}`)),
+      JSON.stringify(fromUpstreamError(errorBody, `Upstream error: ${response.status}`)),
       { status: response.status, headers: { 'Content-Type': 'application/json' } },
     )
   }

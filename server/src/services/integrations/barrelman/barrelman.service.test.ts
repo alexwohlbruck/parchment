@@ -20,7 +20,7 @@ mock.module('..', () => ({
   },
 }))
 
-const { resolveBarrelmanConfig, resolveLandmarksConfig } = await import('./barrelman.service')
+const { requestBarrelman, resolveBarrelmanConfig, resolveLandmarksConfig } = await import('./barrelman.service')
 
 const ORIGINAL = {
   host: process.env.BARRELMAN_HOST,
@@ -110,5 +110,39 @@ describe('resolveLandmarksConfig', () => {
   it('never sends the Barrelman key to a different host', () => {
     process.env.LANDMARKS_HOST = 'https://landmarks.example'
     expect(resolveLandmarksConfig()).toEqual({ host: 'https://landmarks.example', apiKey: undefined })
+  })
+})
+
+describe('requestBarrelman', () => {
+  const realFetch = globalThis.fetch
+  afterEach(() => { globalThis.fetch = realFetch })
+
+  it('posts a body as JSON with the service key', async () => {
+    const calls: { url: string; init: RequestInit }[] = []
+    globalThis.fetch = mock(async (url: string, init: RequestInit) => {
+      calls.push({ url, init })
+      return new Response('{"ok":true}')
+    }) as unknown as typeof fetch
+
+    const res = await requestBarrelman('/route/corridor', {}, { body: { line: [[1, 2], [3, 4]] } })
+
+    expect(await res.json()).toEqual({ ok: true })
+    expect(calls[0].url).toBe('https://barrelman.example/route/corridor?')
+    expect(calls[0].init.method).toBe('POST')
+    expect(calls[0].init.body).toBe('{"line":[[1,2],[3,4]]}')
+    expect(calls[0].init.headers).toEqual({ Authorization: 'Bearer configured-key', 'Content-Type': 'application/json' })
+  })
+
+  it('stays a GET without a body', async () => {
+    let init: RequestInit | undefined
+    globalThis.fetch = mock(async (_url: string, i: RequestInit) => {
+      init = i
+      return new Response('{}')
+    }) as unknown as typeof fetch
+
+    await requestBarrelman('/route/graph', { bbox: '1,2,3,4' })
+
+    expect(init?.method).toBeUndefined()
+    expect(init?.body).toBeUndefined()
   })
 })

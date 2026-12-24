@@ -134,8 +134,11 @@ final class GuidanceStore {
     @ObservationIgnored private var spokenTransit: Set<String> = []
     @ObservationIgnored private var ride: (segment: Int, estimator: RideEstimator)?
     @ObservationIgnored private var alightWatch = AlightWatch()
-    /// Where the ridden vehicle was last seen, from the realtime feed.
-    @ObservationIgnored private var rideVehicle: (segment: Int, position: Coordinates, atMs: Double)?
+    /// The feed's latest on the run being ridden: where it is, and its times at the `known` stops.
+    @ObservationIgnored private var rideRun: (segment: Int, run: VehicleCandidate, known: Set<String>)?
+    /// Debug builds: a recorder for each ride, so real rides can be replayed in tests.
+    @ObservationIgnored var rideTraces: (() -> RideTraceRecorder?)?
+    @ObservationIgnored private var rideTrace: RideTraceRecorder?
     @ObservationIgnored private var gpsCadence = GpsCadence()
     /// Rides whose boarding has been squared with the plan.
     @ObservationIgnored private var boarded: Set<Int> = []
@@ -160,11 +163,15 @@ final class GuidanceStore {
         location.onAuthorizationChange = { [weak self] in self?.authorizationChanged($0) }
         motion.onSample = { [weak self] sample in
             self?.engine?.pushMotion(sample)
+            self?.rideTrace?.motion(sample)
             let up = sample.accelWithGravity
             self?.tilt = atan2(up.y, up.z) * 180 / .pi
         }
         stationGuide.onStep = { [weak self] in self?.voice?.announce(.stationStep(text: $0)) }
         WatchLinkService.shared.alertActivity = { [weak self] in self?.liveActivity.alert($0) }
+        #if DEBUG
+        rideTraces = RideTraceFiles.open
+        #endif
     }
 
     // MARK: Starting and stopping
@@ -233,7 +240,7 @@ final class GuidanceStore {
         furthestS = 0
         spokenTransit = []
         leaveRide()
-        rideVehicle = nil
+        rideRun = nil
         boarded = []
         gpsCadence.reset()
         lastFix = nil
@@ -758,21 +765,31 @@ final class GuidanceStore {
         if let ride, ride.segment == index {
             estimator = ride.estimator
         } else {
-            estimator = RideEstimator(stops, start: Aboard.rideStart(stage, stops: stops, puckS: puck.s, nowMs: nowMs),
-                                      realtime: transitInputs[index].realTimeData == true)
+            let start = Aboard.rideStart(stage, stops: stops, puckS: puck.s, nowMs: nowMs)
+            let realtime = transitInputs[index].realTimeData == true
+            estimator = RideEstimator(stops, start: start, realtime: realtime)
             ride = (index, estimator)
+            rideTrace = rideTraces?()
+            rideTrace?.begin(stops, start: start, realtime: realtime)
         }
         let span = route.segments[index]
         let raw = diagnostics.rawFix
         let fix = raw.flatMap { RideEstimator.rideFix(route, ride: span, fix: $0, clockOffsetMs: 0) }
-        let vehicle = rideVehicle.flatMap { seen in
-            seen.segment == index
-                ? RideEstimator.rideFix(route, ride: span, fix: Fix(t: seen.atMs / 1000, position: seen.position,
-                                                                    accuracy: RideEstimator.vehicleAccuracy, speed: nil, heading: nil),
-                                        clockOffsetMs: 0)
-                : nil
+        let live = rideRun.flatMap { $0.segment == index ? $0 : nil }
+        let calls = live.flatMap { $0.run.realTime == true ? Dictionary($0.run.calls.map { ($0.stop, $0.timeMs) }, uniquingKeysWith: { a, _ in a }) : nil }
+        if let calls, let live { estimator.retime(calls, known: live.known, now: nowMs) }
+        let seen = live?.run.position
+        let vehicle = seen.flatMap { seen in
+            seen.estimated ? nil : RideEstimator.rideFix(route, ride: span, fix: Fix(t: seen.atMs / 1000, position: seen.position,
+                                                                                     accuracy: RideEstimator.vehicleAccuracy, speed: nil, heading: nil),
+                                                         clockOffsetMs: 0)
         }
-        let estimate = estimator.update(RideObservation(now: nowMs, fix: fix, still: diagnostics.sensorStill, vehicle: vehicle))
+        let report = seen.flatMap { seen in
+            seen.stop.flatMap { stop in seen.status.map { RideVehicleStop(t: seen.atMs, stop: stop, status: $0) } }
+        }
+        let observation = RideObservation(now: nowMs, fix: fix, still: diagnostics.sensorStill, vehicle: vehicle, vehicleStop: report)
+        rideTrace?.tick(RideTick(observation: observation, calls: calls, known: live?.known ?? []))
+        let estimate = estimator.update(observation)
         if estimate != rideEstimate { rideEstimate = estimate }
         engine.hold(estimate.fresh ? nil : estimate.shownS)
         let judged = RideEstimator.estimatedStage(
@@ -808,13 +825,15 @@ final class GuidanceStore {
         voice?.announce(.vehicleQuestion(vehicle: RouteType.key(transitInputs[index].routeType.map { .planner($0) })))
     }
 
-    /// The ridden vehicle was seen at `position` at `atMs`.
-    func observeRideVehicle(segment: Int, position: Coordinates, atMs: Double) {
-        rideVehicle = (segment, position, atMs)
+    /// The feed's latest on the run being ridden on `segment`.
+    func observeRideRun(segment: Int, run: VehicleCandidate, known: Set<String>) {
+        rideRun = (segment, run, known)
     }
 
     private func leaveRide() {
         alightWatch.reset()
+        rideTrace?.end()
+        rideTrace = nil
         guard ride != nil else { return }
         ride = nil
         rideEstimate = nil

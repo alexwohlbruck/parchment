@@ -1,6 +1,9 @@
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { ResselMapFacade, ResselMarkerFacade } from '@/services/map/strategies/ressel-map-facade'
+import { ResselGuidanceRoute, ResselGuidanceVehicle } from '@/services/guidance/ressel-guidance'
 import { mapEventBus } from '@/lib/event-bus'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
+import type { NavRoute } from '@/lib/guidance/nav-route'
 import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
@@ -37,6 +40,8 @@ const ROAD_NAMES: ResselNameGroup[] = ['roads', 'routes']
 const TRANSIT_NAMES: ResselNameGroup[] = ['transport', 'airports']
 const POI_NAMES: ResselNameGroup[] = ['food', 'shops', 'culture', 'health', 'outdoors', 'education', 'lodging', 'civic', 'other']
 
+const GUIDING_NAMES = Object.fromEntries([...POI_NAMES, ...TRANSIT_NAMES].map(group => [group, false]))
+
 /** Some hosts answer for a missing file with the app's own page, which the engine would take for the file. */
 async function fetchForEngine({ url, signal, priority }: ResselRequest) {
   const response = await fetch(url, { signal, priority, credentials: 'omit' })
@@ -71,6 +76,9 @@ export class ResselStrategy extends MapStrategy {
   private ownLayers = new Map<string, Layer>()
   private shown: NonNullable<ResselLook['show']> = {}
   private terrain?: boolean
+  private stopViewSettled: () => void
+  private guiding = false
+  private guided: ResselGuidanceRoute | null = null
   private applying: Promise<void> | null = null
 
   constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
@@ -86,7 +94,7 @@ export class ResselStrategy extends MapStrategy {
     })
     this.mapInstance.on('error', onFailure)
     this.mapInstance.on('move', () => mapEventBus.emit('move', this.camera()))
-    this.mapInstance.on('moveend', () => mapEventBus.emit('moveend', this.camera()))
+    this.stopViewSettled = onViewSettled(this.mapInstance as any, () => mapEventBus.emit('moveend', this.camera()))
     this.mapInstance.on('rotateend', () => mapEventBus.emit('rotateend', this.camera()))
     this.mapInstance.on('tap', event => this.tapped(event))
     this.mapInstance.on('contextmenu', ({ lngLat, point, pointer }) => this.emitContextMenu(lngLat, point, pointer))
@@ -109,10 +117,24 @@ export class ResselStrategy extends MapStrategy {
       this.applying = null
       return this.mapInstance.engine?.setLook({
         ...lookOf(this.options),
-        show: this.shown,
+        show: this.guiding ? { ...this.shown, names: { ...this.shown.names, ...GUIDING_NAMES } } : this.shown,
         ...(this.terrain !== undefined && { terrain: this.terrain }),
       })
     })
+  }
+
+  guidanceRoute(route: NavRoute) {
+    return this.guided = new ResselGuidanceRoute(this.mapInstance, route)
+  }
+
+  guidanceVehicle() {
+    return new ResselGuidanceVehicle(this.mapInstance, () => this.guided?.line ?? null)
+  }
+
+  muteForGuidance(muted: boolean) {
+    this.guiding = muted
+    void this.applyLook()
+    return true
   }
 
   private show(change: NonNullable<ResselLook['show']>) {
@@ -235,6 +257,7 @@ export class ResselStrategy extends MapStrategy {
   }
 
   destroy() {
+    this.stopViewSettled()
     for (const id of [...this.markers.keys()]) this.removeMarker(id)
     this.mapInstance.remove()
   }

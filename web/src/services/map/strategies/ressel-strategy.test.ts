@@ -338,4 +338,37 @@ describe('ResselStrategy', () => {
 
     expect(strategy.mapInstance.getBounds()!.toArray()).toEqual([[177, -1], [181, 1]])
   })
+
+  it('reports a gesture as a drag, and a camera jump with what came with it', async () => {
+    const engine = fakeEngine()
+    const map = create(engine.module).mapInstance
+    await vi.advanceTimersByTimeAsync(0)
+    const heardOf: [string, unknown][] = []
+    for (const type of ['dragstart', 'moveend', 'dragend']) map.on(type, (event: unknown) => heardOf.push([type, event]))
+
+    map.jumpTo({ zoom: 15 }, { followFrame: true })
+    engine.turn(0, 'app')
+    engine.turn(10, 'person')
+
+    expect(heardOf).toEqual([
+      ['moveend', { followFrame: true }],
+      ['dragstart', { originalEvent: true }],
+      ['moveend', { originalEvent: true }],
+      ['dragend', { originalEvent: true }],
+    ])
+  })
+
+  it('hides places and stations while navigating, and shows them after', async () => {
+    const engine = fakeEngine()
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const names = () => (engine.map.setLook.mock.lastCall as any)[0].show?.names ?? {}
+
+    expect(strategy.muteForGuidance(true)).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(Object.values(names())).toContain(false)
+    strategy.muteForGuidance(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(Object.values(names())).not.toContain(false)
+  })
 })

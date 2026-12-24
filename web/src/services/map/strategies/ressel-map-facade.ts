@@ -1,6 +1,7 @@
 import type { FitBoundsOptions, LngLat } from '@/types/map.types'
 import type {
   Insets,
+  ResselAnchor,
   ResselCameraState,
   ResselHit,
   ResselMap,
@@ -39,6 +40,9 @@ interface CameraRequest {
   padding?: Partial<Insets>
 }
 
+/** Any gesture stands for a drag, which is what following a traveller breaks off for. */
+const PERSON = { originalEvent: true }
+
 /**
  * Ressel behind the slice of MapLibre's `Map` API the app calls on
  * `mapInstance`: camera, projection, events, DOM markers and the app's own line,
@@ -59,6 +63,7 @@ export class ResselMapFacade {
   private covered = UNCOVERED
   private moving = false
   private bearingAtStart = 0
+  private jumpData: unknown
   private destroyed = false
 
   constructor(readonly container: HTMLElement, module: ResselModule, options: ResselOptions) {
@@ -75,14 +80,16 @@ export class ResselMapFacade {
       this.engine = engine
       if (engine.overlay) this.overlays = new ResselLayers((name, look) => engine.overlay!(name, look))
       if (this.covered !== UNCOVERED) engine.camera.setCovered(this.covered)
-      engine.on('camerastart', ({ camera }) => {
+      engine.on('camerastart', ({ camera, cause }) => {
         this.moving = true
         this.bearingAtStart = camera.bearing
+        if (cause === 'person') this.emit('dragstart', PERSON)
       })
       engine.on('camera', () => this.emit('move'))
       engine.on('cameraend', ({ camera, cause }) => {
         this.moving = false
-        this.emit('moveend')
+        this.emit('moveend', cause === 'person' ? PERSON : this.jumpData)
+        if (cause === 'person') this.emit('dragend', PERSON)
         if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend')
       })
       engine.on('tap', ({ hits, at, screen }) => {
@@ -154,6 +161,12 @@ export class ResselMapFacade {
     return false
   }
 
+  /** Now, or once the engine is up. */
+  whenUp(run: (engine: ResselMap) => void) {
+    if (this.engine) run(this.engine)
+    else this.once('load', () => this.engine && run(this.engine))
+  }
+
   private emit(type: string, event?: unknown) {
     for (const listener of [...(this.listeners.get(type) ?? [])]) listener(event)
   }
@@ -222,7 +235,9 @@ export class ResselMapFacade {
     }
   }
 
-  jumpTo(request: CameraRequest) {
+  /** `eventData` comes back with the `moveend`, as on MapLibre. */
+  jumpTo(request: CameraRequest, eventData?: unknown) {
+    this.jumpData = eventData
     const camera = this.engine?.camera
     if (!camera) {
       this.camera = { ...this.camera, ...this.target(request) }
@@ -242,6 +257,7 @@ export class ResselMapFacade {
       return
     }
     if (request.padding) this.setPadding(request.padding)
+    this.jumpData = undefined
     void camera.fly(this.target(request), { seconds: seconds(request.duration) })
   }
 
@@ -252,6 +268,7 @@ export class ResselMapFacade {
       return
     }
     if (request.padding) this.setPadding(request.padding)
+    this.jumpData = undefined
     void camera.ease(this.target(request), { seconds: seconds(request.duration) ?? EASE_SECONDS })
   }
 
@@ -395,12 +412,12 @@ export class ResselMarkerFacade {
   private state: MarkerChange & { at: ResselPosition } = { at: { lon: 0, lat: 0 } }
   private dragListeners: ['drag' | 'dragend', () => void][] = []
 
-  constructor(readonly element: HTMLElement, private readonly draggable = false) {}
+  constructor(readonly element: HTMLElement, private readonly draggable = false, private readonly anchor: ResselAnchor = 'center') {}
 
   attach(engine: ResselMap) {
     this.marker = engine.attach(this.element, {
       stand: 'ground',
-      anchor: 'center',
+      anchor: this.anchor,
       draggable: this.draggable,
       ...this.state,
     })

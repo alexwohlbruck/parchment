@@ -57,8 +57,8 @@ async function rerouteFromSavedAreas(params: { position: LngLat; destination: Ln
   })
   const segment = response?.trips[0]?.trip.segments[0]
   if (!segment) return null
-  const { duration, distance, geometry, instructions } = segment
-  return { mode: params.mode, duration, distance, geometry, instructions }
+  const { duration, distance, geometry, instructions, structures } = segment
+  return { mode: params.mode, duration, distance, geometry, instructions, ...(structures && { structures }) }
 }
 
 export interface AlternativeSegment extends RerouteSegment {

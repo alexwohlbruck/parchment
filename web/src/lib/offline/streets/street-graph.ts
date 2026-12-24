@@ -1,4 +1,4 @@
-import { STREET_EDGE_STRIDE, STREET_FLAGS, type StreetsPackage } from '@/types/offline-package.types'
+import { STREET_EDGE_STRIDE, STREET_FLAGS, type EdgeStructure, type StreetsPackage } from '@/types/offline-package.types'
 
 const SCALE = 1e6
 const CELL_DEG = 0.002
@@ -20,6 +20,8 @@ export interface StreetGraph {
   shapeLng: Float64Array
   shapeLat: Float64Array
   names: string[]
+  /** Bridges and tunnels by edge; undefined for an area saved before packages listed them. */
+  structures?: Map<number, EdgeStructure[]>
   /** For node `n`, half-edges `adjStart[n] .. adjStart[n+1]` in `adjEdge`; `adjReverse` marks ones walked `to → from`. */
   adjStart: Uint32Array
   adjEdge: Uint32Array
@@ -90,6 +92,9 @@ export function decodeStreetGraph(pkg: StreetsPackage): StreetGraph {
     adjReverse[back] = 1
   }
 
+  const structures = pkg.structures && new Map<number, EdgeStructure[]>()
+  for (const s of pkg.structures ?? []) structures!.set(s.edge, [...(structures!.get(s.edge) ?? []), s])
+
   const cells = new Map<string, number[]>()
   for (let n = 0; n < nodeCount; n++) {
     const key = cellKey(nodeLng[n], nodeLat[n])
@@ -100,7 +105,7 @@ export function decodeStreetGraph(pkg: StreetsPackage): StreetGraph {
 
   return {
     nodeLng, nodeLat, edgeFrom, edgeTo, edgeLength, edgeFlags, edgeName,
-    shapeStart, shapeCount, shapeLng, shapeLat, names: pkg.names,
+    shapeStart, shapeCount, shapeLng, shapeLat, names: pkg.names, structures,
     adjStart, adjEdge, adjReverse, cells, bounds: pkg.bounds,
   }
 }

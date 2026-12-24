@@ -13,6 +13,26 @@ public nonisolated struct RideFix: Equatable, Sendable {
     public var offset: Double
 }
 
+/// GTFS-RT's VehicleStopStatus.
+public nonisolated enum VehicleStopStatus: String, Equatable, Sendable, CaseIterable {
+    case stoppedAt = "StoppedAt", incomingAt = "IncomingAt", inTransitTo = "InTransitTo"
+}
+
+/// Where the feed says the ridden vehicle is by stop: all a feed without coordinates, as the NYC subway's, can say.
+public nonisolated struct RideVehicleStop: Equatable, Sendable {
+    /// Epoch ms the feed reported it.
+    public var t: Double
+    /// The stop's timetable key.
+    public var stop: String
+    public var status: VehicleStopStatus
+
+    public init(t: Double, stop: String, status: VehicleStopStatus) {
+        self.t = t
+        self.stop = stop
+        self.status = status
+    }
+}
+
 public nonisolated struct RideObservation: Equatable, Sendable {
     public var now: Double
     public var fix: RideFix?
@@ -20,12 +40,14 @@ public nonisolated struct RideObservation: Equatable, Sendable {
     public var still: Bool?
     /// The ridden vehicle's realtime position, placed on the ride.
     public var vehicle: RideFix?
+    public var vehicleStop: RideVehicleStop?
 
-    public init(now: Double, fix: RideFix? = nil, still: Bool? = nil, vehicle: RideFix? = nil) {
+    public init(now: Double, fix: RideFix? = nil, still: Bool? = nil, vehicle: RideFix? = nil, vehicleStop: RideVehicleStop? = nil) {
         self.now = now
         self.fix = fix
         self.still = still
         self.vehicle = vehicle
+        self.vehicleStop = vehicleStop
     }
 }
 
@@ -54,6 +76,13 @@ public nonisolated final class RideEstimator {
     private static let staleMs = 30_000.0
     /// Standing still this long is a station dwell, not a pause in traffic.
     public static let dwellMinMs = 12_000.0
+    /// A stop sensed sooner than this share of the scheduled run is a hold between stations (SubwayPS).
+    public static let minRunShare = 0.7
+    /// Subway feeds refresh about every 30 s and the app polls every 30 s, so a stop report can be this old and still current.
+    private static let stopReportStaleMs = 90_000.0
+    private static let stopReportConfidence = 0.85
+    /// Incoming at a stop: about this long before arriving there.
+    private static let incomingLeadMs = 20_000.0
     private static let movingMinMs = 3_000.0
     private static let atStopMeters = 40.0
     private static let dwellConfidence = 0.8
@@ -84,15 +113,25 @@ public nonisolated final class RideEstimator {
     }
 
     private let stops: [RideStop]
-    private let table: [Timed]?
-    private let trust: Trust
+    private let planned: [Timed]?
+    private var table: [Timed]?
+    private var trust: Trust
     private var lag = 0.0
+    /// Stops the feed has the run passing through, which no dwell can be at.
+    private var skipped: Set<Int> = []
+    private var calls: [String: Double] = [:]
     /// Position held while the timetable can't move it: no timetable, or standing still.
     private var held: Double
     private var reached = 0
+    private var reachedAt: Double
+    /// When the vehicle was sensed pulling out of `reached`.
+    private var departedAt: Double?
     /// The last stop a fix, dwell or vehicle position placed the rider at.
     private var confirmed: Int?
     private var lastVehicleT = -Double.infinity
+    private var lastStopReportT = -Double.infinity
+    /// The feed had the vehicle still short of this stop at this time.
+    private var shortOf: (stop: Int, t: Double)?
     private var fixS: Double?
     private var lastFixT = -Double.infinity
     private var preciseAt = -Double.infinity
@@ -106,12 +145,14 @@ public nonisolated final class RideEstimator {
 
     public init(_ stops: [RideStop], start: (s: Double, t: Double), realtime: Bool = false) {
         self.stops = stops
-        table = Self.timetable(stops)
+        planned = Self.timetable(stops)
+        table = planned
         trust = realtime ? Self.realtimeTrust : Self.scheduleTrust
         held = start.s
+        reachedAt = start.t
         anchor = (start.t, Self.scheduleConfidence)
         reached = stopReachedAt(start.s)
-        if let table { lag = start.t - Self.timeAt(table, start.s) }
+        if let planned { lag = start.t - Self.timeAt(planned, start.s) }
     }
 
     /// Stop times with gaps filled in by distance, or nil when fewer than two are known.
@@ -127,6 +168,28 @@ public nonisolated final class RideEstimator {
             let f = span > 0 ? (stop.s - stops[a].s) / span : 0
             let t = stops[a].timeMs! + f * (stops[b].timeMs! - stops[a].timeMs!)
             return Timed(s: stop.s, arrive: t, depart: t)
+        }
+    }
+
+    /// `base` shifted by the delays `calls` predict, a stop between two predictions taking a delay between theirs by
+    /// distance. A train due later at the next stop than at this one leaves this one that much later; one making up
+    /// time keeps its dwell.
+    private static func retimed(_ base: [Timed], stops: [RideStop], calls: [String: Double]) -> [Timed]? {
+        let predicted = stops.indices.filter { calls[stops[$0].key] != nil }
+        guard let first = predicted.first, let last = predicted.last else { return nil }
+        var known: [Int: Double] = [:]
+        for i in predicted { known[i] = calls[stops[i].key]! - base[i].arrive }
+        let delay = base.indices.map { i -> Double in
+            let before = predicted.last { $0 <= i } ?? first
+            let after = predicted.first { $0 >= i } ?? last
+            let span = base[after].s - base[before].s
+            let f = span > 0 ? (base[i].s - base[before].s) / span : 0
+            return known[before]! + f * (known[after]! - known[before]!)
+        }
+        return base.enumerated().map { i, row in
+            let arrive = row.arrive + delay[i]
+            let depart = i < base.count - 1 ? max(arrive, row.depart + max(delay[i], delay[i + 1])) : arrive
+            return Timed(s: row.s, arrive: arrive, depart: depart)
         }
     }
 
@@ -162,6 +225,10 @@ public nonisolated final class RideEstimator {
             lastVehicleT = vehicle.t
             observeCoarse(vehicle, now: now)
         }
+        if let report = observation.vehicleStop, report.t > lastStopReportT, now - report.t <= Self.stopReportStaleMs {
+            lastStopReportT = report.t
+            observeVehicleStop(report)
+        }
         observeMotion(now, still: observation.still)
         let s = position(now)
         let fresh = now - preciseAt <= Self.freshMs
@@ -177,6 +244,27 @@ public nonisolated final class RideEstimator {
         )
     }
 
+    /// The feed's latest times for this run, by stop key, so the estimate follows how late it really runs. A stop in
+    /// `known` still ahead with no call is one the run now passes through. The estimate stays where its last sensed
+    /// anchor put it, giving way to the feed's timing as that anchor ages.
+    public func retime(_ calls: [String: Double], known: Set<String>, now: Double) {
+        guard let planned, calls != self.calls, let shifted = Self.retimed(planned, stops: stops, calls: calls) else { return }
+        self.calls = calls
+        skipped = Set(stops.indices.dropFirst().dropLast().filter { i in
+            known.contains(stops[i].key) && calls[stops[i].key] == nil && shifted[i].arrive > now
+                && stops[(i + 1)...].contains { calls[$0.key] != nil }
+        })
+        var next = shifted
+        for i in skipped { next[i].depart = next[i].arrive }
+        let s = position(now)
+        table = next
+        trust = Self.realtimeTrust
+        guard dwell == nil else { return }
+        let kept = now - Self.timeAt(next, s)
+        let weight = exp(-max(0, now - anchor.t) / Self.realtimeTrust.decayMs)
+        lag = min(weight * kept, now - next[reached].arrive)
+    }
+
     private func position(_ now: Double) -> Double {
         guard dwell == nil, let table else { return held }
         let s = clamp(Self.positionAt(table, now - lag))
@@ -186,7 +274,7 @@ public nonisolated final class RideEstimator {
     /// With dwells observable, the estimate waits short of the next stop until one is sensed there or it is clearly passed.
     private func awaitedStopS(_ table: [Timed], _ now: Double) -> Double {
         var k = reached + 1
-        while k < table.count && now > table[k].arrive + lag + trust.runThroughMs { k += 1 }
+        while k < table.count && (skipped.contains(k) || now > table[k].arrive + lag + trust.runThroughMs) { k += 1 }
         return k < table.count ? stops[k].s - TransitProgress.stopPassedMeters - 1 : .infinity
     }
 
@@ -208,7 +296,7 @@ public nonisolated final class RideEstimator {
         if let stop = nearestStop(fix.s, within: fix.accuracy) { return arriveAt(stop, fix.t, confidence: Self.coarseConfidence) }
         let s = clamp(fix.s)
         held = s
-        reached = stopReachedAt(s)
+        reach(stopReachedAt(s), fix.t)
         anchor = (fix.t, Self.coarseConfidence)
         if let table, dwell == nil { lag = fix.t - Self.timeAt(table, s) }
     }
@@ -218,7 +306,7 @@ public nonisolated final class RideEstimator {
         preciseAt = t
         fixS = s
         held = s
-        reached = stopReachedAt(s)
+        reach(stopReachedAt(s), t)
         confirmed = atStop(s) ?? confirmed
         anchor = (t, 1)
         if dwell != nil {
@@ -230,12 +318,60 @@ public nonisolated final class RideEstimator {
 
     /// At `stop` at `t`, having just pulled in.
     private func arriveAt(_ stop: Int, _ t: Double, confidence: Double) {
-        reached = stop
+        reach(stop, t)
         confirmed = stop
         fixS = nil
         held = clamp(stops[stop].s)
         anchor = (t, confidence)
         if let table { lag = t - table[stop].arrive }
+    }
+
+    private func reach(_ stop: Int, _ t: Double) {
+        if stop != reached { departedAt = nil }
+        reached = stop
+        reachedAt = t
+    }
+
+    /// The feed placing the vehicle by stop. A report older than what the rider has since sensed is history.
+    private func observeVehicleStop(_ report: RideVehicleStop) {
+        guard let k = stops.firstIndex(where: { $0.key == report.stop }) else { return }
+        if report.status == .stoppedAt {
+            stopped(at: k, report.t)
+        } else if k > 0 {
+            between(k - 1, report.t, incoming: report.status == .incomingAt)
+        }
+    }
+
+    private func stopped(at k: Int, _ t: Double) {
+        if k < reached && reachedAt > t { return }
+        if k == reached && confirmed == k {
+            if let departedAt, departedAt > t { return }
+            if let table, dwell == nil { lag = max(lag, t - table[k].depart) }
+            return
+        }
+        arriveAt(k, t, confidence: Self.stopReportConfidence)
+        if dwell != nil { dwell = Dwell(stop: k) }
+    }
+
+    /// Out of stop `from` and short of the one after it at `t`: a stop sensed in between was a hold.
+    private func between(_ from: Int, _ t: Double, incoming: Bool) {
+        let to = from + 1
+        shortOf = (to, t)
+        if reached >= to && reachedAt > t { return }
+        if reached != from {
+            reach(from, t)
+            confirmed = from
+            fixS = nil
+            if dwell != nil { dwell = Dwell(stop: nil) }
+        }
+        anchor = (t, Self.stopReportConfidence)
+        let lo = stops[from].s
+        let hi = stops[to].s - TransitProgress.stopPassedMeters - 1
+        held = min(max(held, lo), hi)
+        guard let table, dwell == nil else { return }
+        let s = Self.positionAt(table, t - lag)
+        let fits = s > lo && s <= hi && (!incoming || s >= (lo + hi) / 2)
+        if !fits { lag = t - (incoming ? table[to].arrive - Self.incomingLeadMs : table[from].depart) }
     }
 
     private func observeMotion(_ now: Double, still: Bool?) {
@@ -266,21 +402,26 @@ public nonisolated final class RideEstimator {
     }
 
     private func endDwell(_ t: Double) {
+        if dwell?.stop != nil { departedAt = t }
         dwell = nil
         anchor.t = t
         if let table { lag = t - Self.timeAt(table, held) }
     }
 
     /// The stop a dwell starting at `t` is at. The timetable decides, realtime-adjusted where the trip has it; counting
-    /// stops in order only breaks ties.
+    /// stops in order only breaks ties. Too soon into the run to a stop, it is a hold short of it.
     private func matchDwell(_ t: Double) -> Int? {
         let next = reached + 1
         let estimate = position(t)
         if stops.indices.contains(reached) && estimate - stops[reached].s < Self.atStopMeters { return reached }
         if next >= stops.count { return nil }
         guard let table else { return next }
+        let leftAt = departedAt ?? table[reached].depart + lag
         var best: (stop: Int, cost: Double)?
         for k in next..<stops.count {
+            if skipped.contains(k) { continue }
+            if let shortOf, k >= shortOf.stop, shortOf.t >= t { continue }
+            if t - leftAt < Self.minRunShare * (table[k].arrive - table[reached].depart) { continue }
             let miss = abs(t - (table[k].arrive + lag))
             if miss > trust.windowMs { continue }
             let cost = miss + Double(k - next) * trust.skipMs

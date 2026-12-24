@@ -39162,7 +39162,7 @@
           "Moderation"
         ],
         "summary": "Report content",
-        "description": "Flag a review, map note, Ask answer or user for a moderator. `context` carries what the reporter saw, since most reported content lives on another service. 30 reports a user an hour.",
+        "description": "Flag a review, map note, Ask answer or user for a moderator. `context` carries what the reporter saw, since most reported content lives on another service. The reported review, note or user is hidden from the reporter from then on, and the server's admins get one email linking to Reports. 30 reports a user an hour.",
         "responses": {
           "201": {
             "description": "The report was filed",
@@ -39762,9 +39762,10 @@
           "Moderation"
         ],
         "summary": "List the caller's blocks",
+        "description": "Also lists what the caller has reported, so clients can keep it hidden.",
         "responses": {
           "200": {
-            "description": "Blocked authors, newest first",
+            "description": "Blocked authors, newest first, and reported content",
             "content": {
               "application/json": {
                 "schema": {
@@ -39796,10 +39797,18 @@
                           "createdAt"
                         ]
                       }
+                    },
+                    "reported": {
+                      "description": "Reported content as `<contentType>:<contentId>`",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
-                    "blocks"
+                    "blocks",
+                    "reported"
                   ]
                 }
               }
@@ -40102,7 +40111,7 @@
           "Notes"
         ],
         "summary": "Fetch OSM notes in a bounding box",
-        "description": "Public. When signed in, notes opened by OpenStreetMap users the caller blocked are left out, as are those users' comments.",
+        "description": "Public. When signed in, notes the caller reported or that a user they blocked opened are left out, as are blocked users' comments.",
         "responses": {
           "200": {}
         }
@@ -41156,6 +41165,172 @@
         ],
         "summary": "Street graph package",
         "description": "A walking and cycling street graph covering the box.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/offline/corridor": {
+      "post": {
+        "parameters": [],
+        "operationId": "postOfflineCorridor",
+        "tags": [
+          "Offline"
+        ],
+        "summary": "Driving corridor package",
+        "description": "A driving street graph (`profile: \"driving\"`) around the route and its destination, with one-way, road class, speed limit and turn restrictions, so the app can reroute a missed turn without a connection. The route is thinned to a point every 25 m and cut after 80 km.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {}
         }

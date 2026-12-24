@@ -225,7 +225,7 @@ From the same `GuidanceStore` state the phone banner reads:
 
 - The map draws saved areas and the ambient cache with no network.
 - Guidance on a route already planned keeps going: matching, voice and arrival are on the device.
-- **Rerouting while driving offline fails** (21 plans no driving routes). The car shows the off-route status with `guidance.car.offline.reroute` ("Can't reroute without a connection") until the network returns or the driver rejoins the route; the reroute retries as 14e's do, without speaking "Rerouting" each time.
+- **Rerouting while driving offline** uses the trip's corridor ([14i](14i-corridor-reroute.md)): a missed turn inside it gets a local route at once, with maneuvers, and the car's trip goes straight back from loading to the next step. Only outside the corridor, or when the corridor never downloaded, does the car show the off-route status with `guidance.car.offline.reroute` ("Can't reroute without a connection") until the network returns or the driver rejoins the route; the reroute retries as 14e's do, without speaking "Rerouting" each time.
 - Preview and Start need the network (see *Route preview*).
 
 ## 14h-c · Cluster and Dashboard
@@ -308,7 +308,7 @@ Run on the iOS Simulator's CarPlay window and on the Android DHU; the cluster an
 9. **Faster route:** the offer appears on both screens; Switch on the car takes it on the phone.
 10. **Voice:** prompts play through the car audio and duck its media; Mute on the car silences the phone.
 11. **Other modes:** a walking, cycling, transit or park-and-ride trip on the phone (guided, previewed or in route options) makes the car offer driving directions to its destination, on connecting and when started while connected. Drive there plans and starts a drive and ends the phone's session; dismissing leaves the free-roam map with nothing of the trip drawn. Route options in the car only ever list drives.
-12. **Offline:** with the network off mid-drive, guidance continues; leaving the route shows the can't-reroute line without repeated "Rerouting".
+12. **Offline:** with the network off mid-drive, guidance continues; a wrong turn inside the corridor gets a new route within a few seconds with one "Rerouting"; leaving the corridor shows the can't-reroute line without repeated "Rerouting".
 13. **Android only:** the turn-by-turn notification shows as a heads-up when another app is on the car screen; `AUTO_DRIVE` drives the next trip; a `geo:` navigation intent opens the preview; `onStopNavigation` ends guidance and silences voice.
 14. **Cluster:** with the cluster connected, it shows the map and, during guidance, the next maneuver and lanes from metadata; idle it shows the map only.
 15. **Dashboard (iOS):** Home and Work buttons with drive times; tapping one opens its preview; during guidance the dashboard shows the maneuver.

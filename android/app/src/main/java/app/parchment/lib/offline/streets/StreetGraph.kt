@@ -10,9 +10,12 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 
-/** Port of `street-graph.ts`: a saved area's walk and bike graph, both directions of every edge in one adjacency list. */
+/**
+ * Port of `street-graph.ts`: a saved area's walk and bike graph, or a route corridor's driving graph, both directions of
+ * every edge in one adjacency list.
+ */
 class StreetGraph(pkg: StreetsPackage) {
-    enum class Profile { Walking, Cycling }
+    enum class Profile { Walking, Cycling, Driving }
 
     val nodeLng: DoubleArray
     val nodeLat: DoubleArray
@@ -38,6 +41,9 @@ class StreetGraph(pkg: StreetsPackage) {
     /** `[west, south, east, north]`. */
     val bounds: List<Double> = pkg.bounds
     private val mainNetworks = HashMap<Profile, BooleanArray>()
+
+    /** Turn restrictions keyed by [turnKey] of the from edge and the via node. */
+    private val restrictions = HashMap<Long, MutableList<IntArray>>()
 
     val nodeCount: Int get() = nodeLng.size
 
@@ -100,6 +106,36 @@ class StreetGraph(pkg: StreetsPackage) {
             adjReverse[back] = true
         }
         for (n in 0 until nodes) cells.getOrPut(cellKey(cell(nodeLng[n]), cell(nodeLat[n]))) { mutableListOf() } += n
+        val records = pkg.restrictions
+        for (o in 0..records.size - StreetFlags.RESTRICTION_STRIDE step StreetFlags.RESTRICTION_STRIDE) {
+            val from = records[o]
+            val to = records[o + 1]
+            if (from !in 0 until edges || to !in 0 until edges) continue
+            val via = sharedNode(from, to) ?: continue
+            restrictions.getOrPut(turnKey(from, via)) { mutableListOf() } += intArrayOf(to, records[o + 2])
+        }
+    }
+
+    private fun sharedNode(a: Int, b: Int): Int? = when {
+        edgeTo[a] == edgeFrom[b] || edgeTo[a] == edgeTo[b] -> edgeTo[a]
+        edgeFrom[a] == edgeFrom[b] || edgeFrom[a] == edgeTo[b] -> edgeFrom[a]
+        else -> null
+    }
+
+    /** Whether a driver may turn from edge [from] onto edge [to] at node [via]. */
+    fun turnAllowed(from: Int, via: Int, to: Int): Boolean {
+        val rules = restrictions[turnKey(from, via)] ?: return true
+        val only = rules.filter { it[1] == StreetFlags.RESTRICTION_ONLY }
+        if (only.isNotEmpty()) return only.any { it[0] == to }
+        return rules.none { it[0] == to }
+    }
+
+    /** Seconds to drive edge [e]: its tagged limit, else its road class's usual speed. */
+    fun driveSeconds(e: Int): Double {
+        val flags = edgeFlags[e]
+        val tagged = flags shr StreetFlags.MAXSPEED_SHIFT and StreetFlags.MAXSPEED_MASK
+        val kmh = if (tagged > 0) tagged.toDouble() else DEFAULT_KMH[flags shr StreetFlags.ROAD_CLASS_SHIFT and StreetFlags.ROAD_CLASS_MASK]
+        return edgeLength[e] / (kmh / 3.6)
     }
 
     /** Whether a cyclist riding edge [e] this way goes against a one-way street. */
@@ -109,11 +145,38 @@ class StreetGraph(pkg: StreetsPackage) {
     fun canTraverse(e: Int, reverse: Boolean, profile: Profile, walkBike: Boolean = false): Boolean {
         val flags = edgeFlags[e]
         if (profile == Profile.Walking) return flags and StreetFlags.FOOT != 0
+        if (profile == Profile.Driving) {
+            if (flags and StreetFlags.CAR == 0) return false
+            return flags and (if (reverse) StreetFlags.CAR_FORWARD_ONLY else StreetFlags.CAR_BACKWARD_ONLY) == 0
+        }
         if (flags and StreetFlags.BIKE == 0) return false
         return walkBike || !againstOneWay(e, reverse)
     }
 
     fun next(half: Int) = if (adjReverse[half]) edgeFrom[adjEdge[half]] else edgeTo[adjEdge[half]]
+
+    /** The half-edge travelling [e] in the given direction. */
+    fun half(e: Int, reverse: Boolean): Int {
+        val start = if (reverse) edgeTo[e] else edgeFrom[e]
+        for (i in adjStart[start] until adjStart[start + 1]) if (adjEdge[i] == e && adjReverse[i] == reverse) return i
+        error("edge $e has no half from node $start")
+    }
+
+    /** Nodes within [maxMeters] of a point, nearest first. */
+    fun nodesNear(lng: Double, lat: Double, maxMeters: Double): List<Int> {
+        val cosLat = cos(lat * PI / 180)
+        val reach = ceil(maxMeters / 111_195 / CELL_DEGREES / max(0.2, cosLat)).toInt()
+        val cx = cell(lng)
+        val cy = cell(lat)
+        val found = ArrayList<Pair<Int, Double>>()
+        for (dx in -reach..reach) for (dy in -reach..reach) {
+            for (n in cells[cellKey(cx + dx, cy + dy)].orEmpty()) {
+                val d = approxMeters(lng, lat, nodeLng[n], nodeLat[n])
+                if (d <= maxMeters) found += n to d
+            }
+        }
+        return found.sortedBy { it.second }.map { it.first }
+    }
 
     /** Nodes on the largest network [profile] travels, ignoring one-way rules, so a piece cut off at the edge never strands a route. */
     @Synchronized
@@ -185,6 +248,11 @@ class StreetGraph(pkg: StreetsPackage) {
     companion object {
         const val SCALE = 1e6
         const val CELL_DEGREES = 0.002
+
+        /** km/h by `RoadClass` when a way has no `maxspeed`. */
+        private val DEFAULT_KMH = doubleArrayOf(30.0, 105.0, 85.0, 65.0, 55.0, 45.0, 40.0, 30.0, 10.0, 15.0, 45.0, 30.0, 30.0, 30.0, 30.0, 30.0)
+
+        private fun turnKey(edge: Int, node: Int) = edge.toLong() shl 32 or (node.toLong() and 0xFFFFFFFFL)
 
         private fun cellKey(x: Int, y: Int) = x.toLong() shl 32 or (y.toLong() and 0xFFFFFFFFL)
         private fun cell(value: Double) = floor(value / CELL_DEGREES).toInt()

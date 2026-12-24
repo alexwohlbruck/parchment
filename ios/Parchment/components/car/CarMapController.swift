@@ -50,6 +50,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private static let speedPanelMargin: CGFloat = 8
 
     static let idleZoom = 15.0
+    /// Any driving pace locks the car's puck to its street.
+    private static let snapSpeed = 3.0
 
     init(dark: Bool, role: Role = .main) {
         self.dark = dark
@@ -75,6 +77,9 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         map.logoView.isHidden = true
         map.attributionButton.isHidden = true
         map.isUserInteractionEnabled = false
+        let locations = FilteredLocationManager(snapSpeed: Self.snapSpeed)
+        locations.roads = { [weak map] in map?.roads(near: $0) ?? [] }
+        map.locationManager = locations
         map.maximumPitch = MapCamera.maxPitch
         map.showsUserLocation = true
         map.zoomLevel = Self.idleZoom

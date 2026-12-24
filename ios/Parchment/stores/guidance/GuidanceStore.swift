@@ -112,6 +112,7 @@ final class GuidanceStore {
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var endTimer: Task<Void, Never>?
     @ObservationIgnored private var lastFix: Fix?
+    @ObservationIgnored private let fixGate = FixGate()
     @ObservationIgnored private var joined = false
     @ObservationIgnored private var lastRerouteAt = -Double.infinity
     @ObservationIgnored private var rerouting = false
@@ -172,6 +173,7 @@ final class GuidanceStore {
     /// Starts guiding a leg: location, the background session and the lock-screen card. Permission is already settled.
     func start(trip: TripOption, legIndex: Int) {
         stop(silently: true)
+        fixGate.reset()
         endedAtPlace = nil
         let segments = LegNavigation.segments(trip, legIndex: legIndex)
         guard !segments.isEmpty else { return }
@@ -286,6 +288,7 @@ final class GuidanceStore {
                       accuracy: location.horizontalAccuracy,
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
+        guard fixGate.push(fix).moved else { return }
         lastFix = fix
         WatchLinkService.shared.trackPhone(fix.position)
         guard let engine else { return extendHorizon() }
@@ -842,6 +845,7 @@ final class GuidanceStore {
     /// Drops whatever guidance was following and roams free from here.
     func startRoam(_ mode: FreeMode) {
         stop(silently: true)
+        fixGate.reset()
         endedAtPlace = nil
         defaults.set(mode.rawValue, forKey: "free-roam-mode")
         roam = Roam(mode: mode, startedAt: .now)

@@ -68,8 +68,10 @@ import { AppRoute } from '@/router/app-route'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine, MapTheme } from '@/types/map.types'
+import { TRANSIT_LAYER, type ResselMapFacade } from '@/services/map/strategies/ressel-map-facade'
+import { ResselNetwork } from './ressel-transit'
 import { layerGroups } from '@/lib/map-style'
-import type { PortolanIndexEntry, PortolanStyleSet } from '@/types/portolan.types'
+import { PORTOLAN_CLASSES, type PortolanIndexEntry, type PortolanStyleSet } from '@/types/portolan.types'
 import {
   darkFromLightPreset,
   LABEL_TEXT_DARK_MAP,
@@ -91,7 +93,7 @@ import { TRANSIT_GROUP_ID, stopTargetFor } from '@/lib/transit/portolan/class-gr
 import { firstLabelLayerId } from '@/lib/transit/portolan/anchors'
 import { planMounts } from '@/lib/transit/portolan/mounts'
 import { resolveRouteRef } from '@/services/transit/portolan/portolan-routes.service'
-import { routeRefFor } from '@/lib/transit/portolan/route-ref'
+import { routeRefFor, type PortolanRouteRef } from '@/lib/transit/portolan/route-ref'
 import { isolationOffset, isolationOpacity, isolationWidth, type IsolationView } from '@/lib/transit/portolan/isolation'
 import { routeTokenCandidates } from '@/lib/transit/portolan/route-token'
 import { drawableRoutes, drawnLines, drawnRoutesSignature, drawnStationFeatures } from '@/lib/transit/portolan/drawn-routes'
@@ -155,7 +157,9 @@ const EMPTY_FC = { type: 'FeatureCollection', features: [] } as any
 // heavier than basemap labels; Geist has no italic face, so italic is Regular.
 
 
+/** The style-based map the network is on; null on Ressel, which draws it itself. */
 let map: any = null
+let ressel: ResselNetwork | null = null
 let activeStrategy: MapStrategy | null = null
 
 /**
@@ -302,19 +306,40 @@ export function usePortolanTransitService() {
     initializePortolanTransit,
     restylePortolanTransit,
     teardownPortolanTransit,
-    setServiceTime,
-    setClassVisibility,
-    setIsolatedRoute,
-    setNetworkDim,
-    setNetworkHidden,
-    setIsolatedRouteStops,
-    setIsolatedRouteGeometry,
-    setTripLegs,
-    setDrawnRoutes,
-    setStopService,
+    setServiceTime: thenTellRessel(setServiceTime),
+    setClassVisibility: thenTellRessel(setClassVisibility),
+    setIsolatedRoute: thenTellRessel(setIsolatedRoute),
+    setNetworkDim: thenTellRessel(setNetworkDim),
+    setNetworkHidden: thenTellRessel(setNetworkHidden),
+    setIsolatedRouteStops: thenTellRessel(setIsolatedRouteStops),
+    setIsolatedRouteGeometry: thenTellRessel(setIsolatedRouteGeometry),
+    setTripLegs: thenTellRessel(setTripLegs),
+    setDrawnRoutes: thenTellRessel(setDrawnRoutes),
+    setStopService: thenTellRessel(setStopService),
     portolanRouteToken,
     portolanTransitActive,
   }
+}
+
+const thenTellRessel = <A extends unknown[]>(set: (...args: A) => void) => (...args: A) => {
+  set(...args)
+  tellRessel()
+}
+
+function tellRessel() {
+  ressel?.update({
+    route: isolatedRoute,
+    routeStops: isolatedStops,
+    routePath: isolatedGeometry,
+    routeColor: isolatedGeometryColor,
+    dimmed: networkDimmed,
+    hidden: networkHidden,
+    legs: tripLegs,
+    drawn: drawnRoutes,
+    boards: stopService,
+    time: serviceTime,
+    classesOff,
+  })
 }
 
 /**
@@ -651,7 +676,7 @@ function applyStationZoomRelax() {
 /** Whether the portolan layers are on the map at all — the cheap check,
  *  before the one that walks tiles. */
 function portolanTransitActive(): boolean {
-  return !!map && hydrationReady()
+  return !!ressel || (!!map && hydrationReady())
 }
 
 /**
@@ -677,7 +702,9 @@ function portolanRouteToken(
   routeId: string,
   along?: [number, number][],
 ): string | null {
-  if (!routeId || !map || !hydrationReady()) return null
+  if (!routeId) return null
+  if (ressel) return ressel.token(routeId, along ?? [])
+  if (!map || !hydrationReady()) return null
   const ribbons: any[] = []
   for (const sid of tileSourceIds()) {
     if (!map.getSource(sid)) continue
@@ -730,6 +757,11 @@ function restylePortolanTransit(mapStrategy: MapStrategy | undefined) {
 function initializePortolanTransit(mapStrategy: MapStrategy | undefined) {
   if (!mapStrategy?.mapInstance || !isPortolanTransitEnabled()) return
   activeStrategy = mapStrategy
+  if (mapStrategy.options.engine === MapEngine.RESSEL) {
+    initializeOnRessel(mapStrategy.mapInstance as unknown as ResselMapFacade)
+    return
+  }
+  removeFromRessel()
   // Both engines render the network; only the fork renders it in full.
   engine = mapStrategy.options.engine
   themeDark = mapStrategy.options.theme === MapTheme.DARK
@@ -760,6 +792,38 @@ function initializePortolanTransit(mapStrategy: MapStrategy | undefined) {
   void sync()
 }
 
+function initializeOnRessel(facade: ResselMapFacade) {
+  const { engine } = facade
+  if (!engine?.transit || ressel?.engine === engine) return
+  removeFromRessel()
+  unbindListeners()
+  map = null
+  ressel = new ResselNetwork(engine, proxyBase(), PORTOLAN_CLASSES)
+  const onTap = (e: any) => {
+    if (useMapToolsStore().rawClickCapture) return
+    const ref = refAt(e)
+    if (ref) void openRoute(ref)
+    if (ref || openStop(e)) e.originalEvent.stopPropagation()
+  }
+  facade.on('click', TRANSIT_LAYER, onTap)
+  const stopWatch = watch(isOffline, () => ressel?.refresh())
+  unbindRessel = () => {
+    facade.off('click', TRANSIT_LAYER, onTap)
+    stopWatch()
+  }
+  startBulletClock()
+  tellRessel()
+}
+
+let unbindRessel: (() => void) | null = null
+
+function removeFromRessel() {
+  unbindRessel?.()
+  unbindRessel = null
+  ressel?.remove()
+  ressel = null
+}
+
 /** The bullets fade by the wall clock when no slider is set, and a mask's
  *  resolution is the hour — so re-apply once each hour turns over. */
 let bulletClockTimer: ReturnType<typeof setInterval> | null = null
@@ -772,7 +836,9 @@ function startBulletClock() {
     const hour = new Date().getHours()
     if (hour === bulletClockHour) return
     bulletClockHour = hour
-    if (!serviceTime) applyStations()
+    if (serviceTime) return
+    applyStations()
+    tellRessel()
   }, 60_000)
 }
 
@@ -784,6 +850,7 @@ function stopBulletClock() {
 function teardownPortolanTransit() {
   stopBulletClock()
   cancelResync()
+  removeFromRessel()
   unbindListeners()
   // Not gated on isStyleLoaded() — see styleReady.
   if (map?.style) removeAll()
@@ -828,6 +895,48 @@ function warnOnce(msg: string) {
   if (warnedOnce) return
   warnedOnce = true
   console.info(msg)
+}
+
+/** The place page a tapped stop opens. */
+function targetAt(
+  e: any,
+): { name: string; params: Record<string, string>; query?: Record<string, string> } | null {
+  const target = stopTargetFor(e.features?.[0]?.properties)
+  if (!target) return null
+  // Tapping the merged label asks about the interchange, so the panel is
+  // told to open all of it; tapping one corridor's marker still opens the
+  // single station it sits on.
+  const query = target.complex ? { complex: '1' } : undefined
+  return target.kind === 'osm'
+    ? { name: AppRoute.PLACE, params: { type: target.type, id: target.id }, query }
+    : {
+        name: AppRoute.PLACE_PROVIDER,
+        params: { provider: 'transitland', placeId: target.stopKey },
+        query,
+      }
+}
+
+/** Whether the tap was on a stop that opens a place. */
+function openStop(e: any): boolean {
+  const target = targetAt(e)
+  if (!target || !activeStrategy) return false
+  return activeStrategy.dispatchPoiClick(e, () => router.push(target as any))
+}
+
+function refAt(e: any): PortolanRouteRef | null {
+  const f = e.features?.[0]
+  return routeRefFor(f?.properties, f?.geometry?.coordinates)
+}
+
+async function openRoute(ref: PortolanRouteRef) {
+  const target = await resolveRouteRef(ref)
+  // No feed claims this id here — the pyramid draws a line barrelman has
+  // no timetable for. Nothing to open, and nothing to say about it.
+  if (!target) return
+  router.push({
+    name: AppRoute.TRANSIT_ROUTE,
+    params: { feedId: target.feedId, routeId: target.routeId },
+  })
 }
 
 function bindListeners() {
@@ -883,24 +992,6 @@ function bindListeners() {
   // map, they go dormant while the layers are absent and wake when they
   // re-appear. Which place a feature identifies is decided in
   // lib/transit/portolan/class-groups (pure, tested); this only turns it into a route.
-  const targetAt = (
-    e: any,
-  ): { name: string; params: Record<string, string>; query?: Record<string, string> } | null => {
-    const target = stopTargetFor(e.features?.[0]?.properties)
-    if (!target) return null
-    // Tapping the merged label asks about the interchange, so the panel is
-    // told to open all of it; tapping one corridor's marker still opens the
-    // single station it sits on.
-    const query = target.complex ? { complex: '1' } : undefined
-    return target.kind === 'osm'
-      ? { name: AppRoute.PLACE, params: { type: target.type, id: target.id }, query }
-      : {
-          name: AppRoute.PLACE_PROVIDER,
-          params: { provider: 'transitland', placeId: target.stopKey },
-          query,
-        }
-  }
-
   const onStopEnter = (e: any) => {
     if (
       targetAt(e)
@@ -916,19 +1007,12 @@ function bindListeners() {
     }
   }
   const onStopClick = (e: any) => {
-    if (useMapToolsStore().rawClickCapture) return
-    const target = targetAt(e)
-    if (!target || !activeStrategy) return
-    activeStrategy.dispatchPoiClick(e, () => router.push(target as any))
+    if (!useMapToolsStore().rawClickCapture) openStop(e)
   }
   // Route clicks → the line's own detail, the way tapping a bullet in a
   // station header opens it. The pair that page is keyed by has to be
   // resolved first (portolan-routes), so a hover warms the answer and the
   // tap that follows navigates with nothing in front of it.
-  const refAt = (e: any) => {
-    const f = e.features?.[0]
-    return routeRefFor(f?.properties, f?.geometry?.coordinates)
-  }
 
   /** Whether a stop that would open a place sits under this same point. */
   const stopUnder = (e: any) => {
@@ -953,14 +1037,7 @@ function bindListeners() {
     // pointed at, so a bullet lying under a stop label yields to it —
     // otherwise the two handlers would both navigate, ours last.
     if (stopUnder(e)) return
-    const target = await resolveRouteRef(ref)
-    // No feed claims this id here — the pyramid draws a line barrelman has
-    // no timetable for. Nothing to open, and nothing to say about it.
-    if (!target) return
-    router.push({
-      name: AppRoute.TRANSIT_ROUTE,
-      params: { feedId: target.feedId, routeId: target.routeId },
-    })
+    await openRoute(ref)
   }
 
   boundLayerHandlers = [

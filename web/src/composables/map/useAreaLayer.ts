@@ -1,9 +1,8 @@
 import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-buildings'
 import { useMapStore } from '@/stores/map/map.store'
 import { computed, onUnmounted, watch } from 'vue'
-import { useMapOverlay } from '@/services/map/map-overlay.service'
+import { onOverlaysNeeded, useMapOverlay } from '@/services/map/map-overlay.service'
 import { useThemeStore } from '@/stores/theme.store'
-import { mapEventBus } from '@/lib/event-bus'
 import { themePrimaryHex } from '@/lib/color/theme-color'
 import { AREA_FILL_LAYER_SPEC, AREA_LINE_LAYER_SPEC } from '@/lib/layers/tool-layers'
 
@@ -26,7 +25,7 @@ const DEFAULT_PAINT: AreaLayerPaint = {
 /**
  * Polygons painted in the theme colour while `active` holds. By default each
  * feature shades itself through an `opacity` property. Layers are restored
- * after a basemap swap, which drops them.
+ * after a basemap swap or a change of engine, which drop them.
  */
 export function useAreaLayer(
   ids: AreaLayerIds,
@@ -66,7 +65,7 @@ export function useAreaLayer(
     overlay.paint('line-color', { [ids.line]: color.value })
   }
 
-  function onStyleLoad() {
+  function redraw() {
     if (!active()) return
     overlay.add()
     update()
@@ -80,9 +79,9 @@ export function useAreaLayer(
     if (active()) recolor()
   })
 
-  mapEventBus.on('style.load', onStyleLoad)
+  const stopRedraw = onOverlaysNeeded(redraw)
   onUnmounted(() => {
-    mapEventBus.off('style.load', onStyleLoad)
+    stopRedraw()
     overlay.remove()
   })
 

@@ -1,6 +1,5 @@
 import { onUnmounted, watch } from 'vue'
-import { useMapOverlay } from '@/services/map/map-overlay.service'
-import { mapEventBus } from '@/lib/event-bus'
+import { onOverlaysNeeded, useMapOverlay } from '@/services/map/map-overlay.service'
 import type { LngLatPair } from '@/lib/directions/route-track'
 
 const PROFILE_SOURCE = 'route-insights-profile'
@@ -128,9 +127,9 @@ export function useRouteInsightsLayer(options: RouteInsightsLayerOptions) {
   watch(options.hoverPoint, renderHover, { immediate: true })
   watch(options.color, recolor)
 
-  mapEventBus.on('style.load', renderAll)
+  const stopRedraw = onOverlaysNeeded(renderAll)
   onUnmounted(() => {
-    mapEventBus.off('style.load', renderAll)
+    stopRedraw()
     if (orderFrame !== null) cancelAnimationFrame(orderFrame)
     overlay.remove()
   })

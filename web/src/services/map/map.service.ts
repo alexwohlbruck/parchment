@@ -646,6 +646,7 @@ function mapService() {
 
   /** What an engine without a style can show of the app's own: markers, lines and areas. */
   function onOverlaysReady() {
+    initStep('settings', setConfigProperties)
     initStep('place polygons', () => {
       placePolygonLayerService.initializePlacePolygonLayers(mapStrategy)
       placePolygonLayerService.updatePlacePolygonColors(mapStrategy)

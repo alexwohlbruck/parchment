@@ -56,9 +56,19 @@ export interface ResselCamera {
   setCovered(covered: Partial<Insets>, options?: { move?: boolean }): void
 }
 
+export type ResselNameGroup =
+  | 'places' | 'nature' | 'roads' | 'routes' | 'airports' | 'food' | 'shops' | 'culture'
+  | 'health' | 'transport' | 'outdoors' | 'education' | 'lodging' | 'civic' | 'other'
+
 export interface ResselLook {
   theme: string
   dark: boolean
+  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shadows', boolean>> & {
+    names?: Partial<Record<ResselNameGroup, boolean>>
+  }
+  terrain?: boolean
+  /** `auto` is a globe from afar and flat near the streets. */
+  shape?: 'flat' | 'auto'
 }
 
 export interface ResselHit {

@@ -5,14 +5,16 @@ import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
-import type { ResselHit, ResselLook, ResselModule, ResselOptions, ResselRequest, ScreenPoint } from '@/types/ressel.types'
+import type { ResselHit, ResselLook, ResselModule, ResselNameGroup, ResselOptions, ResselRequest, ScreenPoint } from '@/types/ressel.types'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import {
   type Layer,
   type LngLat,
+  MapProjection,
   type MapSettings,
   type MapStyleId,
   MapTheme,
+  ShadowMode,
 } from '@/types/map.types'
 
 interface ResselStrategyOptions {
@@ -24,7 +26,16 @@ interface ResselStrategyOptions {
   onFailure: () => void
 }
 
-const lookOf = ({ mapStyle, theme }: MapSettings): ResselLook => ({ theme: mapStyle, dark: theme === MapTheme.DARK })
+const lookOf = ({ mapStyle, theme, projection }: MapSettings): ResselLook => ({
+  theme: mapStyle,
+  dark: theme === MapTheme.DARK,
+  shape: projection === MapProjection.GLOBE ? 'auto' : 'flat',
+})
+
+const PLACE_NAMES: ResselNameGroup[] = ['places', 'nature']
+const ROAD_NAMES: ResselNameGroup[] = ['roads', 'routes']
+const TRANSIT_NAMES: ResselNameGroup[] = ['transport', 'airports']
+const POI_NAMES: ResselNameGroup[] = ['food', 'shops', 'culture', 'health', 'outdoors', 'education', 'lodging', 'civic', 'other']
 
 /** Some hosts answer for a missing file with the app's own page, which the engine would take for the file. */
 async function fetchForEngine({ url, signal, priority }: ResselRequest) {
@@ -53,11 +64,14 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
 /**
  * Ressel, an experimental engine that draws its own look of Barrelman's data.
  * It draws the app's line, fill and circle layers with its overlays; symbol and
- * raster layers stay off. It has no switches for buildings, objects, terrain, shadows or label groups yet.
+ * raster layers stay off.
  */
 export class ResselStrategy extends MapStrategy {
   declare mapInstance: ResselMapFacade
   private ownLayers = new Map<string, Layer>()
+  private shown: NonNullable<ResselLook['show']> = {}
+  private terrain?: boolean
+  private applying: Promise<void> | null = null
 
   constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
     super(container, settings)
@@ -89,8 +103,58 @@ export class ResselStrategy extends MapStrategy {
     })
   }
 
-  private async applyLook() {
-    await this.mapInstance.engine?.setLook(lookOf(this.options))
+  /** Changes made together reach the engine as one. */
+  private applyLook(): Promise<void> {
+    return this.applying ??= Promise.resolve().then(() => {
+      this.applying = null
+      return this.mapInstance.engine?.setLook({
+        ...lookOf(this.options),
+        show: this.shown,
+        ...(this.terrain !== undefined && { terrain: this.terrain }),
+      })
+    })
+  }
+
+  private show(change: NonNullable<ResselLook['show']>) {
+    this.shown = { ...this.shown, ...change }
+    void this.applyLook()
+  }
+
+  private showNames(groups: ResselNameGroup[], visible: boolean) {
+    this.show({ names: { ...this.shown.names, ...Object.fromEntries(groups.map(group => [group, visible])) } })
+  }
+
+  setPoiLabels(value: boolean) {
+    this.showNames(POI_NAMES, value)
+  }
+
+  setRoadLabels(value: boolean) {
+    this.showNames(ROAD_NAMES, value)
+  }
+
+  setTransitLabels(value: boolean) {
+    this.showNames(TRANSIT_NAMES, value)
+  }
+
+  setPlaceLabels(value: boolean) {
+    this.showNames(PLACE_NAMES, value)
+  }
+
+  setMap3dBuildings(value: boolean) {
+    this.show({ buildings: value, facades: value, landmarks: value })
+  }
+
+  setMap3dObjects(value: boolean) {
+    this.show({ trees: value })
+  }
+
+  setShadowMode(mode: ShadowMode) {
+    this.show({ shadows: mode !== ShadowMode.OFF })
+  }
+
+  setMap3dTerrain(value: boolean) {
+    this.terrain = value
+    void this.applyLook()
   }
 
   setMapTheme(theme: MapTheme) {
@@ -107,8 +171,10 @@ export class ResselStrategy extends MapStrategy {
     void this.applyLook()
   }
 
-  // The engine has one shape: a globe that is flat close up.
-  setMapProjection() {}
+  setMapProjection(projection: MapProjection) {
+    this.options.projection = projection
+    void this.applyLook()
+  }
 
   setMapLanguage(locale: string) {
     this.mapInstance.engine?.setLanguage([locale.split('-')[0], 'local'])

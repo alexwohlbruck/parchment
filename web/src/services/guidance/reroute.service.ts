@@ -1,6 +1,6 @@
 import { api } from '@/lib/api'
 import type { LngLat } from '@/types/map.types'
-import type { RouteEdgeSegment, RouteInstruction } from '@/types/directions.types'
+import type { RouteEdgeSegment, RouteStructure, RouteInstruction } from '@/types/directions.types'
 import type { RouteMetrics } from '@/lib/guidance/alternatives'
 import type { TripOption } from '@/types/directions.types'
 import { mapCandidate } from '@/lib/directions/trip-response'
@@ -17,6 +17,7 @@ export interface RerouteSegment {
   geometry: LngLat[]
   instructions: RouteInstruction[]
   edgeSegments?: RouteEdgeSegment[]
+  structures?: RouteStructure[]
 }
 
 export function canReroute(mode: string): boolean {

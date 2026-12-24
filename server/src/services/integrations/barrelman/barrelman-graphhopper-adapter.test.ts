@@ -295,6 +295,15 @@ describe('edge segment passthrough', () => {
     })
   })
 
+  test('passes the bridges and tunnels of a path on, and leaves its ground elevation alone', () => {
+    const structures = [{ startDistance: 10, endDistance: 90, kind: 'bridge', layer: 1, ways: [7], deck: 'd', source: 'estimated', profile: [[10, 215, 5], [90, null, 0]] }]
+    const leg = adapt([path({ structures })]).routes[0].legs[0]
+    expect(leg.structures).toEqual(structures as any)
+    expect(leg.geometry.map((c: any) => c.elevation)).toEqual([210, 240])
+    expect(adapt([path({ structures: [] })]).routes[0].legs[0].structures).toEqual([])
+    expect('structures' in adapt([path()]).routes[0].legs[0]).toBe(false)
+  })
+
   test('leaves edgeSegments undefined on a non-enriched path', () => {
     expect(adapt([path()]).routes[0].legs[0].edgeSegments).toBeUndefined()
   })

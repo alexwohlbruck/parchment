@@ -233,6 +233,24 @@ export type StreetNameSource = 'tag' | 'geometry'
 
 export type OverpassKind = 'road' | 'rail'
 
+/** Metres along the segment, above sea level in the terrain's datum, and above the ground; a height is null where not known. */
+export type StructurePoint = [distance: number, height: number | null, above: number | null]
+
+/**
+ * A stretch on a bridge, in a tunnel or under a roof, or on the ground on the way down from a bridge.
+ * The elevation of a segment's points stays the ground's; the path itself runs at `profile`.
+ */
+export interface RouteStructure {
+  startDistance: number // meters from the segment's start
+  endDistance: number
+  kind: 'bridge' | 'tunnel' | 'covered' | 'ground'
+  layer?: number
+  ways: number[] // OSM way ids
+  deck?: string // the bridge deck drawn there
+  source?: 'surveyed' | 'mapped' | 'estimated'
+  profile?: StructurePoint[] // absent where the height is not known
+}
+
 export interface RouteEdgeSegment {
   startDistance: number     // meters from leg start
   endDistance: number       // meters from leg start
@@ -368,6 +386,8 @@ export interface RouteLeg {
 
   // Per-edge surface/road/safety data
   edgeSegments?: RouteEdgeSegment[]
+  /** Absent where they were not looked up; empty where the path stays on the ground. */
+  structures?: RouteStructure[]
 
   // Traffic
   durationInTraffic?: number
@@ -478,6 +498,8 @@ export interface TimelineSegment extends StationGuidance {
 
   // Per-edge surface/road/safety data
   edgeSegments?: RouteEdgeSegment[]
+  /** Absent where they were not looked up; empty where the path stays on the ground. */
+  structures?: RouteStructure[]
 
   // Transit specific
   lineName?: string

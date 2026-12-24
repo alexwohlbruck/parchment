@@ -392,6 +392,7 @@ export function buildTransitSegment(leg: any): TripSegment {
     duration: leg.duration,
     distance,
     geometry,
+    ...(leg.structures && { structures: leg.structures }),
     instructions: [],
     co2: distance * CO2_PER_METER.transit,
     details: { transitDetails },

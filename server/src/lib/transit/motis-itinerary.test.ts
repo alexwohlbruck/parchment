@@ -29,6 +29,9 @@ describe('buildTransitSegment', () => {
     const segment = buildTransitSegment(leg)
 
     expect(segment.co2).toBeCloseTo(5000 * 0.00005, 5) // ~50g/km
+    expect('structures' in segment).toBe(false)
+    const structures = [{ startDistance: 0, endDistance: 5000, kind: 'bridge', layer: 2, ways: [7], deck: 'el', source: 'estimated', profile: [[0, 29, 9], [5000, 29, 9]] }]
+    expect(buildTransitSegment({ ...leg, structures }).structures).toEqual(structures)
     expect(segment.mode).toBe('transit')
   })
 

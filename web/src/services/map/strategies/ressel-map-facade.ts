@@ -95,7 +95,7 @@ export class ResselMapFacade {
       })
       for (const marker of this.markers) marker.attach(engine)
       this.emit('load')
-    }).catch(error => {
+    }, error => {
       if (this.destroyed) return
       console.error('[ressel] could not start', error)
       this.emit('error', { error })

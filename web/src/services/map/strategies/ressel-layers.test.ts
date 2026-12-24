@@ -38,6 +38,14 @@ describe('ResselLayers', () => {
     expect([...drawn.values()].map(({ data }) => data.features)).toEqual([[], []])
   })
 
+  it('leaves out shapes without a place, which the engine refuses', () => {
+    const empty = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } }
+    layers.getSource('area')!.setData(empty)
+    expect(drawn.get('line')!.data.features).toEqual([])
+    layers.getSource('area')!.setData({ type: 'FeatureCollection', features: [empty, area, { ...area, geometry: null }] })
+    expect(drawn.get('fill')!.data.features).toHaveLength(1)
+  })
+
   it('repaints one property and keeps the rest', () => {
     layers.setPaintProperty('line', 'line-gradient', ['interpolate', ['linear'], ['line-progress'], 0, 'red', 1, 'blue'])
     expect(drawn.get('line')!.look.lines).toEqual({ color: '#00f', width: 3, cap: 'round', gradient: [[0, 'red'], [1, 'blue']] })

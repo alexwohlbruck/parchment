@@ -65,12 +65,15 @@ function outline(geometry: any) {
   return geometry
 }
 
+/** Whether a shape has any place at all; Ressel refuses one without. */
+const placed = ({ geometry }: any) => [geometry?.coordinates].flat(Infinity).some(Number.isFinite)
+
 /** GeoJSON as a layer of this type sees it: a line layer draws the outlines of areas. */
 export function overlayData(type: string, data: any): ResselOverlayData {
   const features = data?.type === 'FeatureCollection' ? data.features : data?.type === 'Feature' ? [data] : []
   return {
     type: 'FeatureCollection',
-    features: features.map((feature: any, index: number) => ({
+    features: features.filter(placed).map((feature: any, index: number) => ({
       ...feature,
       id: feature.id ?? index,
       geometry: type === 'line' ? outline(feature.geometry) : feature.geometry,

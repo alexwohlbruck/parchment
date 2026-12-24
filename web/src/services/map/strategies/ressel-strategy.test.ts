@@ -4,12 +4,13 @@ import { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
 import { mapEventBus } from '@/lib/event-bus'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { MapProjection, MapTheme, ShadowMode, type MapEvents, type MapSettings } from '@/types/map.types'
-import type { ResselCameraState, ResselHit, ResselMap, ResselModule, ResselOptions } from '@/types/ressel.types'
+import type { ResselCameraState, ResselHit, ResselMap, ResselModule, ResselOptions, ResselPosition } from '@/types/ressel.types'
 
-const at = { lng: -80.84, lat: 35.22 }
+const at = { lon: -80.84, lat: 35.22 }
+const lngLat = { lng: at.lon, lat: at.lat }
 const cafe: ResselHit = { kind: 'place', key: 'node/12', name: 'Café', at, osm: { type: 'node', id: '12' } }
 const settings = {
-  camera: { center: [at.lng, at.lat], zoom: 14, bearing: 0, pitch: 0 },
+  camera: { center: [at.lon, at.lat], zoom: 14, bearing: 0, pitch: 0 },
   theme: MapTheme.LIGHT,
   mapStyle: 'charlotte',
   projection: MapProjection.MERCATOR,
@@ -24,27 +25,29 @@ function fakeEngine() {
   const map = {
     camera: {
       get state() { return state },
-      covered: { top: 0, right: 0, bottom: 0, left: 0 },
       jump: vi.fn(to => { state = { ...state, ...to } }),
-      ease: vi.fn(),
-      show: vi.fn(),
+      ease: vi.fn(async () => true),
+      fly: vi.fn(async () => true),
+      show: vi.fn(async () => true),
+      frame: vi.fn(() => ({ ...state, zoom: 12 })),
       setCovered: vi.fn(),
     },
     on: vi.fn((event, listener) => { listeners.set(event, listener); return () => {} }),
-    setLook: vi.fn(),
+    setLook: vi.fn(async () => {}),
     setLanguage: vi.fn(),
     attach: vi.fn(() => marker),
-    toScreen: vi.fn(() => null),
-    toPlace: vi.fn(() => null),
-    visibleArea: vi.fn(() => ({ west: 1, south: 2, east: 3, north: 4 })),
-    resize: vi.fn(),
+    project: vi.fn(() => undefined),
+    unproject: vi.fn(() => undefined),
+    visibleArea: vi.fn((): ResselPosition[] => []),
     destroy: vi.fn(),
   } satisfies ResselMap
   const module: ResselModule = {
-    open: vi.fn(async (_canvas, given) => {
-      options = given
-      return map
-    }),
+    Ressel: {
+      open: vi.fn(async (_canvas, given) => {
+        options = given
+        return map
+      }),
+    },
   }
   return {
     module,
@@ -53,8 +56,10 @@ function fakeEngine() {
     options: () => options,
     fire: (event: string, data: unknown) => listeners.get(event)!(data),
     turn: (bearing: number, cause: string) => {
+      listeners.get('camerastart')!({ camera: state, cause })
       state = { ...state, bearing }
       listeners.get('camera')!({ camera: state, cause })
+      listeners.get('cameraend')!({ camera: state, cause })
     },
   }
 }
@@ -90,9 +95,14 @@ describe('ResselStrategy', () => {
     vi.stubGlobal('fetch', fetched)
     create(engine.module)
 
-    await engine.options().fetch('detail/15/1/2')
+    const { signal } = new AbortController()
+    await engine.options().fetch({ url: 'https://api.test/proxy/barrelman/detail/15/1/2', signal, priority: 'low' })
 
-    expect(fetched).toHaveBeenCalledWith('https://api.test/proxy/barrelman/detail/15/1/2', undefined)
+    expect(engine.options().tiles).toBe('https://api.test/proxy/barrelman')
+    expect(fetched).toHaveBeenCalledWith(
+      'https://api.test/proxy/barrelman/detail/15/1/2',
+      { signal, priority: 'low', credentials: 'omit' },
+    )
     expect(engine.options().language).toEqual(['de', 'local'])
   })
 
@@ -107,8 +117,8 @@ describe('ResselStrategy', () => {
     engine.fire('tap', { ...tap, hits: [] })
 
     expect(clicked.mock.calls.map(([event]) => event)).toEqual([
-      { lngLat: at, point: { x: 5, y: 6 }, poi: { poiType: 'node', osmId: '12', name: 'Café' } },
-      { lngLat: at, point: { x: 5, y: 6 } },
+      { lngLat, point: { x: 5, y: 6 }, poi: { poiType: 'node', osmId: '12', name: 'Café' } },
+      { lngLat, point: { x: 5, y: 6 } },
     ])
   })
 
@@ -132,13 +142,10 @@ describe('ResselStrategy', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     engine.turn(10, 'animation')
-    await vi.advanceTimersByTimeAsync(200)
     expect(ended).toHaveBeenCalledOnce()
     expect(rotated).not.toHaveBeenCalled()
 
     engine.turn(20, 'person')
-    engine.turn(30, 'person')
-    await vi.advanceTimersByTimeAsync(200)
     expect(ended).toHaveBeenCalledTimes(2)
     expect(rotated).toHaveBeenCalledOnce()
   })
@@ -146,13 +153,13 @@ describe('ResselStrategy', () => {
   it('hands the engine markers placed before and after it starts, and takes them back', async () => {
     const engine = fakeEngine()
     const strategy = create(engine.module)
-    strategy.addMarker('early', at)
+    strategy.addMarker('early', lngLat)
     await vi.advanceTimersByTimeAsync(0)
-    strategy.addMarker('late', at)
+    strategy.addMarker('late', lngLat)
     expect(engine.map.attach).toHaveBeenCalledTimes(2)
 
     strategy.setMarkerLngLat('early', { lng: 1, lat: 2 })
-    expect(engine.marker.set).toHaveBeenCalledWith({ at: { lng: 1, lat: 2 } })
+    expect(engine.marker.set).toHaveBeenCalledWith({ at: { lon: 1, lat: 2 } })
 
     strategy.destroy()
     expect(engine.marker.remove).toHaveBeenCalledTimes(2)
@@ -172,12 +179,59 @@ describe('ResselStrategy', () => {
 
   it('says so when the engine cannot start, unless the map is already gone', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const broken: ResselModule = { open: () => Promise.reject(new Error('no WebGL2')) }
+    const broken: ResselModule = { Ressel: { open: () => Promise.reject(new Error('no WebGL2')) } }
     const onFailure = vi.fn()
     create(broken, onFailure)
     create(broken, onFailure).destroy()
     await vi.advanceTimersByTimeAsync(0)
 
     expect(onFailure).toHaveBeenCalledOnce()
+  })
+
+  it('gives up when the graphics card is lost for good, not on a failed tile', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const engine = fakeEngine()
+    const onFailure = vi.fn()
+    create(engine.module, onFailure)
+    await vi.advanceTimersByTimeAsync(0)
+
+    engine.fire('error', { error: new Error('refused'), source: 'tiles' })
+    expect(onFailure).not.toHaveBeenCalled()
+    engine.fire('error', { error: new Error('lost'), source: 'graphics' })
+    expect(onFailure).toHaveBeenCalledOnce()
+  })
+
+  it('frames an area beside panels, and leaves the covered part as it was', async () => {
+    const engine = fakeEngine()
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    strategy.mapInstance.setPadding({ left: 100 })
+    const { camera } = engine.map
+
+    strategy.fitBounds({ minLng: 1, minLat: 2, maxLng: 3, maxLat: 4 }, { padding: { left: 200, bottom: 50 } })
+
+    expect(camera.frame).toHaveBeenCalledWith(
+      { west: 1, south: 2, east: 3, north: 4 },
+      { bearing: 0, pitch: 0, maxZoom: undefined, margin: 0 },
+    )
+    expect(camera.setCovered.mock.calls.slice(-2)).toEqual([
+      [{ top: 0, right: 0, bottom: 50, left: 300 }, { move: false }],
+      [{ top: 0, right: 0, bottom: 0, left: 100 }, { move: false }],
+    ])
+    // The panel is on the left, so the camera looks left of the area's middle.
+    const [to] = camera.fly.mock.calls[0] as unknown as [ResselCameraState]
+    expect(to.zoom).toBe(12)
+    expect(to.center.lon).toBeLessThan(at.lon)
+    expect(to.center.lat).toBeLessThan(at.lat)
+  })
+
+  it('reads bounds across the date line as one stretch', async () => {
+    const engine = fakeEngine()
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.camera.jump({ center: { lon: 179, lat: 0 } })
+    engine.map.visibleArea.mockReturnValue([{ lon: 177, lat: -1 }, { lon: -179, lat: 1 }])
+
+    expect(strategy.mapInstance.getBounds()!.toArray()).toEqual([[177, -1], [181, 1]])
   })
 })

@@ -1,9 +1,14 @@
 /** The part of the Ressel engine's module the app uses. The engine is not a dependency: see `lib/map/ressel/load-ressel.ts`. */
-import type { LngLat } from '@/types/map.types'
 
 export interface ScreenPoint {
   x: number
   y: number
+}
+
+/** Degrees. */
+export interface ResselPosition {
+  lon: number
+  lat: number
 }
 
 export interface Insets {
@@ -22,97 +27,121 @@ export interface ResselBounds {
 
 /** Zoom counts 512-pixel tiles; bearing is clockwise from north. The centre is the middle of the uncovered part of the screen. */
 export interface ResselCameraState {
-  center: LngLat
+  center: ResselPosition
   zoom: number
   bearing: number
   pitch: number
 }
 
-export interface ResselMove {
+/** `margin` is kept free on every side. Bearing and pitch stay as they are when left out. */
+export interface ResselFrame {
   seconds?: number
+  margin?: number
   maxZoom?: number
-  margin?: Partial<Insets>
   bearing?: number
   pitch?: number
 }
 
+/** Moves resolve to false when something else took over. */
 export interface ResselCamera {
   readonly state: ResselCameraState
-  readonly covered: Insets
   /** Immediate: `state` is the new camera when it returns. */
   jump(to: Partial<ResselCameraState>): void
-  ease(to: Partial<ResselCameraState>, move?: ResselMove): void
-  show(what: ResselBounds | LngLat, move?: ResselMove): void
-  /** Screen edges hidden under the app's own panels. */
-  setCovered(covered: Partial<Insets>): void
+  ease(to: Partial<ResselCameraState>, move?: { seconds?: number }): Promise<boolean>
+  fly(to: Partial<ResselCameraState>, move?: { seconds?: number }): Promise<boolean>
+  show(what: ResselBounds, frame?: ResselFrame): Promise<boolean>
+  /** The camera `show` would go to. */
+  frame(what: ResselBounds, frame?: ResselFrame): ResselCameraState
+  /** Screen edges hidden under the app's own panels; with `move: false` the picture stays where it is. */
+  setCovered(covered: Partial<Insets>, options?: { move?: boolean }): void
 }
 
 export interface ResselLook {
   theme: string
   dark: boolean
-  globe: boolean
-  buildings: boolean
-  objects: boolean
-  terrain: boolean
-  shadows: boolean
-  labels: { places: boolean; roads: boolean; settlements: boolean; transit: boolean }
 }
 
-export type ResselHit = {
-  kind: string
+export interface ResselHit {
+  kind: 'place' | 'label' | 'building' | 'overlay' | 'route' | 'vehicle' | 'line' | 'station'
   key: string
   name?: string
-  at: LngLat
+  at: ResselPosition
+  /** Only on a place. */
   osm?: { type: 'node' | 'way' | 'relation'; id: string }
 }
 
+export interface ResselCameraEvent {
+  camera: ResselCameraState
+  cause: 'person' | 'animation' | 'follow' | 'app'
+}
+
+export interface ResselPointerEvent {
+  screen: ScreenPoint
+  /** Absent in the sky. */
+  at?: ResselPosition
+  hits: ResselHit[]
+  pointer: 'touch' | 'pen' | 'mouse'
+}
+
 export interface ResselEvents {
-  camera: { camera: ResselCameraState; cause: 'person' | 'animation' | 'follow' | 'app' }
-  tap: { hits: ResselHit[]; at: LngLat; screen: ScreenPoint }
+  camerastart: ResselCameraEvent
+  camera: ResselCameraEvent
+  cameraend: ResselCameraEvent
+  tap: ResselPointerEvent
   /** A long press or a right click. */
-  press: { at: LngLat; screen: ScreenPoint; pointer: 'touch' | 'pen' | 'mouse' }
+  press: ResselPointerEvent
+  /** `source` is `graphics` when the engine gave up on the graphics card. */
+  error: { error: Error; source?: string }
 }
 
 export interface ResselMarkerState {
-  at: LngLat
+  at: ResselPosition
   stand: 'ground' | 'surface'
   anchor: 'center' | 'bottom'
   draggable: boolean
   heading: number
   turnsWith: 'map' | 'screen'
-  offset: ScreenPoint
+  offset: [x: number, y: number]
 }
 
 export interface ResselMarker {
-  readonly at: LngLat
+  readonly at: ResselPosition
   set(change: Partial<ResselMarkerState>): void
-  on(event: 'drag' | 'dragend', listener: (event: { at: LngLat }) => void): () => void
+  on(event: 'drag' | 'dragend', listener: (event: { at: ResselPosition }) => void): () => void
   remove(): void
 }
 
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
-  setLook(look: Partial<ResselLook>): void
+  setLook(look: ResselLook): Promise<void>
   setLanguage(languages: string[]): void
-  attach(element: HTMLElement, state: Partial<ResselMarkerState> & { at: LngLat }): ResselMarker
-  /** Null where the place is not on screen, such as behind the globe. */
-  toScreen(at: LngLat): ScreenPoint | null
-  /** Null above the horizon. */
-  toPlace(point: ScreenPoint): LngLat | null
-  visibleArea(): ResselBounds
-  resize(): void
+  attach(element: HTMLElement, state: Partial<ResselMarkerState> & { at: ResselPosition }): ResselMarker
+  /** Undefined where the place is not on screen, such as behind the globe. */
+  project(at: ResselPosition): ScreenPoint | undefined
+  /** Undefined above the horizon. */
+  unproject(point: ScreenPoint): ResselPosition | undefined
+  /** Outline of the ground in the uncovered part of the screen. */
+  visibleArea(): ResselPosition[]
   destroy(): void
 }
 
+export interface ResselRequest {
+  url: string
+  signal: AbortSignal
+  priority: 'high' | 'low'
+}
+
 export interface ResselOptions {
-  /** Answers every request for map data; addresses are relative to the tile server's root. */
-  fetch(address: string, init?: RequestInit): Promise<Response>
+  /** Answers every request of the engine, its own files included. */
+  fetch(request: ResselRequest): Promise<Response>
+  /** Root of the tile server's addresses. */
+  tiles: string
   camera: ResselCameraState
   look: ResselLook
   language: string[]
 }
 
 export interface ResselModule {
-  open(canvas: HTMLCanvasElement, options: ResselOptions): Promise<ResselMap>
+  Ressel: { open(canvas: HTMLCanvasElement, options: ResselOptions): Promise<ResselMap> }
 }

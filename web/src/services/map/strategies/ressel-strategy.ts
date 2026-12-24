@@ -9,9 +9,7 @@ import {
   type LngLat,
   type MapSettings,
   type MapStyleId,
-  MapProjection,
   MapTheme,
-  ShadowMode,
 } from '@/types/map.types'
 
 interface ResselStrategyOptions {
@@ -25,8 +23,8 @@ interface ResselStrategyOptions {
 
 /**
  * Ressel, an experimental engine that draws its own look of Barrelman's data.
- * It has no style spec, so the app's style-layer overlays stay off; the
- * basemap, place taps and DOM markers work.
+ * It has no style spec, so the app's style-layer overlays stay off, and it has
+ * no switches for buildings, objects, terrain, shadows or label groups yet.
  */
 export class ResselStrategy extends MapStrategy {
   declare mapInstance: ResselMapFacade
@@ -34,11 +32,12 @@ export class ResselStrategy extends MapStrategy {
   constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
     super(container, settings)
     const camera = settings.camera
-    const [lng, lat] = resolveMapCenter(camera?.center)
+    const [lon, lat] = resolveMapCenter(camera?.center)
     this.mapInstance = new ResselMapFacade(container, module, {
-      fetch: (address, init) => fetch(`${tileRoot}/${address}`, init),
+      fetch: ({ url, signal, priority }) => fetch(url, { signal, priority, credentials: 'omit' }),
+      tiles: tileRoot,
       camera: {
-        center: { lng, lat },
+        center: { lon, lat },
         zoom: camera?.zoom ?? 2,
         bearing: camera?.bearing ?? 0,
         pitch: camera?.pitch ?? 0,
@@ -73,44 +72,25 @@ export class ResselStrategy extends MapStrategy {
   }
 
   private look(): ResselLook {
-    const { options } = this
-    return {
-      theme: options.mapStyle,
-      dark: options.theme === MapTheme.DARK,
-      globe: options.projection === MapProjection.GLOBE,
-      buildings: options.buildings3d !== false,
-      objects: options.objects3d !== false,
-      terrain: !!options.terrain3d,
-      shadows: options.shadows !== ShadowMode.OFF,
-      labels: {
-        places: options.poiLabels !== false,
-        roads: options.roadLabels !== false,
-        settlements: options.placeLabels !== false,
-        transit: options.transitLabels !== false,
-      },
-    }
+    return { theme: this.options.mapStyle, dark: this.options.theme === MapTheme.DARK }
   }
 
   private applyLook() {
-    this.mapInstance.engine?.setLook(this.look())
+    void this.mapInstance.engine?.setLook(this.look())
   }
 
-  private change(change: Partial<MapSettings>) {
-    Object.assign(this.options, change)
+  setMapTheme(theme: MapTheme) {
+    this.options.theme = theme
     this.applyLook()
   }
 
-  setMapTheme(theme: MapTheme) { this.change({ theme }) }
-  setMapStyle(mapStyle: MapStyleId) { this.change({ mapStyle }) }
-  setMapProjection(projection: MapProjection) { this.change({ projection }) }
-  setMap3dBuildings(buildings3d: boolean) { this.change({ buildings3d }) }
-  setMap3dObjects(objects3d: boolean) { this.change({ objects3d }) }
-  setMap3dTerrain(terrain3d: boolean) { this.change({ terrain3d }) }
-  setShadowMode(shadows: ShadowMode) { this.change({ shadows }) }
-  setPoiLabels(poiLabels: boolean) { this.change({ poiLabels }) }
-  setRoadLabels(roadLabels: boolean) { this.change({ roadLabels }) }
-  setPlaceLabels(placeLabels: boolean) { this.change({ placeLabels }) }
-  setTransitLabels(transitLabels: boolean) { this.change({ transitLabels }) }
+  setMapStyle(mapStyle: MapStyleId) {
+    this.options.mapStyle = mapStyle
+    this.applyLook()
+  }
+
+  // The engine has one shape: a globe that is flat close up.
+  setMapProjection() {}
 
   setMapLanguage(locale: string) {
     this.mapInstance.engine?.setLanguage([locale.split('-')[0], 'local'])

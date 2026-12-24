@@ -41180,6 +41180,172 @@
         }
       }
     },
+    "/offline/corridor": {
+      "post": {
+        "parameters": [],
+        "operationId": "postOfflineCorridor",
+        "tags": [
+          "Offline"
+        ],
+        "summary": "Driving corridor package",
+        "description": "A driving street graph (`profile: \"driving\"`) around the route and its destination, with one-way, road class, speed limit and turn restrictions, so the app can reroute a missed turn without a connection. The route is thinned to a point every 25 m and cut after 80 km.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/osm/presets/search": {
       "get": {
         "parameters": [

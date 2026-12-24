@@ -11,6 +11,7 @@ function fakeMap() {
   const handlers: Record<string, (e: unknown) => void> = {}
   const source = { setData: vi.fn() }
   const map = {
+    style: {},
     getStyle: () => ({ layers: [] }),
     addSource: vi.fn(),
     addLayer: vi.fn(),

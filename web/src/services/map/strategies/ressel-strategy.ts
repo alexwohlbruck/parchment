@@ -76,6 +76,7 @@ export class ResselStrategy extends MapStrategy {
   private ownLayers = new Map<string, Layer>()
   private shown: NonNullable<ResselLook['show']> = {}
   private terrain?: boolean
+  private stopViewSettled: () => void
   private guiding = false
   private guided: ResselGuidanceRoute | null = null
   private applying: Promise<void> | null = null
@@ -93,7 +94,7 @@ export class ResselStrategy extends MapStrategy {
     })
     this.mapInstance.on('error', onFailure)
     this.mapInstance.on('move', () => mapEventBus.emit('move', this.camera()))
-    onViewSettled(this.mapInstance as any, () => mapEventBus.emit('moveend', this.camera()))
+    this.stopViewSettled = onViewSettled(this.mapInstance as any, () => mapEventBus.emit('moveend', this.camera()))
     this.mapInstance.on('rotateend', () => mapEventBus.emit('rotateend', this.camera()))
     this.mapInstance.on('tap', event => this.tapped(event))
     this.mapInstance.on('contextmenu', ({ lngLat, point, pointer }) => this.emitContextMenu(lngLat, point, pointer))
@@ -256,6 +257,7 @@ export class ResselStrategy extends MapStrategy {
   }
 
   destroy() {
+    this.stopViewSettled()
     for (const id of [...this.markers.keys()]) this.removeMarker(id)
     this.mapInstance.remove()
   }

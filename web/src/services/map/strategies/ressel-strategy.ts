@@ -4,7 +4,7 @@ import { mapEventBus } from '@/lib/event-bus'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
-import type { ResselHit, ResselLook, ResselModule, ScreenPoint } from '@/types/ressel.types'
+import type { ResselHit, ResselLook, ResselModule, ResselOptions, ScreenPoint } from '@/types/ressel.types'
 import {
   type LngLat,
   type MapSettings,
@@ -21,6 +21,26 @@ interface ResselStrategyOptions {
   onFailure: () => void
 }
 
+const lookOf = ({ mapStyle, theme }: MapSettings): ResselLook => ({ theme: mapStyle, dark: theme === MapTheme.DARK })
+
+/** What the engine opens with, for the app's settings. `tileRoot` has no trailing slash. */
+export function resselOptions(settings: MapSettings, tileRoot: string, language?: string): ResselOptions {
+  const { camera } = settings
+  const [lon, lat] = resolveMapCenter(camera?.center)
+  return {
+    fetch: ({ url, signal, priority }) => fetch(url, { signal, priority, credentials: 'omit' }),
+    tiles: tileRoot,
+    camera: {
+      center: { lon, lat },
+      zoom: camera?.zoom ?? 2,
+      bearing: camera?.bearing ?? 0,
+      pitch: camera?.pitch ?? 0,
+    },
+    look: lookOf(settings),
+    language: language ? [language, 'local'] : ['local'],
+  }
+}
+
 /**
  * Ressel, an experimental engine that draws its own look of Barrelman's data.
  * It has no style spec, so the app's style-layer overlays stay off, and it has
@@ -31,20 +51,7 @@ export class ResselStrategy extends MapStrategy {
 
   constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
     super(container, settings)
-    const camera = settings.camera
-    const [lon, lat] = resolveMapCenter(camera?.center)
-    this.mapInstance = new ResselMapFacade(container, module, {
-      fetch: ({ url, signal, priority }) => fetch(url, { signal, priority, credentials: 'omit' }),
-      tiles: tileRoot,
-      camera: {
-        center: { lon, lat },
-        zoom: camera?.zoom ?? 2,
-        bearing: camera?.bearing ?? 0,
-        pitch: camera?.pitch ?? 0,
-      },
-      look: this.look(),
-      language: language ? [language, 'local'] : ['local'],
-    })
+    this.mapInstance = new ResselMapFacade(container, module, resselOptions(settings, tileRoot, language))
 
     if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
 
@@ -71,12 +78,8 @@ export class ResselStrategy extends MapStrategy {
     })
   }
 
-  private look(): ResselLook {
-    return { theme: this.options.mapStyle, dark: this.options.theme === MapTheme.DARK }
-  }
-
   private applyLook() {
-    void this.mapInstance.engine?.setLook(this.look())
+    void this.mapInstance.engine?.setLook(lookOf(this.options))
   }
 
   setMapTheme(theme: MapTheme) {

@@ -124,6 +124,7 @@
 
 ### Fixed
 * Android Auto, CarPlay and iPhone: your car stays on the street you're driving on, stray GPS readings no longer throw it off, and it keeps pace through tunnels.
+* iPhone and Android: on the subway, stops count down more reliably underground. A wait at a signal no longer counts as a station, and live delays keep your arrival time right.
 * Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.
 * CarPlay: drag the map with your finger, and it coasts when you flick it. In Move map, Done takes you back to your buttons.
 * Wear OS: while you wait for a late bus or train, the arrival time moves with it, and progress no longer resets after a reroute.

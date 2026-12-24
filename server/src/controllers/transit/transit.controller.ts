@@ -183,6 +183,8 @@ app.get('/boarding-candidates', async ({ query, set }) => {
       + 'in the leg\'s direction, and runs of other routes that also call at the alighting stop. Each lists the '
       + 'given later stops it calls at (`calls`, at most ten sampled, the alighting stop always kept), so an express '
       + 'can be told from a local, and carries its live `position` when the feed publishes vehicle positions. '
+      + 'A position may name the stop the vehicle is by (`stopId`, `status`: `STOPPED_AT`, `INCOMING_AT` or `IN_TRANSIT_TO`); '
+      + '`estimated: true` means its coordinates were worked out from that stop and predicted times, as for the NYC subway. '
       + '`stops` names the later stops whose boards could be read: a run missing from one of those does not call there.',
   },
 })

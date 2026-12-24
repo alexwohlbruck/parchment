@@ -28,6 +28,7 @@ nonisolated final class GuidanceMotionSource: @unchecked Sendable {
         }
         guard motion.isDeviceMotionAvailable else { return }
         motion.deviceMotionUpdateInterval = 1 / Self.hz
+        let epochOffset = Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime
         motion.startDeviceMotionUpdates(to: queue) { [weak self] data, _ in
             guard let self, let data else { return }
             let g = Self.gravity
@@ -36,7 +37,7 @@ nonisolated final class GuidanceMotionSource: @unchecked Sendable {
                          z: -(data.gravity.z + data.userAcceleration.z) * g)
             let r = data.rotationRate
             let degrees = 180 / Double.pi
-            let sample = MotionSample(t: Date().timeIntervalSince1970, accelWithGravity: a,
+            let sample = MotionSample(t: data.timestamp + epochOffset, accelWithGravity: a,
                                       rotationRate: Vec3(x: r.x * degrees, y: r.y * degrees, z: r.z * degrees), pressure: pressure)
             DispatchQueue.main.async { self.onSample?(sample) }
         }

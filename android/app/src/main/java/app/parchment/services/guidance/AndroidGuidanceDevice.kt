@@ -43,6 +43,7 @@ class AndroidGuidanceDevice(
     private val location = GuidanceLocationSource(context)
     private val motion = GuidanceMotionSource(context)
     private val snapshots = GuidanceSnapshots(context)
+    private val wakeLock = RideWakeLock(context)
 
     /** Debug builds: replaces the device's fixes with a drive along the guided route. */
     var simulation: SimulatedLocation? = null
@@ -80,6 +81,8 @@ class AndroidGuidanceDevice(
     }
 
     override fun stopMotion() = motion.stop()
+
+    override fun keepAwake(awake: Boolean) = wakeLock.hold(awake)
 
     override fun speak(text: String, options: SpeechOptions) = speech.speak(text, options)
 

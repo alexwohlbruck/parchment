@@ -184,6 +184,9 @@ interface GuidanceDevice {
     fun saveSnapshot(snapshot: GuidanceSnapshot?)
     /** The device's last position before guidance asked for any. */
     fun lastKnownFix(): Fix? = null
+
+    /** Keeps the processor running with the screen off, so motion and the guidance tick go on without fixes. */
+    fun keepAwake(awake: Boolean) = Unit
 }
 
 private const val PROGRESS_INTERVAL_MS = 250L
@@ -278,6 +281,7 @@ class GuidanceStore(
         override fun forgetSpoken(predicate: (String) -> Boolean) {
             spokenTransit.removeAll(predicate)
         }
+        override fun keepAwake(awake: Boolean) = device.keepAwake(awake)
     }, t, now)
 
     val roaming = RoamSession(scope, object : RoamHost {
@@ -392,6 +396,7 @@ class GuidanceStore(
         locationOffTimer = null
         device.stopLocation()
         device.stopMotion()
+        device.keepAwake(false)
         device.releaseSpeech()
         device.stopBackground()
         device.saveSnapshot(null)
@@ -465,7 +470,10 @@ class GuidanceStore(
 
     private fun startSensors() {
         applyInterval(fixIntervalMs)
-        device.startMotion(background = !device.isForeground) { sample -> engine?.pushMotion(sample) }
+        device.startMotion(background = !device.isForeground) { sample ->
+            engine?.pushMotion(sample)
+            transit.pushMotion(sample)
+        }
     }
 
     private fun applyInterval(ms: Long) {

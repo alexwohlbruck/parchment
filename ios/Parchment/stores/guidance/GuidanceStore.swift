@@ -106,6 +106,8 @@ final class GuidanceStore {
     let stationGuide = StationGuideStore()
     @ObservationIgnored private let background = GuidanceBackgroundSession.shared
     @ObservationIgnored private let reroutes = RerouteService.shared
+    @ObservationIgnored private let corridor = TripCorridor()
+    @ObservationIgnored private var corridorCheckedAt = -Double.infinity
     @ObservationIgnored private let liveActivity = GuidanceLiveActivity()
     @ObservationIgnored private let preferences = NavigationPreferencesStore.shared
     @ObservationIgnored private var engine: GuidanceEngine?
@@ -147,6 +149,8 @@ final class GuidanceStore {
 
     /// Re-plans while off route, at most this often.
     static let rerouteGap: TimeInterval = 10
+    /// How often the corridor is checked against the route ahead.
+    static let corridorCheckGap: TimeInterval = 30
     /// Final arrival ends guidance after this long.
     static let autoEndDelay: TimeInterval = 8
     /// Waiting at a leg end for Continue, before guidance ends.
@@ -195,6 +199,9 @@ final class GuidanceStore {
         liveActivity.start(destination: destination ?? t("guidance.arrival.destination"), mode: next.mode)
         voice?.started(next)
         GuidanceSnapshot.write(next)
+        corridor.clear()
+        corridor.follow(route, s: 0)
+        corridorCheckedAt = clock
         startTicker()
         #if DEBUG
         if let speed = DeveloperSettings.shared.replaySpeed { replay(route, speed: speed) }
@@ -217,6 +224,7 @@ final class GuidanceStore {
         voice?.stopped()
         GuidanceSnapshot.clear()
         RoutePrefetchService.shared.stop()
+        corridor.clear()
         session = nil
         roam = nil
         engine = nil
@@ -308,7 +316,7 @@ final class GuidanceStore {
         switch StartCorridor.joinPlan(session.segments.map(RouteSegment.init), position: fix.position, accuracy: fix.accuracy) {
         case .onRoute: break
         case .join(let index):
-            reroute(segmentIndex: index, from: fix)
+            reroute(segmentIndex: index, from: fix, local: false)
         case .away:
             status = .away
         }
@@ -342,6 +350,10 @@ final class GuidanceStore {
         guard status != .arrived, status != .away else { return publish() }
         RoutePrefetchService.shared.update(route: session.route, s: puck.s, mode: session.route.segment(at: puck.s)?.mode ?? session.mode,
                                            zoom: WindowRegistry.shared.guidanceScope.map.engine?.cameraState?.zoom)
+        if now - corridorCheckedAt > Self.corridorCheckGap {
+            corridorCheckedAt = now
+            corridor.follow(session.route, s: puck.s)
+        }
 
         if isOffRoute, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
             let origin = Reroute.puckOrigin(puck)
@@ -477,7 +489,8 @@ final class GuidanceStore {
 
     // MARK: Rerouting
 
-    private func reroute(segmentIndex: Int, from fix: Fix) {
+    /// A driving reroute shows the corridor's route at once, then the server's only if it is better (14i).
+    private func reroute(segmentIndex: Int, from fix: Fix, local allowLocal: Bool = true) {
         guard let session, session.segments.indices.contains(segmentIndex),
               let destination = session.segments[segmentIndex].geometry.last
         else { return }
@@ -487,6 +500,13 @@ final class GuidanceStore {
         lastRerouteAt = clock
         status = .rerouting
         voice?.rerouting()
+        let local = allowLocal ? CorridorReroute.shown(route: session.route, index: segmentIndex, segment: session.segments[segmentIndex],
+                                                       fromS: puck?.s ?? 0, fix: fix, destination: destination, reroute: corridor.reroute) : nil
+        if let local {
+            splice(local.patch, at: segmentIndex, into: session)
+            status = .navigating
+        }
+        let shown = self.session?.route
         let preferences = routingPreferences(for: mode)
         Task { [weak self, reroutes] in
             let fresh = try? await reroutes.reroute(position: fix.position, heading: fix.heading, speed: fix.speed,
@@ -495,7 +515,8 @@ final class GuidanceStore {
             self.rerouting = false
             if self.status == .rerouting { self.status = .navigating }
             guard let fresh else { return }
-            self.splice(fresh, at: segmentIndex, into: current)
+            guard let local else { return self.splice(fresh, at: segmentIndex, into: current) }
+            if current.route == shown, local.replaced(by: fresh) { self.splice(fresh, at: 0, into: current) }
         }
     }
 
@@ -526,6 +547,7 @@ final class GuidanceStore {
         engine?.setRoute(current.route)
         turnAroundWatch = TurnAroundWatch()
         if let lastFix { engine?.pushFix(lastFix, now: clock) }
+        corridor.follow(current.route, s: 0)
         GuidanceSnapshot.write(current)
     }
 

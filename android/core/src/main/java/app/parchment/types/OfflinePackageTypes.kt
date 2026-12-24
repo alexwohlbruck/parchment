@@ -89,6 +89,10 @@ data class StreetsPackage(
     val edges: List<Long> = emptyList(),
     val shapes: List<Long> = emptyList(),
     val names: List<String> = emptyList(),
+    /** `driving` for a route corridor; absent for a saved area's walk and bike graph. */
+    val profile: String? = null,
+    /** Flat records of [StreetFlags.RESTRICTION_STRIDE]: from edge, to edge, kind (0 no, 1 only). */
+    val restrictions: List<Int> = emptyList(),
 )
 
 object StreetFlags {
@@ -100,5 +104,30 @@ object StreetFlags {
     const val BIKE_LANE = 32
     const val CAR_FREE = 64
     const val BUSY = 128
+    const val CAR = 256
+    const val CAR_FORWARD_ONLY = 512
+    const val CAR_BACKWARD_ONLY = 1024
+    const val ROAD_CLASS_SHIFT = 11
+    const val ROAD_CLASS_MASK = 0xF
+    const val MAXSPEED_SHIFT = 15
+    const val MAXSPEED_MASK = 0xFF
     const val EDGE_STRIDE = 6
+    const val RESTRICTION_STRIDE = 3
+    const val RESTRICTION_NO = 0
+    const val RESTRICTION_ONLY = 1
+}
+
+/** `STREET_FLAGS` road classes, in bits 11–14 of a driving edge's flags. */
+object RoadClass {
+    const val OTHER = 0
+    const val MOTORWAY = 1
+    const val TRUNK = 2
+    const val PRIMARY = 3
+    const val SECONDARY = 4
+    const val TERTIARY = 5
+    const val UNCLASSIFIED = 6
+    const val RESIDENTIAL = 7
+    const val LIVING_STREET = 8
+    const val SERVICE = 9
+    const val LINK = 10
 }

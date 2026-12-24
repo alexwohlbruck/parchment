@@ -34,6 +34,7 @@ import { HANDLE, USER } from './account'
 import { fixtureSeed } from './identity'
 import { DISCOVERY_PLACE } from './fixtures/locations'
 import { handle } from './server'
+import { MAXSPEED_SHIFT, STREET_EDGE_STRIDE, STREET_FLAGS } from '../../server/src/types/offline-package.types'
 
 const ORIGIN = 'http://localhost:8790'
 const call = (path: string, init?: RequestInit) =>
@@ -376,6 +377,35 @@ describe('offline packages', () => {
   test('a malformed box is refused', async () => {
     expect((await call('/offline/places?bbox=charlotte')).status).toBe(422)
     expect((await call(`/offline/timetable?bbox=${BBOX}&days=30`)).status).toBe(422)
+  })
+
+  test('the driving corridor has a one-way, a way back to the route and a banned left', async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch')
+    const geometry = [{ lat: 35.2474, lng: -80.8107 }, { lat: 35.2393, lng: -80.8198 }]
+    const pack = await json('/offline/corridor', { method: 'POST', body: JSON.stringify({ geometry }) })
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(pack.profile).toBe('driving')
+    const edges = Array.from({ length: pack.edges.length / STREET_EDGE_STRIDE }, (_, e) => {
+      const [from, to, , flags, name] = pack.edges.slice(e * STREET_EDGE_STRIDE, (e + 1) * STREET_EDGE_STRIDE)
+      return { from, to, flags, name: pack.names[name] as string }
+    })
+    const named = (name: string) => edges.find(e => e.name === name)!
+    expect(edges.every(e => e.flags & STREET_FLAGS.CAR)).toBe(true)
+    expect(named('East 35th Street').flags & STREET_FLAGS.CAR_FORWARD_ONLY).toBeTruthy()
+    expect(named('Yadkin Avenue').flags & (STREET_FLAGS.CAR_FORWARD_ONLY | STREET_FLAGS.CAR_BACKWARD_ONLY)).toBe(0)
+    expect(named('North Davidson Street').flags >> MAXSPEED_SHIFT).toBe(56)
+    const [from, to, kind] = pack.restrictions
+    expect(edges[from].name).toBe('North Davidson Street')
+    expect(edges[to].name).toBe('East 34th Street')
+    expect(edges[to].from).toBe(edges[from].to)
+    expect(kind).toBe(0)
+  })
+
+  test('a corridor with one point or a radius out of range is refused', async () => {
+    const one = [{ lat: 35.2474, lng: -80.8107 }]
+    expect((await call('/offline/corridor', { method: 'POST', body: JSON.stringify({ geometry: one }) })).status).toBe(422)
+    const two = [...one, { lat: 35.2393, lng: -80.8198 }]
+    expect((await call('/offline/corridor', { method: 'POST', body: JSON.stringify({ geometry: two, radius: 50 }) })).status).toBe(422)
   })
 })
 

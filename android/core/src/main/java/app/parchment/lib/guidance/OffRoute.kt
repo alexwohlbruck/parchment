@@ -22,6 +22,8 @@ data class OffRouteInput(
     val distanceToManeuver: Double,
     /** Metres moved since the previous fix. */
     val moved: Double = 0.0,
+    /** Fix course minus the bearing of the route just ahead of the match, which a missed turn points away from. */
+    val courseErrorAhead: Double? = courseError,
 )
 
 data class OffRouteOptions(
@@ -42,6 +44,10 @@ data class OffRouteOptions(
     val looseCourseSpeed: Double = 2.0,
     /** Metres driven away from the route, outside [snapRadius], that count as a detour. */
     val detourDistance: Double = 60.0,
+    /** Above this speed, a course [turnOffCourse] off the route's with the offset growing is a turn off it. */
+    val turnOffSpeed: Double = 6.0,
+    val turnOffCourse: Double = 50.0,
+    val turnOffFixes: Int = 2,
 )
 
 val DEFAULT_OFF_ROUTE_OPTIONS = OffRouteOptions()
@@ -58,6 +64,7 @@ private val MODE_OFF_ROUTE_OPTIONS = mapOf(
         departureReach = 150.0,
         snapRadius = 15.0,
         detourDistance = 40.0,
+        turnOffSpeed = Double.POSITIVE_INFINITY,
     ),
     "walking" to DEFAULT_OFF_ROUTE_OPTIONS.copy(
         minRadius = 20.0,
@@ -72,6 +79,7 @@ private val MODE_OFF_ROUTE_OPTIONS = mapOf(
         snapRadius = 15.0,
         looseCourseSpeed = 0.8,
         detourDistance = 30.0,
+        turnOffSpeed = Double.POSITIVE_INFINITY,
     ),
 )
 
@@ -91,6 +99,8 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
     private var divergingFixes = 0
     private var agreeingFixes = 0
     private var detoured = 0.0
+    private var lastOffset: Double? = null
+    private var turningOff = 0
     /** Closest the traveller has come to the route while inside the departure grace. */
     private var departureOffset = Double.POSITIVE_INFINITY
 
@@ -110,6 +120,7 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         val radius = radius(input.accuracy, input.distanceToManeuver)
         val snap = snapRadius(input.accuracy)
         val diverging = diverging(input, snap)
+        val turnedOff = turnedOff(input, snap)
 
         if (isOffRoute) {
             val back = input.offset < min(radius * options.rejoinFraction, snap) && !diverging
@@ -140,11 +151,23 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
 
         val needed = max(options.minStrikes, (input.accuracy / 4).roundToInt())
         val detour = detoured >= options.detourDistance && input.offset > snap
-        if (strikes >= needed || detour) {
+        if (strikes >= needed || detour || turnedOff) {
             isOffRoute = true
             rejoinStreak = 0
         }
         return isOffRoute
+    }
+
+    /** Driving away from the line at speed on a course that isn't the route's, outside a maneuver's zone. */
+    private fun turnedOff(input: OffRouteInput, snap: Double): Boolean {
+        val growing = lastOffset?.let { input.offset > it + OFFSET_GROWTH } ?: false
+        lastOffset = input.offset
+        val course = input.courseErrorAhead
+        val speed = input.speed
+        val away = course != null && speed != null && speed > options.turnOffSpeed && abs(course) > options.turnOffCourse &&
+            input.offset > snap && growing && input.distanceToManeuver > options.maneuverZone
+        turningOff = if (away) turningOff + 1 else 0
+        return turningOff >= options.turnOffFixes
     }
 
     /** Off to the side of the route, or moving across or against it well clear of the line. */
@@ -179,6 +202,8 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         divergingFixes = 0
         agreeingFixes = 0
         detoured = 0.0
+        lastOffset = null
+        turningOff = 0
         departureOffset = Double.POSITIVE_INFINITY
     }
 
@@ -188,5 +213,6 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         const val REJOIN_FIXES = 2
         const val SNAP_ACCURACY_SCALE = 1.5
         const val COURSE_CLEARANCE = 8.0
+        const val OFFSET_GROWTH = 1.0
     }
 }

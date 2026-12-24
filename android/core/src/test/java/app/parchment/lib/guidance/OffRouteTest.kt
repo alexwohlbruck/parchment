@@ -170,4 +170,60 @@ class OffRouteTest {
         repeat(2) { detector.update(onRoute.copy(offset = 3.0, speed = 10.0)) }
         assertFalse(detector.isOffRoute)
     }
+
+    /** Drives [cityDrive][NavRouteFixtures.cityDrive] at 11 m/s, 1 fix a second, and goes [bearing] after its first turn at 600 m. */
+    private fun secondsToLeaveAtTurn(bearing: Double, missed: Boolean): Int? {
+        val route = buildNavRoute(listOf(NavRouteFixtures.cityDrive()))
+        val engine = GuidanceEngine(route)
+        var t = 0.0
+        var s = 0.0
+        while (s < 600) {
+            engine.pushFix(Fix(++t, pointAt(route, s), 5.0, 11.0, 0.0))
+            s += 11
+        }
+        var position = pointAt(route, 600.0)
+        for (second in 1..30) {
+            if (missed) position = projectLatLng(position, 11.0, bearing, 1.0) else s += 11
+            val at = if (missed) position else pointAt(route, s)
+            val course = if (missed) bearing else bearingAt(route, s)
+            engine.pushFix(Fix(++t, at, 5.0, 11.0, course))
+            if (engine.isOffRoute) return second
+        }
+        return null
+    }
+
+    @Test
+    fun `missing a turn at 40 km h is noticed within 3 s`() {
+        assertTrue(secondsToLeaveAtTurn(0.0, missed = true)!! <= 3)
+    }
+
+    @Test
+    fun `turning the wrong way at 40 km h is noticed within 3 s`() {
+        assertTrue(secondsToLeaveAtTurn(270.0, missed = true)!! <= 3)
+    }
+
+    @Test
+    fun `taking the turn as planned never leaves the route`() {
+        assertNull(secondsToLeaveAtTurn(90.0, missed = false))
+    }
+
+    @Test
+    fun `a fast course off the route needs the offset to keep growing`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        val beside = onRoute.copy(offset = 25.0, speed = 12.0, courseError = 70.0, distanceToManeuver = 500.0)
+        assertTrue((1..3).none { detector.update(beside) })
+    }
+
+    @Test
+    fun `the turn-off rule waits outside a maneuver's zone`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        val turning = onRoute.copy(speed = 12.0, courseError = 70.0, distanceToManeuver = 20.0)
+        assertFalse(detector.update(turning.copy(offset = 21.0)))
+        assertFalse(detector.update(turning.copy(offset = 24.0)))
+    }
+
+    @Test
+    fun `walking and cycling don't use the turn-off rule`() {
+        for (mode in listOf("walking", "cycling")) assertEquals(Double.POSITIVE_INFINITY, offRouteOptionsFor(mode).turnOffSpeed, 0.0)
+    }
 }

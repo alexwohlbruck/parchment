@@ -78,8 +78,10 @@ export interface ResselHit {
   key: string
   name?: string
   at: ResselPosition
-  /** Only on a place. */
+  /** Only on a place or a station. */
   osm?: { type: 'node' | 'way' | 'relation'; id: string }
+  /** Metres along a line that was tapped itself, not a bullet on it. */
+  along?: number
   /** Only on something the app drew: the name of its overlay. */
   source?: string
   properties?: Record<string, unknown>
@@ -102,6 +104,8 @@ export interface ResselEvents {
   camerastart: ResselCameraEvent
   camera: ResselCameraEvent
   cameraend: ResselCameraEvent
+  /** At rest with everything in view loaded and drawn. */
+  settled: { camera: ResselCameraState }
   tap: ResselPointerEvent
   /** A long press or a right click. */
   press: ResselPointerEvent
@@ -189,6 +193,45 @@ export interface ResselStyleChange {
   sources?: Record<string, object>
 }
 
+type Pair = [lng: number, lat: number]
+
+/** An hour of the week in the network's own time; days count from Monday as 0. */
+export interface ResselTransitHour { day: number; hour: number }
+
+/** What is left out stays as it is; null clears it. */
+export interface ResselTransitView {
+  visible?: boolean
+  /** The modes that are on. */
+  modes?: string[] | null
+  /** Shows only what runs then. */
+  at?: ResselTransitHour | null
+  /** The hour it is: bullets of lines that rest are faint. */
+  now?: ResselTransitHour | null
+  network?: 'full' | 'faint' | 'hidden' | null
+  /** Only the stops of these rides, by the tokens of their routes. */
+  legs?: { routes: string[]; stops: Pair[] }[] | null
+  /** Routes that departure boards say are running, by the feed's stop. */
+  boards?: Record<string, string[]> | null
+}
+
+/** A transit network from Portolan's tiles. */
+export interface ResselTransit {
+  show(view: ResselTransitView): void
+  /** Brings one route forward, by its token; null none. */
+  focus(focus: { route: string; stops?: Pair[]; path?: Pair[]; color?: string } | null): void
+  /** What the tiles loaded so far call a route. */
+  token(route: string, along?: Pair[]): string | undefined
+  /** Routes no tile has. */
+  draw(routes: {
+    color?: string
+    path?: Pair[]
+    stops?: { name?: string; at: Pair; lines?: { label: string; color?: string; shape?: string }[] }[]
+  }[]): void
+  /** Asks again for what was not there. */
+  refresh(): void
+  remove(): void
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -206,6 +249,8 @@ export interface ResselMap {
   changeStyleLayers?(name: string, change: ResselStyleChange): Promise<string[]>
   removeStyleLayers?(name: string): void
   setStyleData?(name: string, source: string, data: object | string): Promise<void>
+  /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
+  transit?(options: { tiles: string } & ResselTransitView): ResselTransit
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */

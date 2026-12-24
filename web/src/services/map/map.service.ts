@@ -9,6 +9,7 @@ import {
   type MapEvents,
   type MapBounds,
   type MarkerId,
+  MarkerIds,
   type LngLat,
   LayerType,
   LocateFlySpeed,
@@ -78,7 +79,8 @@ import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { AppRoute } from '@/router/app-route'
 import { useRouter } from 'vue-router'
 import { ref, watch, computed, Component } from 'vue'
-import { storedLocale } from '@/lib/i18n'
+import { storedLocale, translate } from '@/lib/i18n'
+import { toast } from '@/lib/toast'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useOrientationService } from '@/services/device/orientation.service'
 import { useSearchStore } from '@/stores/search.store'
@@ -99,6 +101,11 @@ let ressel: { module: ResselModule; Strategy: typeof ResselStrategy } | undefine
 /** Set when Ressel did not load or start, so the map falls back to MapLibre until it is chosen again. */
 let resselFailed = false
 
+function resselFailedToStart() {
+  resselFailed = true
+  toast.error(translate('palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed'))
+}
+
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
 function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
   if (mapEngine === MapEngine.MAPBOX && !mapboxStrategyClass) {
@@ -118,7 +125,7 @@ function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
       },
       error => {
         console.error('[map] Ressel failed to load', error)
-        resselFailed = true
+        resselFailedToStart()
       },
     )
   }
@@ -226,7 +233,7 @@ function mapService() {
           tileRoot: `${api.defaults.baseURL}/proxy/barrelman`,
           language: languageCode,
           onFailure: () => {
-            resselFailed = true
+            resselFailedToStart()
             setMapEngine(MapEngine.MAPLIBRE)
           },
         })
@@ -1085,6 +1092,7 @@ function mapService() {
     const trips = directionsStore.trips
     const visibleTripIds = mapStrategy?.shownTripIds()
     const waiting = queuedTrips.value
+    const selectedPlace = mapStrategy?.markers.get(MarkerIds.SELECTED_POI)?.getLngLat()
     destroy()
     isMapReady.value = false // Reset map ready state
     // The new map draws the trips the old one showed.
@@ -1115,6 +1123,7 @@ function mapService() {
     // Re-binds the bus listeners too: destroy() above removed them all, and
     // without them the new map would never fire onMapLoad / onStyleLoad.
     createStrategy(mapContainer, mapEngine)
+    if (selectedPlace) mapStrategy?.addMarker(MarkerIds.SELECTED_POI, selectedPlace)
   }
 
   function setMapProjection(projection: MapProjection) {

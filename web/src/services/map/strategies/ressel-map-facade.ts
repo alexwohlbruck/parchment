@@ -399,7 +399,7 @@ export class ResselMarkerFacade {
 
   attach(engine: ResselMap) {
     this.marker = engine.attach(this.element, {
-      stand: 'surface',
+      stand: 'ground',
       anchor: 'center',
       draggable: this.draggable,
       ...this.state,

@@ -43,12 +43,16 @@ function gradientStops(expression: unknown[]): [number, string][] {
   return Array.from({ length: stops.length / 2 }, (_, i) => [stops[i * 2] as number, stops[i * 2 + 1] as string])
 }
 
-/** The test of a `['==' | '!=', ['get', name], value]` filter, or null for any other filter. */
-function filterTest(filter: unknown): ((properties: any) => boolean) | null {
+/** The test of a filter by one property's value or by kind of geometry, or null for any other filter. */
+function filterTest(filter: unknown): ((feature: any) => boolean) | null {
   if (!filter) return () => true
-  const [operator, get, value] = filter as [string, unknown, unknown]
-  if ((operator !== '==' && operator !== '!=') || !Array.isArray(get) || get[0] !== 'get') return null
-  return properties => (properties?.[get[1]] === value) === (operator === '==')
+  const [operator, subject, value] = filter as [string, unknown, unknown]
+  if (!Array.isArray(subject)) return null
+  if (operator === 'in' && subject[0] === 'geometry-type' && Array.isArray(value) && value[0] === 'literal') {
+    return ({ geometry }) => value[1].includes(geometry.type)
+  }
+  if ((operator !== '==' && operator !== '!=') || subject[0] !== 'get') return null
+  return ({ properties }) => (properties?.[subject[1]] === value) === (operator === '==')
 }
 
 /** A MapLibre line, fill or circle layer in Ressel's terms, or null for one it cannot draw: another kind, or an involved filter. */
@@ -83,7 +87,7 @@ export function overlayData({ type, filter }: Pick<StyleLayer, 'type' | 'filter'
   const features = data?.type === 'FeatureCollection' ? data.features : data?.type === 'Feature' ? [data] : []
   return {
     type: 'FeatureCollection',
-    features: features.filter((feature: any) => placed(feature) && passes(feature.properties)).map((feature: any, index: number) => ({
+    features: features.filter((feature: any) => placed(feature) && passes(feature)).map((feature: any, index: number) => ({
       ...feature,
       id: feature.id ?? index,
       geometry: type === 'line' ? outline(feature.geometry) : feature.geometry,

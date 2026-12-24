@@ -5,7 +5,7 @@ import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
-import type { ResselHit, ResselLook, ResselModule, ResselOptions, ScreenPoint } from '@/types/ressel.types'
+import type { ResselHit, ResselLook, ResselModule, ResselOptions, ResselRequest, ScreenPoint } from '@/types/ressel.types'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import {
   type Layer,
@@ -26,12 +26,18 @@ interface ResselStrategyOptions {
 
 const lookOf = ({ mapStyle, theme }: MapSettings): ResselLook => ({ theme: mapStyle, dark: theme === MapTheme.DARK })
 
+/** Some hosts answer for a missing file with the app's own page, which the engine would take for the file. */
+async function fetchForEngine({ url, signal, priority }: ResselRequest) {
+  const response = await fetch(url, { signal, priority, credentials: 'omit' })
+  return response.headers.get('content-type')?.startsWith('text/html') ? new Response(null, { status: 404 }) : response
+}
+
 /** What the engine opens with, for the app's settings. `tileRoot` has no trailing slash. */
 export function resselOptions(settings: MapSettings, tileRoot: string, language?: string): ResselOptions {
   const { camera } = settings
   const [lon, lat] = resolveMapCenter(camera?.center)
   return {
-    fetch: ({ url, signal, priority }) => fetch(url, { signal, priority, credentials: 'omit' }),
+    fetch: fetchForEngine,
     tiles: tileRoot,
     camera: {
       center: { lon, lat },
@@ -60,7 +66,7 @@ export class ResselStrategy extends MapStrategy {
     if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
 
     this.mapInstance.on('load', () => {
-      this.applyLook()
+      void this.applyLook()
       mapEventBus.emit('load', this.mapInstance as any)
       if (this.mapInstance.overlays) mapEventBus.emit('overlays.ready', this.mapInstance as any)
     })
@@ -83,20 +89,22 @@ export class ResselStrategy extends MapStrategy {
     })
   }
 
-  private applyLook() {
-    void this.mapInstance.engine?.setLook(lookOf(this.options))
+  private async applyLook() {
+    await this.mapInstance.engine?.setLook(lookOf(this.options))
   }
 
   setMapTheme(theme: MapTheme) {
     if (theme === this.options.theme) return
     this.options.theme = theme
-    this.applyLook()
     this.relightLayers()
+    void this.applyLook().then(() => {
+      if (this.mapInstance.engine) mapEventBus.emit('restyle', this.mapInstance as any)
+    })
   }
 
   setMapStyle(mapStyle: MapStyleId) {
     this.options.mapStyle = mapStyle
-    this.applyLook()
+    void this.applyLook()
   }
 
   // The engine has one shape: a globe that is flat close up.

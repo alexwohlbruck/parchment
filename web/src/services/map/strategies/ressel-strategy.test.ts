@@ -106,6 +106,15 @@ describe('ResselStrategy', () => {
     expect(engine.options().language).toEqual(['de', 'local'])
   })
 
+  it('takes a page for a missing file', async () => {
+    const engine = fakeEngine()
+    vi.stubGlobal('fetch', async () => new Response('<html>', { headers: { 'content-type': 'text/html;charset=utf-8' } }))
+    create(engine.module)
+    const { signal } = new AbortController()
+    const answer = await engine.options().fetch({ url: 'https://app.test/surface.webp', signal, priority: 'high' })
+    expect(answer.status).toBe(404)
+  })
+
   it('opens the place under a tap, and passes a bare tap on', async () => {
     const engine = fakeEngine()
     const clicked = heard('click')
@@ -165,8 +174,11 @@ describe('ResselStrategy', () => {
     expect(draw.mock.calls[0][1].circles).toMatchObject({ radius: 5, edge: 'white' })
 
     strategy.mapInstance.setPaintProperty('dots', 'circle-radius', 9)
+    const restyled = heard('restyle')
     strategy.setMapTheme(MapTheme.DARK)
     expect(overlay.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ circles: { radius: 9, edge: 'black' } }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(restyled).toHaveBeenCalledTimes(1)
   })
 
   it('gives a tap to the layer under it, and to the map when no layer takes it', async () => {

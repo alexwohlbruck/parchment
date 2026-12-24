@@ -87,6 +87,9 @@ export class ResselStrategy extends MapStrategy {
   private ownLayers = new Map<string, Layer>()
   private shown: NonNullable<ResselLook['show']> = {}
   private terrain?: boolean
+  private transitNames = true
+  /** Off while the transit network draws its own stops. */
+  private basemapStops = true
   private stopViewSettled: () => void
   private guiding = false
   private guided: ResselGuidanceRoute | null = null
@@ -166,7 +169,17 @@ export class ResselStrategy extends MapStrategy {
   }
 
   setTransitLabels(value: boolean) {
-    this.showNames(TRANSIT_NAMES, value)
+    this.transitNames = value
+    this.showTransitNames()
+  }
+
+  setBasemapTransitPoisVisible(visible: boolean) {
+    this.basemapStops = visible
+    this.showTransitNames()
+  }
+
+  private showTransitNames() {
+    this.show({ names: { ...this.shown.names, airports: this.transitNames, transport: this.transitNames && this.basemapStops } })
   }
 
   setPlaceLabels(value: boolean) {

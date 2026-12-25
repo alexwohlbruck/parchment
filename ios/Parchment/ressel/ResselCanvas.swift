@@ -91,7 +91,7 @@ struct ResselCanvas: UIViewRepresentable {
             })
             self.view = view
             // Nothing is loaded before the map knows where to look.
-            let camera = engineCamera ?? store.initialCamera
+            let camera = store.initialCamera
             view.whenOpen { [weak self] map in
                 map.jump(lon: camera.longitude, lat: camera.latitude, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch)
                 map.setLanguage(languages: Locale.preferredLanguages.prefix(2).joined(separator: ","))
@@ -106,7 +106,7 @@ struct ResselCanvas: UIViewRepresentable {
             let credit = creditButton()
             holder.addSubview(credit)
             let edges = (leading: credit.leadingAnchor.constraint(equalTo: holder.leadingAnchor),
-                         bottom: credit.bottomAnchor.constraint(equalTo: holder.bottomAnchor))
+                         bottom: credit.bottomAnchor.constraint(equalTo: holder.safeAreaLayoutGuide.bottomAnchor))
             NSLayoutConstraint.activate([
                 view.leadingAnchor.constraint(equalTo: holder.leadingAnchor), view.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
                 view.topAnchor.constraint(equalTo: holder.topAnchor), view.bottomAnchor.constraint(equalTo: holder.bottomAnchor),
@@ -117,12 +117,6 @@ struct ResselCanvas: UIViewRepresentable {
             creditEdges = edges
             updateAttribution()
             return holder
-        }
-
-        /// Where the map before this one looks, when there is one.
-        private var engineCamera: MapCamera? {
-            guard let engine = store.engine, let center = engine.center, let state = engine.cameraState else { return nil }
-            return MapCamera(latitude: center.lat, longitude: center.lng, zoom: state.zoom, bearing: state.bearing, pitch: state.pitch)
         }
 
         private func creditButton() -> UIButton {
@@ -417,7 +411,7 @@ struct ResselCanvas: UIViewRepresentable {
             let trailing = store.floatingCardTrailing
             let margins = MapCanvas.phoneAttributionMargins
             creditEdges?.leading.constant = trailing > 0 ? trailing + 8 : margins.x
-            creditEdges?.bottom.constant = trailing > 0 ? -FloatingSheetMetrics.margin : -margins.y
+            creditEdges?.bottom.constant = trailing > 0 ? (view?.safeAreaInsets.bottom ?? 0) - FloatingSheetMetrics.margin : -margins.y
         }
 
         var attributions: [MapAttribution] {

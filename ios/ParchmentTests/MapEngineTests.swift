@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 import Testing
 @testable import Parchment
 
@@ -35,6 +36,53 @@ struct MapEngineHandoverTests {
         handover.want(.maplibre)
         #expect(handover.shown == .maplibre && handover.coming == nil)
     }
+}
+
+@MainActor
+struct MapEngineCameraTests {
+    @Test func theNextMapOpensWhereTheLastOneLooked() {
+        let store = MapStore(defaults: UserDefaults(suiteName: "MapEngineCameraTests-\(UUID().uuidString)")!)
+        store.handOverCamera()
+        #expect(store.initialCamera == .default)
+        let engine = StillEngine()
+        store.engine = engine
+        store.handOverCamera()
+        #expect(store.initialCamera == MapCamera(latitude: 38.9, longitude: -77, zoom: 15, bearing: 20, pitch: 55))
+    }
+}
+
+/// An engine that only stands somewhere.
+@MainActor
+private final class StillEngine: MapEngine {
+    var center: Coordinates? { Coordinates(lat: 38.9, lng: -77) }
+    var cameraState: (zoom: Double, pitch: Double, bearing: Double)? { (15, 55, 20) }
+    var attributions: [MapAttribution] { [] }
+    var userLocation: Coordinates? { nil }
+    func resetNorth() {}
+    func orient(bearing: Double, pitch: Double) {}
+    func tilt(to pitch: Double) {}
+    func snapRotation() {}
+    func locate() {}
+    func zoom(by levels: Double) {}
+    func pan(by offset: CGVector) {}
+    func setBottomPadding(_ padding: CGFloat) {}
+    func setLeadingPadding(_ padding: CGFloat) {}
+    func updateAttribution() {}
+    func showSelectedPlace(_ place: SelectedPlace?) {}
+    func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat) {}
+    func screenPoint(of coordinates: Coordinates) -> CGPoint? { nil }
+    func coordinates(at point: CGPoint) -> Coordinates? { nil }
+    func fit(_ bounds: PlaceGeometry.Bounds, into rect: CGRect) {}
+    func visibleBounds(sheetCover: CGFloat?) -> MapBounds? { nil }
+    func setGuidanceCamera(_ frame: CameraFrame, bottomInset: CGFloat, duration: TimeInterval) {}
+    func fitGuidance(_ bounds: MapBounds, top: CGFloat, bottom: CGFloat, pitch: Double, bearing: Double, duration: TimeInterval) {}
+    func showGuidancePuck(_ shown: Bool) {}
+    func showStationSigns(_ shown: Bool) {}
+    func roadGlyphs(near: Coordinates) -> [RoadGlyph] { [] }
+    func venueLevelNames(at: Coordinates) -> [Double: String] { [:] }
+    func setNavigationMarker(_ pose: NavigationMarkerPose?) {}
+    func setVehiclePuck(_ pose: VehiclePose?) {}
+    func deckLift(at s: Double) -> Double { 0 }
 }
 
 @MainActor

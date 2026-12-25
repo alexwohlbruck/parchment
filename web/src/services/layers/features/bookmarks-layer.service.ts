@@ -130,7 +130,8 @@ export function useBookmarksLayerService() {
       }
     }
 
-    if (!map.getStyle()) return
+    // Ressel has no style, but does have the app's layers.
+    if (!map.getStyle() && !(map as any).overlays) return
 
     // Rasterizing a glyph is async, so a place saved with a not-yet-seen icon
     // draws as a bare dot for a frame or two before the glyph lands.

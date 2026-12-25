@@ -11,6 +11,7 @@ import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import type { ResselHit, ResselLook, ResselModule, ResselNameGroup, ResselOptions, ResselRequest, ScreenPoint } from '@/types/ressel.types'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
+import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
 import {
   type Layer,
   type LngLat,
@@ -82,7 +83,7 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
 
 /**
  * Ressel, an experimental engine that draws its own look of Barrelman's data.
- * The app's own lines, areas and dots are its overlays; people's layers and
+ * The app's own layers are its overlays; people's layers and
  * canvases go to it as MapLibre style layers.
  */
 export class ResselStrategy extends MapStrategy {
@@ -105,6 +106,8 @@ export class ResselStrategy extends MapStrategy {
       // North is one of the app's bearings, so that its setting counts at once.
       gestures: { snapNorth: 0, snapBearings: ({ lon, lat }) => snapBearings({ lng: lon, lat }) },
     })
+
+    registerPoiBadges(this.mapInstance as unknown as BadgeHost)
 
     if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
 
@@ -273,6 +276,14 @@ export class ResselStrategy extends MapStrategy {
     if (map.styled?.getSource(spec.source)) return map.styled.addLayer(spec, layer.visible !== false)
     map.addLayer(spec)
     if (layer.visible === false) this.toggleLayerVisibility(spec.id, false)
+  }
+
+  override restyleLayer(layer: Layer) {
+    const { id, layout = {}, paint = {} } = this.layerSpec(layer)
+    if (!this.ownLayers.has(id) || !this.mapInstance.getLayer(id)) return
+    this.ownLayers.set(id, layer)
+    for (const [property, value] of Object.entries(layout)) this.mapInstance.setLayoutProperty(id, property, value)
+    for (const [property, value] of Object.entries(paint)) this.mapInstance.setPaintProperty(id, property, value)
   }
 
   removeLayer(id: string) {

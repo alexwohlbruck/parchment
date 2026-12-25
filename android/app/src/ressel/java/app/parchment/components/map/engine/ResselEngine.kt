@@ -210,6 +210,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
         news.host = this
         addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         view.whenOpen {
+            it.setGestures(NO_SNAPPING)
             it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
             map = it
         }

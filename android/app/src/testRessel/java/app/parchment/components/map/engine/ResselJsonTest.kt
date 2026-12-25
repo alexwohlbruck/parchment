@@ -158,4 +158,10 @@ class ResselJsonTest {
     fun `fades the night as the map comes near`() {
         assertEquals(listOf(10, 9, 8, 7, 4, 0, 0), listOf(-1.0, 2.0, 4.0, 6.0, 7.2, 9.0, 15.0).map(::nightStep))
     }
+
+    @Test
+    fun `drawing locks panning and double tap`() {
+        assertEquals("""{"pan":false,"doubleTapZoom":false,"doubleTapDrag":false}""", gesturesJson(scroll = false, doubleTap = false))
+        assertEquals("""{"pan":true,"doubleTapZoom":true,"doubleTapDrag":true}""", gesturesJson(scroll = true, doubleTap = true))
+    }
 }

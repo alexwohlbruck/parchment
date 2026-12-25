@@ -173,3 +173,13 @@ internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boole
         put("transport", labels.transit && !network)
     }
 }.toString()
+
+/** The app turns the map to north or the street grid itself, by the settings. */
+internal const val NO_SNAPPING = """{"snapNorth":0}"""
+
+/** What fingers may do while the app draws on the map. */
+internal fun gesturesJson(scroll: Boolean, doubleTap: Boolean): String = buildJsonObject {
+    put("pan", scroll)
+    put("doubleTapZoom", doubleTap)
+    put("doubleTapDrag", doubleTap)
+}.toString()

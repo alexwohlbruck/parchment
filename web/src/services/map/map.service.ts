@@ -659,6 +659,12 @@ function mapService() {
   }
 
   /** What an engine without a style can show of the app's own: markers, lines and areas. */
+  function showBasemapGroups() {
+    for (const { basemapGroup, visible } of layersStore.allLayerGroups) {
+      if (basemapGroup) mapStrategy.setBasemapGroup(basemapGroup, visible)
+    }
+  }
+
   function onOverlaysReady() {
     initStep('settings', setConfigProperties)
     initStep('place polygons', () => {
@@ -673,6 +679,7 @@ function mapService() {
     initStep('collection markers', () => collectionMarkersLayerService.initializeCollectionMarkersLayer(mapStrategy))
     initStep('timeline', () => timelineLayerService.initializeTimelineLayer(mapStrategy, fitBounds))
     initStep('layers', () => layersService.initializeLayers(layers.value, mapStrategy))
+    initStep('basemap groups', showBasemapGroups)
     useLayerAppearanceStore()
       .applyAll(mapStrategy)
       .catch(error => console.error('[map] layer appearances failed to apply', error))
@@ -717,13 +724,7 @@ function mapService() {
       // road layer itself, recoloured. `setStyle` brings those back hidden, and
       // only a toggle switched them on, so without this a reload or a theme
       // change silently drops the layer while the group still reads as on.
-      initStep('basemap groups', () => {
-        for (const group of layersStore.allLayerGroups) {
-          if (group.basemapGroup) {
-            mapStrategy.setBasemapGroup(group.basemapGroup, group.visible)
-          }
-        }
-      })
+      initStep('basemap groups', showBasemapGroups)
 
       // Initialize place polygon layers
       initStep('place polygons', () => {
@@ -1485,6 +1486,7 @@ function mapService() {
     // Reset state
     isMapReady.value = false
     queuedTrips.value = null
+    mapStore.indoorFocus = null
     isRotatedOrPitched.value = false
     isCurrentlyRotating.value = false
     isCurrentlyZooming.value = false

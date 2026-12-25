@@ -329,6 +329,68 @@ describe('ResselStrategy', () => {
     expect(engine.map.hits).toHaveBeenLastCalledWith({ from: { x: 0, y: 0 }, to: { x: 100, y: 80 } })
   })
 
+  it('draws the bicycle network with the engine, and the comfort of streets as a layer', async () => {
+    const engine = fakeEngine()
+    const bicycles = { show: vi.fn(), hide: vi.fn() }
+    const draw = vi.fn(() => ({ set: vi.fn(), setLook: vi.fn(), get: vi.fn(), show: vi.fn(), remove: vi.fn() }))
+    Object.assign(engine.map, { bicycles, overlay: draw })
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const layer = (id: string, group: string, visible: boolean, origin = 'default') =>
+      ({ groupId: `default:group:${group}`, origin, visible, configuration: { id, type: 'line', source: { id: 'cycling', type: 'geojson', data: null } } }) as any
+
+    strategy.addLayer(layer('tracks', 'cycling:cycleways', true))
+    strategy.addLayer(layer('tracks-casing', 'cycling:cycleways', true))
+    strategy.addLayer(layer('routes', 'cycling:bike-routes', false))
+    strategy.setBasemapGroup('cycling', true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bicycles.show.mock.calls).toEqual([[{ parts: ['streets', 'cycleways'] }]])
+    expect(draw).not.toHaveBeenCalled()
+
+    strategy.setBasemapGroup('cycling', false)
+    strategy.toggleLayerVisibility('tracks', false)
+    strategy.toggleLayerVisibility('routes', true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bicycles.show).toHaveBeenLastCalledWith({ parts: ['cycleways', 'routes'] })
+    strategy.toggleLayerVisibility('tracks-casing', false)
+    strategy.removeLayer('routes')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bicycles.hide).toHaveBeenCalledOnce()
+
+    strategy.addLayer(layer('comfort', 'bike-suitability', true))
+    strategy.addLayer(layer('mine', 'cycling:cycleways', true, 'user'))
+    expect(draw).toHaveBeenCalledTimes(2)
+  })
+
+  it('tells the floor picker of the venue in view, and shows the floor picked', async () => {
+    const engine = fakeEngine()
+    const venue = { id: 7, name: '', floors: [{ floor: -1, name: 'B1' }, { floor: 0, name: 'G' }], opensOn: 0, buildings: ['way/12'] }
+    let changed!: (state: object) => void
+    const indoor = { state: { venue: null, floor: null } as object, show: vi.fn(), hide: vi.fn(), setFloor: vi.fn(), follow: vi.fn(), on: vi.fn((_: string, run) => { changed = run }) }
+    Object.assign(engine.map, { indoor })
+    const [focused, clicked] = [heard('indoor'), heard('click')]
+    const strategy = create(engine.module)
+    strategy.setIndoorMaps(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(indoor.show).toHaveBeenCalledOnce()
+
+    changed({ venue, floor: 0 })
+    expect(focused.mock.calls[0][0]).toMatchObject({ venue: { id: 7, name: undefined, levels: [{ level: 0, name: 'G' }, { level: -1, name: 'B1' }] }, level: 0 })
+    strategy.setIndoorLevel(null)
+    expect(indoor.setFloor).toHaveBeenCalledWith(null)
+    strategy.requestIndoorLevel({ key: 'step', level: -1 })
+    strategy.requestIndoorLevel({ key: 'street', level: null })
+    expect(indoor.follow.mock.calls).toEqual([[{ key: 'step', floor: -1 }], [null]])
+
+    const tap = { at, screen: { x: 1, y: 2 }, hits: [{ kind: 'building', key: 'way/12', at }] }
+    indoor.state = { venue, floor: null }
+    engine.fire('tap', tap)
+    expect(clicked).not.toHaveBeenCalled()
+    indoor.state = { venue, floor: 0 }
+    engine.fire('tap', tap)
+    expect(clicked).toHaveBeenCalledOnce()
+  })
+
   it('switches gestures off and back on over those it opened with', async () => {
     const engine = fakeEngine()
     const map = create(engine.module).mapInstance

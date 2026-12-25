@@ -1,6 +1,9 @@
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { ResselMapFacade, ResselMarkerFacade } from '@/services/map/strategies/ressel-map-facade'
 import { ResselGuidanceRoute, ResselGuidanceVehicle } from '@/services/guidance/ressel-guidance'
+import { bicyclePart, ResselBicycleLayers } from '@/services/map/strategies/ressel-bicycles'
+import { floorFocus } from '@/lib/indoor/ressel-floors'
+import type { FloorRequest } from '@/lib/indoor/indoor-venue'
 import { mapEventBus } from '@/lib/event-bus'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
 import type { NavRoute } from '@/lib/guidance/nav-route'
@@ -93,6 +96,8 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
  */
 export class ResselStrategy extends MapStrategy {
   declare mapInstance: ResselMapFacade
+  /** Null on an engine without a bicycle layer, which draws the library's instead. */
+  private bicycles: ResselBicycleLayers | null = null
   private ownLayers = new Map<string, Layer>()
   private shown: NonNullable<ResselLook['show']> = {}
   private terrain?: boolean
@@ -118,6 +123,9 @@ export class ResselStrategy extends MapStrategy {
 
     this.mapInstance.on('load', () => {
       void this.applyLook()
+      const { bicycles, indoor } = this.mapInstance.engine!
+      if (bicycles) this.bicycles = new ResselBicycleLayers(bicycles)
+      indoor?.on('change', state => mapEventBus.emit('indoor', floorFocus(state)))
       mapEventBus.emit('load', this.mapInstance as any)
       if (this.mapInstance.overlays) mapEventBus.emit('overlays.ready', this.mapInstance as any)
     })
@@ -143,6 +151,9 @@ export class ResselStrategy extends MapStrategy {
 
   private tapped({ hits, lngLat, point }: { hits: ResselHit[]; lngLat: LngLat; point: ScreenPoint }) {
     const tools = useMapToolsStore()
+    // The engine goes into a venue shown from outside by itself, and nothing else answers that tap.
+    const { venue, floor } = this.mapInstance.engine?.indoor?.state ?? {}
+    if (venue && floor === null && hits[0]?.kind === 'building' && venue.buildings.includes(hits[0].key)) return
     const takesPlaces = mapPoiClickPolicy.enabled && !tools.rawClickCapture && tools.activeTool !== 'measure'
     const place = takesPlaces ? hits.find(hit => hit.kind === 'place' && hit.osm) : undefined
     mapEventBus.emit('click', {
@@ -249,6 +260,22 @@ export class ResselStrategy extends MapStrategy {
     void this.applyLook()
   }
 
+  setIndoorMaps(value: boolean) {
+    this.mapInstance.whenUp(({ indoor }) => (value ? indoor?.show() : indoor?.hide()))
+  }
+
+  setIndoorLevel(level: number | null) {
+    this.mapInstance.engine?.indoor?.setFloor(level)
+  }
+
+  requestIndoorLevel(request: FloorRequest | null) {
+    this.mapInstance.whenUp(({ indoor }) => indoor?.follow(request?.level == null ? null : { key: request.key, floor: request.level }))
+  }
+
+  setBasemapGroup(name: string, visible: boolean) {
+    if (name === 'cycling') this.bicycles?.showStreets(visible)
+  }
+
   setMapLanguage(locale: string) {
     this.mapInstance.engine?.setLanguage([locale.split('-')[0], 'local'])
     return false
@@ -281,6 +308,11 @@ export class ResselStrategy extends MapStrategy {
   }
 
   addLayer(layer: Layer, overwrite = false) {
+    const part = this.bicycles && bicyclePart(layer)
+    if (part) {
+      if (overwrite || !this.bicycles!.has(layer.configuration.id)) this.bicycles!.add(layer.configuration.id, part, layer.visible !== false)
+      return
+    }
     const map = this.mapInstance
     const { slot: _, ...spec } = this.layerSpec(layer) as StyleLayer & { slot?: string }
     const source: unknown = spec.source
@@ -309,11 +341,13 @@ export class ResselStrategy extends MapStrategy {
   }
 
   removeLayer(id: string) {
+    if (this.bicycles?.has(id)) return this.bicycles.remove(id)
     this.ownLayers.delete(id)
     this.mapInstance.removeLayer(id)
   }
 
   toggleLayerVisibility(id: string, visible: boolean) {
+    if (this.bicycles?.has(id)) return this.bicycles.show(id, visible)
     this.mapInstance.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
   }
 

@@ -184,7 +184,7 @@ export class ResselMapFacade {
     for (const hit of hits) {
       if (hit.kind !== 'overlay' && hit !== transit) continue
       const source = hit === transit ? TRANSIT_LAYER : hit.source
-      const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties
+      const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties ?? this.overlays?.properties(source!, hit.key)
       const event = {
         features: [{ properties, geometry: { type: 'Point', coordinates: [hit.at.lon, hit.at.lat] } }],
         lngLat: lngLatObject(lngLat(at)),

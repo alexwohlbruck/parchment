@@ -68,7 +68,7 @@ const given = (part: Record<string, ResselValue | undefined>) =>
 function symbolLook(layout: Record<string, any>, paint: Record<string, any>): Pick<ResselOverlayLook, 'points' | 'text'> {
   const icon = layout['icon-image']
   const label = layout['text-field']
-  const crowds = label === undefined ? layout['icon-allow-overlap'] : layout['text-allow-overlap']
+  const crowds = icon ? layout['icon-allow-overlap'] : layout['text-allow-overlap']
   const points = given({
     icon: icon && worded(icon),
     label: label && worded(label),

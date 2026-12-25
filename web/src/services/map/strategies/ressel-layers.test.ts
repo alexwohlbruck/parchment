@@ -18,6 +18,7 @@ describe('ResselLayers', () => {
         set: data => { state.data = data },
         setLook: next => { state.look = next },
         show: visible => { state.visible = visible },
+        get: key => state.data.features.find((feature: any) => String(feature.id) === key),
         remove: () => { drawn.delete(name) },
       }
     })

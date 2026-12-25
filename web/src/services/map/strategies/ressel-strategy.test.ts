@@ -136,7 +136,7 @@ describe('ResselStrategy', () => {
 
   it('draws the layers services add, once, and shows and hides them', async () => {
     const engine = fakeEngine()
-    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(), show: vi.fn(), remove: vi.fn() }
     const draw = vi.fn(() => overlay)
     Object.assign(engine.map, { overlay: draw })
     const ready = heard('overlays.ready')
@@ -164,7 +164,7 @@ describe('ResselStrategy', () => {
 
   it('repaints a layer from a newer version of it', async () => {
     const engine = fakeEngine()
-    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(), show: vi.fn(), remove: vi.fn() }
     Object.assign(engine.map, { overlay: vi.fn(() => overlay) })
     const strategy = create(engine.module)
     await vi.advanceTimersByTimeAsync(0)
@@ -177,6 +177,21 @@ describe('ResselStrategy', () => {
     strategy.addLayer(names('#111111', 12))
     strategy.restyleLayer(names('#eeeeee', 14))
     expect(overlay.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ text: expect.objectContaining({ color: '#eeeeee', size: 14 }) }))
+  })
+
+  it('tells a layer which of its features was tapped', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(() => ({ properties: { id: 'bm1' } })), show: vi.fn(), remove: vi.fn() }
+    Object.assign(engine.map, { overlay: vi.fn(() => overlay) })
+    const map = create(engine.module).mapInstance
+    await vi.advanceTimersByTimeAsync(0)
+    map.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addLayer({ id: 'dots', type: 'circle', source: 'places' })
+    const tapped = vi.fn()
+    map.on('click', 'dots', tapped)
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, hits: [{ kind: 'overlay', key: '0', at, source: 'dots' }] })
+    expect(overlay.get).toHaveBeenCalledWith('0')
+    expect(tapped.mock.calls[0][0].features[0].properties).toEqual({ id: 'bm1' })
   })
 
   it('hands pictures over once the engine is up, and has missing ones drawn', async () => {
@@ -203,7 +218,7 @@ describe('ResselStrategy', () => {
 
   it('draws Mapbox light expressions for the theme, and follows a change of theme', async () => {
     const engine = fakeEngine()
-    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(), show: vi.fn(), remove: vi.fn() }
     const draw = vi.fn((_name: string, _look: any) => overlay)
     Object.assign(engine.map, { overlay: draw })
     const strategy = create(engine.module)

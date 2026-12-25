@@ -165,6 +165,8 @@ export interface ResselOverlayData {
 export interface ResselOverlay {
   set(data: ResselOverlayData): void
   setLook(look: ResselOverlayLook): void
+  /** One feature as it is now, by the `key` of its hit. */
+  get(key: string): { properties: Record<string, unknown> } | undefined
   show(visible: boolean): void
   remove(): void
 }

@@ -44,6 +44,11 @@ export class ResselLayers {
     return this.find(id)?.spec
   }
 
+  /** What was given with a feature that was hit. */
+  properties(id: string, key: string) {
+    return this.find(id)?.overlay.get(key)?.properties
+  }
+
   addLayer(spec: StyleLayer) {
     const order = (this.layers.at(-1)?.order ?? -1) + 1
     const look = overlayLook(spec, order)

@@ -673,6 +673,23 @@ function mapService() {
     if (mapStore.settings.startupLocation === StartupLocation.LOCATE_ME) locateUser()
   }
 
+  function showBasemapGroups() {
+    for (const { basemapGroup, visible } of layersStore.allLayerGroups) {
+      if (basemapGroup) mapStrategy.setBasemapGroup(basemapGroup, visible)
+    }
+  }
+
+  // Without a cache the layers can arrive after the map was set up without them.
+  watch(() => layersStore.isLoadingLayers, loading => {
+    if (loading || !mapStrategy || !(isMapReady.value || styleParsed())) return
+    initStep('layers', () => layersService.initializeLayers(layers.value, mapStrategy))
+    useLayerAppearanceStore()
+      .applyAll(mapStrategy)
+      .catch(error => console.error('[map] layer appearances failed to apply', error))
+    initStep('basemap groups', showBasemapGroups)
+    initStep('environment', () => environmentDataService.initializeEnvironmentData(mapStrategy))
+  })
+
   function onStyleLoad() {
     const initializeAfterStyleLoad = () => {
       if (!styleParsed()) {
@@ -708,13 +725,7 @@ function mapService() {
       // road layer itself, recoloured. `setStyle` brings those back hidden, and
       // only a toggle switched them on, so without this a reload or a theme
       // change silently drops the layer while the group still reads as on.
-      initStep('basemap groups', () => {
-        for (const group of layersStore.allLayerGroups) {
-          if (group.basemapGroup) {
-            mapStrategy.setBasemapGroup(group.basemapGroup, group.visible)
-          }
-        }
-      })
+      initStep('basemap groups', showBasemapGroups)
 
       // Initialize place polygon layers
       initStep('place polygons', () => {

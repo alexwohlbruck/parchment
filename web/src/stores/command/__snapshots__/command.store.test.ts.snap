@@ -471,6 +471,7 @@ exports[`command registry > lists every command for a user without optional perm
     "description": "palette.commands.mapStyle.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -571,6 +572,7 @@ exports[`command registry > lists every command for a user without optional perm
     "description": "palette.commands.toggle3dObjects.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -613,6 +615,7 @@ exports[`command registry > lists every command for a user without optional perm
     "description": "palette.commands.mapShadows.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -1428,6 +1431,7 @@ exports[`command registry > lists every command on the other map engine 1`] = `
     "description": "palette.commands.mapStyle.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -1528,6 +1532,7 @@ exports[`command registry > lists every command on the other map engine 1`] = `
     "description": "palette.commands.toggle3dObjects.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -1570,6 +1575,7 @@ exports[`command registry > lists every command on the other map engine 1`] = `
     "description": "palette.commands.mapShadows.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -2355,6 +2361,7 @@ exports[`command registry > lists every command, in order, on the default map en
     "description": "palette.commands.mapStyle.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -2455,6 +2462,7 @@ exports[`command registry > lists every command, in order, on the default map en
     "description": "palette.commands.toggle3dObjects.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,
@@ -2497,6 +2505,7 @@ exports[`command registry > lists every command, in order, on the default map en
     "description": "palette.commands.mapShadows.description",
     "engine": [
       "maplibre",
+      "ressel",
     ],
     "hasAction": true,
     "hotkey": undefined,

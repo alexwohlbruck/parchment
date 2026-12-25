@@ -55,7 +55,7 @@ export function resselRoute(route: NavRoute): ResselRouteOptions {
         .filter(edge => edge.roadEnvironment === 'bridge' && !isLookedUp.has(edge.segmentIndex))
         .map(edge => ({ from: edge.startDistance, until: edge.endDistance, on: 'bridge' as const })),
     ].sort((a, b) => a.from - b.from),
-    ...(lookedUp.length > 0 && { structures: lookedUp.flatMap(segment => segment.structures!) }),
+    // No `structures`: the engine's line still jumps at bridges with given heights.
   }
 }
 

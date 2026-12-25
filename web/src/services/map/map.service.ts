@@ -1514,6 +1514,7 @@ function mapService() {
       bookmarksLayerService.removeBookmarksLayer(mapStrategy)
       collectionMarkersLayerService.removeCollectionMarkersLayer(mapStrategy)
       recentPlacesLayerService.removeRecentPlacesLayer(mapStrategy)
+      timelineLayerService.destroyTimelineLayer(mapStrategy)
     }
 
     // Unbind the portolan renderer's map listeners and drop its layers

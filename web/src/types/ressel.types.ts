@@ -1,5 +1,7 @@
 /** The part of the Ressel engine's module the app uses. The engine is not a dependency: see `lib/map/ressel/load-ressel.ts`. */
 
+import type { RouteStructure } from '@/types/directions.types'
+
 export interface ScreenPoint {
   x: number
   y: number
@@ -76,8 +78,10 @@ export interface ResselHit {
   key: string
   name?: string
   at: ResselPosition
-  /** Only on a place. */
+  /** Only on a place or a station. */
   osm?: { type: 'node' | 'way' | 'relation'; id: string }
+  /** Metres along a line that was tapped itself, not a bullet on it. */
+  along?: number
   /** Only on something the app drew: the name of its overlay. */
   source?: string
   properties?: Record<string, unknown>
@@ -100,6 +104,8 @@ export interface ResselEvents {
   camerastart: ResselCameraEvent
   camera: ResselCameraEvent
   cameraend: ResselCameraEvent
+  /** At rest with everything in view loaded and drawn. */
+  settled: { camera: ResselCameraState }
   tap: ResselPointerEvent
   /** A long press or a right click. */
   press: ResselPointerEvent
@@ -107,10 +113,12 @@ export interface ResselEvents {
   error: { error: Error; source?: string }
 }
 
+export type ResselAnchor = 'center' | 'bottom' | 'bottom-left' | 'bottom-right'
+
 export interface ResselMarkerState {
   at: ResselPosition
   stand: 'ground' | 'surface'
-  anchor: 'center' | 'bottom'
+  anchor: ResselAnchor
   draggable: boolean
   heading: number
   turnsWith: 'map' | 'screen'
@@ -149,6 +157,81 @@ export interface ResselOverlay {
   remove(): void
 }
 
+export interface ResselRouteOptions {
+  path: [lon: number, lat: number][]
+  /** The app's own metres at each point. */
+  along: number[]
+  /** Colours as `#rrggbb`, each up to so many metres along. */
+  legs: { until: number; color: string; casing: string }[]
+  /** Metres to the right of the path to draw it. */
+  beside: number
+  levels: { from: number; until: number; on: 'bridge' | 'ground' }[]
+  /** Heights along the path, which win over `levels`. Modules from before them ignore it. */
+  structures?: RouteStructure[]
+}
+
+export interface ResselRoute {
+  /** Metres along it everything before which is behind. */
+  progress: number
+  set(options: ResselRouteOptions): void
+  remove(): void
+}
+
+export interface ResselVehicle {
+  /** With `route` and `along` it stands where the route runs, on a bridge or under it. */
+  pose: { at: ResselPosition; heading: number; route?: ResselRoute; along?: number } | undefined
+  set(options: { model: string; color: string }): void
+  remove(): void
+}
+
+/** Made whole or not at all. */
+export interface ResselStyleChange {
+  /** Null takes a layer away. */
+  layers?: Record<string, null>
+  /** On top, or under the layer named in `before`. */
+  add?: object[]
+  sources?: Record<string, object>
+}
+
+type Pair = [lng: number, lat: number]
+
+/** An hour of the week in the network's own time; days count from Monday as 0. */
+export interface ResselTransitHour { day: number; hour: number }
+
+/** What is left out stays as it is; null clears it. */
+export interface ResselTransitView {
+  visible?: boolean
+  /** The modes that are on. */
+  modes?: string[] | null
+  /** Shows only what runs then. */
+  at?: ResselTransitHour | null
+  /** The hour it is: bullets of lines that rest are faint. */
+  now?: ResselTransitHour | null
+  network?: 'full' | 'faint' | 'hidden' | null
+  /** Only the stops of these rides, by the tokens of their routes. */
+  legs?: { routes: string[]; stops: Pair[] }[] | null
+  /** Routes that departure boards say are running, by the feed's stop. */
+  boards?: Record<string, string[]> | null
+}
+
+/** A transit network from Portolan's tiles. */
+export interface ResselTransit {
+  show(view: ResselTransitView): void
+  /** Brings one route forward, by its token; null none. */
+  focus(focus: { route: string; stops?: Pair[]; path?: Pair[]; color?: string } | null): void
+  /** What the tiles loaded so far call a route. */
+  token(route: string, along?: Pair[]): string | undefined
+  /** Routes no tile has. */
+  draw(routes: {
+    color?: string
+    path?: Pair[]
+    stops?: { name?: string; at: Pair; lines?: { label: string; color?: string; shape?: string }[] }[]
+  }[]): void
+  /** Asks again for what was not there. */
+  refresh(): void
+  remove(): void
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -157,6 +240,17 @@ export interface ResselMap {
   attach(element: HTMLElement, state: Partial<ResselMarkerState> & { at: ResselPosition }): ResselMarker
   /** Absent in modules from before overlays. Throws on a look it cannot use. */
   overlay?(name: string, look: ResselOverlayLook): ResselOverlay
+  /** These three are absent in modules from before navigation. */
+  route?(options: ResselRouteOptions): ResselRoute
+  addVehicleModel?(name: string, model: { vertices: Float32Array; length: number; width: number; pixels: number }): void
+  vehicle?(options: { model: string; color: string }): ResselVehicle
+  /** Sources and layers as the MapLibre style specification writes them; resolves to notes on what was not drawn. Absent in older modules. */
+  addStyleLayers?(name: string, layers: { sources?: Record<string, object>; layers: object[] }, options?: { slot?: 'ground' | 'road' }): Promise<string[]>
+  changeStyleLayers?(name: string, change: ResselStyleChange): Promise<string[]>
+  removeStyleLayers?(name: string): void
+  setStyleData?(name: string, source: string, data: object | string): Promise<void>
+  /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
+  transit?(options: { tiles: string } & ResselTransitView): ResselTransit
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */
@@ -180,6 +274,15 @@ export interface ResselOptions {
   camera: ResselCameraState
   look: ResselLook
   language: string[]
+  gestures?: ResselGestures
+}
+
+/** What is left out keeps the engine's default. */
+export interface ResselGestures {
+  /** Degrees within which a turn goes to north, 0 for never. */
+  snapNorth?: number
+  /** Further bearings a turn goes to, asked for the map's centre when a hand leaves the map. */
+  snapBearings?(center: ResselPosition): number[]
 }
 
 export interface ResselModule {

@@ -6,6 +6,7 @@ import { useMapStore } from '@/stores/map/map.store'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useMapService } from '@/services/map/map.service'
 import { GuidanceRouteLayer } from '@/services/guidance/guidance-route-layer'
+import type { GuidanceRoute } from '@/services/guidance/guidance-map.types'
 import { trackDeckLift } from '@/services/guidance/deck-lift.service'
 import { travelModeAt } from '@/lib/guidance/guidance-display'
 import { distanceAlong, segmentAt, type NavRoute, type NavStep } from '@/lib/guidance/nav-route'
@@ -58,7 +59,7 @@ export function useGuidanceRouteLine(source: RouteLineSource) {
   const mapService = useMapService()
   const strategy = useMapStore().getMapStrategy()
   const map = strategy?.mapInstance as MaplibreMap | undefined
-  let layer: GuidanceRouteLayer | null = null
+  let layer: GuidanceRoute | null = null
   let stopLift: (() => void) | null = null
   const visibility = useDocumentVisibility()
 
@@ -79,7 +80,7 @@ export function useGuidanceRouteLine(source: RouteLineSource) {
       if (layer) layer.setRoute(route)
       else {
         mapService.setVisibleTrips([])
-        layer = new GuidanceRouteLayer(map, route)
+        layer = strategy?.guidanceRoute(route) ?? new GuidanceRouteLayer(map, route)
       }
       stopLift?.()
       stopLift = strategy ? trackDeckLift(strategy, route) : null

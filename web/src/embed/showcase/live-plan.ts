@@ -112,7 +112,7 @@ export function planCenter(plan: TripsResponse): [number, number] {
  * the lines, the modes and colours, the stops.
  */
 export function forMap(plan: TripsResponse): TripsResponse {
-  const DROP = new Set(['laneGeometry', 'lanePlan', 'edgeSegments', 'hazards'])
+  const DROP = new Set(['laneGeometry', 'lanePlan', 'edgeSegments', 'structures', 'hazards'])
   return JSON.parse(
     JSON.stringify(plan, (key, value) => (DROP.has(key) ? undefined : value)),
   ) as TripsResponse

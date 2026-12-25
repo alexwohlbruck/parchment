@@ -14,7 +14,11 @@ import {
   requestPersistentStorage,
   storageEstimate,
 } from '@/services/offline/offline-cache.service'
+import { forgetRessel, keepRessel } from '@/services/offline/ressel-module.service'
+import { api } from '@/lib/api'
 import { setOfflineRegions } from '@/services/offline/offline-engine.service'
+import { useAuthStore } from '@/stores/auth.store'
+import { PermissionId } from '@/types/auth.types'
 import type { OfflinePackageKind } from '@/types/offline-package.types'
 import type { Bounds, OfflineLayerOption, OfflineRegion } from '@/types/offline.types'
 
@@ -31,6 +35,9 @@ export const useOfflineStore = defineStore('offline', () => {
   const usage = ref<{ usage: number; quota: number } | null>(null)
   const persisted = ref(false)
   const supported = isOfflineStorageSupported()
+
+  const authStore = useAuthStore()
+  const mayUseRessel = computed(() => authStore.permissions.includes(PermissionId.MAP_RESSEL_ENGINE))
 
   const downloads = new Map<string, AbortController>()
   const pausedByUser = new Set<string>()
@@ -50,6 +57,24 @@ export const useOfflineStore = defineStore('offline', () => {
     usage.value = await storageEstimate()
   }
 
+  /** Whether the Ressel engine is on this device; an area saved with it needs that to be drawn offline. */
+  async function keepEngine(signal?: AbortSignal): Promise<boolean> {
+    if (!mayUseRessel.value) return true
+    try {
+      await keepRessel(`${api.defaults.baseURL}/proxy/barrelman`, signal)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const needsEngine = () => regions.value.some(region => region.ressel)
+
+  /** Keeps up with the build the server uses, for an account that may use the engine. */
+  async function refreshEngine() {
+    if (needsEngine()) await keepEngine()
+  }
+
   async function run(id: string, refresh = false) {
     const region = find(id)
     if (!region) return
@@ -59,6 +84,7 @@ export const useOfflineStore = defineStore('offline', () => {
     patch(id, { status: 'downloading', saved: 0, failed: 0, bytes: 0 })
 
     try {
+      const engineKept = region.ressel ? keepEngine(controller.signal) : true
       const result = await downloadRegion(region, {
         signal: controller.signal,
         refresh,
@@ -67,7 +93,7 @@ export const useOfflineStore = defineStore('offline', () => {
       const now = new Date()
       patch(id, {
         ...result,
-        status: result.failed ? 'failed' : 'ready',
+        status: result.failed || !(await engineKept) ? 'failed' : 'ready',
         updatedAt: now.toISOString(),
         ...(region.packages?.some(p => p.kind === 'timetable') && timetableDates(now)),
       })
@@ -86,6 +112,8 @@ export const useOfflineStore = defineStore('offline', () => {
     options: OfflineLayerOption[]
     packages: OfflinePackageKind[]
     keepUntil: string | null
+    /** Save what the Ressel engine draws, too. */
+    ressel?: boolean
   }
 
   function contents(input: RegionInput) {
@@ -97,6 +125,7 @@ export const useOfflineStore = defineStore('offline', () => {
       sources: plan.sources,
       files: plan.files,
       packages,
+      ressel: input.ressel || undefined,
       total: plan.total + packages.length,
     }
   }
@@ -123,6 +152,7 @@ export const useOfflineStore = defineStore('offline', () => {
 
   /** Saved files the new contents still use are kept, so only what changed downloads. */
   async function editRegion(id: string, input: RegionInput) {
+    const hadEngine = needsEngine()
     if (!find(id)) return
     downloads.get(id)?.abort()
     const next = contents(input)
@@ -133,6 +163,7 @@ export const useOfflineStore = defineStore('offline', () => {
       status: 'downloading',
     })
     setKeepUntil(id, input.keepUntil)
+    if (hadEngine && !needsEngine()) await forgetRessel()
     await pruneOfflineCache(regions.value)
     void run(id)
   }
@@ -161,6 +192,7 @@ export const useOfflineStore = defineStore('offline', () => {
     if (!dropped.length) return
     for (const region of dropped) downloads.get(region.id)?.abort()
     regions.value = regions.value.filter(r => !drop(r))
+    if (dropped.some(r => r.ressel) && !needsEngine()) await forgetRessel()
     await pruneOfflineCache(regions.value)
     await refreshUsage()
   }
@@ -185,11 +217,13 @@ export const useOfflineStore = defineStore('offline', () => {
       if (region.status === 'downloading' && !downloads.has(region.id)) void run(region.id)
     }
     void refreshTimetables()
+    void refreshEngine()
   }
 
   void removeExpired()
   resumeInterrupted()
   onReconnected(resumeInterrupted)
+  watch(mayUseRessel, may => may && !isOffline.value && void refreshEngine())
   useEventListener(document, 'visibilitychange', () => document.visibilityState === 'visible' && void removeExpired())
   watch(
     () =>

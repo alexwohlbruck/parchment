@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.31.3] - 2026-12-24
+
+### Fixed
+
+* Opening a transit line no longer highlights a different line nearby that shares its number, such as a railway in place of New York's 7 train.
+
 ## [0.31.2] - 2026-12-24
 
 ### Changed

@@ -64,9 +64,11 @@ function fakeEngine() {
   }
 }
 
+const snapBearings = vi.fn((_center: { lng: number; lat: number }) => [0, 29])
+
 const create = (module: ResselModule, onFailure = vi.fn()) =>
   new ResselStrategy(document.createElement('div'), {
-    module, settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', language: 'de', onFailure,
+    module, settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', language: 'de', snapBearings, onFailure,
   })
 
 const stops: (() => void)[] = []
@@ -217,7 +219,7 @@ describe('ResselStrategy', () => {
     })
 
     tap('saved')
-    expect(saved.mock.calls[0][0].features).toEqual([{ properties: { id: '7' } }])
+    expect(saved.mock.calls[0][0].features).toMatchObject([{ properties: { id: '7' } }])
     expect(click).not.toHaveBeenCalled()
     tap('other')
     expect(click).toHaveBeenCalledTimes(1)
@@ -236,6 +238,15 @@ describe('ResselStrategy', () => {
     engine.fire('tap', { at, screen: { x: 5, y: 6 }, hits: [cafe] })
 
     expect(clicked.mock.calls[0][0]).not.toHaveProperty('poi')
+  })
+
+  it('lets the engine ask where a turn may snap to', async () => {
+    const engine = fakeEngine()
+    create(engine.module)
+    const { snapNorth, snapBearings: ask } = engine.options().gestures!
+    expect(snapNorth).toBe(0)
+    expect(ask!(at)).toEqual([0, 29])
+    expect(snapBearings).toHaveBeenLastCalledWith(lngLat)
   })
 
   it('reports the end of a turn only when a person made it', async () => {
@@ -337,5 +348,38 @@ describe('ResselStrategy', () => {
     engine.map.visibleArea.mockReturnValue([{ lon: 177, lat: -1 }, { lon: -179, lat: 1 }])
 
     expect(strategy.mapInstance.getBounds()!.toArray()).toEqual([[177, -1], [181, 1]])
+  })
+
+  it('reports a gesture as a drag, and a camera jump with what came with it', async () => {
+    const engine = fakeEngine()
+    const map = create(engine.module).mapInstance
+    await vi.advanceTimersByTimeAsync(0)
+    const heardOf: [string, unknown][] = []
+    for (const type of ['dragstart', 'moveend', 'dragend']) map.on(type, (event: unknown) => heardOf.push([type, event]))
+
+    map.jumpTo({ zoom: 15 }, { followFrame: true })
+    engine.turn(0, 'app')
+    engine.turn(10, 'person')
+
+    expect(heardOf).toEqual([
+      ['moveend', { followFrame: true }],
+      ['dragstart', { originalEvent: true }],
+      ['moveend', { originalEvent: true }],
+      ['dragend', { originalEvent: true }],
+    ])
+  })
+
+  it('hides places and stations while navigating, and shows them after', async () => {
+    const engine = fakeEngine()
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const names = () => (engine.map.setLook.mock.lastCall as any)[0].show?.names ?? {}
+
+    expect(strategy.muteForGuidance(true)).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(Object.values(names())).toContain(false)
+    strategy.muteForGuidance(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(Object.values(names())).not.toContain(false)
   })
 })

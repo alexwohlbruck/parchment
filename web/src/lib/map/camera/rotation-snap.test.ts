@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { GridSnapMode } from '@/types/map.types'
-import { rotationSnapBearing } from '@/lib/map/camera/rotation-snap'
+import { rotationSnapBearing, rotationSnapTargets } from '@/lib/map/camera/rotation-snap'
 import { GRIDDED_CITIES } from '@/lib/geo/gridded-cities'
 
 const nowhere = { lng: -150, lat: -60 }
@@ -38,5 +38,16 @@ describe('rotationSnapBearing', () => {
     expect(
       rotationSnapBearing({ bearing: city.bearing + 2, center, northUpSnap: true, gridSnapMode: GridSnapMode.OFF }),
     ).toBeNull()
+  })
+})
+
+describe('rotationSnapTargets', () => {
+  const { center, bearing } = GRIDDED_CITIES.find(c => c.bearing > 15 && c.bearing < 40)!
+
+  test('names north only while it is on, and the grid only over a city', () => {
+    expect(rotationSnapTargets({ center: nowhere, northUpSnap: undefined, gridSnapMode: undefined })).toEqual([0])
+    expect(rotationSnapTargets({ center, northUpSnap: true, gridSnapMode: GridSnapMode.NORTH_UP })).toEqual([0, bearing])
+    expect(rotationSnapTargets({ center, northUpSnap: false, gridSnapMode: GridSnapMode.ALL })).toHaveLength(4)
+    expect(rotationSnapTargets({ center, northUpSnap: false, gridSnapMode: GridSnapMode.OFF })).toEqual([])
   })
 })

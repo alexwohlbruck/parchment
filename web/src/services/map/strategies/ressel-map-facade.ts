@@ -1,6 +1,7 @@
 import type { FitBoundsOptions, LngLat } from '@/types/map.types'
 import type {
   Insets,
+  ResselAnchor,
   ResselCameraState,
   ResselHit,
   ResselMap,
@@ -11,6 +12,7 @@ import type {
   ResselPosition,
   ScreenPoint,
 } from '@/types/ressel.types'
+import { drawsStyleLayers, ResselStyleLayers } from '@/services/map/strategies/ressel-style-layers'
 import { ResselLayers } from '@/services/map/strategies/ressel-layers'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import { unprojectPoint } from '@/lib/map/immersive/immersive-camera'
@@ -27,6 +29,18 @@ export const lngLat = ({ lon, lat }: ResselPosition): LngLat => ({ lng: lon, lat
 
 type Listener = (event?: any) => void
 
+/** Listeners for this layer hear taps on the engine's transit network, as features like those of Portolan's tiles. */
+export const TRANSIT_LAYER = 'transit'
+
+const stationProperties = ({ osm, key }: ResselHit) => (osm ? { osm: `${osm.type}/${osm.id}` } : { gtfs_ids: key })
+const routeProperties = ({ properties }: ResselHit) => ({ route: properties?.token, mode: properties?.mode, _feed: properties?.feed })
+
+/** The station or bullet on top, unless a place of the map covers it. A tap on a line itself is not one on a bullet. */
+function transitHit(hits: ResselHit[]): ResselHit | undefined {
+  const top = hits.find(({ kind, along }) => kind === 'place' || kind === 'station' || (kind === 'line' && along === undefined))
+  return top?.kind === 'place' ? undefined : top
+}
+
 const seconds = (milliseconds?: number) => (milliseconds === undefined ? undefined : milliseconds / 1000)
 
 interface CameraRequest {
@@ -39,6 +53,9 @@ interface CameraRequest {
   padding?: Partial<Insets>
 }
 
+/** Any gesture stands for a drag, which is what following a traveller breaks off for. */
+const PERSON = { originalEvent: true }
+
 /**
  * Ressel behind the slice of MapLibre's `Map` API the app calls on
  * `mapInstance`: camera, projection, events, DOM markers and the app's own line,
@@ -49,6 +66,8 @@ export class ResselMapFacade {
   engine: ResselMap | null = null
   /** The app's own layers. */
   overlays: ResselLayers | null = null
+  /** People's own layers and canvases; null on an engine that cannot draw them. */
+  styled: ResselStyleLayers | null = null
 
   /** The camera before the engine is up, and after it is gone. */
   private camera: ResselCameraState
@@ -59,6 +78,7 @@ export class ResselMapFacade {
   private covered = UNCOVERED
   private moving = false
   private bearingAtStart = 0
+  private jumpData: unknown
   private destroyed = false
 
   constructor(readonly container: HTMLElement, module: ResselModule, options: ResselOptions) {
@@ -73,18 +93,22 @@ export class ResselMapFacade {
       }
       if (this.movedEarly) engine.camera.jump(this.camera)
       this.engine = engine
+      if (drawsStyleLayers(engine)) this.styled = new ResselStyleLayers(engine)
       if (engine.overlay) this.overlays = new ResselLayers((name, look) => engine.overlay!(name, look))
       if (this.covered !== UNCOVERED) engine.camera.setCovered(this.covered)
-      engine.on('camerastart', ({ camera }) => {
+      engine.on('camerastart', ({ camera, cause }) => {
         this.moving = true
         this.bearingAtStart = camera.bearing
+        if (cause === 'person') this.emit('dragstart', PERSON)
       })
       engine.on('camera', () => this.emit('move'))
       engine.on('cameraend', ({ camera, cause }) => {
         this.moving = false
-        this.emit('moveend')
+        this.emit('moveend', cause === 'person' ? PERSON : this.jumpData)
+        if (cause === 'person') this.emit('dragend', PERSON)
         if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend')
       })
+      engine.on('settled', () => this.emit('idle'))
       engine.on('tap', ({ hits, at, screen }) => {
         if (at && !this.tapLayers({ hits, at, screen })) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
       })
@@ -137,10 +161,13 @@ export class ResselMapFacade {
   /** Offers a tap to the layers under it, topmost first, as MapLibre's layer `click`. True once one has taken it. */
   private tapLayers({ hits, at, screen }: { hits: ResselHit[]; at: ResselPosition; screen: ScreenPoint }) {
     let taken = false
-    for (const { kind, source, properties } of hits) {
-      if (kind !== 'overlay') continue
+    const transit = transitHit(hits)
+    for (const hit of hits) {
+      if (hit.kind !== 'overlay' && hit !== transit) continue
+      const source = hit === transit ? TRANSIT_LAYER : hit.source
+      const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties
       const event = {
-        features: [{ properties }],
+        features: [{ properties, geometry: { type: 'Point', coordinates: [hit.at.lon, hit.at.lat] } }],
         lngLat: lngLatObject(lngLat(at)),
         point: screen,
         originalEvent: { stopPropagation: () => { taken = true }, preventDefault() {} },
@@ -152,6 +179,12 @@ export class ResselMapFacade {
       if (taken) return true
     }
     return false
+  }
+
+  /** Now, or once the engine is up. */
+  whenUp(run: (engine: ResselMap) => void) {
+    if (this.engine) run(this.engine)
+    else this.once('load', () => this.engine && run(this.engine))
   }
 
   private emit(type: string, event?: unknown) {
@@ -222,7 +255,9 @@ export class ResselMapFacade {
     }
   }
 
-  jumpTo(request: CameraRequest) {
+  /** `eventData` comes back with the `moveend`, as on MapLibre. */
+  jumpTo(request: CameraRequest, eventData?: unknown) {
+    this.jumpData = eventData
     const camera = this.engine?.camera
     if (!camera) {
       this.camera = { ...this.camera, ...this.target(request) }
@@ -242,6 +277,7 @@ export class ResselMapFacade {
       return
     }
     if (request.padding) this.setPadding(request.padding)
+    this.jumpData = undefined
     void camera.fly(this.target(request), { seconds: seconds(request.duration) })
   }
 
@@ -252,6 +288,7 @@ export class ResselMapFacade {
       return
     }
     if (request.padding) this.setPadding(request.padding)
+    this.jumpData = undefined
     void camera.ease(this.target(request), { seconds: seconds(request.duration) ?? EASE_SECONDS })
   }
 
@@ -333,11 +370,11 @@ export class ResselMapFacade {
   }
 
   getSource(id: string) {
-    return this.overlays?.getSource(id)
+    return this.styled?.getSource(id) ?? this.overlays?.getSource(id)
   }
 
   getLayer(id: string) {
-    return this.overlays?.getLayer(id)
+    return this.styled?.getLayer(id) ?? this.overlays?.getLayer(id)
   }
 
   addSource(id: string, source: { type?: string; data?: unknown }) {
@@ -345,6 +382,7 @@ export class ResselMapFacade {
   }
 
   removeSource(id: string) {
+    this.styled?.removeSource(id)
     this.overlays?.removeSource(id)
   }
 
@@ -353,14 +391,17 @@ export class ResselMapFacade {
   }
 
   removeLayer(id: string) {
+    this.styled?.removeLayer(id)
     this.overlays?.removeLayer(id)
   }
 
   setLayoutProperty(id: string, property: string, value: unknown) {
+    if (property === 'visibility') this.styled?.show(id, value !== 'none')
     this.overlays?.setLayoutProperty(id, property, value)
   }
 
   setPaintProperty(id: string, property: string, value: unknown) {
+    this.styled?.setPaint(id, property, value)
     this.overlays?.setPaintProperty(id, property, value)
   }
 
@@ -382,6 +423,8 @@ export class ResselMapFacade {
     this.engine?.destroy()
     this.engine = null
     this.overlays = null
+    this.styled?.remove()
+    this.styled = null
     this.canvas.remove()
   }
 }
@@ -395,12 +438,12 @@ export class ResselMarkerFacade {
   private state: MarkerChange & { at: ResselPosition } = { at: { lon: 0, lat: 0 } }
   private dragListeners: ['drag' | 'dragend', () => void][] = []
 
-  constructor(readonly element: HTMLElement, private readonly draggable = false) {}
+  constructor(readonly element: HTMLElement, private readonly draggable = false, private readonly anchor: ResselAnchor = 'center') {}
 
   attach(engine: ResselMap) {
     this.marker = engine.attach(this.element, {
       stand: 'ground',
-      anchor: 'center',
+      anchor: this.anchor,
       draggable: this.draggable,
       ...this.state,
     })

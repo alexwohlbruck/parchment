@@ -36,6 +36,19 @@ const edgeSegmentSchema = t.Object({
   roadClass: t.Optional(t.String()),
 }, loose)
 
+const structureSchema = t.Object({
+  startDistance: t.Number({ description: 'Metres from the segment start.' }),
+  endDistance: t.Number({ description: 'Metres from the segment start.' }),
+  kind: literals(['bridge', 'tunnel', 'covered', 'ground']),
+  layer: t.Optional(t.Number()),
+  ways: t.Array(t.Number(), { description: 'OSM way ids.' }),
+  deck: t.Optional(t.String()),
+  source: t.Optional(literals(['surveyed', 'mapped', 'estimated'])),
+  profile: t.Optional(t.Array(t.Array(nullable(t.Number())), {
+    description: '`[metres along, metres above sea level, metres above ground]`, null where not known. Absent where the height is not known.',
+  })),
+}, loose)
+
 const hazardSchema = t.Object({
   kind: t.String(),
   severity: literals(['low', 'medium', 'high']),
@@ -49,6 +62,7 @@ const streetRouteFields = {
   distance: t.Number({ description: 'Metres.' }),
   instructions: t.Array(instructionSchema),
   edgeSegments: t.Optional(t.Array(edgeSegmentSchema)),
+  structures: t.Optional(t.Array(structureSchema, { description: 'Bridges, tunnels and covered ways along the segment. Absent where not looked up.' })),
   hazards: t.Optional(t.Array(hazardSchema)),
   drivingSide: t.Optional(literals(['right', 'left'])),
   laneGeometry: t.Optional(t.Object({

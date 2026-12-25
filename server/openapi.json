@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.31.1"
+    "version": "0.31.2"
   },
   "tags": [
     {
@@ -9272,6 +9272,96 @@
                                         ]
                                       }
                                     },
+                                    "structures": {
+                                      "description": "Bridges, tunnels and covered ways along the segment. Absent where not looked up.",
+                                      "type": "array",
+                                      "items": {
+                                        "additionalProperties": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "startDistance": {
+                                            "description": "Metres from the segment start.",
+                                            "type": "number"
+                                          },
+                                          "endDistance": {
+                                            "description": "Metres from the segment start.",
+                                            "type": "number"
+                                          },
+                                          "kind": {
+                                            "anyOf": [
+                                              {
+                                                "const": "bridge",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "tunnel",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "covered",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "ground",
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "layer": {
+                                            "type": "number"
+                                          },
+                                          "ways": {
+                                            "description": "OSM way ids.",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "deck": {
+                                            "type": "string"
+                                          },
+                                          "source": {
+                                            "anyOf": [
+                                              {
+                                                "const": "surveyed",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "mapped",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "estimated",
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "profile": {
+                                            "description": "`[metres along, metres above sea level, metres above ground]`, null where not known. Absent where the height is not known.",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "items": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "startDistance",
+                                          "endDistance",
+                                          "kind",
+                                          "ways"
+                                        ]
+                                      }
+                                    },
                                     "hazards": {
                                       "type": "array",
                                       "items": {
@@ -13066,6 +13156,96 @@
                             ]
                           }
                         },
+                        "structures": {
+                          "description": "Bridges, tunnels and covered ways along the segment. Absent where not looked up.",
+                          "type": "array",
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object",
+                            "properties": {
+                              "startDistance": {
+                                "description": "Metres from the segment start.",
+                                "type": "number"
+                              },
+                              "endDistance": {
+                                "description": "Metres from the segment start.",
+                                "type": "number"
+                              },
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "const": "bridge",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "tunnel",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "covered",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "ground",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "layer": {
+                                "type": "number"
+                              },
+                              "ways": {
+                                "description": "OSM way ids.",
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "deck": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "anyOf": [
+                                  {
+                                    "const": "surveyed",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "mapped",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "estimated",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "profile": {
+                                "description": "`[metres along, metres above sea level, metres above ground]`, null where not known. Absent where the height is not known.",
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "required": [
+                              "startDistance",
+                              "endDistance",
+                              "kind",
+                              "ways"
+                            ]
+                          }
+                        },
                         "hazards": {
                           "type": "array",
                           "items": {
@@ -13944,6 +14124,96 @@
                               "required": [
                                 "startDistance",
                                 "endDistance"
+                              ]
+                            }
+                          },
+                          "structures": {
+                            "description": "Bridges, tunnels and covered ways along the segment. Absent where not looked up.",
+                            "type": "array",
+                            "items": {
+                              "additionalProperties": true,
+                              "type": "object",
+                              "properties": {
+                                "startDistance": {
+                                  "description": "Metres from the segment start.",
+                                  "type": "number"
+                                },
+                                "endDistance": {
+                                  "description": "Metres from the segment start.",
+                                  "type": "number"
+                                },
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "const": "bridge",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "tunnel",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "covered",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "ground",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "layer": {
+                                  "type": "number"
+                                },
+                                "ways": {
+                                  "description": "OSM way ids.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  }
+                                },
+                                "deck": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "anyOf": [
+                                    {
+                                      "const": "surveyed",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "mapped",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "estimated",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "profile": {
+                                  "description": "`[metres along, metres above sea level, metres above ground]`, null where not known. Absent where the height is not known.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "required": [
+                                "startDistance",
+                                "endDistance",
+                                "kind",
+                                "ways"
                               ]
                             }
                           },
@@ -41180,6 +41450,172 @@
         }
       }
     },
+    "/offline/corridor": {
+      "post": {
+        "parameters": [],
+        "operationId": "postOfflineCorridor",
+        "tags": [
+          "Offline"
+        ],
+        "summary": "Driving corridor package",
+        "description": "A driving street graph (`profile: \"driving\"`) around the route and its destination, with one-way, road class, speed limit and turn restrictions, so the app can reroute a missed turn without a connection. The route is thinned to a point every 25 m and cut after 80 km.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "geometry": {
+                    "minItems": 2,
+                    "maxItems": 5000,
+                    "description": "The route still to drive, from the current position to the destination.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  },
+                  "radius": {
+                    "minimum": 250,
+                    "maximum": 2000,
+                    "description": "Metres around the route for every drivable street (default 1000).",
+                    "type": "number"
+                  },
+                  "majorRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the route for main roads and their ramps (default 2000).",
+                    "type": "number"
+                  },
+                  "destinationRadius": {
+                    "minimum": 250,
+                    "maximum": 5000,
+                    "description": "Metres around the destination for every drivable street (default 1500).",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "geometry"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/osm/presets/search": {
       "get": {
         "parameters": [
@@ -55777,7 +56213,7 @@
           "Transit"
         ],
         "summary": "Runs a rider may have boarded in place of the planned one",
-        "description": "Runs leaving the boarding stop from 10 minutes before to 20 minutes after `departure` (widened by `earliest` and `latest`): any run of `routes` in the leg's direction, and runs of other routes that also call at the alighting stop. Each lists the given later stops it calls at (`calls`, at most ten sampled, the alighting stop always kept), so an express can be told from a local, and carries its live `position` when the feed publishes vehicle positions. `stops` names the later stops whose boards could be read: a run missing from one of those does not call there.",
+        "description": "Runs leaving the boarding stop from 10 minutes before to 20 minutes after `departure` (widened by `earliest` and `latest`): any run of `routes` in the leg's direction, and runs of other routes that also call at the alighting stop. Each lists the given later stops it calls at (`calls`, at most ten sampled, the alighting stop always kept), so an express can be told from a local, and carries its live `position` when the feed publishes vehicle positions. A position may name the stop the vehicle is by (`stopId`, `status`: `STOPPED_AT`, `INCOMING_AT` or `IN_TRANSIT_TO`); `estimated: true` means its coordinates were worked out from that stop and predicted times, as for the NYC subway. `stops` names the later stops whose boards could be read: a run missing from one of those does not call there.",
         "responses": {
           "200": {}
         }

@@ -22,25 +22,6 @@ nonisolated enum ResselDrawing {
         }
     }
 
-    struct Dot: Equatable {
-        var id: String
-        var name: String?
-        var point: Coordinates
-    }
-
-    /// Dots with their names, for places. `order` puts the ones that matter more on top.
-    static func dots(_ dots: [Dot], color: String, radius: Double, order: Int) -> Layer {
-        let look: [String: Any] = [
-            "slot": "label", "order": order, "key": "id",
-            "circles": ["radius": radius, "color": color, "edge": "#ffffff", "edgeWidth": 2, "glow": 1],
-            "points": ["label": ["get", "name"], "color": color, "whenCrowded": "hide"],
-        ]
-        return Layer(look: json(look), things: json(dots.map { dot in
-            ["type": "Feature", "geometry": ["type": "Point", "coordinates": [dot.point.lng, dot.point.lat]],
-             "properties": ["id": dot.id, "name": dot.name ?? ""]] as [String: Any]
-        }))
-    }
-
     /// The open place's area or line.
     static func outline(_ outline: PlaceGeometryGeoJSON.Feature, color: String) -> Layer? {
         guard let collection = try? JSONSerialization.jsonObject(with: outline.data) as? [String: Any] else { return nil }
@@ -97,7 +78,7 @@ nonisolated enum ResselDrawing {
     }
 
     /// The aerial pictures under Hybrid and Aerial, or nothing for the map's own ground.
-    static func ground(_ basemap: BasemapSelection) -> String {
+    static func ground(_ basemap: BasemapSelection, buildings: Bool) -> String {
         guard basemap.variant.basemap != .standard else { return "" }
         let imagery = basemap.imagery.filter { $0.kind == .raster }.compactMap { source -> [String: Any]? in
             guard let plain = source.source.mapValues(\.foundationValue) as [String: Any]?, let tiles = plain["tiles"] as? [String],
@@ -106,11 +87,14 @@ nonisolated enum ResselDrawing {
             for (ours, theirs) in [("maxzoom", "maxZoom"), ("minzoom", "minZoom"), ("tileSize", "tileSize"), ("scheme", "scheme")] {
                 if let value = plain[ours] { picture[theirs] = value }
             }
+            if let bounds = plain["bounds"] as? [NSNumber], bounds.count == 4 {
+                picture["bounds"] = Dictionary(uniqueKeysWithValues: zip(["west", "south", "east", "north"], bounds))
+            }
             return picture
         }
         guard !imagery.isEmpty else { return "" }
         let labels = basemap.variant.basemap == .hybrid
-        return json(["imagery": imagery, "labels": labels, "roads": labels, "buildings": false])
+        return json(["imagery": imagery, "labels": labels, "roads": labels, "buildings": buildings])
     }
 }
 

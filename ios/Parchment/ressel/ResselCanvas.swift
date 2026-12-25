@@ -53,6 +53,8 @@ struct ResselCanvas: UIViewRepresentable {
         private var drawnLines: [Int64: ResselDrawing.Line] = [:]
         private var look: Look?
         private var ground = ""
+        private let markers = ResselMarkers()
+        private var variant = MapSettingsStore.shared.variant(.light)
         private var accent = "#0a7aff"
 
         private struct Look: Equatable {
@@ -63,8 +65,7 @@ struct ResselCanvas: UIViewRepresentable {
         }
 
         private enum LayerName {
-            static let outline = "selected-outline", selected = "selected", results = "results", saved = "saved"
-            static let markers = "markers", recents = "recents", stops = "stops", context = "context"
+            static let outline = "selected-outline", spot = "selected-spot"
         }
 
         private enum LineId {
@@ -206,12 +207,13 @@ struct ResselCanvas: UIViewRepresentable {
                 return onMapTap(Coordinates(lat: at.lat, lng: at.lon), poi)
             }
             func own(_ layer: String) -> String? { hits.first { $0.kind == "overlay" && $0.source == layer }?.key }
-            if let id = own(LayerName.results) {
+            typealias Marker = ResselMarkers.Name
+            if let id = own(Marker.results) ?? own(Marker.resultNames) {
                 if isGuiding { return GuidanceResultsStore.shared.pick(id) }
                 return store.onSearchResultTap?(id) ?? ()
             }
-            if let id = own(LayerName.saved) ?? own(LayerName.markers) { return store.onSavedPlaceTap?(id) ?? () }
-            if let id = own(LayerName.recents) { return store.onRecentPlaceTap?(id) ?? () }
+            if let id = own(Marker.saved) ?? own(Marker.savedGlyphs) ?? own(Marker.markers) ?? own(Marker.markerNames) { return store.onSavedPlaceTap?(id) ?? () }
+            if let id = own(Marker.recents) { return store.onRecentPlaceTap?(id) ?? () }
             if let poi, let place { scope.places.openPoi(poi, at: Coordinates(lat: place.at.lat, lng: place.at.lon)) }
         }
 
@@ -254,13 +256,18 @@ struct ResselCanvas: UIViewRepresentable {
         func show(_ canvas: MapCanvas) {
             guard let view else { return }
             accent = canvas.accent.cssHex
-            let drawings = drawings(canvas)
+            let drawings = markers.layers(for: canvas)
+            let repaints = variant != canvas.basemap.variant
+            variant = canvas.basemap.variant
             let lines = lines(canvas)
             let travelled = canvas.guidanceRoute?.travelled
             let look = Look(theme: canvas.basemap.variant.mapStyle, dark: canvas.basemap.variant.flavor == .dark,
                             terrain: canvas.terrain, shadows: canvas.layers.shadows != .off)
-            let ground = ResselDrawing.ground(canvas.basemap)
-            view.whenOpen { [weak self] map in self?.draw(map, look: look, ground: ground, layers: drawings, lines: lines, travelled: travelled) }
+            let ground = ResselDrawing.ground(canvas.basemap, buildings: canvas.layers.buildings3d)
+            view.whenOpen { [weak self] map in
+                self?.draw(map, look: look, ground: ground, layers: drawings, lines: lines, travelled: travelled)
+                if repaints { self?.showSelectedPlace(self?.store.selectedPlace) }
+            }
         }
 
         private func draw(_ map: ResselMap, look: Look, ground: String, layers: [String: ResselDrawing.Layer],
@@ -275,6 +282,7 @@ struct ResselCanvas: UIViewRepresentable {
                 map.setGround(ground: ground)
                 self.ground = ground
             }
+            markers.givePictures(to: map)
             for (name, layer) in layers where drawnLayers[name] != layer { draw(layer, name, on: map) }
             for name in drawnLayers.keys where layers[name] == nil && !Self.isSelection(name) { draw(nil, name, on: map) }
             for (id, line) in lines where drawnLines[id] != line {
@@ -285,7 +293,7 @@ struct ResselCanvas: UIViewRepresentable {
             if let travelled { map.setProgress(route: LineId.guidance, along: travelled) }
         }
 
-        private static func isSelection(_ name: String) -> Bool { [LayerName.selected, LayerName.outline].contains(name) }
+        private static func isSelection(_ name: String) -> Bool { [ResselMarkers.Name.selected, LayerName.outline, LayerName.spot].contains(name) }
 
         private func draw(_ layer: ResselDrawing.Layer?, _ name: String, on map: ResselMap) {
             guard let layer else {
@@ -295,25 +303,6 @@ struct ResselCanvas: UIViewRepresentable {
             if drawnLayers[name]?.look != layer.look { map.openOverlay(name: name, look: layer.look) }
             map.setOverlay(name: name, things: layer.things)
             drawnLayers[name] = layer
-        }
-
-        private func drawings(_ canvas: MapCanvas) -> [String: ResselDrawing.Layer] {
-            var layers: [String: ResselDrawing.Layer] = [:]
-            func add(_ name: String, _ dots: [ResselDrawing.Dot], color: String, radius: Double, order: Int) {
-                if !dots.isEmpty { layers[name] = ResselDrawing.dots(dots, color: color, radius: radius, order: order) }
-            }
-            add(LayerName.recents, canvas.recentPlaces.compactMap { entry in entry.coordinates.map { .init(id: entry.id, name: nil, point: $0) } },
-                color: "#8e8e93", radius: 5, order: 10)
-            add(LayerName.saved, canvas.savedPlaces.map { .init(id: $0.id, name: nil, point: $0.coordinates) }, color: "#f59e0b", radius: 6, order: 11)
-            add(LayerName.markers, canvas.collectionMarkers.compactMap { marker in
-                marker.coordinates.map { .init(id: marker.id, name: marker.name, point: $0) }
-            }, color: "#f59e0b", radius: 6, order: 12)
-            add(LayerName.results, canvas.searchResults.compactMap { place in
-                place.geometry.map { .init(id: place.id, name: SearchResults.name(place), point: $0.value.center) }
-            }, color: accent, radius: 7, order: 13)
-            add(LayerName.stops, canvas.tripStops.map { .init(id: "\($0.index)", name: $0.name, point: $0.point) }, color: "#1f2937", radius: 6, order: 14)
-            if let pin = canvas.contextPin { add(LayerName.context, [.init(id: "context", name: nil, point: pin.point)], color: "#ef4444", radius: 8, order: 15) }
-            return layers
         }
 
         private func lines(_ canvas: MapCanvas) -> [Int64: ResselDrawing.Line] {
@@ -334,8 +323,10 @@ struct ResselCanvas: UIViewRepresentable {
 
         func showSelectedPlace(_ place: SelectedPlace?) {
             guard let map else { return }
-            draw(place.map { ResselDrawing.dots([.init(id: "selected", name: nil, point: $0.center)], color: accent, radius: 9, order: 20) },
-                 LayerName.selected, on: map)
+            let pin = place.flatMap { markers.pin(at: $0.center, variant: variant) }
+            markers.givePictures(to: map)
+            draw(place.map { ResselMarkers.spot(at: $0.center, color: accent) }, LayerName.spot, on: map)
+            draw(pin, ResselMarkers.Name.selected, on: map)
             draw(place?.outline.flatMap { ResselDrawing.outline($0, color: accent) }, LayerName.outline, on: map)
             trackSelectedPlace()
         }

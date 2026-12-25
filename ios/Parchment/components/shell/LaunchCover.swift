@@ -10,6 +10,12 @@ enum LaunchCover {
 
     private static var window: UIWindow?
     private static var waitingForTiles = false
+    private static var afterLift: [() -> Void] = []
+
+    /// Runs `work` once nothing covers the app: now, or as the cover lifts.
+    static func whenLifted(_ work: @escaping () -> Void) {
+        if window == nil { work() } else { afterLift.append(work) }
+    }
 
     static func install(on scene: UIWindowScene) {
         guard window == nil else { return }
@@ -51,6 +57,10 @@ enum LaunchCover {
     static func lift() {
         guard let window else { return }
         self.window = nil
+        defer {
+            afterLift.forEach { $0() }
+            afterLift = []
+        }
         #if DEBUG
         LaunchTiming.mark("cover lifted")
         #endif

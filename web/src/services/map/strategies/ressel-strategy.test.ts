@@ -284,6 +284,23 @@ describe('ResselStrategy', () => {
     expect(saved).toHaveBeenCalledTimes(1)
   })
 
+  it('opens the street picture under a tap', async () => {
+    const engine = fakeEngine()
+    const [opened, click] = [heard('click:mapillary-image'), heard('click')]
+    create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const hit = { kind: 'overlay', key: '7', at, source: 'parchment', layer: 'mapillary-image', properties: { id: 7 } }
+
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, hits: [hit] })
+    expect(opened.mock.calls[0][0]).toMatchObject({ lngLat, image: { id: 7 } })
+    expect(click).not.toHaveBeenCalled()
+
+    useMapToolsStore().rawClickCapture = true
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, hits: [hit] })
+    expect(opened).toHaveBeenCalledTimes(1)
+    expect(click).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves places alone while a tool takes the raw click', async () => {
     const engine = fakeEngine()
     const clicked = heard('click')

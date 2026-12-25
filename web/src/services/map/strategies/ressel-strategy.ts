@@ -4,7 +4,9 @@ import { ResselGuidanceRoute, ResselGuidanceVehicle } from '@/services/guidance/
 import { mapEventBus } from '@/lib/event-bus'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
 import type { NavRoute } from '@/lib/guidance/nav-route'
-import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
+import { maplibreOverlayConfiguration } from '@/lib/layers/overlay-layers'
+import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
+import { getThemeColorHex } from '@/lib/color/theme-color'
 import { savedForRessel } from '@/services/offline/saved-tile.service'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
@@ -14,11 +16,14 @@ import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
 import {
   type Layer,
+  LayerType,
   type LngLat,
   MapProjection,
   type MapSettings,
   type MapStyleId,
   MapTheme,
+  type MapillaryImage,
+  type Pegman,
   ShadowMode,
 } from '@/types/map.types'
 
@@ -121,6 +126,12 @@ export class ResselStrategy extends MapStrategy {
     this.stopViewSettled = onViewSettled(this.mapInstance as any, () => mapEventBus.emit('moveend', this.camera()))
     this.mapInstance.on('rotateend', () => mapEventBus.emit('rotateend', this.camera()))
     this.mapInstance.on('tap', event => this.tapped(event))
+    this.mapInstance.on('click', 'mapillary-image', event => {
+      if (useMapToolsStore().rawClickCapture) return
+      const image = event.features[0].properties as MapillaryImage
+      if (!this.dispatchPoiClick(event, () => mapEventBus.emit('click:mapillary-image', { lngLat: event.lngLat, point: event.point, image }))) return
+      event.originalEvent.stopPropagation()
+    })
     this.mapInstance.on('contextmenu', ({ lngLat, point, pointer }) => this.emitContextMenu(lngLat, point, pointer))
   }
 
@@ -244,13 +255,18 @@ export class ResselStrategy extends MapStrategy {
 
   /** The layer without Mapbox-only expressions, which stand for the light of the theme. */
   private layerSpec(layer: Layer, dark = this.options.theme === MapTheme.DARK) {
-    return mapboxLayerToMaplibreLayer(layer, dark).configuration as unknown as StyleLayer
+    return maplibreOverlayConfiguration(layer, { dark, primary: () => getThemeColorHex('text-primary') }) as unknown as StyleLayer
   }
 
   /** Repaints what differs between light and dark, and leaves what services have painted since. */
   private relightLayers() {
     const dark = this.options.theme === MapTheme.DARK
     for (const [id, layer] of this.ownLayers) {
+      // In the app's own colour, which has changed by now.
+      if (layer.type === LayerType.STREET_VIEW) {
+        this.restyleLayer(layer)
+        continue
+      }
       const before = this.layerSpec(layer, !dark).paint as Record<string, unknown> | undefined
       for (const [property, value] of Object.entries(this.layerSpec(layer, dark).paint ?? {})) {
         if (JSON.stringify(value) !== JSON.stringify(before?.[property])) this.mapInstance.setPaintProperty(id, property, value)
@@ -293,6 +309,12 @@ export class ResselStrategy extends MapStrategy {
 
   toggleLayerVisibility(id: string, visible: boolean) {
     this.mapInstance.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
+  }
+
+  override setPegman(pegman: Pegman) {
+    const map = this.mapInstance
+    if (!map.getSource('pegman')) createPegmanLayers(map, false)
+    ;(map.getSource('pegman') as { setData?(data: unknown): void } | undefined)?.setData?.(updatePegmanData({ ...pegman, visible: true }))
   }
 
   protected createMarker(element: HTMLElement, draggable: boolean) {

@@ -15,6 +15,7 @@ import type {
 } from '@/types/ressel.types'
 import { drawsStyleLayers, ResselStyleLayers } from '@/services/map/strategies/ressel-style-layers'
 import { ResselLayers } from '@/services/map/strategies/ressel-layers'
+import { ResselPictures, type PictureLayer, type PictureSource } from '@/services/map/strategies/ressel-pictures'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import { unprojectPoint } from '@/lib/map/immersive/immersive-camera'
 import { boundsObject, lngLatObject, toLngLat, toPoint, type PointLike } from '@/lib/map/camera/point-like'
@@ -85,6 +86,8 @@ export class ResselMapFacade {
   overlays: ResselLayers | null = null
   /** People's own layers and canvases; null on an engine that cannot draw them. */
   styled: ResselStyleLayers | null = null
+  /** Pictures laid on the ground, such as the night. */
+  private pictures: ResselPictures | null = null
 
   /** The camera before the engine is up, and after it is gone. */
   private camera: ResselCameraState
@@ -120,13 +123,17 @@ export class ResselMapFacade {
       this.engine = engine
       if (drawsStyleLayers(engine)) this.styled = new ResselStyleLayers(engine)
       if (engine.overlay) this.overlays = new ResselLayers((name, look) => engine.overlay!(name, look))
+      if (engine.addImage) this.pictures = new ResselPictures((name, options) => engine.addImage!(name, options), () => this.getZoom())
       if (this.covered !== UNCOVERED) engine.camera.setCovered(this.covered)
       engine.on('camerastart', ({ camera, cause }) => {
         this.moving = true
         this.bearingAtStart = camera.bearing
         if (cause === 'person') this.emit('dragstart', PERSON)
       })
-      engine.on('camera', () => this.emit('move'))
+      engine.on('camera', () => {
+        this.pictures?.follow()
+        this.emit('move')
+      })
       engine.on('cameraend', ({ camera, cause }) => {
         this.moving = false
         this.emit('moveend', cause === 'person' ? PERSON : this.jumpData)
@@ -189,7 +196,7 @@ export class ResselMapFacade {
     const transit = transitHit(hits)
     for (const hit of hits) {
       if (hit.kind !== 'overlay' && hit !== transit) continue
-      const source = hit === transit ? TRANSIT_LAYER : hit.source
+      const source = hit === transit ? TRANSIT_LAYER : hit.layer ?? hit.source
       const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties ?? this.overlays?.properties(source!, hit.key)
       const event = {
         features: [{ properties, geometry: { type: 'Point', coordinates: [hit.at.lon, hit.at.lat] } }],
@@ -402,39 +409,51 @@ export class ResselMapFacade {
   }
 
   getSource(id: string) {
-    return this.styled?.getSource(id) ?? this.overlays?.getSource(id)
+    return this.styled?.getSource(id) ?? this.overlays?.getSource(id) ?? this.pictures?.getSource(id)
   }
 
   getLayer(id: string) {
-    return this.styled?.getLayer(id) ?? this.overlays?.getLayer(id)
+    return this.styled?.getLayer(id) ?? this.overlays?.getLayer(id) ?? this.pictures?.getLayer(id)
+  }
+
+  getLayoutProperty(id: string, property: string): unknown {
+    return (this.getLayer(id) as { layout?: Record<string, unknown> } | undefined)?.layout?.[property]
   }
 
   addSource(id: string, source: { type?: string; data?: unknown }) {
     if (source.type === 'geojson') this.overlays?.addSource(id, { data: source.data })
+    else if (source.type === 'image') this.pictures?.addSource(id, source as PictureSource)
   }
 
   removeSource(id: string) {
     this.styled?.removeSource(id)
     this.overlays?.removeSource(id)
+    this.pictures?.removeSource(id)
   }
 
   addLayer(layer: StyleLayer) {
-    this.overlays?.addLayer(layer)
+    if (layer.type === 'raster') this.pictures?.addLayer(layer as PictureLayer)
+    else this.overlays?.addLayer(layer)
   }
 
   removeLayer(id: string) {
     this.styled?.removeLayer(id)
     this.overlays?.removeLayer(id)
+    this.pictures?.removeLayer(id)
   }
 
   setLayoutProperty(id: string, property: string, value: unknown) {
     if (property === 'visibility') this.styled?.show(id, value !== 'none')
     this.overlays?.setLayoutProperty(id, property, value)
+    if (!this.pictures?.getLayer(id)) return
+    this.pictures.setLayoutProperty(id, property, value)
+    this.emit('styledata')
   }
 
   setPaintProperty(id: string, property: string, value: unknown) {
     this.styled?.setPaint(id, property, value)
     this.overlays?.setPaintProperty(id, property, value)
+    this.pictures?.setPaintProperty(id, property, value)
   }
 
   hasImage(id: string) {
@@ -468,6 +487,7 @@ export class ResselMapFacade {
   }
 
   remove() {
+    this.emit('remove')
     this.destroyed = true
     this.listeners.clear()
     this.layerListeners = []
@@ -479,6 +499,7 @@ export class ResselMapFacade {
     this.overlays = null
     this.styled?.remove()
     this.styled = null
+    this.pictures = null
     this.canvas.remove()
   }
 }

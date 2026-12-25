@@ -84,6 +84,8 @@ export interface ResselHit {
   along?: number
   /** Only on something the app drew: the name of its overlay. */
   source?: string
+  /** Of a style layer, its own id. */
+  layer?: string
   properties?: Record<string, unknown>
 }
 
@@ -198,6 +200,20 @@ export interface ResselVehicle {
   remove(): void
 }
 
+export interface ResselPictureOptions {
+  image: string
+  /** Its corners, clockwise from the top left. */
+  area: ResselPosition[]
+  slot: 'ground' | 'road'
+  tone: { opacity: number }
+}
+
+export interface ResselPicture {
+  readonly ready: Promise<void>
+  set(change: Partial<ResselPictureOptions>): Promise<void>
+  remove(): void
+}
+
 /** Made whole or not at all. */
 export interface ResselStyleChange {
   /** Null takes a layer away. */
@@ -264,6 +280,8 @@ export interface ResselMap {
   changeStyleLayers?(name: string, change: ResselStyleChange): Promise<string[]>
   removeStyleLayers?(name: string): void
   setStyleData?(name: string, source: string, data: object | string): Promise<void>
+  /** One picture laid on the ground; one of the same name is replaced. Absent in older modules. */
+  addImage?(name: string, options: ResselPictureOptions): ResselPicture
   /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
   /** Undefined where the place is not on screen, such as behind the globe. */

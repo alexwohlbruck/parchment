@@ -292,6 +292,13 @@ export class ResselMapFacade {
     void camera.ease(this.target(request), { seconds: seconds(request.duration) ?? EASE_SECONDS })
   }
 
+  /** Pixels to the right and down that the centre goes. */
+  panBy([x, y]: [number, number], options: CameraRequest = {}) {
+    const from = this.project(this.getCenter())
+    const center = this.unproject([from.x + x, from.y + y])
+    if (center) this.easeTo({ ...options, center })
+  }
+
   /** Seen from straight above unless a bearing or pitch is given. */
   fitBounds([[west, south], [east, north]]: [[number, number], [number, number]], options: FitBoundsOptions = {}) {
     const camera = this.engine?.camera

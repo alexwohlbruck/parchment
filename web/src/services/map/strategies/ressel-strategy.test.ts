@@ -40,6 +40,8 @@ function fakeEngine() {
     project: vi.fn(() => undefined),
     unproject: vi.fn(() => undefined),
     visibleArea: vi.fn((): ResselPosition[] => []),
+    hits: vi.fn((): ResselHit[] => []),
+    setGestures: vi.fn(),
     destroy: vi.fn(),
   } satisfies ResselMap
   const module: ResselModule = {
@@ -299,6 +301,32 @@ describe('ResselStrategy', () => {
     engine.fire('tap', { at, screen: { x: 1, y: 2 }, hits: [hit] })
     expect(opened).toHaveBeenCalledTimes(1)
     expect(click).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers what is drawn at a point or in a box', async () => {
+    const engine = fakeEngine()
+    const map = create(engine.module).mapInstance
+    await vi.advanceTimersByTimeAsync(0)
+    const mark = { kind: 'overlay', key: '1', at, source: 'parchment', layer: 'marks', properties: { id: 'a' } } as const
+    engine.map.hits.mockReturnValue([cafe, mark])
+
+    expect(map.queryRenderedFeatures([[8, 18], [12, 22]])).toMatchObject([{ layer: { id: 'marks' }, properties: { id: 'a' } }])
+    expect(engine.map.hits).toHaveBeenLastCalledWith({ x: 10, y: 20 }, { reach: 2 })
+    expect(map.queryRenderedFeatures([10, 20], { layers: ['others'] })).toEqual([])
+    map.queryRenderedFeatures([[0, 0], [100, 80]])
+    expect(engine.map.hits).toHaveBeenLastCalledWith({ from: { x: 0, y: 0 }, to: { x: 100, y: 80 } })
+  })
+
+  it('switches gestures off and back on over those it opened with', async () => {
+    const engine = fakeEngine()
+    const map = create(engine.module).mapInstance
+    map.dragPan.disable()
+    await vi.advanceTimersByTimeAsync(0)
+    map.doubleClickZoom.disable()
+    expect(engine.map.setGestures).toHaveBeenLastCalledWith({ snapNorth: 0, snapBearings: expect.any(Function), pan: false, doubleTapZoom: false, doubleTapDrag: false })
+    map.dragPan.enable()
+    map.doubleClickZoom.enable()
+    expect(engine.map.setGestures).toHaveBeenLastCalledWith({ snapNorth: 0, snapBearings: expect.any(Function) })
   })
 
   it('leaves places alone while a tool takes the raw click', async () => {

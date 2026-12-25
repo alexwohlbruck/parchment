@@ -132,6 +132,12 @@ export class ResselStrategy extends MapStrategy {
       if (!this.dispatchPoiClick(event, () => mapEventBus.emit('click:mapillary-image', { lngLat: event.lngLat, point: event.point, image }))) return
       event.originalEvent.stopPropagation()
     })
+    this.mapInstance.on('mouseenter', 'mapillary-image', () => {
+      if (!useMapToolsStore().rawClickCapture && mapPoiClickPolicy.enabled) this.mapInstance.canvas.style.cursor = 'pointer'
+    })
+    this.mapInstance.on('mouseleave', 'mapillary-image', () => {
+      if (!useMapToolsStore().rawClickCapture) this.mapInstance.canvas.style.cursor = ''
+    })
     this.mapInstance.on('contextmenu', ({ lngLat, point, pointer }) => this.emitContextMenu(lngLat, point, pointer))
   }
 

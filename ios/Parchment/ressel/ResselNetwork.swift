@@ -61,9 +61,10 @@ final class ResselNetwork {
         guard !asked.isEmpty else { return }
         asking = true
         let before = state
-        Task { [weak self] in
+        let questions = asked.map(\.json)
+        Task { [weak self, asked] in
             // Each answer takes up to a frame, which is too long for the main thread.
-            let answers = await Task.detached { asked.map { map.transitToken(route: $0.json) } }.value
+            let answers = await Task.detached { questions.map { map.transitToken(route: $0) } }.value
             guard let self else { return }
             asking = false
             guard opened != nil, state.isolate == before.isolate, state.tripLegs == before.tripLegs, state.trip == before.trip else { return settled() }

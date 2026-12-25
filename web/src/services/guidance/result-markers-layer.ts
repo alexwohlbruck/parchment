@@ -1,6 +1,6 @@
 // Places a guidance panel offers, drawn as basemap POIs numbered in list order, and tappable.
 
-import type { GeoJSONSource, Map as MaplibreMap, MapLayerMouseEvent } from 'maplibre-gl'
+import type { GeoJSONSource, Map as MaplibreMap, MapLayerMouseEvent, SymbolLayerSpecification } from 'maplibre-gl'
 import type { PoiBadgeColors } from '@/lib/map-style/tokens'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
 import { basemapPoiLook } from '@/lib/map/style/basemap-poi-look'
@@ -9,6 +9,8 @@ import type { LngLat } from '@/types/map.types'
 
 const SOURCE = 'guidance-results'
 const LAYER = `${SOURCE}-badge`
+/** Where the style has no POIs to take after. */
+const UNDER_BADGE: SymbolLayerSpecification['layout'] = { 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1], 'text-max-width': 7 }
 
 export interface ResultMarker {
   location: LngLat
@@ -32,7 +34,7 @@ export class ResultMarkersLayer {
       type: 'symbol',
       source: SOURCE,
       layout: {
-        ...(look?.layout as object),
+        ...((look?.layout as object) ?? UNDER_BADGE),
         'icon-image': ['get', 'image'],
         'text-field': ['get', 'name'],
         'text-optional': true,
@@ -57,8 +59,10 @@ export class ResultMarkersLayer {
 
   async setMarkers(markers: ResultMarker[]): Promise<void> {
     const generation = ++this.generation
-    if (!this.map.style) return
-    if (markers.length && !spriteLoaded(this.map)) await new Promise(resolve => this.map.once('idle', resolve))
+    // Ressel has the app's layers but no style, and so no sprite to wait for.
+    const styled = !!this.map.style
+    if (!styled && !(this.map as any).overlays) return
+    if (styled && markers.length && !spriteLoaded(this.map)) await new Promise(resolve => this.map.once('idle', resolve))
     // A badge has to be registered before the data names it.
     const images = await Promise.all(markers.map((m, i) => ensurePoiBadge(this.map, { pack: 'number', name: String(i + 1) }, m.colors)))
     if (generation !== this.generation) return

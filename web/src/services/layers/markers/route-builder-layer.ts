@@ -331,12 +331,6 @@ export class RouteBuilderLineLayer {
       })
     }
 
-    // Direction symbols need a style's images.
-    if (m.overlays) {
-      this.built = true
-      return
-    }
-
     // Direction symbols: one-way legs get travel-direction chevrons;
     // retraced (out-&-back) legs get a single two-headed arrow so opposing
     // chevrons never cross. Built from per-leg geometry on a second source.

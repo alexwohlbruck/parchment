@@ -4,6 +4,7 @@ import type {
   ResselAnchor,
   ResselCameraState,
   ResselHit,
+  ResselIconOptions,
   ResselMap,
   ResselMarker,
   ResselMarkerState,
@@ -28,6 +29,22 @@ const position = (value: unknown): ResselPosition => {
 export const lngLat = ({ lon, lat }: ResselPosition): LngLat => ({ lng: lon, lat })
 
 type Listener = (event?: any) => void
+
+type Picture = Pick<ImageData, 'width' | 'height'> & { data: Uint8Array | Uint8ClampedArray }
+
+interface ImageOptions {
+  pixelRatio?: number
+  /** A distance field, which others are composed from. */
+  sdf?: boolean
+  stretchX?: [number, number][]
+  stretchY?: [number, number][]
+}
+
+interface AddedImage {
+  picture?: Picture
+  pixelRatio: number
+  sdf: boolean
+}
 
 /** Listeners for this layer hear taps on the engine's transit network, as features like those of Portolan's tiles. */
 export const TRANSIT_LAYER = 'transit'
@@ -58,8 +75,8 @@ const PERSON = { originalEvent: true }
 
 /**
  * Ressel behind the slice of MapLibre's `Map` API the app calls on
- * `mapInstance`: camera, projection, events, DOM markers and the app's own line,
- * fill and circle layers. It has no style, so the basemap's layers are not found.
+ * `mapInstance`: camera, projection, events, DOM markers, images and the app's
+ * own layers. It has no style, so the basemap's layers and icons are not found.
  */
 export class ResselMapFacade {
   readonly canvas = document.createElement('canvas')
@@ -75,6 +92,7 @@ export class ResselMapFacade {
   private listeners = new Map<string, Set<Listener>>()
   private layerListeners: { type: string; layer: string; listener: Listener }[] = []
   private markers = new Set<ResselMarkerFacade>()
+  private images = new Map<string, AddedImage>()
   private covered = UNCOVERED
   private moving = false
   private bearingAtStart = 0
@@ -86,7 +104,8 @@ export class ResselMapFacade {
     this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none'
     container.appendChild(this.canvas)
 
-    void module.Ressel.open(this.canvas, options).then(engine => {
+    const icon = (id: string) => this.emit('styleimagemissing', { id })
+    void module.Ressel.open(this.canvas, { ...options, icon }).then(engine => {
       if (this.destroyed) {
         engine.destroy()
         return
@@ -165,7 +184,7 @@ export class ResselMapFacade {
     for (const hit of hits) {
       if (hit.kind !== 'overlay' && hit !== transit) continue
       const source = hit === transit ? TRANSIT_LAYER : hit.source
-      const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties
+      const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties ?? this.overlays?.properties(source!, hit.key)
       const event = {
         features: [{ properties, geometry: { type: 'Point', coordinates: [hit.at.lon, hit.at.lat] } }],
         lngLat: lngLatObject(lngLat(at)),
@@ -292,6 +311,13 @@ export class ResselMapFacade {
     void camera.ease(this.target(request), { seconds: seconds(request.duration) ?? EASE_SECONDS })
   }
 
+  /** Pixels to the right and down that the centre goes. */
+  panBy([x, y]: [number, number], options: CameraRequest = {}) {
+    const from = this.project(this.getCenter())
+    const center = this.unproject([from.x + x, from.y + y])
+    if (center) this.easeTo({ ...options, center })
+  }
+
   /** Seen from straight above unless a bearing or pitch is given. */
   fitBounds([[west, south], [east, north]]: [[number, number], [number, number]], options: FitBoundsOptions = {}) {
     const camera = this.engine?.camera
@@ -405,6 +431,27 @@ export class ResselMapFacade {
     this.overlays?.setPaintProperty(id, property, value)
   }
 
+  hasImage(id: string) {
+    return this.images.has(id)
+  }
+
+  /** The art of a badge is all the app reads back. */
+  getImage(id: string) {
+    const image = this.images.get(id)
+    return image?.sdf ? { data: image.picture, pixelRatio: image.pixelRatio, sdf: true } : undefined
+  }
+
+  addImage(id: string, picture: Picture, { pixelRatio = 1, sdf = false, stretchX, stretchY }: ImageOptions = {}) {
+    this.images.set(id, { picture: sdf ? picture : undefined, pixelRatio, sdf })
+    if (sdf) return
+    const options: ResselIconOptions = { ratio: pixelRatio }
+    if (stretchX && stretchY) options.stretch = [stretchX[0][0], stretchY[0][0], stretchX[0][1], stretchY[0][1]]
+    const pixels = new ImageData(new Uint8ClampedArray(picture.data), picture.width, picture.height)
+    this.whenUp(engine => {
+      engine.addIcon?.(id, pixels, options).catch(error => console.warn(`[ressel] image ${id} not added`, error))
+    })
+  }
+
   addMarker(marker: ResselMarkerFacade) {
     this.markers.add(marker)
     if (this.engine) marker.attach(this.engine)
@@ -418,6 +465,7 @@ export class ResselMapFacade {
     this.destroyed = true
     this.listeners.clear()
     this.layerListeners = []
+    this.images.clear()
     this.camera = this.state
     for (const marker of [...this.markers]) marker.remove()
     this.engine?.destroy()

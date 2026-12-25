@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
+import { poiBadgeName } from '@/lib/map-style/poi-badge'
 import { mapEventBus } from '@/lib/event-bus'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { MapProjection, MapTheme, ShadowMode, type MapEvents, type MapSettings } from '@/types/map.types'
@@ -106,6 +107,7 @@ describe('ResselStrategy', () => {
       { signal, priority: 'low', credentials: 'omit' },
     )
     expect(engine.options().language).toEqual(['de', 'local'])
+    expect(engine.options().pins).toBe(false)
   })
 
   it('takes a page for a missing file', async () => {
@@ -135,7 +137,7 @@ describe('ResselStrategy', () => {
 
   it('draws the layers services add, once, and shows and hides them', async () => {
     const engine = fakeEngine()
-    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(), show: vi.fn(), remove: vi.fn() }
     const draw = vi.fn(() => overlay)
     Object.assign(engine.map, { overlay: draw })
     const ready = heard('overlays.ready')
@@ -161,9 +163,63 @@ describe('ResselStrategy', () => {
     expect(strategy.mapInstance.getLayer('route')).toBeUndefined()
   })
 
+  it('repaints a layer from a newer version of it', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    Object.assign(engine.map, { overlay: vi.fn(() => overlay) })
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const names = (color: string, size: number) => ({ configuration: {
+      id: 'names', type: 'symbol', source: 'places', layout: { 'text-field': ['get', 'name'], 'text-size': size }, paint: { 'text-color': color },
+    } }) as any
+    strategy.restyleLayer(names('#111111', 12))
+    expect(overlay.setLook).not.toHaveBeenCalled()
+    strategy.mapInstance.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    strategy.addLayer(names('#111111', 12))
+    strategy.restyleLayer(names('#eeeeee', 14))
+    expect(overlay.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ text: expect.objectContaining({ color: '#eeeeee', size: 14 }) }))
+  })
+
+  it('tells a layer which of its features was tapped', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(() => ({ properties: { id: 'bm1' } })), show: vi.fn(), remove: vi.fn() }
+    Object.assign(engine.map, { overlay: vi.fn(() => overlay) })
+    const map = create(engine.module).mapInstance
+    await vi.advanceTimersByTimeAsync(0)
+    map.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addLayer({ id: 'dots', type: 'circle', source: 'places' })
+    const tapped = vi.fn()
+    map.on('click', 'dots', tapped)
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, hits: [{ kind: 'overlay', key: '0', at, source: 'dots' }] })
+    expect(overlay.get).toHaveBeenCalledWith('0')
+    expect(tapped.mock.calls[0][0].features[0].properties).toEqual({ id: 'bm1' })
+  })
+
+  it('hands pictures over once the engine is up, and has missing ones drawn', async () => {
+    vi.stubGlobal('ImageData', class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} })
+    const engine = fakeEngine()
+    const addIcon = vi.fn(async (_name: string, _picture: ImageData, _options?: object) => {})
+    Object.assign(engine.map, { addIcon })
+    const map = create(engine.module).mapInstance
+    const picture = (side: number) => ({ width: side, height: side, data: new Uint8ClampedArray(side * side * 4).fill(255) })
+    map.addImage('plate', picture(4), { pixelRatio: 2, stretchX: [[1, 3]], stretchY: [[1, 2]] })
+    expect(map.hasImage('plate')).toBe(true)
+    expect(addIcon).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(addIcon).toHaveBeenCalledWith('plate', expect.objectContaining({ width: 4 }), { ratio: 2, stretch: [1, 1, 3, 2] })
+
+    map.addImage('badge-lucide:star', picture(32), { pixelRatio: 1, sdf: true })
+    expect(addIcon).toHaveBeenCalledTimes(1)
+    const badge = poiBadgeName({ art: 'badge-lucide:star', plate: '#aa0000', ring: '#ffffff', ink: '#ffffff' } as any)
+    engine.options().icon!(badge)
+    expect(addIcon).toHaveBeenLastCalledWith(badge, expect.anything(), expect.anything())
+    engine.options().icon!('somebody-elses')
+    expect(addIcon).toHaveBeenCalledTimes(2)
+  })
+
   it('draws Mapbox light expressions for the theme, and follows a change of theme', async () => {
     const engine = fakeEngine()
-    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    const overlay = { set: vi.fn(), setLook: vi.fn(), get: vi.fn(), show: vi.fn(), remove: vi.fn() }
     const draw = vi.fn((_name: string, _look: any) => overlay)
     Object.assign(engine.map, { overlay: draw })
     const strategy = create(engine.module)
@@ -290,6 +346,21 @@ describe('ResselStrategy', () => {
 
     expect(engine.map.camera.jump).toHaveBeenCalledWith(expect.objectContaining({ zoom: 9 }))
     expect(engine.map.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ dark: true }))
+  })
+
+  it('moves by pixels from where the centre is drawn', async () => {
+    const engine = fakeEngine()
+    const { mapInstance: map } = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.project.mockReturnValue({ x: 300, y: 200 } as any)
+    engine.map.unproject.mockReturnValue({ lon: 1, lat: 2 } as any)
+    map.panBy([10, -20], { duration: 0 })
+    expect(engine.map.unproject).toHaveBeenLastCalledWith({ x: 310, y: 180 })
+    expect(engine.map.camera.jump).toHaveBeenLastCalledWith(expect.objectContaining({ center: { lon: 1, lat: 2 } }))
+
+    engine.map.unproject.mockReturnValue(undefined)
+    map.panBy([10, 0])
+    expect(engine.map.camera.jump).toHaveBeenCalledTimes(1)
   })
 
   it('says so when the engine cannot start, unless the map is already gone', async () => {

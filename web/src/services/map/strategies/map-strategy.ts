@@ -250,7 +250,7 @@ export class MapStrategy {
    * from it — the cheap path for content that changes while you work.
    */
   addLayer(layer: Layer, overwrite: boolean = false) {}
-  /** Repaint a layer `addLayer` drew, from a newer version of it. MapLibre only. */
+  /** Repaint a layer `addLayer` drew, from a newer version of it. MapLibre and Ressel only. */
   restyleLayer(layer: Layer) {}
   removeLayer(layerId: Layer['configuration']['id']) {}
   toggleLayerVisibility(

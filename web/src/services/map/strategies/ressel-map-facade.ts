@@ -103,6 +103,12 @@ export class ResselMapFacade {
     this.camera = options.camera
     this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none'
     container.appendChild(this.canvas)
+    // A camera that follows jumps every frame, which can end a turn of the wheel before the engine tells of it.
+    this.canvas.addEventListener('wheel', ({ deltaY, shiftKey }) => {
+      if (!deltaY && !shiftKey) return
+      this.emit('dragstart', PERSON)
+      this.emit('dragend', PERSON)
+    }, { passive: true })
 
     const icon = (id: string) => this.emit('styleimagemissing', { id })
     void module.Ressel.open(this.canvas, { ...options, icon }).then(engine => {

@@ -440,6 +440,17 @@ describe('ResselStrategy', () => {
     ])
   })
 
+  it('tells of a turn of the wheel at once, before a following camera can end it', async () => {
+    const map = create(fakeEngine().module).mapInstance
+    const heardOf: string[] = []
+    for (const type of ['dragstart', 'dragend']) map.on(type, () => heardOf.push(type))
+
+    map.getCanvas().dispatchEvent(new WheelEvent('wheel', { deltaX: 40 }))
+    expect(heardOf).toEqual([])
+    map.getCanvas().dispatchEvent(new WheelEvent('wheel', { deltaY: 40 }))
+    expect(heardOf).toEqual(['dragstart', 'dragend'])
+  })
+
   it('hides places and stations while navigating, and shows them after', async () => {
     const engine = fakeEngine()
     const strategy = create(engine.module)

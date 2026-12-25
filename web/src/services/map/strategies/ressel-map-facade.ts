@@ -14,7 +14,7 @@ import type {
   ResselPosition,
   ScreenPoint,
 } from '@/types/ressel.types'
-import { drawsStyleLayers, ResselStyleLayers } from '@/services/map/strategies/ressel-style-layers'
+import { drawsStyleLayers, ResselStyleLayers, STYLE_LAYERS } from '@/services/map/strategies/ressel-style-layers'
 import { watchPointer } from '@/services/map/strategies/ressel-pointer'
 import { ResselLayers } from '@/services/map/strategies/ressel-layers'
 import { ResselPictures, type PictureLayer, type PictureSource } from '@/services/map/strategies/ressel-pictures'
@@ -60,6 +60,8 @@ function transitHit(hits: ResselHit[]): ResselHit | undefined {
   const top = hits.find(({ kind, along }) => kind === 'place' || kind === 'station' || (kind === 'line' && along === undefined))
   return top?.kind === 'place' ? undefined : top
 }
+
+const isBareStyleHit = ({ kind, layer, source }: ResselHit) => kind === 'overlay' && !layer && !!source?.startsWith(`${STYLE_LAYERS}/`)
 
 /** Beyond this many pixels a box is asked for as one, and not as a point with some reach. */
 const REACH_LIMIT = 32
@@ -167,7 +169,9 @@ export class ResselMapFacade {
       })
       engine.on('settled', () => this.emit('idle'))
       engine.on('frame', () => this.emit('render'))
-      engine.on('tap', ({ hits, at, screen }) => {
+      engine.on('tap', ({ hits: told, at, screen, pointer }) => {
+        // A tap names people's own layers without their features, which asking again brings.
+        const hits = engine.hits && told.some(isBareStyleHit) ? engine.hits(screen, { reach: pointer === 'touch' ? 12 : 4 }) : told
         if (at && !this.tapLayers({ hits, at, screen })) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
       })
       engine.on('press', ({ at, screen, pointer }) => {

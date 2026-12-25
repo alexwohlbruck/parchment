@@ -303,6 +303,18 @@ describe('ResselStrategy', () => {
     expect(click).toHaveBeenCalledTimes(1)
   })
 
+  it('asks again for the features of own layers a tap only names', async () => {
+    const engine = fakeEngine()
+    const opened = heard('click:mapillary-image')
+    create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.hits.mockReturnValue([{ kind: 'overlay', key: '7', at, source: 'parchment', layer: 'mapillary-image', properties: { id: 7 } }])
+
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, pointer: 'touch', hits: [{ kind: 'overlay', key: '7', at, source: 'parchment/mapillary-image' }, cafe] })
+    expect(engine.map.hits).toHaveBeenLastCalledWith({ x: 1, y: 2 }, { reach: 12 })
+    expect(opened.mock.calls[0][0]).toMatchObject({ image: { id: 7 } })
+  })
+
   it('answers what is drawn at a point or in a box', async () => {
     const engine = fakeEngine()
     const map = create(engine.module).mapInstance

@@ -21,6 +21,7 @@ import { useAppStore } from '@/stores/app.store'
 import { useMapService } from '@/services/map/map.service'
 import { nameOfflineArea } from '@/services/offline/area-name.service'
 import { sampleTileBytes, sampleUrl } from '@/services/offline/tile-sample.service'
+import { resselModuleBytes } from '@/services/offline/ressel-module.service'
 import { planRegion } from '@/lib/offline/region-plan'
 import { boundsWidthKm } from '@/lib/offline/tile-math'
 import { BASEMAP_OPTION_ID, TERRAIN_OPTION_ID } from '@/lib/offline/layer-options'
@@ -43,7 +44,11 @@ const offlineStore = useOfflineStore()
 const editing = props.id ? offlineStore.regions.find(r => r.id === props.id) : undefined
 if (props.id && !editing) router.replace({ name: AppRoute.OFFLINE_MAPS })
 const { isOffline } = useConnectivity()
-const { options, visibleIds } = useOfflineLayerOptions()
+const { options, visibleIds, forRessel } = useOfflineLayerOptions(editing?.ressel)
+
+/** Bytes of the experimental engine still to fetch, once per device. */
+const engineBytes = ref(0)
+watch(forRessel, async wanted => (engineBytes.value = wanted ? await resselModuleBytes() : 0), { immediate: true })
 
 const bounds = shallowRef<Bounds | null>(null)
 const selected = ref(new Set<string>())
@@ -153,7 +158,10 @@ const parts = computed<StoragePart[]>(() => {
     bytes: estimatePackageBytes(f.packages, area),
     color: f.color,
   }))
-  return [...layers, ...extras]
+  const engine = engineBytes.value
+    ? [{ id: 'ressel', label: t('palette.commands.chooseMapEngine.arguments.engine.values.ressel.name'), bytes: engineBytes.value, color: 'violet' }]
+    : []
+  return [...layers, ...extras, ...engine]
 })
 
 const summary = computed(() => {
@@ -187,7 +195,7 @@ async function save() {
   if (!bounds.value || tooLarge.value) return
   saving.value = true
   const area = bounds.value
-  const input = { bounds: area, options: chosen.value, packages: packages.value, keepUntil: keepUntil.value }
+  const input = { bounds: area, options: chosen.value, packages: packages.value, keepUntil: keepUntil.value, ressel: forRessel.value }
   try {
     if (editing) await offlineStore.editRegion(editing.id, input)
     else await offlineStore.createRegion({ name: await newAreaName(area), ...input })

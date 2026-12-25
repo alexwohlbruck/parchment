@@ -64,9 +64,11 @@ function fakeEngine() {
   }
 }
 
+const snapBearings = vi.fn((_center: { lng: number; lat: number }) => [0, 29])
+
 const create = (module: ResselModule, onFailure = vi.fn()) =>
   new ResselStrategy(document.createElement('div'), {
-    module, settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', language: 'de', onFailure,
+    module, settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', language: 'de', snapBearings, onFailure,
   })
 
 const stops: (() => void)[] = []
@@ -217,7 +219,7 @@ describe('ResselStrategy', () => {
     })
 
     tap('saved')
-    expect(saved.mock.calls[0][0].features).toEqual([{ properties: { id: '7' } }])
+    expect(saved.mock.calls[0][0].features).toMatchObject([{ properties: { id: '7' } }])
     expect(click).not.toHaveBeenCalled()
     tap('other')
     expect(click).toHaveBeenCalledTimes(1)
@@ -236,6 +238,15 @@ describe('ResselStrategy', () => {
     engine.fire('tap', { at, screen: { x: 5, y: 6 }, hits: [cafe] })
 
     expect(clicked.mock.calls[0][0]).not.toHaveProperty('poi')
+  })
+
+  it('lets the engine ask where a turn may snap to', async () => {
+    const engine = fakeEngine()
+    create(engine.module)
+    const { snapNorth, snapBearings: ask } = engine.options().gestures!
+    expect(snapNorth).toBe(0)
+    expect(ask!(at)).toEqual([0, 29])
+    expect(snapBearings).toHaveBeenLastCalledWith(lngLat)
   })
 
   it('reports the end of a turn only when a person made it', async () => {
@@ -279,6 +290,21 @@ describe('ResselStrategy', () => {
 
     expect(engine.map.camera.jump).toHaveBeenCalledWith(expect.objectContaining({ zoom: 9 }))
     expect(engine.map.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ dark: true }))
+  })
+
+  it('moves by pixels from where the centre is drawn', async () => {
+    const engine = fakeEngine()
+    const { mapInstance: map } = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.project.mockReturnValue({ x: 300, y: 200 } as any)
+    engine.map.unproject.mockReturnValue({ lon: 1, lat: 2 } as any)
+    map.panBy([10, -20], { duration: 0 })
+    expect(engine.map.unproject).toHaveBeenLastCalledWith({ x: 310, y: 180 })
+    expect(engine.map.camera.jump).toHaveBeenLastCalledWith(expect.objectContaining({ center: { lon: 1, lat: 2 } }))
+
+    engine.map.unproject.mockReturnValue(undefined)
+    map.panBy([10, 0])
+    expect(engine.map.camera.jump).toHaveBeenCalledTimes(1)
   })
 
   it('says so when the engine cannot start, unless the map is already gone', async () => {

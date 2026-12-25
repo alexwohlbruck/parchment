@@ -5,6 +5,7 @@ import { mapEventBus } from '@/lib/event-bus'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
 import type { NavRoute } from '@/lib/guidance/nav-route'
 import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
+import { savedForRessel } from '@/services/offline/saved-tile.service'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
@@ -26,6 +27,8 @@ interface ResselStrategyOptions {
   /** Where the map's data is served, without a trailing slash. */
   tileRoot: string
   language?: string
+  /** Bearings a turn may snap to there, by the settings of that moment. */
+  snapBearings: (center: LngLat) => number[]
   onFailure: () => void
 }
 
@@ -42,9 +45,19 @@ const POI_NAMES: ResselNameGroup[] = ['food', 'shops', 'culture', 'health', 'out
 
 const GUIDING_NAMES = Object.fromEntries([...POI_NAMES, ...TRANSIT_NAMES].map(group => [group, false]))
 
-/** Some hosts answer for a missing file with the app's own page, which the engine would take for the file. */
-async function fetchForEngine({ url, signal, priority }: ResselRequest) {
-  const response = await fetch(url, { signal, priority, credentials: 'omit' })
+/**
+ * Without a network, what a saved area holds. Some hosts answer for a missing file
+ * with the app's own page, which the engine would take for the file.
+ */
+const fetchForEngine = (tileRoot: string) => async ({ url, signal, priority }: ResselRequest) => {
+  let response: Response
+  try {
+    response = await fetch(url, { signal, priority, credentials: 'omit' })
+  } catch (error) {
+    const saved = signal?.aborted ? undefined : await savedForRessel(tileRoot, url)
+    if (!saved) throw error
+    return saved
+  }
   return response.headers.get('content-type')?.startsWith('text/html') ? new Response(null, { status: 404 }) : response
 }
 
@@ -53,7 +66,7 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
   const { camera } = settings
   const [lon, lat] = resolveMapCenter(camera?.center)
   return {
-    fetch: fetchForEngine,
+    fetch: fetchForEngine(tileRoot),
     tiles: tileRoot,
     camera: {
       center: { lon, lat },
@@ -76,14 +89,21 @@ export class ResselStrategy extends MapStrategy {
   private ownLayers = new Map<string, Layer>()
   private shown: NonNullable<ResselLook['show']> = {}
   private terrain?: boolean
+  private transitNames = true
+  /** Off while the transit network draws its own stops. */
+  private basemapStops = true
   private stopViewSettled: () => void
   private guiding = false
   private guided: ResselGuidanceRoute | null = null
   private applying: Promise<void> | null = null
 
-  constructor(container: HTMLElement, { module, settings, tileRoot, language, onFailure }: ResselStrategyOptions) {
+  constructor(container: HTMLElement, { module, settings, tileRoot, language, snapBearings, onFailure }: ResselStrategyOptions) {
     super(container, settings)
-    this.mapInstance = new ResselMapFacade(container, module, resselOptions(settings, tileRoot, language))
+    this.mapInstance = new ResselMapFacade(container, module, {
+      ...resselOptions(settings, tileRoot, language),
+      // North is one of the app's bearings, so that its setting counts at once.
+      gestures: { snapNorth: 0, snapBearings: ({ lon, lat }) => snapBearings({ lng: lon, lat }) },
+    })
 
     if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
 
@@ -155,7 +175,17 @@ export class ResselStrategy extends MapStrategy {
   }
 
   setTransitLabels(value: boolean) {
-    this.showNames(TRANSIT_NAMES, value)
+    this.transitNames = value
+    this.showTransitNames()
+  }
+
+  setBasemapTransitPoisVisible(visible: boolean) {
+    this.basemapStops = visible
+    this.showTransitNames()
+  }
+
+  private showTransitNames() {
+    this.show({ names: { ...this.shown.names, airports: this.transitNames, transport: this.transitNames && this.basemapStops } })
   }
 
   setPlaceLabels(value: boolean) {

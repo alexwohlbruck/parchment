@@ -2,6 +2,7 @@ import { nextTick } from 'vue'
 import { getActivePinia } from 'pinia'
 import type { AccountScope } from '@/types/account-scope.types'
 import { deleteVaultKeys } from '@/services/storage/local-vault.service'
+import { forgetRessel } from '@/services/offline/ressel-module.service'
 import { authAccountScope } from '@/stores/auth.store'
 import { integrationsAccountScope } from '@/stores/integrations.store'
 import { layersAccountScope } from '@/stores/layers/layers.store'
@@ -85,4 +86,5 @@ export async function clearAllUserCaches(): Promise<void> {
     }
   }
   await deleteVaultKeys()
+  await forgetRessel()
 }

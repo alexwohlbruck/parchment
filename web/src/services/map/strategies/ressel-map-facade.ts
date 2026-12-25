@@ -29,6 +29,18 @@ export const lngLat = ({ lon, lat }: ResselPosition): LngLat => ({ lng: lon, lat
 
 type Listener = (event?: any) => void
 
+/** Listeners for this layer hear taps on the engine's transit network, as features like those of Portolan's tiles. */
+export const TRANSIT_LAYER = 'transit'
+
+const stationProperties = ({ osm, key }: ResselHit) => (osm ? { osm: `${osm.type}/${osm.id}` } : { gtfs_ids: key })
+const routeProperties = ({ properties }: ResselHit) => ({ route: properties?.token, mode: properties?.mode, _feed: properties?.feed })
+
+/** The station or bullet on top, unless a place of the map covers it. A tap on a line itself is not one on a bullet. */
+function transitHit(hits: ResselHit[]): ResselHit | undefined {
+  const top = hits.find(({ kind, along }) => kind === 'place' || kind === 'station' || (kind === 'line' && along === undefined))
+  return top?.kind === 'place' ? undefined : top
+}
+
 const seconds = (milliseconds?: number) => (milliseconds === undefined ? undefined : milliseconds / 1000)
 
 interface CameraRequest {
@@ -96,6 +108,7 @@ export class ResselMapFacade {
         if (cause === 'person') this.emit('dragend', PERSON)
         if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend')
       })
+      engine.on('settled', () => this.emit('idle'))
       engine.on('tap', ({ hits, at, screen }) => {
         if (at && !this.tapLayers({ hits, at, screen })) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
       })
@@ -148,10 +161,13 @@ export class ResselMapFacade {
   /** Offers a tap to the layers under it, topmost first, as MapLibre's layer `click`. True once one has taken it. */
   private tapLayers({ hits, at, screen }: { hits: ResselHit[]; at: ResselPosition; screen: ScreenPoint }) {
     let taken = false
-    for (const { kind, source, properties } of hits) {
-      if (kind !== 'overlay') continue
+    const transit = transitHit(hits)
+    for (const hit of hits) {
+      if (hit.kind !== 'overlay' && hit !== transit) continue
+      const source = hit === transit ? TRANSIT_LAYER : hit.source
+      const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties
       const event = {
-        features: [{ properties }],
+        features: [{ properties, geometry: { type: 'Point', coordinates: [hit.at.lon, hit.at.lat] } }],
         lngLat: lngLatObject(lngLat(at)),
         point: screen,
         originalEvent: { stopPropagation: () => { taken = true }, preventDefault() {} },
@@ -274,6 +290,13 @@ export class ResselMapFacade {
     if (request.padding) this.setPadding(request.padding)
     this.jumpData = undefined
     void camera.ease(this.target(request), { seconds: seconds(request.duration) ?? EASE_SECONDS })
+  }
+
+  /** Pixels to the right and down that the centre goes. */
+  panBy([x, y]: [number, number], options: CameraRequest = {}) {
+    const from = this.project(this.getCenter())
+    const center = this.unproject([from.x + x, from.y + y])
+    if (center) this.easeTo({ ...options, center })
   }
 
   /** Seen from straight above unless a bearing or pitch is given. */

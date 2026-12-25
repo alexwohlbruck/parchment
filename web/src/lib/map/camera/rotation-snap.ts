@@ -6,25 +6,18 @@ import {
   gridOrientations,
 } from '@/lib/geo/grid-orientation'
 
-interface RotationSnapInput {
-  /** The bearing the rotation gesture settled on. */
-  bearing: number
+interface RotationSnapSettings {
   center: { lng: number; lat: number } | null | undefined
   northUpSnap: boolean | undefined
   gridSnapMode: GridSnapMode | undefined
 }
 
-/**
- * The bearing a settled rotation should snap to, or null to leave it alone:
- * true north and/or the local city's street grid, whichever enabled target is
- * closest, when it is within the threshold and not already aligned.
- */
-export function rotationSnapBearing({
-  bearing: current,
+/** Bearings a rotation may snap to at `center`: true north and the local city's street grid. */
+export function rotationSnapTargets({
   center,
   northUpSnap,
   gridSnapMode,
-}: RotationSnapInput): number | null {
+}: RotationSnapSettings): number[] {
   const targets: number[] = []
 
   // North-up snap (replaces the engine's native bearingSnap).
@@ -41,6 +34,22 @@ export function rotationSnapBearing({
     if (city) targets.push(...gridOrientations(city.bearing, mode))
   }
 
+  return targets
+}
+
+/**
+ * The bearing a settled rotation should snap to, or null to leave it alone:
+ * whichever enabled target is closest, when it is within the threshold and not
+ * already aligned.
+ */
+export function rotationSnapBearing({
+  bearing: current,
+  ...settings
+}: RotationSnapSettings & {
+  /** The bearing the rotation gesture settled on. */
+  bearing: number
+}): number | null {
+  const targets = rotationSnapTargets(settings)
   if (targets.length === 0) return null
 
   // Snap to the nearest enabled target, if within threshold and not already

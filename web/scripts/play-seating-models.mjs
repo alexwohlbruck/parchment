@@ -144,7 +144,7 @@ export function playSeating({ mesh, face, quad, lathe, extrude, earClip }) {
     slab(p.seat, rect(-0.21, -0.2, 0.21, 0.2, q.near ? 0.06 : 0, 1), 0.43, 0.46, 0)
     if (!q.near) {
       slab(p.seat, rect(-0.2, 0.17, 0.2, 0.2), 0.46, 0.82, 0)
-      slab(p.steel, rect(-0.17, -0.16, 0.17, 0.16), 0, 0.43, 0)
+      tube(p.steel, [0, 0, 0], [0, 0.43, 0], 0.035, 3)
       return
     }
     const back = q.near ? [[-0.2, 0.13], [-0.1, 0.2], [0.1, 0.2], [0.2, 0.13]] : []

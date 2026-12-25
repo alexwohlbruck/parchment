@@ -9,7 +9,7 @@ import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,11 +35,11 @@ class MapEngineStoreTest {
     @Test
     fun `offers the engine to an account with its permission`() = runTest {
         val f = Fixture(this, RESSEL)
-        advanceUntilIdle()
+        runCurrent()
         assertTrue(f.store.offered.value)
         assertEquals(MapEngineId.MapLibre, f.store.engine.value)
         f.store.choose(MapEngineId.Ressel)
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(MapEngineId.Ressel, f.store.engine.value)
         assertEquals("ressel", f.saved)
     }
@@ -49,7 +49,8 @@ class MapEngineStoreTest {
         for (granted in listOf(emptySet(), PermissionId.entries.map { it.id }.toSet() - RESSEL)) {
             val f = Fixture(this, granted)
             f.saveRessel()
-            advanceUntilIdle()
+            runCurrent()
+            assertEquals("ressel", f.saved)
             assertFalse(f.store.offered.value)
             assertEquals(MapEngineId.MapLibre, f.store.engine.value)
         }
@@ -59,7 +60,8 @@ class MapEngineStoreTest {
     fun `is not offered by a build without the engine`() = runTest {
         val f = Fixture(this, RESSEL, built = false)
         f.saveRessel()
-        advanceUntilIdle()
+        runCurrent()
+        assertEquals("ressel", f.saved)
         assertFalse(f.store.offered.value)
         assertEquals(MapEngineId.MapLibre, f.store.engine.value)
     }
@@ -67,9 +69,9 @@ class MapEngineStoreTest {
     @Test
     fun `cannot be chosen where it is not offered`() = runTest {
         val f = Fixture(this, emptySet())
-        advanceUntilIdle()
+        runCurrent()
         f.store.choose(MapEngineId.Ressel)
-        advanceUntilIdle()
+        runCurrent()
         assertEquals("maplibre", f.saved)
     }
 
@@ -77,25 +79,26 @@ class MapEngineStoreTest {
     fun `a saved choice waits for the permissions to load`() = runTest {
         val f = Fixture(this, emptySet())
         f.saveRessel()
-        advanceUntilIdle()
+        runCurrent()
         assertEquals("ressel", f.saved)
         f.permissions.value = RESSEL
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(MapEngineId.Ressel, f.store.engine.value)
     }
 
     @Test
     fun `goes back to MapLibre when the permission is taken away, and stays there when it returns`() = runTest {
         val f = Fixture(this, RESSEL)
-        advanceUntilIdle()
+        runCurrent()
         f.store.choose(MapEngineId.Ressel)
-        advanceUntilIdle()
+        runCurrent()
+        assertEquals(MapEngineId.Ressel, f.store.engine.value)
         f.permissions.value = emptySet()
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(MapEngineId.MapLibre, f.store.engine.value)
         assertEquals("maplibre", f.saved)
         f.permissions.value = RESSEL
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(MapEngineId.MapLibre, f.store.engine.value)
         assertEquals(0, f.failures)
     }
@@ -103,18 +106,18 @@ class MapEngineStoreTest {
     @Test
     fun `a failed start says so once and goes back to MapLibre until Ressel is chosen again`() = runTest {
         val f = Fixture(this, RESSEL)
-        advanceUntilIdle()
+        runCurrent()
         f.store.choose(MapEngineId.Ressel)
-        advanceUntilIdle()
+        runCurrent()
         f.store.resselFailed()
         f.store.resselFailed()
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(1, f.failures)
         assertEquals(MapEngineId.MapLibre, f.store.engine.value)
         assertEquals("maplibre", f.saved)
         assertTrue(f.store.offered.value)
         f.store.choose(MapEngineId.Ressel)
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(MapEngineId.Ressel, f.store.engine.value)
     }
 }

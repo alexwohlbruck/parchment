@@ -2,6 +2,7 @@ package app.parchment.components.map.engine
 
 import android.content.Context
 import android.graphics.PointF
+import app.parchment.lib.about.MapAttribution
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.Padding
 import app.parchment.types.Coordinates
@@ -77,4 +78,7 @@ interface MapEngine {
 
     /** The box around all the view shows. */
     fun visibleBounds(): MapBounds?
+
+    /** Whom the drawn map credits, for About. */
+    fun attributions(): List<MapAttribution>
 }

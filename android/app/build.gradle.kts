@@ -83,6 +83,7 @@ android {
         val carried = resselLibrary != null && type in RESSEL_BUILD_TYPES
         sourceSets.getByName(type).kotlin.srcDir(if (carried) "src/ressel/java" else "src/withoutRessel/java")
     }
+    if (resselLibrary != null) sourceSets.getByName("testDebug").kotlin.srcDir("src/testRessel/java")
 
     buildFeatures {
         compose = true

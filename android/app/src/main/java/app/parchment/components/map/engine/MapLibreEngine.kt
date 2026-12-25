@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PointF
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.mapAttributions
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.LOCATE_ZOOM
 import app.parchment.lib.map.camera.LocateMove
@@ -151,6 +152,8 @@ internal class MapLibreEngine(private val map: MapLibreMap, private val state: M
     override fun coordinates(at: PointF): Coordinates? = map.projection.fromScreenLocation(at).let { Coordinates(it.latitude, it.longitude) }
 
     override fun metersPerPixel(lat: Double): Double? = map.projection.getMetersPerPixelAtLatitude(lat)
+
+    override fun attributions() = mapAttributions(map)
 
     override fun visibleBounds(): MapBounds? =
         map.projection.visibleRegion.latLngBounds.let { MapBounds(it.latitudeNorth, it.latitudeSouth, it.longitudeEast, it.longitudeWest) }

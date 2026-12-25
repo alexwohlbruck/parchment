@@ -3,6 +3,7 @@ package app.parchment.components.map
 import app.parchment.components.shell.LaunchSplash
 import app.parchment.components.shell.LaunchTiming
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
@@ -67,6 +68,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import app.parchment.components.map.accessibility.rememberMapSemantics
@@ -89,6 +91,7 @@ import app.parchment.lib.place.TappedPoi
 import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.imagery.ImagerySource
 import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.map.MapOrientation
 import app.parchment.lib.map.dragOrientation
@@ -181,6 +184,11 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     var pitch by mutableFloatStateOf(0f)
         internal set
+
+    /** Whether something is open that only MapLibre draws; it takes over until that closes. */
+    internal val needsMapLibre: Boolean
+        get() = guidance != null || timeline != null || transitLine != null || pegman != null ||
+            canvasDrawings.any { (key, canvases) -> key != CanvasRenderKey.MAP && canvases.isNotEmpty() }
 
     /** Turned off north or tilted off flat, past the web's `TILT_EPSILON_DEG`. */
     val isRotatedOrPitched: Boolean get() = abs(bearing) > TILT_EPSILON_DEG || abs(pitch) > TILT_EPSILON_DEG
@@ -698,9 +706,12 @@ fun MapCanvas(
     now: () -> Long = System::currentTimeMillis,
     /** Logs the engine's GPU frame stats under `ParchmentFrames` once a second. */
     frameStats: Boolean = false,
+    /** The satellite basemaps' sources, for an engine that takes them apart from the style. */
+    imagery: List<ImagerySource> = emptyList(),
 ) {
     val engines = LocalAppContainer.current.mapEngineStore
-    val wanted by engines.engine.collectAsStateWithLifecycle()
+    val chosen by engines.engine.collectAsStateWithLifecycle()
+    val wanted = if (state.needsMapLibre) MapEngineId.MapLibre else chosen
     var drawn by remember { mutableStateOf(wanted) }
     LaunchedEffect(wanted, state.loadedStyle != null) {
         if (wanted == MapEngineId.MapLibre && state.loadedStyle != null) drawn = MapEngineId.MapLibre
@@ -716,12 +727,12 @@ fun MapCanvas(
         if (wanted == MapEngineId.MapLibre || drawn == MapEngineId.MapLibre) {
             MapLibreCanvas(
                 state, style, terrain3d, objects3d, buildings3d, layerVisibility, dayNight, globeSky,
-                Modifier.fillMaxSize(), runtimeLayers, seasons, shadows, now, frameStats,
+                Modifier.fillMaxSize().zIndex(if (drawn == MapEngineId.MapLibre) 1f else 0f), runtimeLayers, seasons, shadows, now, frameStats,
             )
         }
         if (wanted == MapEngineId.Ressel || drawn == MapEngineId.Ressel) {
             resselEngine?.Canvas(
-                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows),
+                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows, imagery),
                 onReady = { engine ->
                     state.currentCamera()?.let { engine.jump(it) }
                     state.engine = engine
@@ -731,6 +742,7 @@ fun MapCanvas(
                 onFailed = engines::resselFailed,
                 Modifier.fillMaxSize(),
             )
+            if (drawn == MapEngineId.Ressel) CornerAttribution(state)
         }
     }
 }
@@ -770,7 +782,10 @@ private fun MapLibreCanvas(
         // `--es antialias <samples>` overrides the tier in debug builds, for side-by-side captures.
         val asked = if (BuildConfig.DEBUG) (context as? Activity)?.intent?.getStringExtra("antialias")?.toIntOrNull() else null
         val samples = asked ?: mapRenderQuality(powerSave, lowEnd, thermal).antialiasingSamples
-        MapInputView(context, MapLibreMapOptions.createFromAttributes(context).antialiasingSampleCount(samples)).apply { onCreate(null) }
+        val options = MapLibreMapOptions.createFromAttributes(context).antialiasingSampleCount(samples)
+        // Beside a second engine's surface, this one's stays above it, so the switch shows only once that one draws.
+        if (resselEngine != null) options.renderSurfaceOnTop(true)
+        MapInputView(context, options).apply { onCreate(null) }
     }
     val settler = remember { Handler(Looper.getMainLooper()) }
     val frameCap = remember(mapView) { FrameCap(mapView, lowEnd) }
@@ -1129,8 +1144,6 @@ private fun MapLibreCanvas(
         state.loadedStyle?.style?.showSelection(state.selection, accent)
     }
 
-    val wide = LocalLayoutMode.current.floating
-    val floatingCard = rememberFloatingCard()
     // MapLibre's own "i" is a fixed bitmap; the app draws its attribution as a map control instead.
     LaunchedEffect(state.map) { state.map?.uiSettings?.isAttributionEnabled = false }
 
@@ -1144,15 +1157,21 @@ private fun MapLibreCanvas(
 
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize().then(rememberMapSemantics(state)))
-        state.map?.let { map ->
-            val density = LocalDensity.current
-            // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
-            val card = if (wide) floatingCard.end + ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN
-            val start = maxOf(card, with(density) { maxOf(state.guidanceStartPadding, state.shellStartPadding).toDp() } + ATTRIBUTION_MARGIN)
-            val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
-            AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom), googleMark = meshCredits.isNotEmpty())
-        }
+        if (state.map != null) CornerAttribution(state, googleMark = meshCredits.isNotEmpty())
     }
+}
+
+/** The attribution button in the map's bottom start corner, clear of what the app covers. */
+@Composable
+private fun BoxScope.CornerAttribution(state: MapCanvasState, googleMark: Boolean = false) {
+    val engine = state.engine ?: return
+    val wide = LocalLayoutMode.current.floating
+    val density = LocalDensity.current
+    // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
+    val card = if (wide) rememberFloatingCard().end + ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN
+    val start = maxOf(card, with(density) { maxOf(state.guidanceStartPadding, state.shellStartPadding).toDp() } + ATTRIBUTION_MARGIN)
+    val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
+    AttributionControl(engine, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom), googleMark)
 }
 
 /** The attribution's offset from the map's corner, less the touch target's overhang so the disc sits 12 dp in. */

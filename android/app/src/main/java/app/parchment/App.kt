@@ -230,6 +230,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
             shadows = look.shadows,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
             frameStats = launch.frameStats,
+            imagery = if (basemap == Basemap.Standard) emptyList() else imagery,
         )
         StreetViewImagery(streetView)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.MapCanvasStyle
+import app.parchment.lib.imagery.ImagerySource
 import app.parchment.lib.map.ShadowMode
 
 /** What the settings ask the map to look like. [style] is null until the basemap has loaded. */
@@ -13,6 +14,8 @@ data class MapScene(
     val objects3d: Boolean,
     val buildings3d: Boolean,
     val shadows: ShadowMode,
+    /** The satellite basemaps' pictures, top first; none on the drawn map. */
+    val imagery: List<ImagerySource>,
 )
 
 /**

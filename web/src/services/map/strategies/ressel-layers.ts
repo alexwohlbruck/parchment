@@ -44,6 +44,11 @@ export class ResselLayers {
     return this.find(id)?.spec
   }
 
+  /** What was given with a feature that was hit. */
+  properties(id: string, key: string) {
+    return this.find(id)?.overlay.get(key)?.properties
+  }
+
   addLayer(spec: StyleLayer) {
     const order = (this.layers.at(-1)?.order ?? -1) + 1
     const look = overlayLook(spec, order)
@@ -74,7 +79,11 @@ export class ResselLayers {
   }
 
   setLayoutProperty(id: string, property: string, value: unknown) {
-    if (property === 'visibility') this.find(id)?.overlay.show(value !== 'none')
+    const layer = this.find(id)
+    if (!layer) return
+    layer.spec = { ...layer.spec, layout: { ...layer.spec.layout, [property]: value } }
+    if (property === 'visibility') layer.overlay.show(value !== 'none')
+    else layer.overlay.setLook(overlayLook(layer.spec, layer.order)!)
   }
 
   moveLayer(id: string, before?: string) {

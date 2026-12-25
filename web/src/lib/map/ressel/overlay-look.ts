@@ -1,3 +1,4 @@
+import { MARKER_PLATE_SIZE } from '@/lib/map-marker/marker-metrics.mjs'
 import type { ResselOverlayData, ResselOverlayLook, ResselValue } from '@/types/ressel.types'
 
 export interface StyleLayer {
@@ -5,6 +6,8 @@ export interface StyleLayer {
   type: string
   source: string
   filter?: unknown
+  minzoom?: number
+  maxzoom?: number
   layout?: object
   paint?: object
 }
@@ -32,6 +35,7 @@ const PARTS: Record<string, { part: 'lines' | 'areas' | 'circles'; paint: Record
       'circle-opacity': 'opacity',
       'circle-stroke-color': 'edge',
       'circle-stroke-width': 'edgeWidth',
+      'circle-stroke-opacity': 'edgeOpacity',
       'circle-blur': 'blur',
     },
   },
@@ -41,6 +45,57 @@ const PARTS: Record<string, { part: 'lines' | 'areas' | 'circles'; paint: Record
 function gradientStops(expression: unknown[]): [number, string][] {
   const stops = expression.slice(3)
   return Array.from({ length: stops.length / 2 }, (_, i) => [stops[i * 2] as number, stops[i * 2 + 1] as string])
+}
+
+const SIDES: Record<string, string> = {
+  top: 'below',
+  bottom: 'above',
+  left: 'right',
+  right: 'left',
+  'top-left': 'below-right',
+  'top-right': 'below-left',
+  'bottom-left': 'above-right',
+  'bottom-right': 'above-left',
+}
+
+/** Ressel reads a bare word as the name of a property. */
+const worded = (value: ResselValue) => (typeof value === 'string' ? ['literal', value] : value)
+
+const given = (part: Record<string, ResselValue | undefined>) =>
+  Object.fromEntries(Object.entries(part).filter(([, value]) => value != null)) as Part
+
+/** The icons and names of a symbol layer. */
+function symbolLook(layout: Record<string, any>, paint: Record<string, any>): Pick<ResselOverlayLook, 'points' | 'text'> {
+  const icon = layout['icon-image']
+  const label = layout['text-field']
+  const crowds = icon ? layout['icon-allow-overlap'] : layout['text-allow-overlap']
+  const points = given({
+    icon: icon && worded(icon),
+    label: label && worded(label),
+    rank: layout['symbol-sort-key'],
+    whenCrowded: crowds ? 'show' : 'hide',
+    size: layout['icon-size'],
+    opacity: paint['icon-opacity'] ?? paint['text-opacity'],
+    every: layout['symbol-placement'] === 'line' ? (layout['symbol-spacing'] ?? 250) : undefined,
+  })
+  if (label === undefined) return { points }
+  const size = layout['text-size'] ?? 16
+  const offset = layout['text-offset']
+  // MapLibre measures from the point, Ressel from the edge of its icon.
+  const away = typeof size === 'number' && typeof offset?.[1] === 'number' ? Math.hypot(...(offset as [number, number])) * size : undefined
+  return {
+    points,
+    text: given({
+      size,
+      color: paint['text-color'],
+      halo: paint['text-halo-color'],
+      haloWidth: paint['text-halo-width'],
+      maxWidth: layout['text-max-width'] ?? 10,
+      lineHeight: layout['text-line-height'],
+      side: SIDES[layout['text-anchor']],
+      gap: away && Math.max(0, away - (icon ? MARKER_PLATE_SIZE / 2 : 0)),
+    }),
+  }
 }
 
 /** The test of a filter by one property's value or by kind of geometry, or null for any other filter. */
@@ -55,10 +110,16 @@ function filterTest(filter: unknown): ((feature: any) => boolean) | null {
   return ({ properties }) => (properties?.[subject[1]] === value) === (operator === '==')
 }
 
-/** A MapLibre line, fill or circle layer in Ressel's terms, or null for one it cannot draw: another kind, or an involved filter. */
-export function overlayLook({ type, filter, layout, paint = {} }: StyleLayer, order: number): ResselOverlayLook | null {
+/** A MapLibre line, fill, circle or symbol layer in Ressel's terms, or null for one of another kind. */
+export function overlayLook({ type, filter, minzoom, maxzoom, layout, paint = {} }: StyleLayer, order: number): ResselOverlayLook | null {
+  const shared = {
+    order,
+    ...(!filterTest(filter) && { only: filter as unknown[] }),
+    ...((minzoom !== undefined || maxzoom !== undefined) && { zooms: [minzoom ?? 0, maxzoom ?? 24] as [number, number] }),
+  }
+  if (type === 'symbol') return { slot: 'label', ...shared, ...symbolLook(layout ?? {}, paint) }
   const kind = PARTS[type]
-  if (!kind || !filterTest(filter)) return null
+  if (!kind) return null
   const look: Part = {}
   for (const [property, value] of Object.entries(paint)) {
     if (kind.paint[property] && value != null) look[kind.paint[property]] = value
@@ -69,7 +130,7 @@ export function overlayLook({ type, filter, layout, paint = {} }: StyleLayer, or
     look.cap = (layout as Record<string, unknown> | undefined)?.['line-cap'] === 'round' ? 'round' : 'square'
   }
   // Lines and points stay in sight in front of buildings, as on MapLibre; areas lie on the ground.
-  return { slot: type === 'fill' ? 'road' : 'label', order, [kind.part]: look }
+  return { slot: type === 'fill' ? 'road' : 'label', ...shared, [kind.part]: look }
 }
 
 function outline(geometry: any) {
@@ -83,7 +144,8 @@ const placed = ({ geometry }: any) => [geometry?.coordinates].flat(Infinity).som
 
 /** GeoJSON as a layer of this type sees it: a line layer draws the outlines of areas. */
 export function overlayData({ type, filter }: Pick<StyleLayer, 'type' | 'filter'>, data: any): ResselOverlayData {
-  const passes = filterTest(filter)!
+  // An involved filter is left to the engine.
+  const passes = filterTest(filter) ?? (() => true)
   const features = data?.type === 'FeatureCollection' ? data.features : data?.type === 'Feature' ? [data] : []
   return {
     type: 'FeatureCollection',

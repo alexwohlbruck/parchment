@@ -115,8 +115,12 @@ internal fun LiveMarks(state: MapCanvasState, family: LiveFamily, marks: List<Li
     val style = state.loadedStyle?.style
     DisposableEffect(family) {
         state.liveMarkTaps[family] = { tap(it) }
-        onDispose { state.liveMarkTaps.remove(family) }
+        onDispose {
+            state.liveMarkTaps.remove(family)
+            state.liveMarks.remove(family)
+        }
     }
+    LaunchedEffect(family, marks) { state.liveMarks[family] = marks }
     DisposableEffect(style, family) {
         onDispose { if (style?.isFullyLoaded == true) style.clearLiveMarks(family) }
     }

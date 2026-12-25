@@ -32,7 +32,7 @@ class ResselJsonTest {
             {"kind":"overlay","at":{"lon":1,"lat":2,"height":3},"distance":1.0,"key":"osm/node/9","source":"search"},
             {"kind":"place","at":{"lon":1.1,"lat":2.1,"height":3},"distance":1.0,"key":"node/7","source":"basemap","name":"Cafe","osm":{"type":"node","id":"7"}}]}]""",
         )
-        val tap = ResselEvent.Tap(Coordinates(2.0, 1.0), 1f, 2.5f, TappedPoi("node", 7, "Cafe"), Coordinates(2.1, 1.1), searchResult = "osm/node/9")
+        val tap = ResselEvent.Tap(Coordinates(2.0, 1.0), 1f, 2.5f, TappedPoi("node", 7, "Cafe"), Coordinates(2.1, 1.1), overlays = listOf("search" to "osm/node/9"))
         assertEquals(listOf(ResselEvent.CameraEnd(byPerson = true), tap), events)
     }
 
@@ -40,6 +40,22 @@ class ResselJsonTest {
     fun `leaves out a tap on the sky, news it doesn't know and text that isn't JSON`() {
         assertEquals(emptyList<ResselEvent>(), readResselEvents("""[{"type":"tap","screen":{"x":1,"y":2},"hits":[]},{"type":"settled"}]"""))
         assertEquals(emptyList<ResselEvent>(), readResselEvents("no"))
+    }
+
+    @Test
+    fun `finds a tap on the user's own position`() {
+        val tap = readResselEvents("""[{"type":"tap","screen":{"x":1,"y":2},"at":{"lon":1,"lat":2},"hits":[{"kind":"overlay","key":"own"}]}]""").single() as ResselEvent.Tap
+        assertEquals(true, tap.onOwnPlace)
+        assertNull(tap.hit("search"))
+    }
+
+    @Test
+    fun `gives a mark its id, its picture and its place in the row`() {
+        val things = markThings(listOf(ResselMark("a", Coordinates(2.0, 1.0), "badge"), ResselMark("b", Coordinates(4.0, 3.0), "badge", "Cafe", "#112233", 0.8f)))
+        assertEquals(
+            Json.parseToJsonElement("""{"type":"Feature","id":"b","geometry":{"type":"Point","coordinates":[3.0,4.0]},"properties":{"id":"b","name":"Cafe","picture":"badge","ink":"#112233","opacity":0.8,"rank":1}}"""),
+            things[1],
+        )
     }
 
     @Test
@@ -56,6 +72,8 @@ class ResselJsonTest {
             Json.parseToJsonElement(groundJson(listOf(ImagerySource("a", raster, null), mesh))),
         )
         assertEquals("map", groundJson(listOf(mesh)))
+        val byBox = Json.parseToJsonElement("""{"type":"raster","tiles":["https://b.test/?bbox={bbox-epsg-3857}"]}""").jsonObject
+        assertEquals("map", groundJson(listOf(ImagerySource("c", byBox, null))))
     }
 
     @Test

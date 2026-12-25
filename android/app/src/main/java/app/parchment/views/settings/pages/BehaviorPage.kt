@@ -21,6 +21,8 @@ import app.parchment.components.settings.menuRow
 import app.parchment.components.settings.switchRow
 import app.parchment.lib.geo.GridSnapMode
 import app.parchment.lib.map.MapEngineId
+import app.parchment.lib.map.MapSwitch
+import app.parchment.lib.map.follows
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.power.PowerSaver
@@ -89,7 +91,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
                         onSelect = { id -> mapStore.update { it.copy(projection = id) } },
                         syncPath = "app.map.projection",
                         syncMenuOpen = preview == SettingsPreview.SyncScopeMenu,
-                    ),
+                    ).takeIf { engine.follows(MapSwitch.Projection) },
                     switchRow(
                         R.string.settings__mapSettings__rotation__northUpSnap, R.drawable.ic_explore, settings.northUpSnap,
                         supporting = stringResource(R.string.settings__mapSettings__rotation__northUpSnapDescription),

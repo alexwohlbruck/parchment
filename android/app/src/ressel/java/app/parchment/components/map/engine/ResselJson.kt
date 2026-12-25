@@ -16,25 +16,25 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** The app's overlays by the names the engine's taps give back. */
-internal const val SEARCH_OVERLAY = "search"
-
 /** What the library says happened, as far as the app listens. Points are in dp. */
 internal sealed interface ResselEvent {
     data class CameraStart(val byPerson: Boolean) : ResselEvent
     data class CameraEnd(val byPerson: Boolean) : ResselEvent
     data class Press(val at: Coordinates, val x: Float, val y: Float) : ResselEvent
 
-    /** [poi] is the map's own place under the tap and [poiAt] where it is; [searchResult] a result's id. */
+    /** [poi] is the map's own place under the tap and [poiAt] where it is; [overlays] the app's own things, nearest first, as overlay and id. */
     data class Tap(
         val at: Coordinates,
         val x: Float,
         val y: Float,
         val poi: TappedPoi? = null,
         val poiAt: Coordinates? = null,
-        val searchResult: String? = null,
+        val overlays: List<Pair<String, String>> = emptyList(),
         val onOwnPlace: Boolean = false,
-    ) : ResselEvent
+    ) : ResselEvent {
+        /** The id of the thing tapped in [overlay]. */
+        fun hit(overlay: String): String? = overlays.firstOrNull { it.first == overlay }?.second
+    }
 }
 
 private fun parse(text: String?): JsonElement? = text?.takeIf { it.isNotEmpty() }?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
@@ -68,6 +68,9 @@ internal fun readResselOutline(text: String?): List<Coordinates> =
 internal fun readResselEvents(text: String): List<ResselEvent> =
     (parse(text) as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::event) }
 
+/** What the engine calls the user's own position in a tap. */
+private const val OWN_PLACE = "own"
+
 private fun event(event: JsonObject): ResselEvent? {
     val byPerson = event.text("cause") == "person"
     when (event.text("type")) {
@@ -90,7 +93,8 @@ private fun event(event: JsonObject): ResselEvent? {
         at, x, y,
         poi = id?.let { TappedPoi(osm.text("type") ?: return@let null, it, place.text("name")) },
         poiAt = position(place?.get("at")),
-        searchResult = hits.firstOrNull { it.text("kind") == "overlay" && it.text("source") == SEARCH_OVERLAY }?.text("key"),
+        overlays = hits.filter { it.text("kind") == "overlay" }.mapNotNull { hit -> hit.text("source")?.let { source -> hit.text("key")?.let { source to it } } },
+        onOwnPlace = hits.any { it.text("key") == OWN_PLACE },
     )
 }
 
@@ -99,9 +103,12 @@ internal fun Int.rgba(): Long = (this.toLong() and 0xFFFFFF shl 8) or (this ushr
 
 internal const val WHITE = 0xFFFFFFFFL
 
-/** The satellite basemaps' pictures, top first, or the map's own ground without any. 3D tiles are left out. */
+/**
+ * The satellite basemaps' pictures, top first, or the map's own ground without any. 3D tiles are left out, and pictures asked for by
+ * bounding box, which the library refuses together with all others.
+ */
 internal fun groundJson(imagery: List<ImagerySource>): String {
-    val pictures = imagery.filter { it.kind == ImagerySource.Kind.Raster && it.source["tiles"] is JsonArray }
+    val pictures = imagery.filter { it.kind == ImagerySource.Kind.Raster && it.source["tiles"] is JsonArray && "{bbox" !in it.source["tiles"].toString() }
     if (pictures.isEmpty()) return "map"
     return buildJsonObject {
         putJsonArray("imagery") {

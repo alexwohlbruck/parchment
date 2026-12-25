@@ -29,6 +29,7 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.location.rememberLiveLocation
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.accessibility.rememberMapSemantics
+import app.parchment.components.map.markers.LiveFamily
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.interaction.placementModeFor
@@ -96,7 +97,8 @@ private object Ressel : OptionalMapEngine {
         SideEffect { host.engine.imagery = scene.imagery }
         host.map?.let { map ->
             ResselSceneEffect(map, scene)
-            ResselDrawingEffects(map, state, dark = scene.dark)
+            ResselDrawingEffects(map, state)
+            ResselMarkerEffects(map, state, dark = scene.dark)
             ResselPlaceEffect(map, state)
         }
 
@@ -266,8 +268,13 @@ private fun MapCanvasState.tapped(tap: ResselEvent.Tap, screen: PointF) {
     if (onCanvasTap?.invoke(tap.at, screen) == true) return
     if (photoDotsOnly) return
     onMapTap?.let { return it(tap.poi, tap.poiAt ?: tap.at) }
+    LiveFamily.entries.reversed().forEach { family ->
+        tap.hit(family.overlay)?.let { id -> liveMarkTaps[family]?.let { return it(id) } }
+    }
     if (onPriorityTap?.invoke(screen) == true) return
     if (tap.onOwnPlace) onUserDotTap?.let { return it() }
-    tap.searchResult?.let { id -> onSearchResultTap?.let { return it(id) } }
+    tap.hit(SEARCH_OVERLAY)?.let { id -> onSearchResultTap?.let { return it(id) } }
+    (tap.hit(COLLECTION_OVERLAY) ?: tap.hit(SAVED_OVERLAY))?.let(savedPlaceLookup::get)?.let { place -> onSavedPlaceTap?.let { return it(place) } }
+    tap.hit(RECENTS_OVERLAY)?.let { id -> onRecentPlaceTap?.let { return it(id) } }
     tap.poi?.let { onPoiTap?.invoke(it, tap.poiAt ?: tap.at) }
 }

@@ -26,6 +26,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.lib.i18n.t
+import app.parchment.lib.map.MapSwitch
+import app.parchment.lib.map.follows
 import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.map.PointerGestures
@@ -66,6 +68,7 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
     val mapStore = container.mapStore
     val selected by themeStore.colorScheme.collectAsStateWithLifecycle()
     val settings by mapStore.settings.collectAsStateWithLifecycle()
+    val engine by container.mapEngineStore.engine.collectAsStateWithLifecycle()
 
     val accent by themeStore.accent.collectAsStateWithLifecycle()
     val library by container.layersStore.library.collectAsStateWithLifecycle()
@@ -112,14 +115,14 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
             SettingsSection(
                 flash = target == "configuration",
                 title = stringResource(R.string.settings__mapSettings__configuration__title),
-                rows = listOf(
-                    switchRow(R.string.settings__mapSettings__configuration__3dBuildings, R.drawable.ic_domain, settings.buildings3d, onChange = mapStore::setBuildings3d),
+                rows = listOfNotNull(
+                    switchRow(R.string.settings__mapSettings__configuration__3dBuildings, R.drawable.ic_domain, settings.buildings3d, onChange = mapStore::setBuildings3d).takeIf { engine.follows(MapSwitch.Buildings3d) },
                     switchRow(R.string.settings__mapSettings__configuration__3dObjects, R.drawable.ic_park, settings.objects3d) { on ->
                         mapStore.update { it.copy(objects3d = on) }
-                    },
+                    }.takeIf { engine.follows(MapSwitch.Objects3d) },
                     switchRow(R.string.settings__mapSettings__configuration__season__toggle, R.drawable.ic_eco, settings.seasons) { on ->
                         mapStore.update { it.copy(seasons = on) }
-                    },
+                    }.takeIf { engine.follows(MapSwitch.Seasons) },
                     menuRow(
                         R.string.settings__mapSettings__configuration__shadows__title, R.drawable.ic_light_mode,
                         options = ShadowMode.entries.map { it.id to stringResource(it.label) },
@@ -129,23 +132,23 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
                     switchRow(R.string.settings__mapSettings__configuration__3dTerrain, R.drawable.ic_landscape, settings.terrain3d, supporting = experimental, onChange = mapStore::setTerrain3d),
                     switchRow(R.string.settings__mapSettings__configuration__hdRoads, R.drawable.ic_add_road, settings.hdRoadsOn, supporting = experimental) { on ->
                         mapStore.update { it.copy(hdRoads = on) }
-                    },
+                    }.takeIf { engine.follows(MapSwitch.HdRoads) },
                     switchRow(
                         R.string.settings__mapSettings__configuration__indoorMaps, R.drawable.ic_door_open, settings.indoorMaps, syncPath = "app.map.indoorMaps",
                         supporting = stringResource(R.string.settings__mapSettings__configuration__indoorMapsDescription),
-                    ) { on -> mapStore.update { it.copy(indoorMaps = on) } },
+                    ) { on -> mapStore.update { it.copy(indoorMaps = on) } }.takeIf { engine.follows(MapSwitch.IndoorMaps) },
                     switchRow(R.string.settings__mapSettings__configuration__poiLabels, R.drawable.ic_info, settings.poiLabels, syncPath = "app.map.poiLabels") { on ->
                         mapStore.update { it.copy(poiLabels = on) }
-                    },
+                    }.takeIf { engine.follows(MapSwitch.Labels) },
                     switchRow(R.string.settings__mapSettings__configuration__roadLabels, R.drawable.ic_signpost, settings.roadLabels, syncPath = "app.map.roadLabels") { on ->
                         mapStore.update { it.copy(roadLabels = on) }
-                    },
+                    }.takeIf { engine.follows(MapSwitch.Labels) },
                     switchRow(R.string.settings__mapSettings__configuration__transitLabels, R.drawable.ic_train, settings.transitLabels, syncPath = "app.map.transitLabels") { on ->
                         mapStore.update { it.copy(transitLabels = on) }
-                    },
+                    }.takeIf { engine.follows(MapSwitch.Labels) },
                     switchRow(R.string.settings__mapSettings__configuration__placeLabels, R.drawable.ic_location_on, settings.placeLabels, syncPath = "app.map.placeLabels") { on ->
                         mapStore.update { it.copy(placeLabels = on) }
-                    },
+                    }.takeIf { engine.follows(MapSwitch.Labels) },
                 ),
             )
         }
@@ -181,7 +184,7 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
                         ),
                     ),
                 )
-                if (pointerSettings) {
+                if (pointerSettings && engine.follows(MapSwitch.PointerGestures)) {
                     PointerGesturesItem(settings.pointerGesture) { choice -> mapStore.update { it.copy(pointerGestures = choice.id) } }
                 }
             }
@@ -190,7 +193,7 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
             SettingsSection(
                 flash = target == "style",
                 title = stringResource(R.string.settings__mapSettings__style__title),
-                rows = listOf(
+                rows = listOfNotNull(
                     menuRow(
                         R.string.settings__mapSettings__style__mapStyle, R.drawable.ic_map,
                         options = container.basemapStyleService.styleNames.toList(),
@@ -204,7 +207,7 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
                         selected = settings.poiStyle,
                         onSelect = mapStore::setPoiStyle,
                         syncPath = "app.map.poiStyle",
-                    ),
+                    ).takeIf { engine.follows(MapSwitch.PoiStyle) },
                     SettingsRow(
                         headline = stringResource(R.string.settings__mapSettings__style__imagery__title),
                         supporting = topImagery ?: stringResource(R.string.settings__mapSettings__style__imagery__empty),

@@ -17,6 +17,7 @@ import app.parchment.components.sheet.rememberFloatingCard
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.components.map.markers.LiveFamily
+import app.parchment.components.map.markers.LiveMark
 import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.components.map.markers.liveMarkAt
 import app.parchment.lib.directions.RouteProfileType
@@ -185,9 +186,12 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var pitch by mutableFloatStateOf(0f)
         internal set
 
+    /** Open views that draw on MapLibre only; see [NeedsMapLibre]. */
+    internal var mapLibreViews by mutableIntStateOf(0)
+
     /** Whether something is open that only MapLibre draws; it takes over until that closes. */
     internal val needsMapLibre: Boolean
-        get() = guidance != null || timeline != null || transitLine != null || pegman != null ||
+        get() = mapLibreViews > 0 || guidance != null || timeline != null || transitLine != null || pegman != null ||
             canvasDrawings.any { (key, canvases) -> key != CanvasRenderKey.MAP && canvases.isNotEmpty() }
 
     /** Turned off north or tilted off flat, past the web's `TILT_EPSILON_DEG`. */
@@ -297,6 +301,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Each drawn family of live marks' tap handler, called with the tapped mark's id. */
     internal val liveMarkTaps = mutableMapOf<LiveFamily, (String) -> Unit>()
+
+    /** The live marks on the map, for an engine that draws them itself. */
+    internal val liveMarks = mutableStateMapOf<LiveFamily, List<LiveMark>>()
 
     internal var density = 1f
 
@@ -679,6 +686,15 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         } finally {
             map.removeOnCameraMoveListener(logFrame)
         }
+    }
+}
+
+/** Brings MapLibre back while this is shown and [drawing], for what a view draws on its style. */
+@Composable
+internal fun NeedsMapLibre(state: MapCanvasState, drawing: Boolean) {
+    if (drawing) DisposableEffect(state) {
+        state.mapLibreViews++
+        onDispose { state.mapLibreViews-- }
     }
 }
 

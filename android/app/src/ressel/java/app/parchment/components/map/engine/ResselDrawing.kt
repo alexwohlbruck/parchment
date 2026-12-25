@@ -20,7 +20,6 @@ import app.parchment.lib.transit.GuidanceSegment
 import app.parchment.lib.transit.replacedTransferWalks
 import app.parchment.types.Coordinates
 import dev.ressel.ResselMap
-import java.nio.ByteBuffer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -37,13 +36,11 @@ private const val CONNECTOR_CASE = "#654f2c"
 private const val CONNECTOR = "#a18559"
 private const val PIN_DP = 40f
 
-/** What the views put on the map, as the library's overlays: the open place, search results, trips and saved routes. */
+/** What the views put on the map, as the library's overlays: the open place, trips and saved routes. */
 @Composable
-internal fun ResselDrawingEffects(map: ResselMap, state: MapCanvasState, dark: Boolean) {
+internal fun ResselDrawingEffects(map: ResselMap, state: MapCanvasState) {
     val accent = MaterialTheme.colorScheme.primary.toArgb()
     val density = LocalContext.current.resources.displayMetrics.density
-    val halo = if (dark) "#1a1a1a" else "#ffffff"
-    val ink = if (dark) "#f5f5f5" else "#1a1a1a"
 
     LaunchedEffect(map, accent) { map.putPin(accent, density) }
 
@@ -56,19 +53,11 @@ internal fun ResselDrawingEffects(map: ResselMap, state: MapCanvasState, dark: B
             JsonArray(listOf(lineThing("route", line, getTravelModeColor(route.mode), getTravelModeCaseColor(route.mode))))
         }
     }
-    Overlay(map, "stops", listOf(state.directions?.stops, ink, halo), dotLook(order = 3, "#ffffff", ink, ink, halo)) {
-        state.directions?.stops?.let { stops -> JsonArray(stops.map { pointThing(it.index.toString(), it.point, it.label) }) }
-    }
-    Overlay(map, SEARCH_OVERLAY, listOf(state.searchResults, accent, ink, halo), dotLook(order = 4, accent.hex(), "#ffffff", ink, halo)) {
-        state.searchResults?.let { places ->
-            JsonArray(places.mapNotNull { place -> place.geometry?.value?.center?.let { pointThing(place.id, it, place.name?.value) } })
-        }
-    }
     Overlay(map, "pin", listOf(state.selection?.center, state.contextPin), pinLook()) {
         JsonArray(
             listOfNotNull(
-                state.selection?.center?.let { pointThing("place", it, null) },
-                state.contextPin?.let { pointThing("dropped", it.point, null) },
+                state.selection?.center?.let { pointThing("place", it) },
+                state.contextPin?.let { pointThing("dropped", it.point) },
             ),
         )
     }
@@ -76,7 +65,7 @@ internal fun ResselDrawingEffects(map: ResselMap, state: MapCanvasState, dark: B
 
 /** Keeps one overlay as [things] says, open only while there are any. */
 @Composable
-private fun Overlay(map: ResselMap, name: String, keys: List<Any?>, look: JsonObject, things: () -> JsonArray?) {
+internal fun Overlay(map: ResselMap, name: String, keys: List<Any?>, look: JsonObject, things: () -> JsonArray?) {
     LaunchedEffect(map, name, keys, look) {
         val list = things().orEmpty()
         if (list.isEmpty()) return@LaunchedEffect map.closeOverlay(name)
@@ -88,9 +77,10 @@ private fun Overlay(map: ResselMap, name: String, keys: List<Any?>, look: JsonOb
 
 private fun Int.hex() = "#%06x".format(this and 0xFFFFFF)
 
-private fun look(order: Int, slot: String = "label", part: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = buildJsonObject {
+internal fun look(order: Int, slot: String = "label", part: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = buildJsonObject {
     put("slot", slot)
     put("order", order)
+    put("key", "id")
     part()
 }
 
@@ -132,24 +122,7 @@ private fun outlineLook(accent: String) = look(order = 0, slot = "road") {
     }
 }
 
-private fun dotLook(order: Int, fill: String, edge: String, ink: String, halo: String) = look(order) {
-    putJsonObject("circles") {
-        put("radius", 7)
-        put("color", fill)
-        put("edge", edge)
-        put("edgeWidth", 2)
-    }
-    putJsonObject("points") { put("label", get("label")) }
-    putJsonObject("text") {
-        put("size", 13)
-        put("color", ink)
-        put("halo", halo)
-        put("haloWidth", 1.5)
-        put("gap", 8)
-    }
-}
-
-private fun pinLook() = look(order = 5) {
+private fun pinLook() = look(order = 30) {
     putJsonObject("points") {
         putJsonArray("icon") {
             add(JsonPrimitive("literal"))
@@ -159,9 +132,9 @@ private fun pinLook() = look(order = 5) {
     }
 }
 
-private fun get(property: String) = JsonArray(listOf(JsonPrimitive("get"), JsonPrimitive(property)))
+internal fun get(property: String) = JsonArray(listOf(JsonPrimitive("get"), JsonPrimitive(property)))
 
-private fun position(at: Coordinates) = JsonArray(listOf(JsonPrimitive(at.lng), JsonPrimitive(at.lat)))
+internal fun position(at: Coordinates) = JsonArray(listOf(JsonPrimitive(at.lng), JsonPrimitive(at.lat)))
 
 private fun thing(id: String, type: String, coordinates: JsonElement, properties: Map<String, String>) = buildJsonObject {
     put("type", "Feature")
@@ -170,10 +143,13 @@ private fun thing(id: String, type: String, coordinates: JsonElement, properties
         put("type", type)
         put("coordinates", coordinates)
     }
-    putJsonObject("properties") { properties.forEach { (name, value) -> put(name, value) } }
+    putJsonObject("properties") {
+        put("id", id)
+        properties.forEach { (name, value) -> put(name, value) }
+    }
 }
 
-private fun pointThing(id: String, at: Coordinates, label: String?) = thing(id, "Point", position(at), mapOf("label" to label.orEmpty()))
+private fun pointThing(id: String, at: Coordinates) = thing(id, "Point", position(at), emptyMap())
 
 private fun lineThing(id: String, line: List<Coordinates>, color: String, case: String) =
     thing(id, "LineString", JsonArray(line.map(::position)), mapOf("color" to color, "case" to case))
@@ -186,7 +162,7 @@ internal fun outlineThings(geoJson: String): JsonArray? {
             put("type", "Feature")
             put("id", "outline")
             put("geometry", it)
-            putJsonObject("properties") {}
+            putJsonObject("properties") { put("id", "outline") }
         }
     }
     val type = (shape["type"] as? JsonPrimitive)?.content
@@ -244,9 +220,6 @@ private fun ResselMap.putPin(color: Int, density: Float) {
     canvas.drawPath(drop(0f), paint)
     paint.color = android.graphics.Color.WHITE
     canvas.drawCircle(middle, head, radius * 0.38f, paint)
-    val pixels = ByteBuffer.allocate(bitmap.byteCount)
-    // A bitmap keeps its colours multiplied by their opacity, as the library wants them.
-    bitmap.copyPixelsToBuffer(pixels)
-    putPicture(PIN, bitmap.width.toLong(), bitmap.height.toLong(), density.toDouble(), pixels.array(), false)
+    putPicture(PIN, bitmap, density)
     bitmap.recycle()
 }

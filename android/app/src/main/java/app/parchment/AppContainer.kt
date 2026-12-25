@@ -518,7 +518,11 @@ class AppContainer(context: Context) {
     )
     val mapEngineStore = app.parchment.stores.map.MapEngineStore(
         scope, mapStore, authStore.permissions, built = app.parchment.components.map.engine.resselEngine != null,
-        onFailed = { historyStore.error(strings.t("palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed")) },
+        onFailed = {
+            app.parchment.components.shell.LaunchSplash.whenReleased {
+                historyStore.error(strings.t("palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed"))
+            }
+        },
     )
     private val layersService = LayersService(api)
     val integrationsStore = IntegrationsStore(identityStore::seedForReading)

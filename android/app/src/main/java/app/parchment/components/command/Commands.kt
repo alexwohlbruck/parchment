@@ -24,6 +24,8 @@ import app.parchment.lib.i18n.APP_LANGUAGES
 import app.parchment.lib.i18n.appLocaleTag
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.i18n.setAppLanguage
+import app.parchment.lib.map.MapSwitch
+import app.parchment.lib.map.follows
 import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.map.ShadowMode
@@ -86,7 +88,8 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
     val styles = container.basemapStyleService.styleNames
     val engineStore = container.mapEngineStore
     val chooseEngine by engineStore.offered.collectAsStateWithLifecycle()
-    return remember(t, askOffered, wide, dark, signedIn, styles, chooseEngine) {
+    val engine by engineStore.engine.collectAsStateWithLifecycle()
+    return remember(t, askOffered, wide, dark, signedIn, styles, chooseEngine, engine) {
         val mapStore = container.mapStore
         val themeStore = container.themeStore
         val appStore = container.appStore
@@ -151,7 +154,7 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
                 argument = argument(CommandId.MAP_PROJECTION, "projection", selected = { settings().mapProjection.id }) {
                     MapProjection.entries.map { ArgumentOption(it.id, t("palette.commands.mapProjection.arguments.projection.values.${it.id}")) }
                 },
-            ) { id -> mapStore.update { it.copy(projection = id ?: it.projection) } },
+            ) { id -> mapStore.update { it.copy(projection = id ?: it.projection) } }.takeIf { engine.follows(MapSwitch.Projection) },
             command(
                 CommandId.MAP_STYLE, R.drawable.ic_map, CommandCategory.Map,
                 argument = argument(CommandId.MAP_STYLE, "style", selected = { settings().mapStyle }) { styles.map { (id, name) -> ArgumentOption(id, name) } },
@@ -163,22 +166,22 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
                     APP_LANGUAGES.map { (tag, name) -> ArgumentOption(tag, name) }
                 },
             ) { tag -> tag?.let { setAppLanguage(context, it) } } else null,
-            toggle(CommandId.TOGGLE_3D_BUILDINGS, R.drawable.ic_domain) { it.withBuildings3d(!it.buildings3d) },
+            toggle(CommandId.TOGGLE_3D_BUILDINGS, R.drawable.ic_domain) { it.withBuildings3d(!it.buildings3d) }.takeIf { engine.follows(MapSwitch.Buildings3d) },
             toggle(CommandId.TOGGLE_3D_TERRAIN, R.drawable.ic_landscape) { it.withTerrain3d(!it.terrain3d) },
-            toggle(CommandId.TOGGLE_3D_OBJECTS, R.drawable.ic_park) { it.copy(objects3d = !it.objects3d) },
+            toggle(CommandId.TOGGLE_3D_OBJECTS, R.drawable.ic_park) { it.copy(objects3d = !it.objects3d) }.takeIf { engine.follows(MapSwitch.Objects3d) },
             command(
                 CommandId.MAP_SHADOWS, R.drawable.ic_light_mode, CommandCategory.Map,
                 argument = argument(CommandId.MAP_SHADOWS, "mode", selected = { settings().shadows }) {
                     ShadowMode.entries.map { ArgumentOption(it.id, t("settings.mapSettings.configuration.shadows.values.${it.id}")) }
                 },
             ) { id -> ShadowMode.entries.firstOrNull { it.id == id }?.let(mapStore::setShadowMode) },
-            toggle(CommandId.TOGGLE_HD_ROADS, R.drawable.ic_add_road) { it.copy(hdRoads = !it.hdRoadsOn) },
+            toggle(CommandId.TOGGLE_HD_ROADS, R.drawable.ic_add_road) { it.copy(hdRoads = !it.hdRoadsOn) }.takeIf { engine.follows(MapSwitch.HdRoads) },
             command(
                 CommandId.TOGGLE_MAP_LABELS, R.drawable.ic_signpost, CommandCategory.Map,
                 argument = argument(CommandId.TOGGLE_MAP_LABELS, "label") {
                     MAP_LABELS.map { ArgumentOption(it, t("settings.mapSettings.configuration.$it"), shown(labelShown(settings(), it))) }
                 },
-            ) { label -> mapStore.update { toggleLabel(it, label) } },
+            ) { label -> mapStore.update { toggleLabel(it, label) } }.takeIf { engine.follows(MapSwitch.Labels) },
             command(
                 CommandId.TOGGLE_MAP_CONTROL, R.drawable.ic_tune, CommandCategory.Map,
                 argument = argument(CommandId.TOGGLE_MAP_CONTROL, "control") {
@@ -188,7 +191,7 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
             command(
                 CommandId.PLACE_ICON_STYLE, R.drawable.ic_pin_drop, CommandCategory.Map,
                 argument = argument(CommandId.PLACE_ICON_STYLE, "style", selected = { settings().poiStyle }) { POI_STYLES.map { (id, key) -> ArgumentOption(id, t(key)) } },
-            ) { id -> id?.let(mapStore::setPoiStyle) },
+            ) { id -> id?.let(mapStore::setPoiStyle) }.takeIf { engine.follows(MapSwitch.PoiStyle) },
             toggle(CommandId.TOGGLE_NORTH_UP_SNAP, R.drawable.ic_explore) { it.copy(northUpSnap = !it.northUpSnap) },
             command(
                 CommandId.GRID_SNAP, R.drawable.ic_grid_3x3, CommandCategory.Map,

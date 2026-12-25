@@ -275,6 +275,8 @@ export interface ResselOptions {
   look: ResselLook
   language: string[]
   gestures?: ResselGestures
+  /** Whether a tap on a place opens a pin of the engine's own; it does unless told not to. */
+  pins?: boolean
 }
 
 /** What is left out keeps the engine's default. */

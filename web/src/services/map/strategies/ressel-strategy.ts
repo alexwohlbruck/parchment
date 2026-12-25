@@ -76,6 +76,7 @@ export function resselOptions(settings: MapSettings, tileRoot: string, language?
     },
     look: lookOf(settings),
     language: language ? [language, 'local'] : ['local'],
+    pins: false,
   }
 }
 

@@ -264,6 +264,38 @@ export interface ResselTransit {
   remove(): void
 }
 
+/** `streets` are the tint and the lanes of streets, `planned` what is proposed or being built. */
+export type ResselBicyclePart = 'streets' | 'cycleways' | 'paths' | 'planned' | 'routes'
+
+export interface ResselBicycles {
+  /** Called again with other parts, it fetches nothing anew. */
+  show(options: { parts: ResselBicyclePart[] }): void
+  hide(): void
+}
+
+export interface ResselVenue {
+  id: number
+  name: string
+  floors: { floor: number; name: string }[]
+  /** Null for its outside. */
+  opensOn: number | null
+  /** The buildings it stands in, such as `way/12`. */
+  buildings: string[]
+}
+
+/** The venue in the middle of the map, and the floor of it that shows; null for its outside. */
+export interface ResselIndoorState { venue: ResselVenue | null; floor: number | null }
+
+export interface ResselIndoor {
+  readonly state: ResselIndoorState
+  show(): void
+  hide(): void
+  setFloor(floor: number | null): void
+  /** Shows a guided step's floor until a person picks another; the same `key` again changes nothing. */
+  follow(step: { key: string; floor: number } | null): void
+  on(event: 'change', listener: (state: ResselIndoorState) => void): () => void
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -286,6 +318,10 @@ export interface ResselMap {
   addImage?(name: string, options: ResselPictureOptions): ResselPicture
   /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
+  /** Floors of terminals, stations and malls. Absent in older modules. */
+  readonly indoor?: ResselIndoor
+  /** The layer for riding, off at first. Absent in older modules. */
+  readonly bicycles?: ResselBicycles
   /** What is drawn at a point, topmost first, or anywhere in a box. Absent in older modules. */
   hits?(at: ScreenPoint, options?: { reach?: number }): ResselHit[]
   hits?(within: { from: ScreenPoint; to: ScreenPoint }): ResselHit[]

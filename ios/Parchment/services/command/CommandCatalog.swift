@@ -5,7 +5,8 @@ import UIKit
 /// `COMMAND_ORDER`. Only commands the app has a feature for are listed; see 24f *as built*.
 enum CommandCatalog {
     static func commands(router: Router = .shared, map: MapSettingsStore = .shared, theme: ThemeStore = .shared,
-                         app: AppStore = .shared, power: PowerStore = .shared, store: CommandStore = .shared) -> [PaletteCommand] {
+                         app: AppStore = .shared, power: PowerStore = .shared, store: CommandStore = .shared,
+                         engines: MapEngineStore = .shared) -> [PaletteCommand] {
         [
             PaletteCommand(id: CommandStore.searchId, name: t("palette.commands.search.name"),
                            description: t("palette.commands.search.description"),
@@ -34,6 +35,12 @@ enum CommandCatalog {
                                options: { AccentColor.allCases.map { ArgumentOption(value: $0.rawValue, name: t("settings.appearance.appTheme.color.values.\($0.rawValue)")) } },
                                selected: { theme.accentColor.rawValue })],
                            run: { values in values.first.flatMap(AccentColor.init(rawValue:)).map { theme.accentColor = $0 } }),
+            PaletteCommand(id: "chooseMapEngine", name: t("palette.commands.chooseMapEngine.name"),
+                           description: t("palette.commands.chooseMapEngine.description"), systemImage: "gearshape", category: .map,
+                           arguments: [CommandArgument(id: "engine", name: t("palette.commands.chooseMapEngine.arguments.engine.name"),
+                                                       options: { engineOptions }, selected: { map.engine.rawValue })],
+                           isAvailable: { engines.isOffered },
+                           run: { values in values.first.flatMap(MapEngineId.init(rawValue:)).map(engines.choose) }),
             choice("mapProjection", systemImage: "globe", argument: "projection",
                    values: ["globe", "mercator"].map { ($0, t("palette.commands.mapProjection.arguments.projection.values.\($0)")) },
                    selected: { map.projection.rawValue }) { map.projection = MapProjection(rawValue: $0) ?? map.projection },
@@ -120,6 +127,13 @@ enum CommandCatalog {
     private static var layout: LayoutMode { MapStore.shared.layout }
 
     /// The app's language is chosen in its page in Settings.
+    private static var engineOptions: [ArgumentOption] {
+        [MapEngineId.maplibre, .ressel].map { engine in
+            let key = "palette.commands.chooseMapEngine.arguments.engine.values.\(engine.rawValue)"
+            return ArgumentOption(value: engine.rawValue, name: t("\(key).name"), description: t("\(key).description"))
+        }
+    }
+
     private static func openAppSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
     }

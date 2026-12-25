@@ -43,6 +43,8 @@ targets:
       - path: Parchment
         excludes:
           - Info.plist
+          # The experimental engine's adapter; `ressel.yml` adds it.
+          - ressel
       # The About screen's credits, shared with the web.
       - path: ../web/src/lib/about/credits
         type: folder

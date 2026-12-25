@@ -89,7 +89,7 @@ class ResselJsonTest {
         )
         assertEquals("map", groundJson(listOf(mesh)))
         val byBox = Json.parseToJsonElement("""{"type":"raster","tiles":["https://b.test/?bbox={bbox-epsg-3857}"]}""").jsonObject
-        assertEquals("map", groundJson(listOf(ImagerySource("c", byBox, null))))
+        assertEquals("""{"imagery":[{"tiles":["https://b.test/?bbox={bbox-epsg-3857}"]}]}""", groundJson(listOf(ImagerySource("c", byBox, null))))
     }
 
     @Test

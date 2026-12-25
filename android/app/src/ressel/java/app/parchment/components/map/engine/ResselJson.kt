@@ -128,12 +128,9 @@ internal fun Int.rgba(): Long = (this.toLong() and 0xFFFFFF shl 8) or (this ushr
 
 internal const val WHITE = 0xFFFFFFFFL
 
-/**
- * The satellite basemaps' pictures, top first, or the map's own ground without any. 3D tiles are left out, and pictures asked for by
- * bounding box, which the library refuses together with all others.
- */
+/** The satellite basemaps' pictures, top first, or the map's own ground without any. 3D tiles are left out. */
 internal fun groundJson(imagery: List<ImagerySource>): String {
-    val pictures = imagery.filter { it.kind == ImagerySource.Kind.Raster && it.source["tiles"] is JsonArray && "{bbox" !in it.source["tiles"].toString() }
+    val pictures = imagery.filter { it.kind == ImagerySource.Kind.Raster && it.source["tiles"] is JsonArray }
     if (pictures.isEmpty()) return "map"
     return buildJsonObject {
         putJsonArray("imagery") {

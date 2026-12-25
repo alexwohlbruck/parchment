@@ -107,6 +107,7 @@ describe('ResselStrategy', () => {
       { signal, priority: 'low', credentials: 'omit' },
     )
     expect(engine.options().language).toEqual(['de', 'local'])
+    expect(engine.options().pins).toBe(false)
   })
 
   it('takes a page for a missing file', async () => {

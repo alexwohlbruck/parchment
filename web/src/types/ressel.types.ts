@@ -143,6 +143,18 @@ export interface ResselOverlayLook {
   lines?: Record<string, ResselValue>
   areas?: Record<string, ResselValue>
   circles?: Record<string, ResselValue>
+  /** Icons, by the names of `addIcon`, and names. A plain word is a property; a value of its own needs `['literal', …]`. */
+  points?: Record<string, ResselValue>
+  text?: Record<string, ResselValue>
+  /** Draws only what passes this MapLibre expression. */
+  only?: unknown[]
+  zooms?: [from: number, until: number]
+}
+
+/** `ratio` is how many of its pixels make a CSS pixel; `stretch` the middle that grows round a name, in its pixels. */
+export interface ResselIconOptions {
+  ratio?: number
+  stretch?: [left: number, top: number, right: number, bottom: number]
 }
 
 export interface ResselOverlayData {
@@ -153,6 +165,8 @@ export interface ResselOverlayData {
 export interface ResselOverlay {
   set(data: ResselOverlayData): void
   setLook(look: ResselOverlayLook): void
+  /** One feature as it is now, by the `key` of its hit. */
+  get(key: string): { properties: Record<string, unknown> } | undefined
   show(visible: boolean): void
   remove(): void
 }
@@ -240,6 +254,7 @@ export interface ResselMap {
   attach(element: HTMLElement, state: Partial<ResselMarkerState> & { at: ResselPosition }): ResselMarker
   /** Absent in modules from before overlays. Throws on a look it cannot use. */
   overlay?(name: string, look: ResselOverlayLook): ResselOverlay
+  addIcon?(name: string, picture: ImageData, options?: ResselIconOptions): Promise<void>
   /** These three are absent in modules from before navigation. */
   route?(options: ResselRouteOptions): ResselRoute
   addVehicleModel?(name: string, model: { vertices: Float32Array; length: number; width: number; pixels: number }): void
@@ -275,6 +290,10 @@ export interface ResselOptions {
   look: ResselLook
   language: string[]
   gestures?: ResselGestures
+  /** Asked once for a picture the map names before `addIcon` gave it. */
+  icon?(name: string): void
+  /** Whether a tap on a place opens a pin of the engine's own; it does unless told not to. */
+  pins?: boolean
 }
 
 /** What is left out keeps the engine's default. */

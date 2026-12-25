@@ -161,9 +161,18 @@ final class MapStore {
     /// Called when the user pans, pinches or rotates the map, which frees guidance's camera.
     @ObservationIgnored var onUserCameraGesture: (() -> Void)?
 
-    /// Where the map opens: a launch camera, else where this window's map last rested, else where any map did.
+    /// Where the map opens: where the engine before it looked, else a launch camera, else where this window's map last
+    /// rested, else where any map did.
     var initialCamera: MapCamera {
-        launchCamera ?? windowCamera ?? persistedCamera ?? .default
+        handedCamera ?? launchCamera ?? windowCamera ?? persistedCamera ?? .default
+    }
+
+    /// The camera one engine leaves to the next.
+    @ObservationIgnored private var handedCamera: MapCamera?
+
+    func handOverCamera() {
+        guard let engine, let center = engine.center, let state = engine.cameraState else { return }
+        handedCamera = MapCamera(latitude: center.lat, longitude: center.lng, zoom: state.zoom, bearing: state.bearing, pitch: state.pitch)
     }
 
     /// The camera the window was closed with, brought back with it.

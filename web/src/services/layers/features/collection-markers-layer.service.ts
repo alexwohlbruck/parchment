@@ -137,11 +137,12 @@ export function useCollectionMarkersLayerService() {
   }
 
   /** Idempotent; called on every `style.load`, which drops sources, layers and images. */
-  function collectionLabelsLayer() {
+  function collectionLabelsLayer(map: any) {
     const labels = toLayer(COLLECTION_LABELS_LAYER_CONFIG)
     labels.configuration = {
       ...labels.configuration,
-      layout: poiLabelLayout(look),
+      // Ressel keeps names further from the icons of other layers, and hides them where they are closer.
+      layout: { ...poiLabelLayout(look), ...(map.overlays && { 'text-offset': [0, 1.5] }) },
       paint: { ...collectionLabelPaint(useThemeStore().isDark), ...look?.paint },
     }
     return labels
@@ -152,7 +153,7 @@ export function useCollectionMarkersLayerService() {
     const map = mapStrategy.mapInstance
     if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) return
     look = basemapPoiLook(map.getStyle()?.layers ?? [])
-    mapStrategy.restyleLayer(collectionLabelsLayer())
+    mapStrategy.restyleLayer(collectionLabelsLayer(map))
     void updateData(mapStrategy)
   }
 
@@ -172,7 +173,7 @@ export function useCollectionMarkersLayerService() {
       look = basemapPoiLook(map.getStyle()?.layers ?? [])
       mapStrategy.addLayer(toLayer(COLLECTION_MARKERS_LAYER_CONFIG))
     }
-    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) mapStrategy.addLayer(collectionLabelsLayer())
+    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) mapStrategy.addLayer(collectionLabelsLayer(map))
 
     if (interactionBoundTo !== map) {
       registerInteraction(mapStrategy)

@@ -12,8 +12,9 @@ final class SelectedPlaceLayers {
     private static let sourceId = "place-polygon-source-internal"
     private static let fillId = "place-polygon-fill-internal"
     private static let strokeId = "place-polygon-stroke-internal"
-    /// The marker's tip sits 34.8 points down its 41-point image.
-    private static let pinTipOffset = CGVector(dx: 0, dy: 41 - 34.8)
+    /// How far down its 41-point image the marker's tip sits.
+    static let pinTip = 34.8
+    private static let pinTipOffset = CGVector(dx: 0, dy: 41 - pinTip)
 
     private weak var style: MLNStyle?
     private var anchors: [String: String] = [:]

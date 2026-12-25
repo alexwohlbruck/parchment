@@ -17,6 +17,8 @@
  */
 
 const NEAR = { near: true, seg: 2, round: 16, pipe: 6, bevel: 0.012 }
+// For what has much of everything: round posts of five sides, plain edges.
+const LEAN = { ...NEAR, lean: true, bevel: 0 }
 const FAR = { near: false, seg: 0, round: 8, pipe: 3, bevel: 0 }
 const { cos, sin, PI, hypot, max, min } = Math
 
@@ -25,9 +27,9 @@ export function playSeating({ mesh, face, quad, lathe, extrude, earClip }) {
   /** Parts by role: `p.wood` makes one on first use. */
   const roles = () => new Proxy({}, { get: (all, role) => (all[role] ??= mesh()) })
   const list = parts => Object.entries(parts).map(([role, m]) => ({ role, ...m }))
-  const model = make => {
+  const model = (make, close = NEAR) => {
     const build = q => () => { const p = {}; make(new Proxy(p, { get: (all, role) => (all[role] ??= mesh()) }), q); return list(p) }
-    return Object.assign(build(NEAR), { far: build(FAR), soft: true })
+    return Object.assign(build(close), { far: build(FAR), soft: true })
   }
 
   /**
@@ -195,7 +197,7 @@ export function playSeating({ mesh, face, quad, lathe, extrude, earClip }) {
       : [[0.05, h], [-0.16, h - 0.01], [-0.16 - fall, 0.32], [-0.16 - fall - 0.52, 0.25]]
     const side = up => [...line.map(([z, y]) => [z, y + up]), ...[...line].reverse().map(([z, y]) => [z, y - 0.05])]
     slab(m, side(0), -w / 2, w / 2, 0, across)
-    for (const s of [-1, 1]) slab(m, side(q.near ? 0.17 : 0.15), s * (w / 2 + 0.02) - 0.022, s * (w / 2 + 0.02) + 0.022, q.near ? 0.01 : 0, across)
+    for (const s of [-1, 1]) slab(m, side(q.near ? 0.17 : 0.15), s * (w / 2 + 0.02) - 0.022, s * (w / 2 + 0.02) + 0.022, q.near && !q.lean ? 0.01 : 0, across)
   }
   /** Rungs between two stiles leaning back from (0, h, 0) towards +z. */
   function ladder(p, q, h, w, reach) {
@@ -212,10 +214,10 @@ export function playSeating({ mesh, face, quad, lathe, extrude, earClip }) {
     }
   }
   /** Posts, a deck and guards on the sides named. */
-  function tower(p, q, { x = 0, z = 0, size = 1.1, h, top, guards, colour }) {
+  function tower(p, q, { x = 0, z = 0, size = 1.1, h, top, guards, colour, window = true }) {
     const s = size / 2
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
-      tube(p['play-wood'], [x + a * s, 0, z + b * s], [x + a * s, top, z + b * s], 0.058, q.near ? 7 : 4)
+      tube(p['play-wood'], [x + a * s, 0, z + b * s], [x + a * s, top, z + b * s], 0.058, q.lean ? 5 : q.near ? 7 : 4)
     board(p['play-wood'], q, [x - s, h - 0.08, z - s], [x + s, h, z + s])
     for (const side of guards) {
       const along = side === 'n' || side === 's'
@@ -223,7 +225,7 @@ export function playSeating({ mesh, face, quad, lathe, extrude, earClip }) {
       const [a, b] = along ? [x - s + 0.06, x + s - 0.06] : [z - s + 0.06, z + s - 0.06]
       const put = along ? facing : across
       if (!q.near) { slab(p[colour], rect(a, h + 0.1, b, h + 0.75), at - 0.02, at + 0.02, 0, put); continue }
-      if (side !== guards[0]) { slab(p[colour], rect(a, h + 0.1, b, h + 0.76, 0.09, 1), at - 0.02, at + 0.02, 0, put); continue }
+      if (!window || side !== guards[0]) { slab(p[colour], rect(a, h + 0.1, b, h + 0.76, 0.09, 1), at - 0.02, at + 0.02, 0, put); continue }
       // The first has a round window, as two halves so its outline stays simple.
       const [m, y0, y1] = [(a + b) / 2, h + 0.1, h + 0.76]
       const c = (y0 + y1) / 2
@@ -253,13 +255,13 @@ export function playSeating({ mesh, face, quad, lathe, extrude, earClip }) {
   // Two towers with a bridge between them: a high one with a slide, a low one with steps.
   const structureB = model((p, q) => {
     tower(p, q, { x: -1.5, h: 1.2, top: 2.35, guards: ['s', 'w'], colour: 'play-blue' })
-    tower(p, q, { x: 1.5, h: 1.2, top: 2.05, guards: ['n', 'e'], colour: 'play-yellow' })
+    tower(p, q, { x: 1.5, h: 1.2, top: 2.05, guards: ['n', 'e'], colour: 'play-yellow', window: false })
     roof(p['play-green'], q, -1.5, 0, 0.78, 2.33, 0.62)
     board(p['play-wood'], q, [-0.95, 1.1, -0.4], [0.95, 1.16, 0.4])
-    for (const z of [-0.44, 0.44]) for (const y of q.near ? [1.5, 1.85] : [1.85]) tube(p['play-blue'], [-0.98, y, z], [0.98, y, z], q.near ? 0.022 : 0.035, q.near ? 5 : 3)
+    for (const z of [-0.44, 0.44]) for (const y of q.near ? [1.5, 1.85] : [1.85]) tube(p['play-blue'], [-0.98, y, z], [0.98, y, z], q.near ? 0.022 : 0.035, q.near ? 4 : 3)
     set(p, o => chute(o['play-red'], q, 1.2, 0.5), { at: [-1.5, 0, -0.52] })
     set(p, o => ladder(o, q, 1.2, 0.56, 0.5), { at: [1.5, 0, 0.56] })
-  })
+  }, LEAN)
   // For the smallest: a low open deck, a short slide and three broad steps.
   const structureC = model((p, q) => {
     tower(p, q, { h: 0.9, top: 1.72, guards: ['e', 's'], colour: 'play-yellow' })
@@ -271,7 +273,7 @@ export function playSeating({ mesh, face, quad, lathe, extrude, earClip }) {
     for (const z of [-0.45, 0.45]) slab(p['play-red'], [[-0.55, 0.9], [-1.32, 0.1], [-1.32, 0], [-1.12, 0], [-0.55, 0.62]], z - 0.025, z + 0.025, q.near ? 0.01 : 0, facing)
     // A bubble window's rail over the way in.
     if (q.near) tube(p['play-red'], [-0.55, 1.66, -0.5], [-0.55, 1.66, 0.5], 0.025, 5)
-  })
+  }, LEAN)
 
   const swing = model((p, q) => {
     const [half, h] = [1.6, 2.3]

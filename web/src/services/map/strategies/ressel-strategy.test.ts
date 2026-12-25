@@ -292,6 +292,21 @@ describe('ResselStrategy', () => {
     expect(engine.map.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ dark: true }))
   })
 
+  it('moves by pixels from where the centre is drawn', async () => {
+    const engine = fakeEngine()
+    const { mapInstance: map } = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.project.mockReturnValue({ x: 300, y: 200 } as any)
+    engine.map.unproject.mockReturnValue({ lon: 1, lat: 2 } as any)
+    map.panBy([10, -20], { duration: 0 })
+    expect(engine.map.unproject).toHaveBeenLastCalledWith({ x: 310, y: 180 })
+    expect(engine.map.camera.jump).toHaveBeenLastCalledWith(expect.objectContaining({ center: { lon: 1, lat: 2 } }))
+
+    engine.map.unproject.mockReturnValue(undefined)
+    map.panBy([10, 0])
+    expect(engine.map.camera.jump).toHaveBeenCalledTimes(1)
+  })
+
   it('says so when the engine cannot start, unless the map is already gone', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const broken: ResselModule = { Ressel: { open: () => Promise.reject(new Error('no WebGL2')) } }

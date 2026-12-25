@@ -664,6 +664,7 @@ function mapService() {
     initStep('collection markers', () => collectionMarkersLayerService.initializeCollectionMarkersLayer(mapStrategy))
     initStep('timeline', () => timelineLayerService.initializeTimelineLayer(mapStrategy, fitBounds))
     initStep('layers', () => layersService.initializeLayers(layers.value, mapStrategy))
+    initStep('basemap groups', showBasemapGroups)
     useLayerAppearanceStore()
       .applyAll(mapStrategy)
       .catch(error => console.error('[map] layer appearances failed to apply', error))
@@ -1487,6 +1488,7 @@ function mapService() {
     // Reset state
     isMapReady.value = false
     queuedTrips.value = null
+    mapStore.indoorFocus = null
     isRotatedOrPitched.value = false
     isCurrentlyRotating.value = false
     isCurrentlyZooming.value = false

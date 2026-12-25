@@ -1,5 +1,6 @@
 import Foundation
 import ParchmentKit
+import UIKit
 
 /// Which basemap to draw, and from which server.
 struct BasemapSelection: Equatable {
@@ -163,6 +164,18 @@ final class BasemapStyleService {
     /// `gridded-cities.json`: the cities whose street grids rotation can snap to.
     func griddedCities() -> [GriddedCity] {
         decode(\.griddedCitiesFile) ?? []
+    }
+
+    /// One picture of a variant's sprite, or nil where it has none of that name.
+    func spriteImage(_ name: String, variant: StyleVariant) -> UIImage? {
+        struct Spot: Decodable { var x, y, width, height, pixelRatio: Double }
+        func file(_ kind: String) -> URL? { cache.file { $0.sprites[variant.spriteKey].map { "\($0)@2x.\(kind)" } } }
+        guard let index = file("json").flatMap({ try? Data(contentsOf: $0) }),
+              let spot = (try? JSONDecoder().decode([String: Spot].self, from: index))?[name],
+              let sheet = file("png").flatMap({ UIImage(contentsOfFile: $0.path) })?.cgImage,
+              let picture = sheet.cropping(to: CGRect(x: spot.x, y: spot.y, width: spot.width, height: spot.height))
+        else { return nil }
+        return UIImage(cgImage: picture, scale: spot.pixelRatio, orientation: .up)
     }
 
     private func decode<Value: Decodable>(_ file: (StyleManifest) -> String?) -> Value? {

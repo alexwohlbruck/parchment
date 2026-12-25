@@ -2,6 +2,7 @@ package app.parchment.components.map.engine
 
 import app.parchment.lib.imagery.ImagerySource
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.place.TappedPoi
 import app.parchment.types.Coordinates
 import kotlinx.serialization.json.Json
@@ -31,6 +32,9 @@ internal sealed interface ResselEvent {
         val poiAt: Coordinates? = null,
         val overlays: List<Pair<String, String>> = emptyList(),
         val onOwnPlace: Boolean = false,
+        /** The transit network's station or bullet on top, by the names its tiles use, unless a place of the map covers it. */
+        val transit: Map<String, String>? = null,
+        val transitAt: Coordinates? = null,
     ) : ResselEvent {
         /** The id of the thing tapped in [overlay]. */
         fun hit(overlay: String): String? = overlays.firstOrNull { it.first == overlay }?.second
@@ -88,6 +92,7 @@ private fun event(event: JsonObject): ResselEvent? {
     val hits = (event["hits"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
     val place = hits.firstOrNull { it.text("kind") == "place" && it["osm"] is JsonObject }
     val osm = place?.get("osm") as? JsonObject
+    val transit = transitHit(hits)
     val id = osm?.text("id")?.toLongOrNull()
     return ResselEvent.Tap(
         at, x, y,
@@ -95,7 +100,27 @@ private fun event(event: JsonObject): ResselEvent? {
         poiAt = position(place?.get("at")),
         overlays = hits.filter { it.text("kind") == "overlay" }.mapNotNull { hit -> hit.text("source")?.let { source -> hit.text("key")?.let { source to it } } },
         onOwnPlace = hits.any { it.text("key") == OWN_PLACE },
+        transit = transit?.let(::transitProperties),
+        transitAt = position(transit?.get("at")),
     )
+}
+
+/** A tap on a line itself is not one on its bullet. */
+private fun transitHit(hits: List<JsonObject>): JsonObject? = hits.firstOrNull { hit ->
+    when (hit.text("kind")) {
+        "place", "station" -> true
+        "line" -> "along" !in hit
+        else -> false
+    }
+}?.takeIf { it.text("kind") != "place" }
+
+private fun transitProperties(hit: JsonObject): Map<String, String> {
+    if (hit.text("kind") == "station") {
+        val osm = hit["osm"] as? JsonObject ?: return mapOf("gtfs_ids" to hit.text("key").orEmpty())
+        return mapOf("osm" to "${osm.text("type")}/${osm.text("id")}")
+    }
+    val about = hit["properties"] as? JsonObject
+    return listOf("route" to "token", "mode" to "mode", "_feed" to "feed").mapNotNull { (to, from) -> about?.text(from)?.let { to to it } }.toMap()
 }
 
 /** An ARGB colour as the library's `0xRRGGBBAA`. */
@@ -132,3 +157,22 @@ internal fun groundJson(imagery: List<ImagerySource>): String {
         }
     }.toString()
 }
+
+private val PLACE_NAMES = listOf("places", "nature")
+private val ROAD_NAMES = listOf("roads", "routes")
+private val POI_NAMES = listOf("food", "shops", "culture", "health", "outdoors", "education", "lodging", "civic", "other")
+
+/** What of the map shows, in the groups the web's `ressel-strategy.ts` switches. */
+internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boolean, network: Boolean): String = buildJsonObject {
+    put("buildings", buildings)
+    put("facades", buildings)
+    put("landmarks", buildings)
+    put("trees", objects)
+    putJsonObject("names") {
+        PLACE_NAMES.forEach { put(it, labels.placeLabels) }
+        ROAD_NAMES.forEach { put(it, labels.roadLabels) }
+        POI_NAMES.forEach { put(it, labels.poi) }
+        put("airports", labels.transit)
+        put("transport", labels.transit && !network)
+    }
+}.toString()

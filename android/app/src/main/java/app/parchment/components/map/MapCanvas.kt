@@ -17,6 +17,7 @@ import app.parchment.components.sheet.rememberFloatingCard
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.components.map.markers.LiveFamily
+import app.parchment.components.map.portolan.TransitNetworkWishes
 import app.parchment.components.map.markers.LiveMark
 import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.components.map.markers.liveMarkAt
@@ -94,6 +95,7 @@ import app.parchment.types.GeometryBounds
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.imagery.ImagerySource
 import app.parchment.lib.map.MapEngineId
+import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.map.MapOrientation
 import app.parchment.lib.map.dragOrientation
 import app.parchment.lib.map.mapFrameCap
@@ -191,7 +193,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Whether something is open that only MapLibre draws; it takes over until that closes. */
     internal val needsMapLibre: Boolean
-        get() = mapLibreViews > 0 || guidance != null || timeline != null || transitLine != null || pegman != null ||
+        get() = mapLibreViews > 0 || guidance != null || timeline != null || pegman != null ||
             canvasDrawings.any { (key, canvases) -> key != CanvasRenderKey.MAP && canvases.isNotEmpty() }
 
     /** Turned off north or tilted off flat, past the web's `TILT_EPSILON_DEG`. */
@@ -428,6 +430,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** While street view is open, the map answers only photo dots, so the inset can't navigate away. */
     var photoDotsOnly by mutableStateOf(false)
+
+    /** The transit network to show, for an engine that draws it by itself; null while its layer is off. */
+    internal var transitNetwork by mutableStateOf<TransitNetworkWishes?>(null)
 
     /** The transit network draws the open line and its stations itself, so the line page's overlay stands down. */
     var networkDrawsLine by mutableStateOf(false)
@@ -724,6 +729,8 @@ fun MapCanvas(
     frameStats: Boolean = false,
     /** The satellite basemaps' sources, for an engine that takes them apart from the style. */
     imagery: List<ImagerySource> = emptyList(),
+    /** The names that show, which MapLibre reads from [layerVisibility]. */
+    labels: LabelSettings = LabelSettings(),
 ) {
     val engines = LocalAppContainer.current.mapEngineStore
     val chosen by engines.engine.collectAsStateWithLifecycle()
@@ -748,7 +755,7 @@ fun MapCanvas(
         }
         if (wanted == MapEngineId.Ressel || drawn == MapEngineId.Ressel) {
             resselEngine?.Canvas(
-                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows, imagery),
+                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows, imagery, dayNight, labels),
                 onReady = { engine ->
                     state.currentCamera()?.let { engine.jump(it) }
                     state.engine = engine

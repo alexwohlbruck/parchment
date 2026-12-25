@@ -33,6 +33,7 @@ import app.parchment.components.map.markers.LiveFamily
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.interaction.placementModeFor
+import app.parchment.services.transit.PortolanService
 import dev.ressel.ResselApp
 import dev.ressel.ResselMap
 import dev.ressel.ResselSetup
@@ -97,7 +98,10 @@ private object Ressel : OptionalMapEngine {
         SideEffect { host.engine.imagery = scene.imagery }
         host.map?.let { map ->
             ResselSceneEffect(map, scene)
+            ResselPartsEffect(map, scene, network = state.transitNetwork != null)
             ResselDrawingEffects(map, state)
+            ResselDayNightEffect(map, state, scene.dayNight)
+            ResselTransitEffects(map, state, PortolanService(container.api).proxyBase, dark = scene.dark)
             ResselMarkerEffects(map, state, dark = scene.dark)
             ResselPlaceEffect(map, state)
         }
@@ -126,6 +130,13 @@ private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
     LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.setTheme(it.mapStyle, scene.dark) } }
     LaunchedEffect(map, scene.terrain3d) { map.setTerrain(scene.terrain3d) }
     LaunchedEffect(map, scene.shadows) { map.setShadows(scene.shadows != ShadowMode.Off) }
+}
+
+/** The parts of the map the settings switch; while the transit [network] draws the stops, the map's own stand down. */
+@Composable
+private fun ResselPartsEffect(map: ResselMap, scene: MapScene, network: Boolean) {
+    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, network)
+    LaunchedEffect(map, parts) { map.showParts(parts) }
 }
 
 /** The user's own position, once Locate has turned it on. */
@@ -271,10 +282,11 @@ private fun MapCanvasState.tapped(tap: ResselEvent.Tap, screen: PointF) {
     LiveFamily.entries.reversed().forEach { family ->
         tap.hit(family.overlay)?.let { id -> liveMarkTaps[family]?.let { return it(id) } }
     }
-    if (onPriorityTap?.invoke(screen) == true) return
+    if (onPriorityTap?.invoke(screen) == true || transitNetwork?.tapped(tap) == true) return
     if (tap.onOwnPlace) onUserDotTap?.let { return it() }
     tap.hit(SEARCH_OVERLAY)?.let { id -> onSearchResultTap?.let { return it(id) } }
     (tap.hit(COLLECTION_OVERLAY) ?: tap.hit(SAVED_OVERLAY))?.let(savedPlaceLookup::get)?.let { place -> onSavedPlaceTap?.let { return it(place) } }
+    tap.hit(VEHICLES_OVERLAY)?.let { id -> transitVehicles?.onTap?.let { return it(id) } }
     tap.hit(RECENTS_OVERLAY)?.let { id -> onRecentPlaceTap?.let { return it(id) } }
     tap.poi?.let { onPoiTap?.invoke(it, tap.poiAt ?: tap.at) }
 }

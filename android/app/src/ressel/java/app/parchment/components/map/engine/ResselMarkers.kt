@@ -194,7 +194,7 @@ internal fun markThings(marks: List<ResselMark>): JsonArray = buildJsonArray {
 }
 
 /** A value that changes with the zoom, straight between its [stops]. */
-private fun ramp(vararg stops: Pair<Double, Number>) = buildJsonArray {
+internal fun ramp(vararg stops: Pair<Double, Number>) = buildJsonArray {
     add(JsonPrimitive("interpolate"))
     add(JsonArray(listOf(JsonPrimitive("linear"))))
     add(JsonArray(listOf(JsonPrimitive("zoom"))))

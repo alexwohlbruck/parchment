@@ -3,9 +3,11 @@ package app.parchment.components.map.engine
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvasStyle
 import app.parchment.lib.imagery.ImagerySource
 import app.parchment.lib.map.ShadowMode
+import app.parchment.lib.mapstyle.LabelSettings
 
 /** What the settings ask the map to look like. [style] is null until the basemap has loaded. */
 data class MapScene(
@@ -16,6 +18,8 @@ data class MapScene(
     val shadows: ShadowMode,
     /** The satellite basemaps' pictures, top first; none on the drawn map. */
     val imagery: List<ImagerySource>,
+    val dayNight: DayNightState? = null,
+    val labels: LabelSettings = LabelSettings(),
 )
 
 /**

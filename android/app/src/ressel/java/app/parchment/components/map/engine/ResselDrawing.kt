@@ -136,7 +136,7 @@ internal fun get(property: String) = JsonArray(listOf(JsonPrimitive("get"), Json
 
 internal fun position(at: Coordinates) = JsonArray(listOf(JsonPrimitive(at.lng), JsonPrimitive(at.lat)))
 
-private fun thing(id: String, type: String, coordinates: JsonElement, properties: Map<String, String>) = buildJsonObject {
+internal fun thing(id: String, type: String, coordinates: JsonElement, properties: Map<String, JsonPrimitive>) = buildJsonObject {
     put("type", "Feature")
     put("id", id)
     putJsonObject("geometry") {
@@ -152,7 +152,7 @@ private fun thing(id: String, type: String, coordinates: JsonElement, properties
 private fun pointThing(id: String, at: Coordinates) = thing(id, "Point", position(at), emptyMap())
 
 private fun lineThing(id: String, line: List<Coordinates>, color: String, case: String) =
-    thing(id, "LineString", JsonArray(line.map(::position)), mapOf("color" to color, "case" to case))
+    thing(id, "LineString", JsonArray(line.map(::position)), mapOf("color" to JsonPrimitive(color), "case" to JsonPrimitive(case)))
 
 /** The selection's GeoJSON, a feature or a bare geometry, as one thing. */
 internal fun outlineThings(geoJson: String): JsonArray? {

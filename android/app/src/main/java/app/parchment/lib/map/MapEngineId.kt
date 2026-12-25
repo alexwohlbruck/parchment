@@ -3,6 +3,8 @@ package app.parchment.lib.map
 import app.parchment.lib.layers.FRIENDS_LAYER
 import app.parchment.lib.layers.NOTES_LAYER
 import app.parchment.lib.layers.TRACKERS_LAYER
+import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
+import app.parchment.lib.transit.TRANSIT_GROUP_ID
 
 /** The map engines the apps have, by the web's `MapEngine` ids. The web's others need a browser. */
 enum class MapEngineId(val id: String) {
@@ -26,5 +28,5 @@ fun MapEngineId.follows(switch: MapSwitch): Boolean = this == MapEngineId.MapLib
 /** The same for the layer sheet's own rows. */
 fun MapEngineId.draws(layerId: String): Boolean = this == MapEngineId.MapLibre || layerId in RESSEL_LAYERS
 
-private val RESSEL_SWITCHES = emptySet<MapSwitch>()
-private val RESSEL_LAYERS = setOf(FRIENDS_LAYER, TRACKERS_LAYER, NOTES_LAYER)
+private val RESSEL_SWITCHES = setOf(MapSwitch.Buildings3d, MapSwitch.Objects3d, MapSwitch.Labels)
+private val RESSEL_LAYERS = setOf("basemap-pois", "basemap-labels", FRIENDS_LAYER, TRACKERS_LAYER, NOTES_LAYER, TRANSIT_GROUP_ID, DAYNIGHT_TEMPLATE_ID)

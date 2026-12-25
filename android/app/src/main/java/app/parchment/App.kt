@@ -206,8 +206,8 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val isGuiding by remember { guidanceStore.state.map { it.route != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
     val stationStep by remember { guidanceStore.transit.state.map { it.stationGuide != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
     val previewHidden by container.layerPreviewStore.hiddenLayerId.collectAsStateWithLifecycle()
-    val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep, previewHidden) {
-        val shown = settings.quieted(quiet, poisStandDown)
+    val shown = remember(settings, quiet, poisStandDown) { settings.quieted(quiet, poisStandDown) }
+    val visibility = remember(source, shown, library, isGuiding, stationStep, previewHidden) {
         withGuidanceFixtures(source?.let { layerVisibility(it, shown, library, previewHidden) }.orEmpty(), isGuiding, stationStep)
     }
     val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
@@ -231,6 +231,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
             frameStats = launch.frameStats,
             imagery = if (basemap == Basemap.Standard) emptyList() else imagery,
+            labels = shown.labels,
         )
         StreetViewImagery(streetView)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }

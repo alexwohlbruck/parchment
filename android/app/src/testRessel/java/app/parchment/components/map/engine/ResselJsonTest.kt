@@ -1,13 +1,29 @@
 package app.parchment.components.map.engine
 
+import app.parchment.components.map.TransitLineDrawing
+import app.parchment.components.map.portolan.NetworkFilters
+import app.parchment.components.map.portolan.NetworkFocus
+import app.parchment.components.map.portolan.TransitNetworkWishes
 import app.parchment.lib.imagery.ImagerySource
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.place.TappedPoi
+import app.parchment.lib.transit.PORTOLAN_CLASSES
+import app.parchment.lib.transit.portolan.DrawnBullet
+import app.parchment.lib.transit.portolan.DrawnRoute
+import app.parchment.lib.transit.portolan.DrawnStop
+import app.parchment.lib.transit.portolan.NetworkMode
+import app.parchment.lib.transit.portolan.NetworkPlan
+import app.parchment.lib.transit.portolan.PortolanRouteRef
+import app.parchment.lib.transit.portolan.ServiceHour
+import app.parchment.lib.transit.portolan.TripLeg
 import app.parchment.types.Coordinates
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ResselJsonTest {
@@ -81,5 +97,65 @@ class ResselJsonTest {
         val shape = """{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}"""
         assertEquals(outlineThings(shape), outlineThings("""{"type":"Feature","properties":{"a":1},"geometry":$shape}"""))
         assertNull(outlineThings("no"))
+    }
+
+    private fun tapOn(hits: String) = readResselEvents("""[{"type":"tap","screen":{"x":1,"y":2},"at":{"lon":1,"lat":2},"hits":[$hits]}]""").single() as ResselEvent.Tap
+
+    @Test
+    fun `opens the station or bullet on top, but no line and nothing under a place`() {
+        val opened = mutableListOf<Any>()
+        val wishes = TransitNetworkWishes(NetworkFilters(emptySet(), null), NetworkFocus(), { opened += it }, { opened += it })
+        val at = """"at":{"lon":3,"lat":4}"""
+        val station = """{"kind":"station",$at,"key":"node/5","osm":{"type":"node","id":"5"}}"""
+        val bullet = """{"kind":"line",$at,"key":"f3:7","properties":{"route":"7","token":"f3:7","mode":"metro","feed":"_local"}}"""
+        val line = """{"kind":"line",$at,"key":"f3:7","along":12.5,"properties":{"token":"f3:7"}}"""
+        assertTrue(wishes.tapped(tapOn("$station,$bullet")))
+        assertTrue(wishes.tapped(tapOn(bullet)))
+        assertFalse(wishes.tapped(tapOn(line)))
+        assertFalse(wishes.tapped(tapOn("""{"kind":"place",$at,"key":"node/7"},$station""")))
+        assertEquals(listOf<Any>("/place/node/5?complex=1", PortolanRouteRef("7", "metro", 4.0, 3.0, "_local|f3:7")), opened)
+    }
+
+    @Test
+    fun `tells the network what shows`() {
+        val filters = NetworkFilters((PORTOLAN_CLASSES - "metro").toSet(), null, ServiceHour(2, 9))
+        val plan = NetworkPlan(legs = listOf(TripLeg(listOf("f3:7"), listOf(1.0 to 2.0))))
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"visible":true,"modes":["metro"],"at":null,"now":{"day":2,"hour":9},"network":"faint","legs":[{"routes":["f3:7"],"stops":[[1.0,2.0]]}],"boards":{"s1":["7"]}}""",
+            ),
+            Json.parseToJsonElement(networkJson(filters, NetworkMode.Dimmed, plan, mapOf("s1" to setOf("7")))),
+        )
+    }
+
+    @Test
+    fun `brings a line forward, or draws the one no tile has`() {
+        val line = TransitLineDrawing("k", "7", "B933AD", listOf(listOf(1.0, 2.0), listOf(3.0, 4.0)), emptyList(), override = listOf(listOf(1.0, 2.0), listOf(2.0, 3.0)))
+        assertEquals("", focusJson(NetworkPlan(), line))
+        assertEquals("""{"route":"f3:7","stops":[[1.0,2.0]],"path":[[1.0,2.0],[2.0,3.0]],"color":"#B933AD"}""", focusJson(NetworkPlan("f3:7", listOf(1.0 to 2.0)), line))
+        assertEquals("[]", drawnJson(null))
+        val drawn = DrawnRoute("b933ad", null, listOf(DrawnStop("A", 1.0, 2.0, listOf(DrawnBullet("7", "#112233")))))
+        assertEquals("""[{"color":"#B933AD","stops":[{"name":"A","at":[1.0,2.0],"lines":[{"label":"7","color":"#112233"}]}]}]""", drawnJson(listOf(drawn)))
+    }
+
+    @Test
+    fun `turns a heading against the map, in steps`() {
+        assertEquals(90, headingStep(92.0, 0))
+        assertEquals(350, headingStep(20.0, 30))
+        assertEquals(0, headingStep(358.0, 0))
+    }
+
+    @Test
+    fun `switches names in their groups, and the map's stops off under the network`() {
+        val parts = Json.parseToJsonElement(partsJson(LabelSettings(roadLabels = false), buildings = false, objects = true, network = true)).jsonObject
+        val names = parts.getValue("names").jsonObject
+        assertEquals("false" to "true", parts["landmarks"].toString() to parts["trees"].toString())
+        assertEquals(listOf("roads", "routes", "transport"), names.filterValues { it.toString() == "false" }.keys.toList())
+        assertEquals(15, names.size)
+    }
+
+    @Test
+    fun `fades the night as the map comes near`() {
+        assertEquals(listOf(10, 9, 8, 7, 4, 0, 0), listOf(-1.0, 2.0, 4.0, 6.0, 7.2, 9.0, 15.0).map(::nightStep))
     }
 }

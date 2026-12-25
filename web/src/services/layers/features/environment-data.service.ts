@@ -33,7 +33,7 @@ export function useEnvironmentDataService() {
   let refreshTimer: ReturnType<typeof setInterval> | null = null
   let fireDebounce: ReturnType<typeof setTimeout> | null = null
   let lastFireBox: Box | null = null
-  let started = false
+  let stopWatching: (() => void) | null = null
 
   async function refreshWholeDatasets() {
     if (!map) return
@@ -102,18 +102,19 @@ export function useEnvironmentDataService() {
   function initializeEnvironmentData(mapStrategy: MapStrategy) {
     if (!mapStrategy?.mapInstance) return
     strategy = mapStrategy
-    map = mapStrategy.mapInstance
+    if (map !== mapStrategy.mapInstance) {
+      stopWatching?.()
+      map = mapStrategy.mapInstance
+      stopWatching = onViewSettled(map, onMoveEnd)
+    }
     // Re-fill after every style/theme swap (geojson sources are re-created).
     lastFireBox = null
     refreshWholeDatasets()
     refreshFire(true)
-    if (started) return
-    started = true
-    refreshTimer = setInterval(() => {
+    refreshTimer ??= setInterval(() => {
       refreshWholeDatasets()
       refreshFire(true)
     }, REFRESH_MS)
-    onViewSettled(map, onMoveEnd)
   }
 
   return { initializeEnvironmentData }

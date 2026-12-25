@@ -84,6 +84,8 @@ export interface ResselHit {
   along?: number
   /** Only on something the app drew: the name of its overlay. */
   source?: string
+  /** Of a style layer, its own id. */
+  layer?: string
   properties?: Record<string, unknown>
 }
 
@@ -106,6 +108,8 @@ export interface ResselEvents {
   cameraend: ResselCameraEvent
   /** At rest with everything in view loaded and drawn. */
   settled: { camera: ResselCameraState }
+  /** After every frame, with the camera it was drawn with. */
+  frame: { camera: ResselCameraState }
   tap: ResselPointerEvent
   /** A long press or a right click. */
   press: ResselPointerEvent
@@ -198,6 +202,20 @@ export interface ResselVehicle {
   remove(): void
 }
 
+export interface ResselPictureOptions {
+  image: string
+  /** Its corners, clockwise from the top left. */
+  area: ResselPosition[]
+  slot: 'ground' | 'road'
+  tone: { opacity: number }
+}
+
+export interface ResselPicture {
+  readonly ready: Promise<void>
+  set(change: Partial<ResselPictureOptions>): Promise<void>
+  remove(): void
+}
+
 /** Made whole or not at all. */
 export interface ResselStyleChange {
   /** Null takes a layer away. */
@@ -264,8 +282,15 @@ export interface ResselMap {
   changeStyleLayers?(name: string, change: ResselStyleChange): Promise<string[]>
   removeStyleLayers?(name: string): void
   setStyleData?(name: string, source: string, data: object | string): Promise<void>
+  /** One picture laid on the ground; one of the same name is replaced. Absent in older modules. */
+  addImage?(name: string, options: ResselPictureOptions): ResselPicture
   /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
+  /** What is drawn at a point, topmost first, or anywhere in a box. Absent in older modules. */
+  hits?(at: ScreenPoint, options?: { reach?: number }): ResselHit[]
+  hits?(within: { from: ScreenPoint; to: ScreenPoint }): ResselHit[]
+  /** All of them: what is left out goes back to the engine's default. */
+  setGestures?(gestures: ResselGestures): void
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */
@@ -298,6 +323,12 @@ export interface ResselOptions {
 
 /** What is left out keeps the engine's default. */
 export interface ResselGestures {
+  pan?: boolean
+  doubleTapZoom?: boolean
+  /** A second tap that is held and dragged, to zoom. */
+  doubleTapDrag?: boolean
+  /** A drag with Shift, to zoom to a box. */
+  box?: boolean
   /** Degrees within which a turn goes to north, 0 for never. */
   snapNorth?: number
   /** Further bearings a turn goes to, asked for the map's centre when a hand leaves the map. */

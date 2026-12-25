@@ -1,6 +1,7 @@
 /** The part of the Ressel engine's module the app uses. The engine is not a dependency: see `lib/map/ressel/load-ressel.ts`. */
 
 import type { RouteStructure } from '@/types/directions.types'
+import type { Basemap } from '@/types/map.types'
 
 export interface ScreenPoint {
   x: number
@@ -69,8 +70,24 @@ export interface ResselLook {
     names?: Partial<Record<ResselNameGroup, boolean>>
   }
   terrain?: boolean
+  /** `satellite` is photos alone, `hybrid` photos and names. Both need `imagery`. */
+  basemap?: Basemap
+  /** The photos, top first: each fills the gaps of those above. */
+  imagery?: ResselImagery[]
   /** `auto` is a globe from afar and flat near the streets. */
   shape?: 'flat' | 'auto'
+}
+
+export interface ResselImagery {
+  tiles: string[]
+  tileSize?: number
+  minZoom?: number
+  maxZoom?: number
+  bounds?: { west: number; south: number; east: number; north: number }
+  scheme?: 'xyz' | 'tms'
+  credit?: string
+  /** `hue` in degrees; `saturation` and `contrast` from -1 to 1. */
+  tone?: { opacity?: number; hue?: number; saturation?: number; contrast?: number; brightness?: [low: number, high: number] }
 }
 
 export interface ResselHit {

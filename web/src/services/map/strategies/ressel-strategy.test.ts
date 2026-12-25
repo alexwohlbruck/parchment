@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
+import type { ImagerySource } from '@/lib/imagery/imagery-stack'
 import { mapEventBus } from '@/lib/event-bus'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { MapProjection, MapTheme, ShadowMode, type MapEvents, type MapSettings } from '@/types/map.types'
@@ -66,9 +67,9 @@ function fakeEngine() {
 
 const snapBearings = vi.fn((_center: { lng: number; lat: number }) => [0, 29])
 
-const create = (module: ResselModule, onFailure = vi.fn()) =>
+const create = (module: ResselModule, onFailure = vi.fn(), extra: { settings?: Partial<MapSettings>; imagery?: ImagerySource[] } = {}) =>
   new ResselStrategy(document.createElement('div'), {
-    module, settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', language: 'de', snapBearings, onFailure,
+    module, settings: { ...settings, ...extra.settings }, imagery: extra.imagery ?? [], tileRoot: 'https://api.test/proxy/barrelman', language: 'de', snapBearings, onFailure,
   })
 
 const stops: (() => void)[] = []
@@ -205,6 +206,25 @@ describe('ResselStrategy', () => {
       shape: 'flat',
       show: { trees: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
     }))
+  })
+
+  it('opens with the chosen photos, and follows the basemap and the stack', async () => {
+    const photo = (id: string): ImagerySource => ({ id, kind: 'raster', source: { type: 'raster', tiles: [`https://${id}/{z}/{x}/{y}`] } })
+    const engine = fakeEngine()
+    const strategy = create(engine.module, undefined, { settings: { basemap: 'hybrid' }, imagery: [photo('a')] })
+    expect(engine.options().look).toMatchObject({ basemap: 'hybrid', imagery: [{ tiles: ['https://a/{z}/{x}/{y}'] }] })
+    await vi.advanceTimersByTimeAsync(0)
+    const last = () => (engine.map.setLook.mock.calls as any[]).at(-1)[0]
+
+    strategy.setSatelliteImagery([photo('b'), photo('a')])
+    strategy.setBasemap('satellite')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(last().basemap).toBe('satellite')
+    expect(last().imagery).toHaveLength(2)
+
+    strategy.setSatelliteImagery([{ id: 'mesh', kind: '3d-tiles', url: 'https://mesh' }])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(last().basemap).toBe('standard')
   })
 
   it('gives a tap to the layer under it, and to the map when no layer takes it', async () => {

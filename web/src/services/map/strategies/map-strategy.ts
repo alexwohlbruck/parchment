@@ -228,7 +228,7 @@ export class MapStrategy {
   setMapTheme(theme: MapTheme) {}
   setMapColorTheme(theme: MapColorTheme) {}
   setBasemap(basemap: Basemap) {}
-  /** The sources satellite and hybrid draw, top first. MapLibre only. */
+  /** The sources satellite and hybrid draw, top first. Not on Mapbox. */
   setSatelliteImagery(stack: readonly ImagerySource[]) {}
   setMapStyle(styleId: MapStyleId) {}
   setHdRoads(value: boolean) {}

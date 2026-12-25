@@ -79,4 +79,5 @@ enum class PermissionId(val id: String) {
     PLACES_LISTINGS_WRITE("places:listings:write"),
     PREMIUM_ASK("premium:ask"),
     ACCESS_TOKENS_UNLIMITED("access-tokens:unlimited"),
+    MAP_RESSEL_ENGINE("map:ressel_engine"),
 }

@@ -673,6 +673,10 @@ function mapService() {
     initStep('collection markers', () => collectionMarkersLayerService.initializeCollectionMarkersLayer(mapStrategy))
     initStep('timeline', () => timelineLayerService.initializeTimelineLayer(mapStrategy, fitBounds))
     initStep('layers', () => layersService.initializeLayers(layers.value, mapStrategy))
+    useLayerAppearanceStore()
+      .applyAll(mapStrategy)
+      .catch(error => console.error('[map] layer appearances failed to apply', error))
+    initStep('environment', () => environmentDataService.initializeEnvironmentData(mapStrategy))
     initStep('portolan transit', () => usePortolanTransitStore().handleStyleLoad(mapStrategy))
     initStep('trips', showQueuedTrips)
     if (mapStore.settings.startupLocation === StartupLocation.LOCATE_ME) locateUser()
@@ -1510,6 +1514,7 @@ function mapService() {
       bookmarksLayerService.removeBookmarksLayer(mapStrategy)
       collectionMarkersLayerService.removeCollectionMarkersLayer(mapStrategy)
       recentPlacesLayerService.removeRecentPlacesLayer(mapStrategy)
+      timelineLayerService.destroyTimelineLayer(mapStrategy)
     }
 
     // Unbind the portolan renderer's map listeners and drop its layers

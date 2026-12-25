@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.NeedsMapLibre
 import app.parchment.components.map.addInSlot
 import app.parchment.lib.color.adjustLightness
 import app.parchment.lib.isochrone.IsochroneBand
@@ -66,6 +67,7 @@ fun Color.hex() = "#%06x".format(toArgb() and 0xFFFFFF)
  */
 @Composable
 internal fun MapToolLayersEffect(canvas: MapCanvasState, drawing: ToolDrawing?, accent: Color) {
+    NeedsMapLibre(canvas, drawing != null)
     DisposableEffect(canvas) {
         onDispose { canvas.loadedStyle?.style?.removeToolLayers() }
     }

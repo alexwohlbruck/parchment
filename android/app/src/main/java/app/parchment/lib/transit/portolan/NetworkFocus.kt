@@ -32,6 +32,43 @@ fun networkMode(linePageOpen: Boolean, trip: List<String>?): NetworkMode = when 
     else -> NetworkMode.Hidden
 }
 
+/** What a view brings forward: a line's or a leg's route ids, and how to draw it when no pyramid has it. */
+data class FocusRoute(val routeIds: List<String>, val drawn: DrawnRoute)
+
+/** What the network does for a focus: a route [isolated] with its [stops], the trip's [legs], and the routes [drawn] because no pyramid has them. */
+data class NetworkPlan(
+    val isolated: String? = null,
+    val stops: List<LngLat>? = null,
+    val legs: List<TripLeg>? = null,
+    val drawn: List<DrawnRoute>? = null,
+) {
+    val narrowed get() = isolated != null || legs != null || drawn != null
+}
+
+/** An open [line]: its token once [token] finds one, or drawn as a route of its own when the search has [settled]. */
+fun planLine(line: FocusRoute, settled: Boolean, token: (String, List<LngLat>) -> String?): NetworkPlan {
+    val stops = line.drawn.stops.map { it.lng to it.lat }
+    val found = line.routeIds.firstNotNullOfOrNull { token(it, probesAlong(stops)) }
+    return when {
+        found != null -> NetworkPlan(isolated = found, stops = stops)
+        settled -> NetworkPlan(drawn = listOf(line.drawn))
+        else -> NetworkPlan()
+    }
+}
+
+/** A trip's transit [legs]: those the network has, and once [settled] the others drawn. */
+fun planTrip(legs: List<FocusRoute>, settled: Boolean, token: (String, List<LngLat>) -> String?): NetworkPlan {
+    val found = mutableListOf<TripLeg>()
+    val rest = mutableListOf<DrawnRoute>()
+    for (leg in legs) {
+        val stops = leg.drawn.stops.map { it.lng to it.lat }
+        val probes = probesAlong(stops)
+        val routes = leg.routeIds.mapNotNull { token(it, probes) }
+        if (routes.isNotEmpty()) found += TripLeg(routes, stops) else rest += leg.drawn
+    }
+    return NetworkPlan(legs = found.ifEmpty { null }, drawn = rest.filter { it.stops.size >= 2 }.takeIf { settled && it.isNotEmpty() })
+}
+
 /** A ribbon's opacity with the dim folded in per feature; [ghost] copies already carry the occlusion. */
 fun isolationOpacity(base: JsonElement, view: IsolationView): JsonElement {
     val route = view.route ?: return if (view.networkDimmed) arr("*", base, view.dim) else base

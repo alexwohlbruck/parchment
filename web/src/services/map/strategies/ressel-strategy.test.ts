@@ -40,6 +40,8 @@ function fakeEngine() {
     project: vi.fn(() => undefined),
     unproject: vi.fn(() => undefined),
     visibleArea: vi.fn((): ResselPosition[] => []),
+    hits: vi.fn((): ResselHit[] => []),
+    setGestures: vi.fn(),
     destroy: vi.fn(),
   } satisfies ResselMap
   const module: ResselModule = {
@@ -284,6 +286,61 @@ describe('ResselStrategy', () => {
     expect(saved).toHaveBeenCalledTimes(1)
   })
 
+  it('opens the street picture under a tap', async () => {
+    const engine = fakeEngine()
+    const [opened, click] = [heard('click:mapillary-image'), heard('click')]
+    create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const hit = { kind: 'overlay', key: '7', at, source: 'parchment', layer: 'mapillary-image', properties: { id: 7 } }
+
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, hits: [hit] })
+    expect(opened.mock.calls[0][0]).toMatchObject({ lngLat, image: { id: 7 } })
+    expect(click).not.toHaveBeenCalled()
+
+    useMapToolsStore().rawClickCapture = true
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, hits: [hit] })
+    expect(opened).toHaveBeenCalledTimes(1)
+    expect(click).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again for the features of own layers a tap only names', async () => {
+    const engine = fakeEngine()
+    const opened = heard('click:mapillary-image')
+    create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    engine.map.hits.mockReturnValue([{ kind: 'overlay', key: '7', at, source: 'parchment', layer: 'mapillary-image', properties: { id: 7 } }])
+
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, pointer: 'touch', hits: [{ kind: 'overlay', key: '7', at, source: 'parchment/mapillary-image' }, cafe] })
+    expect(engine.map.hits).toHaveBeenLastCalledWith({ x: 1, y: 2 }, { reach: 12 })
+    expect(opened.mock.calls[0][0]).toMatchObject({ image: { id: 7 } })
+  })
+
+  it('answers what is drawn at a point or in a box', async () => {
+    const engine = fakeEngine()
+    const map = create(engine.module).mapInstance
+    await vi.advanceTimersByTimeAsync(0)
+    const mark = { kind: 'overlay', key: '1', at, source: 'parchment', layer: 'marks', properties: { id: 'a' } } as const
+    engine.map.hits.mockReturnValue([cafe, mark])
+
+    expect(map.queryRenderedFeatures([[8, 18], [12, 22]])).toMatchObject([{ layer: { id: 'marks' }, properties: { id: 'a' } }])
+    expect(engine.map.hits).toHaveBeenLastCalledWith({ x: 10, y: 20 }, { reach: 2 })
+    expect(map.queryRenderedFeatures([10, 20], { layers: ['others'] })).toEqual([])
+    map.queryRenderedFeatures([[0, 0], [100, 80]])
+    expect(engine.map.hits).toHaveBeenLastCalledWith({ from: { x: 0, y: 0 }, to: { x: 100, y: 80 } })
+  })
+
+  it('switches gestures off and back on over those it opened with', async () => {
+    const engine = fakeEngine()
+    const map = create(engine.module).mapInstance
+    map.dragPan.disable()
+    await vi.advanceTimersByTimeAsync(0)
+    map.doubleClickZoom.disable()
+    expect(engine.map.setGestures).toHaveBeenLastCalledWith({ snapNorth: 0, snapBearings: expect.any(Function), pan: false, doubleTapZoom: false, doubleTapDrag: false })
+    map.dragPan.enable()
+    map.doubleClickZoom.enable()
+    expect(engine.map.setGestures).toHaveBeenLastCalledWith({ snapNorth: 0, snapBearings: expect.any(Function) })
+  })
+
   it('leaves places alone while a tool takes the raw click', async () => {
     const engine = fakeEngine()
     const clicked = heard('click')
@@ -438,6 +495,17 @@ describe('ResselStrategy', () => {
       ['moveend', { originalEvent: true }],
       ['dragend', { originalEvent: true }],
     ])
+  })
+
+  it('tells of a turn of the wheel at once, before a following camera can end it', async () => {
+    const map = create(fakeEngine().module).mapInstance
+    const heardOf: string[] = []
+    for (const type of ['dragstart', 'dragend']) map.on(type, () => heardOf.push(type))
+
+    map.getCanvas().dispatchEvent(new WheelEvent('wheel', { deltaX: 40 }))
+    expect(heardOf).toEqual([])
+    map.getCanvas().dispatchEvent(new WheelEvent('wheel', { deltaY: 40 }))
+    expect(heardOf).toEqual(['dragstart', 'dragend'])
   })
 
   it('hides places and stations while navigating, and shows them after', async () => {

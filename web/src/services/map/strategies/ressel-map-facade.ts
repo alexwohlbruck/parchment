@@ -3,6 +3,7 @@ import type {
   Insets,
   ResselAnchor,
   ResselCameraState,
+  ResselGestures,
   ResselHit,
   ResselIconOptions,
   ResselMap,
@@ -13,8 +14,10 @@ import type {
   ResselPosition,
   ScreenPoint,
 } from '@/types/ressel.types'
-import { drawsStyleLayers, ResselStyleLayers } from '@/services/map/strategies/ressel-style-layers'
+import { drawsStyleLayers, ResselStyleLayers, STYLE_LAYERS } from '@/services/map/strategies/ressel-style-layers'
+import { watchPointer } from '@/services/map/strategies/ressel-pointer'
 import { ResselLayers } from '@/services/map/strategies/ressel-layers'
+import { ResselPictures, type PictureLayer, type PictureSource } from '@/services/map/strategies/ressel-pictures'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import { unprojectPoint } from '@/lib/map/immersive/immersive-camera'
 import { boundsObject, lngLatObject, toLngLat, toPoint, type PointLike } from '@/lib/map/camera/point-like'
@@ -58,6 +61,12 @@ function transitHit(hits: ResselHit[]): ResselHit | undefined {
   return top?.kind === 'place' ? undefined : top
 }
 
+const isBareStyleHit = ({ kind, layer, source }: ResselHit) => kind === 'overlay' && !layer && !!source?.startsWith(`${STYLE_LAYERS}/`)
+
+/** Beyond this many pixels a box is asked for as one, and not as a point with some reach. */
+const REACH_LIMIT = 32
+const HOVER = new Set(['mouseenter', 'mousemove', 'mouseleave'])
+
 const seconds = (milliseconds?: number) => (milliseconds === undefined ? undefined : milliseconds / 1000)
 
 interface CameraRequest {
@@ -85,6 +94,8 @@ export class ResselMapFacade {
   overlays: ResselLayers | null = null
   /** People's own layers and canvases; null on an engine that cannot draw them. */
   styled: ResselStyleLayers | null = null
+  /** Pictures laid on the ground, such as the night. */
+  private pictures: ResselPictures | null = null
 
   /** The camera before the engine is up, and after it is gone. */
   private camera: ResselCameraState
@@ -98,11 +109,36 @@ export class ResselMapFacade {
   private bearingAtStart = 0
   private jumpData: unknown
   private destroyed = false
+  private stopPointer: () => void
+  /** Gestures the app has switched off, over those the map opened with. */
+  private gesturesOff: ResselGestures = {}
 
-  constructor(readonly container: HTMLElement, module: ResselModule, options: ResselOptions) {
+  constructor(readonly container: HTMLElement, module: ResselModule, private readonly options: ResselOptions) {
     this.camera = options.camera
     this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none'
     container.appendChild(this.canvas)
+    // A camera that follows jumps every frame, which can end a turn of the wheel before the engine tells of it.
+    this.canvas.addEventListener('wheel', ({ deltaY, shiftKey }) => {
+      if (!deltaY && !shiftKey) return
+      this.emit('dragstart', PERSON)
+      this.emit('dragend', PERSON)
+    }, { passive: true })
+
+    // Before the engine's own listeners, so that a press can be kept from moving the map.
+    this.stopPointer = watchPointer(this.canvas, {
+      hears: type => !!this.listeners.get(type)?.size,
+      emit: (type, event) => this.emit(type, event),
+      unproject: point => this.unproject([point.x, point.y]),
+      hoverLayers: () => new Set(this.layerListeners.filter(({ type }) => HOVER.has(type)).map(({ layer }) => layer)),
+      layersAt: ({ x, y }) => new Set(this.queryRenderedFeatures([x, y]).map(({ layer }) => layer.id)),
+      emitLayer: (type, layer, event) => {
+        const features = type === 'mouseleave' ? [] : this.queryRenderedFeatures([event.point.x, event.point.y], { layers: [layer] })
+        for (const entry of [...this.layerListeners]) {
+          if (entry.type === type && entry.layer === layer) entry.listener({ ...event, features })
+        }
+      },
+      holdStill: still => this.switchGestures(['pan'], !still),
+    })
 
     const icon = (id: string) => this.emit('styleimagemissing', { id })
     void module.Ressel.open(this.canvas, { ...options, icon }).then(engine => {
@@ -114,13 +150,17 @@ export class ResselMapFacade {
       this.engine = engine
       if (drawsStyleLayers(engine)) this.styled = new ResselStyleLayers(engine)
       if (engine.overlay) this.overlays = new ResselLayers((name, look) => engine.overlay!(name, look))
+      if (engine.addImage) this.pictures = new ResselPictures((name, options) => engine.addImage!(name, options), () => this.getZoom())
       if (this.covered !== UNCOVERED) engine.camera.setCovered(this.covered)
       engine.on('camerastart', ({ camera, cause }) => {
         this.moving = true
         this.bearingAtStart = camera.bearing
         if (cause === 'person') this.emit('dragstart', PERSON)
       })
-      engine.on('camera', () => this.emit('move'))
+      engine.on('camera', () => {
+        this.pictures?.follow()
+        this.emit('move')
+      })
       engine.on('cameraend', ({ camera, cause }) => {
         this.moving = false
         this.emit('moveend', cause === 'person' ? PERSON : this.jumpData)
@@ -128,7 +168,10 @@ export class ResselMapFacade {
         if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend')
       })
       engine.on('settled', () => this.emit('idle'))
-      engine.on('tap', ({ hits, at, screen }) => {
+      engine.on('frame', () => this.emit('render'))
+      engine.on('tap', ({ hits: told, at, screen, pointer }) => {
+        // A tap names people's own layers without their features, which asking again brings.
+        const hits = engine.hits && told.some(isBareStyleHit) ? engine.hits(screen, { reach: pointer === 'touch' ? 12 : 4 }) : told
         if (at && !this.tapLayers({ hits, at, screen })) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
       })
       engine.on('press', ({ at, screen, pointer }) => {
@@ -183,10 +226,9 @@ export class ResselMapFacade {
     const transit = transitHit(hits)
     for (const hit of hits) {
       if (hit.kind !== 'overlay' && hit !== transit) continue
-      const source = hit === transit ? TRANSIT_LAYER : hit.source
-      const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties ?? this.overlays?.properties(source!, hit.key)
+      const source = hit === transit ? TRANSIT_LAYER : hit.layer ?? hit.source
       const event = {
-        features: [{ properties, geometry: { type: 'Point', coordinates: [hit.at.lon, hit.at.lat] } }],
+        features: [this.featureOf(hit, source!)],
         lngLat: lngLatObject(lngLat(at)),
         point: screen,
         originalEvent: { stopPropagation: () => { taken = true }, preventDefault() {} },
@@ -198,6 +240,47 @@ export class ResselMapFacade {
       if (taken) return true
     }
     return false
+  }
+
+  private featureOf(hit: ResselHit, layer: string) {
+    const properties = hit.kind === 'station' ? stationProperties(hit) : hit.kind === 'line' ? routeProperties(hit) : hit.properties ?? this.overlays?.properties(layer, hit.key)
+    return { layer: { id: layer }, properties, geometry: { type: 'Point' as const, coordinates: [hit.at.lon, hit.at.lat] } }
+  }
+
+  /** What the app drew at a point or in a box, topmost first. The basemap has no layers to answer with. */
+  queryRenderedFeatures(where: PointLike | [PointLike, PointLike], { layers }: { layers?: string[] } = {}) {
+    if (!this.engine?.hits) return []
+    const box = Array.isArray(where) && typeof where[0] === 'object' ? (where as [PointLike, PointLike]).map(toPoint) : null
+    const [from, to] = box ?? [toPoint(where as PointLike), toPoint(where as PointLike)]
+    const reach = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) / 2
+    const hits = reach > REACH_LIMIT
+      ? this.engine.hits({ from, to })
+      : this.engine.hits({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, { reach })
+    const transit = transitHit(hits)
+    return hits.flatMap(hit => {
+      const layer = hit === transit ? TRANSIT_LAYER : hit.kind === 'overlay' ? hit.layer ?? hit.source : undefined
+      return layer && (!layers || layers.includes(layer)) ? [this.featureOf(hit, layer)] : []
+    })
+  }
+
+  readonly dragPan = this.gesture(['pan'])
+  readonly doubleClickZoom = this.gesture(['doubleTapZoom', 'doubleTapDrag'])
+  readonly boxZoom = this.gesture(['box'])
+
+  private gesture(names: ('pan' | 'doubleTapZoom' | 'doubleTapDrag' | 'box')[]) {
+    return {
+      enable: () => this.switchGestures(names, true),
+      disable: () => this.switchGestures(names, false),
+    }
+  }
+
+  private switchGestures(names: ('pan' | 'doubleTapZoom' | 'doubleTapDrag' | 'box')[], on: boolean) {
+    this.gesturesOff = { ...this.gesturesOff }
+    for (const name of names) {
+      if (on) delete this.gesturesOff[name]
+      else this.gesturesOff[name] = false
+    }
+    this.whenUp(engine => engine.setGestures?.({ ...this.options.gestures, ...this.gesturesOff }))
   }
 
   /** Now, or once the engine is up. */
@@ -396,39 +479,51 @@ export class ResselMapFacade {
   }
 
   getSource(id: string) {
-    return this.styled?.getSource(id) ?? this.overlays?.getSource(id)
+    return this.styled?.getSource(id) ?? this.overlays?.getSource(id) ?? this.pictures?.getSource(id)
   }
 
   getLayer(id: string) {
-    return this.styled?.getLayer(id) ?? this.overlays?.getLayer(id)
+    return this.styled?.getLayer(id) ?? this.overlays?.getLayer(id) ?? this.pictures?.getLayer(id)
+  }
+
+  getLayoutProperty(id: string, property: string): unknown {
+    return (this.getLayer(id) as { layout?: Record<string, unknown> } | undefined)?.layout?.[property]
   }
 
   addSource(id: string, source: { type?: string; data?: unknown }) {
     if (source.type === 'geojson') this.overlays?.addSource(id, { data: source.data })
+    else if (source.type === 'image') this.pictures?.addSource(id, source as PictureSource)
   }
 
   removeSource(id: string) {
     this.styled?.removeSource(id)
     this.overlays?.removeSource(id)
+    this.pictures?.removeSource(id)
   }
 
   addLayer(layer: StyleLayer) {
-    this.overlays?.addLayer(layer)
+    if (layer.type === 'raster') this.pictures?.addLayer(layer as PictureLayer)
+    else this.overlays?.addLayer(layer)
   }
 
   removeLayer(id: string) {
     this.styled?.removeLayer(id)
     this.overlays?.removeLayer(id)
+    this.pictures?.removeLayer(id)
   }
 
   setLayoutProperty(id: string, property: string, value: unknown) {
     if (property === 'visibility') this.styled?.show(id, value !== 'none')
     this.overlays?.setLayoutProperty(id, property, value)
+    if (!this.pictures?.getLayer(id)) return
+    this.pictures.setLayoutProperty(id, property, value)
+    this.emit('styledata')
   }
 
   setPaintProperty(id: string, property: string, value: unknown) {
     this.styled?.setPaint(id, property, value)
     this.overlays?.setPaintProperty(id, property, value)
+    this.pictures?.setPaintProperty(id, property, value)
   }
 
   hasImage(id: string) {
@@ -462,6 +557,8 @@ export class ResselMapFacade {
   }
 
   remove() {
+    this.emit('remove')
+    this.stopPointer()
     this.destroyed = true
     this.listeners.clear()
     this.layerListeners = []
@@ -473,6 +570,7 @@ export class ResselMapFacade {
     this.overlays = null
     this.styled?.remove()
     this.styled = null
+    this.pictures = null
     this.canvas.remove()
   }
 }

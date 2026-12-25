@@ -169,6 +169,7 @@ internal fun LayerPreviewEffect(state: MapCanvasState) {
 fun RouteBuilderOverlay(canvas: MapCanvasState) {
     val store = LocalAppContainer.current.routeBuilderStore
     val state by store.state.collectAsStateWithLifecycle()
+    NeedsMapLibre(canvas, state.active)
     if (!state.active) return
     val waypoints = state.waypoints
     val legs = remember(state.geometry, waypoints) { splitLegs(state.geometry, waypoints) }

@@ -21,6 +21,10 @@ import app.parchment.services.transit.PortolanService
 import app.parchment.lib.transit.PortolanIndexEntry
 import app.parchment.components.map.TransitLineDrawing
 import app.parchment.components.map.liftRouteBand
+import app.parchment.lib.transit.portolan.FocusRoute
+import app.parchment.lib.transit.portolan.NetworkPlan
+import app.parchment.lib.transit.portolan.planLine
+import app.parchment.lib.transit.portolan.planTrip
 import app.parchment.lib.transit.portolan.DrawnRoute
 import app.parchment.lib.transit.portolan.DrawnStop
 import app.parchment.lib.transit.portolan.IsolationView
@@ -36,7 +40,6 @@ import app.parchment.lib.transit.portolan.drawnLines
 import app.parchment.lib.transit.portolan.drawnStationSymbols
 import app.parchment.lib.transit.portolan.mergeStopService
 import app.parchment.lib.transit.portolan.narrowedMarkerSize
-import app.parchment.lib.transit.portolan.probesAlong
 import app.parchment.lib.transit.portolan.routeLineLayer
 import app.parchment.lib.transit.portolan.MERGED_TIERS
 import app.parchment.lib.transit.portolan.NetworkMode
@@ -111,11 +114,8 @@ data class NetworkFocus(
     val linePage: Boolean = false,
     val line: TransitLineDrawing? = null,
     val tripModes: List<String>? = null,
-    val tripLegs: List<FocusLeg> = emptyList(),
+    val tripLegs: List<FocusRoute> = emptyList(),
 )
-
-/** A trip leg to find on the network: its line's route ids, and how to draw its stops when no pyramid draws it. */
-data class FocusLeg(val routeIds: List<String>, val drawn: DrawnRoute)
 
 /**
  * A ribbon's paint as it was mounted, which every focus is computed from and restores to. A legacy `{stops}` function
@@ -135,7 +135,7 @@ private const val SETTLE_MS = 150L
 private const val REREAD_MS = 1000L
 private const val MAX_REREADS = 12
 /** How long a line page or a trip waits for its route among the ribbons before drawing it (`RECONCILE_DEADLINE_MS`). */
-private const val RECONCILE_DEADLINE_MS = 2500L
+internal const val RECONCILE_DEADLINE_MS = 2500L
 private const val HYDRATION_IDLES = 6
 /** Idles a drawn route keeps looking for the ribbon that could replace it. */
 private const val UPGRADE_IDLES = 20
@@ -308,40 +308,27 @@ fun TransitNetworkEffect(
         val searching = !settled || progress.idles < HYDRATION_IDLES + UPGRADE_IDLES
         val dim = networkDim(dark)
         val line = focus.line?.takeIf { focus.linePage }
-        var view: IsolationView? = null
-        var isolated: String? = null
-        var legs: List<TripLeg>? = null
-        var drawn: List<DrawnRoute>? = null
-        if (line != null) {
-            val stops = line.stops.map { it.lng to it.lat }
-            isolated = net.cachedToken(line.routeId, probesAlong(stops), searching)
-            view = when {
-                isolated != null -> IsolationView(isolated, false, dim, filters.at, overridden = line.override != null)
-                settled -> IsolationView(null, true, dim, filters.at).also { drawn = listOf(line.drawnRoute()) }
-                else -> null
-            }
-            net.isolatedStops = stops.takeIf { isolated != null }
-            state.networkDrawsLine = view != null
-        } else if (mode == NetworkMode.Dimmed) {
-            view = IsolationView(null, true, dim, filters.at)
-            val found = mutableListOf<TripLeg>()
-            val rest = mutableListOf<DrawnRoute>()
-            for (leg in focus.tripLegs) {
-                val stops = leg.drawn.stops.map { it.lng to it.lat }
-                val probes = probesAlong(stops)
-                val routes = leg.routeIds.mapNotNull { net.cachedToken(it, probes, searching) }
-                if (routes.isNotEmpty()) found += TripLeg(routes, stops) else rest += leg.drawn
-            }
-            legs = found.ifEmpty { null }
-            drawn = rest.filter { it.stops.size >= 2 }.takeIf { settled && it.isNotEmpty() }
+        val token = { id: String, probes: List<LngLat> -> net.cachedToken(id, probes, searching) }
+        val plan = when {
+            line != null -> planLine(line.focusRoute(), settled, token)
+            mode == NetworkMode.Dimmed -> planTrip(focus.tripLegs, settled, token)
+            else -> NetworkPlan()
         }
-        net.isolatedRoute = isolated
-        net.tripLegs = legs
-        net.setDrawn(drawn)
-        net.setOverride(isolated?.let { line?.override }?.map { it[0] to it[1] }, isolated, line?.color)
-        val narrowed = isolated != null || legs != null || drawn != null
-        net.applyFocus(view, mode, narrowed)
-        net.applyNarrowed(narrowed)
+        val view = when {
+            plan.isolated != null -> IsolationView(plan.isolated, false, dim, filters.at, overridden = line?.override != null)
+            plan.drawn != null || mode == NetworkMode.Dimmed -> IsolationView(null, true, dim, filters.at)
+            else -> null
+        }
+        if (line != null) {
+            net.isolatedStops = plan.stops
+            state.networkDrawsLine = view != null
+        }
+        net.isolatedRoute = plan.isolated
+        net.tripLegs = plan.legs
+        net.setDrawn(plan.drawn)
+        net.setOverride(plan.isolated?.let { line?.override }?.map { it[0] to it[1] }, plan.isolated, line?.color)
+        net.applyFocus(view, mode, plan.narrowed)
+        net.applyNarrowed(plan.narrowed)
         net.applyStations(net.symbolView(currentFilters), images, rows)
     }
 
@@ -517,10 +504,13 @@ private fun MountedNetwork.cachedToken(routeId: String, probes: List<LngLat>, se
 }
 
 /** The line page's line as Portolan draws a route no pyramid covers: its own shape and its stops with their bullets. */
-private fun TransitLineDrawing.drawnRoute() = DrawnRoute(
-    color,
-    line?.takeIf { it.size >= 2 }?.map { it[0] to it[1] },
-    stops.map { DrawnStop(it.name, it.lng, it.lat, it.bullets) },
+internal fun TransitLineDrawing.focusRoute() = FocusRoute(
+    listOf(routeId),
+    DrawnRoute(
+        color,
+        line?.takeIf { it.size >= 2 }?.map { it[0] to it[1] },
+        stops.map { DrawnStop(it.name, it.lng, it.lat, it.bullets) },
+    ),
 )
 
 /** `portolanRouteToken`: what the mounted ribbons call [routeId] around [along], or null when no pyramid draws it. */

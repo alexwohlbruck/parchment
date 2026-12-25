@@ -34,6 +34,11 @@ describe('ResselLayers', () => {
     expect(drawn.get('line')!.data.features[0].geometry).toEqual({ type: 'MultiLineString', coordinates: square })
   })
 
+  it('keeps an unseen line within reach of a pointer', () => {
+    layers.addLayer({ id: 'grab', type: 'line', source: 'area', paint: { 'line-opacity': 0, 'line-width': 20 } })
+    expect(drawn.get('grab')!.look.lines).toMatchObject({ opacity: 0.001, width: 20 })
+  })
+
   it('passes new data to every layer of a source', () => {
     layers.getSource('area')!.setData({ type: 'FeatureCollection', features: [] })
     expect([...drawn.values()].map(({ data }) => data.features)).toEqual([[], []])

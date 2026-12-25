@@ -20,6 +20,7 @@ import app.parchment.components.settings.SettingsSection
 import app.parchment.components.settings.menuRow
 import app.parchment.components.settings.switchRow
 import app.parchment.lib.geo.GridSnapMode
+import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.power.PowerSaver
@@ -46,6 +47,8 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
     val units by appStore.unitSystem.collectAsStateWithLifecycle()
     val sheetStart by appStore.homeSheetStart.collectAsStateWithLifecycle()
     val floors by appStore.floorNumbering.collectAsStateWithLifecycle()
+    val chooseEngine by container.mapEngineStore.offered.collectAsStateWithLifecycle()
+    val engine by container.mapEngineStore.engine.collectAsStateWithLifecycle()
     val target = route.section
     val preview = LocalLaunchOptions.current.settingsPreview
 
@@ -70,7 +73,14 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
             SettingsSection(
                 title = stringResource(R.string.settings__behavior__mapBehavior__title),
                 flash = target == "map-behavior",
-                rows = listOf(
+                rows = listOfNotNull(
+                    if (chooseEngine) menuRow(
+                        R.string.palette__commands__chooseMapEngine__name, R.drawable.ic_settings,
+                        supporting = stringResource(R.string.palette__commands__chooseMapEngine__description),
+                        options = MapEngineId.entries.map { it.id to it.label() },
+                        selected = engine.id,
+                        onSelect = { id -> container.mapEngineStore.choose(MapEngineId.from(id)) },
+                    ) else null,
                     menuRow(
                         R.string.palette__commands__mapProjection__name, R.drawable.ic_public,
                         supporting = stringResource(R.string.palette__commands__mapProjection__description),
@@ -234,6 +244,14 @@ private fun PowerSaver.label() = stringResource(
         PowerSaver.Off -> R.string.settings__behavior__batterySaver__values__off
         PowerSaver.Normal -> R.string.settings__behavior__batterySaver__values__normal
         PowerSaver.Extreme -> R.string.settings__behavior__batterySaver__values__extreme
+    },
+)
+
+@Composable
+private fun MapEngineId.label() = stringResource(
+    when (this) {
+        MapEngineId.MapLibre -> R.string.palette__commands__chooseMapEngine__arguments__engine__values__maplibre__name
+        MapEngineId.Ressel -> R.string.palette__commands__chooseMapEngine__arguments__engine__values__ressel__name
     },
 )
 

@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import app.parchment.components.map.controls.AttributionControl
+import app.parchment.components.map.engine.CameraMove
+import app.parchment.components.map.engine.MapEngine
+import app.parchment.components.map.engine.MapLibreEngine
+import app.parchment.components.map.engine.MapScene
+import app.parchment.components.map.engine.resselEngine
 import app.parchment.components.sheet.rememberFloatingCard
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
@@ -14,7 +19,6 @@ import app.parchment.components.map.markers.LiveFamily
 import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.components.map.markers.liveMarkAt
 import app.parchment.lib.directions.RouteProfileType
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PointF
 import android.util.Log
@@ -84,8 +88,8 @@ import app.parchment.types.Place
 import app.parchment.lib.place.TappedPoi
 import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
-import kotlin.math.roundToInt
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.map.MapOrientation
 import app.parchment.lib.map.dragOrientation
 import app.parchment.lib.map.mapFrameCap
@@ -93,10 +97,7 @@ import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
 import app.parchment.lib.map.camera.ORTHO_FOV
 import app.parchment.lib.map.camera.globeRendersAt
 import app.parchment.lib.map.camera.isTopDown
-import app.parchment.lib.map.camera.LOCATE_ZOOM
 import app.parchment.lib.map.camera.LocateFlySpeed
-import app.parchment.lib.map.camera.LocateMove
-import app.parchment.lib.map.camera.flyToDurationMs
 import app.parchment.lib.map.camera.locateMove
 import org.maplibre.android.gestures.RotateGestureDetector
 import app.parchment.lib.map.camera.planClipPlanes
@@ -110,10 +111,6 @@ import app.parchment.lib.mapstyle.MapControls
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.geometry.LatLngBounds
-import org.maplibre.android.location.LocationComponentActivationOptions
-import org.maplibre.android.location.OnCameraTrackingChangedListener
-import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.GlobeSkyOptions
 import app.parchment.components.map.markers.GuidancePuck
 import app.parchment.lib.guidance.PuckState
@@ -138,7 +135,6 @@ import kotlinx.coroutines.flow.first
 private const val USER_DOT_HIT_DP = 30f
 private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
-private const val SNAP_EASE_MS = 300
 
 /**
  * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
@@ -166,10 +162,12 @@ internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
  * The one handle the rest of the app has on the map engine. [initialCamera] is read once, when the
  * engine is ready, so it can come from storage that loads after the first composition.
  */
-private const val ZOOM_STEP_MS = 300
-
 @Stable
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
+    /** The engine that draws the map, or null before one is up. */
+    internal var engine: MapEngine? by mutableStateOf(null)
+
+    /** MapLibre's map, for the layers only it draws; null while another engine draws. */
     internal var map: MapLibreMap? by mutableStateOf(null)
     internal var planView: PlanViewProjection? = null
     internal var look: MapLook? = null
@@ -179,7 +177,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var bearing by mutableFloatStateOf(0f)
         internal set
 
-    val isStyleLoaded: Boolean get() = loadedStyle != null
+    val isStyleLoaded: Boolean get() = engine?.isReady == true
 
     var pitch by mutableFloatStateOf(0f)
         internal set
@@ -192,7 +190,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Whether the location component is drawing the traveller, so the dot's look can be applied. */
     var locationShown by mutableStateOf(false)
-        private set
+        internal set
 
     /** True from a camera move's start until the map comes to rest. */
     var isMoving by mutableStateOf(false)
@@ -217,7 +215,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var shellStartPadding by mutableIntStateOf(0)
 
     /** Whether the map is up with its first camera and the open view's sheet or panel has settled over it, for framing. */
-    val framingReady: Boolean get() = map != null && contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
+    val framingReady: Boolean get() = engine != null && contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
 
     /** The start padding as a left edge, in pixels. */
     private val leftPadding: Int get() = if (isRtl) 0 else maxOf(startPadding, guidanceStartPadding)
@@ -226,6 +224,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     private val rightPadding: Int get() = if (isRtl) maxOf(startPadding, guidanceStartPadding) else 0
 
     internal var isRtl = false
+
+    /** What the app covers of the view, which the camera centres beside. */
+    private fun covered(top: Double = 0.0, bottom: Double = bottomPadding.toDouble()) = Padding(top, rightPadding.toDouble(), bottom, leftPadding.toDouble())
 
     private val coverings = mutableStateMapOf<Any, Int>()
 
@@ -295,20 +296,13 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var returnToSelection: (() -> Unit)? by mutableStateOf(null)
 
     /** Where [point] is on the map view, in pixels; null while it's behind the globe. */
-    fun screenLocation(point: Coordinates): Pair<Float, Float>? {
-        val map = map ?: return null
-        val latLng = LatLng(point.lat, point.lng)
-        if (map.projection.isLocationOccluded(latLng)) return null
-        val screen = map.projection.toScreenLocation(latLng)
-        return screen.x to screen.y
-    }
+    fun screenLocation(point: Coordinates): Pair<Float, Float>? = engine?.screenPoint(point)?.let { it.x to it.y }
 
     /** Metres one screen point spans at [lat], or null before the map is up. */
-    fun metersPerPixel(lat: Double): Double? = map?.projection?.getMetersPerPixelAtLatitude(lat)
+    fun metersPerPixel(lat: Double): Double? = engine?.metersPerPixel(lat)
 
     /** Where [x], [y] on the map view falls, or null before the map is up. */
-    fun coordinatesAt(x: Float, y: Float): Coordinates? =
-        map?.projection?.fromScreenLocation(PointF(x, y))?.let { Coordinates(it.latitude, it.longitude) }
+    fun coordinatesAt(x: Float, y: Float): Coordinates? = engine?.coordinates(PointF(x, y))
 
     /** A map tool's claim on single taps, ahead of everything under them, with where the tap was on the view. */
     var onToolTap: ((Coordinates, PointF) -> Unit)? = null
@@ -379,34 +373,25 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Places the camera at once, the puck at [focalY] pixels from the top of the map view (`frameCamera`'s focal point). */
     fun placeGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double) {
-        val position = focalPosition(center, zoom, pitch, bearing, focalY) ?: return
+        val covered = focalPadding(focalY) ?: return
         guidedMove.jumped(SystemClock.uptimeMillis())
-        map?.moveCamera(CameraUpdateFactory.newCameraPosition(position))
+        engine?.setGuidanceCamera(MapCamera(center.lat, center.lng, zoom, bearing, pitch), covered, CameraMove.Jump, 0)
     }
 
     /** As [placeGuidanceCamera], eased over [durationMs]. */
     fun easeGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double, durationMs: Int) {
-        val position = focalPosition(center, zoom, pitch, bearing, focalY) ?: return
-        map?.easeCamera(CameraUpdateFactory.newCameraPosition(position), durationMs)
+        val covered = focalPadding(focalY) ?: return
+        engine?.setGuidanceCamera(MapCamera(center.lat, center.lng, zoom, bearing, pitch), covered, CameraMove.Ease, durationMs)
     }
 
-    private fun focalPosition(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double): CameraPosition? {
+    private fun focalPadding(focalY: Double): Padding? {
         val height = size?.second ?: return null
-        val top = maxOf(0.0, 2 * focalY - height)
-        val bottom = maxOf(0.0, height - 2 * focalY)
-        return CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing)
-            .padding(leftPadding.toDouble(), top, rightPadding.toDouble(), bottom).build()
+        return covered(top = maxOf(0.0, 2 * focalY - height), bottom = maxOf(0.0, height - 2 * focalY))
     }
 
     /** Flies to [center] with the given framing over [durationMs]. */
     fun flyGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, durationMs: Int) {
-        val map = map ?: return
-        map.animateCamera(
-            CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing).padding(leftPadding.toDouble(), 0.0, rightPadding.toDouble(), bottomPadding.toDouble()).build(),
-            ),
-            durationMs,
-        )
+        engine?.setGuidanceCamera(MapCamera(center.lat, center.lng, zoom, bearing, pitch), covered(), CameraMove.Fly, durationMs)
     }
 
     /** A saved route's line, while its page is open. */
@@ -455,11 +440,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** The centre of the map above the content sheet, and where it is on the view. */
     fun visibleCenter(): Pair<Coordinates, PointF>? {
-        val map = map ?: return null
         val (width, height) = size ?: return null
         val screen = PointF((leftPadding + (width - leftPadding - rightPadding) / 2).toFloat(), ((height - bottomPadding) / 2).toFloat())
-        val latLng = map.projection.fromScreenLocation(screen)
-        return Coordinates(latLng.latitude, latLng.longitude) to screen
+        return engine?.coordinates(screen)?.let { it to screen }
     }
     /** A saved place's dot or an open collection's marker was tapped. */
     var onSavedPlaceTap: ((Bookmark) -> Unit)? = null
@@ -526,49 +509,45 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     }
 
     /** The camera as a canvas saves it. */
-    fun currentCamera(): MapCamera? = map?.cameraPosition?.let { c -> c.target?.let { MapCamera(it.latitude, it.longitude, c.zoom, c.bearing, c.tilt) } }
+    fun currentCamera(): MapCamera? = engine?.camera
 
     /** Flies to [camera] (`flyTo` with every field). */
     fun flyTo(camera: MapCamera) {
-        map?.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(camera.lat, camera.lng)).zoom(camera.zoom).bearing(camera.bearing).tilt(camera.pitch).build()))
+        engine?.fly(camera)
     }
 
     /** The zoom now, or null before the map is up. */
-    val zoom: Double? get() = map?.cameraPosition?.zoom
+    val zoom: Double? get() = engine?.camera?.zoom
 
     /** Turns the map's own one-finger pan and its double-tap zoom on or off, for drawing. */
     fun setGestures(scroll: Boolean, doubleTap: Boolean) {
-        map?.uiSettings?.apply {
-            isScrollGesturesEnabled = scroll
-            isDoubleTapGesturesEnabled = doubleTap
-            isQuickZoomGesturesEnabled = doubleTap
-        }
+        engine?.setGestures(scroll, doubleTap)
     }
 
     /** What the saved-place layers drew, by feature id. */
     internal var savedPlaceLookup: Map<String, Bookmark> = emptyMap()
 
     /** The map's centre, above any sheet. */
-    override fun center(): Coordinates? = map?.cameraPosition?.target?.let { Coordinates(it.latitude, it.longitude) }
+    override fun center(): Coordinates? = engine?.camera?.let { Coordinates(it.lat, it.lng) }
 
     /** The box around the area the sheet leaves visible; the whole map when that isn't known. */
     override fun visibleBounds(): MapBounds? {
-        val map = map ?: return null
-        val (width, height) = size ?: return map.projection.visibleRegion.latLngBounds.toMapBounds()
+        val engine = engine ?: return null
+        val (width, height) = size ?: return engine.visibleBounds()
         val bottom = (height - bottomPadding).coerceAtLeast(1.0)
         val left = leftPadding.toDouble()
         val right = (width - rightPadding).coerceAtLeast(left + 1)
         val corners = listOf(left to 0.0, right to 0.0, left to bottom, right to bottom)
-            .map { (x, y) -> map.projection.fromScreenLocation(PointF(x.toFloat(), y.toFloat())) }
-        return MapBounds(corners.maxOf { it.latitude }, corners.minOf { it.latitude }, corners.maxOf { it.longitude }, corners.minOf { it.longitude })
+            .map { (x, y) -> engine.coordinates(PointF(x.toFloat(), y.toFloat())) ?: return engine.visibleBounds() }
+        return MapBounds(corners.maxOf { it.lat }, corners.minOf { it.lat }, corners.maxOf { it.lng }, corners.minOf { it.lng })
     }
 
     /** Where [bounds] lands on screen and the area a fit would frame it in, both in pixels; null before the map is up. */
     fun screenFraming(bounds: GeometryBounds): Pair<Rect, Rect>? {
-        val map = map ?: return null
+        val engine = engine ?: return null
         val (width, height) = size ?: return null
         val corners = listOf(bounds.minLat to bounds.minLng, bounds.minLat to bounds.maxLng, bounds.maxLat to bounds.minLng, bounds.maxLat to bounds.maxLng)
-            .map { (lat, lng) -> map.projection.toScreenLocation(LatLng(lat, lng)) }
+            .map { (lat, lng) -> engine.screenPoint(Coordinates(lat, lng), behindGlobe = true) ?: return null }
         val left = corners.minOf { it.x }.toDouble()
         val top = corners.minOf { it.y }.toDouble()
         val box = Rect(left, top, corners.maxOf { it.x } - left, corners.maxOf { it.y } - top)
@@ -611,75 +590,47 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Centres on [center] at [zoom] at once, keeping the bearing and pitch. */
     fun jumpTo(center: Coordinates, zoom: Double) {
-        map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(center.lat, center.lng), zoom))
+        engine?.jump(center, zoom)
     }
 
     /** Flies to [center] at [zoom], keeping the bearing and pitch, centred above [bottomPadding]. */
     fun flyTo(center: Coordinates, zoom: Double) {
-        val map = map ?: return
-        val camera = map.cameraPosition
-        map.animateCamera(
-            CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder(camera).target(LatLng(center.lat, center.lng)).zoom(zoom).build(),
-            ),
-        )
+        engine?.fly(center, zoom)
     }
 
     /** Fits [bounds] inside [padding] (pixels, obstruction included), no closer than [maxZoom]; [flat] levels the pitch, [north] the bearing. */
     fun fitBounds(bounds: GeometryBounds, padding: Padding, maxZoom: Double, durationMs: Int, flat: Boolean = false, north: Boolean = false) {
-        val map = map ?: return
-        val camera = CameraPosition.Builder(map.cameraPosition)
-            .apply { if (flat) tilt(0.0) }
-            .apply { if (north) bearing(0.0) }
-            .padding(leftPadding.toDouble(), 0.0, rightPadding.toDouble(), bottomPadding.toDouble())
-            .build()
-        val latLngBounds = LatLngBounds.from(bounds.maxLat, bounds.maxLng, bounds.minLat, bounds.minLng)
-        val edges = intArrayOf(padding.left.roundToInt(), padding.top.roundToInt(), padding.right.roundToInt(), padding.bottom.roundToInt())
-        // A steep pitch can leave no camera that fits; fit flat and keep the pitch.
-        val fitted = map.getCameraForLatLngBounds(latLngBounds, edges, camera.bearing, camera.tilt)
-            ?: map.getCameraForLatLngBounds(latLngBounds, edges, camera.bearing, 0.0) ?: return
-        // The fit's own padding is symmetric about the area above the sheet, so its target stays put under the map's padding.
-        map.easeCamera(
-            CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder(camera).target(fitted.target).zoom(minOf(fitted.zoom, maxZoom)).build(),
-            ),
-            durationMs,
-        )
+        engine?.fit(bounds, padding, covered(), maxZoom, durationMs, flat, north)
     }
 
     /** Zooms by [levels] about the visible centre, as the zoom buttons and the map's accessibility actions do. */
     fun zoomBy(levels: Double) {
-        map?.animateCamera(CameraUpdateFactory.zoomBy(levels), ZOOM_STEP_MS)
+        engine?.zoom(levels)
     }
 
     /** Pans by a fraction of the visible map: [dx] east and [dy] south, each from -1 to 1. */
     fun panBy(dx: Float, dy: Float) {
-        val map = map ?: return
         val (_, screen) = visibleCenter() ?: return
         val (width, height) = size ?: return
         val to = PointF(screen.x + dx * (width - startPadding).toFloat(), screen.y + dy * (height - bottomPadding).toFloat())
-        val target = map.projection.fromScreenLocation(to)
-        val shift = map.projection.fromScreenLocation(screen)
-        val camera = map.cameraPosition.target ?: return
-        map.animateCamera(CameraUpdateFactory.newLatLng(LatLng(camera.latitude + target.latitude - shift.latitude, camera.longitude + target.longitude - shift.longitude)), ZOOM_STEP_MS)
+        engine?.pan(screen, to)
     }
 
     /** Turns the map by [degrees] clockwise, as Shift+arrows and Ctrl+drag do. */
     fun rotateBy(degrees: Double) {
-        val map = map ?: return
-        map.animateCamera(CameraUpdateFactory.bearingTo(map.cameraPosition.bearing + degrees), ZOOM_STEP_MS)
+        val engine = engine ?: return
+        engine.orient((engine.camera ?: return).bearing + degrees)
     }
 
-    /** Tilts the map by [degrees], within MapLibre's pitch limits, as Shift+arrows and Shift+drag do. */
+    /** Tilts the map by [degrees], within the engine's pitch limits, as Shift+arrows and Shift+drag do. */
     fun tiltBy(degrees: Double) {
-        val map = map ?: return
-        map.animateCamera(CameraUpdateFactory.tiltTo((map.cameraPosition.tilt + degrees).coerceIn(0.0, map.maxPitch)), ZOOM_STEP_MS)
+        val engine = engine ?: return
+        engine.tilt(((engine.camera ?: return).pitch + degrees).coerceIn(0.0, engine.maxPitch))
     }
 
     /** Faces north and lays the map flat, as the web's `resetNorth`. */
     fun resetNorth() {
-        val map = map ?: return
-        map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(map.cameraPosition).bearing(0.0).tilt(0.0).build()))
+        engine?.resetNorth()
     }
 
     internal fun rotationEnded() {
@@ -687,47 +638,19 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     }
 
     /** Runs once after a user's rotation settles (`snapRotation`), never after a programmatic move. */
-    internal fun settled(map: MapLibreMap) {
-        val camera = map.cameraPosition
-        val target = camera.target ?: return
-        onCameraIdle?.invoke(MapCamera(target.latitude, target.longitude, camera.zoom, camera.bearing, camera.tilt))
+    internal fun settled() {
+        val engine = engine ?: return
+        val camera = engine.camera ?: return
+        onCameraIdle?.invoke(camera)
         if (!snapPending) return
         snapPending = false
-        val bearing = rotationSnap?.invoke(camera.bearing, Coordinates(target.latitude, target.longitude)) ?: return
-        map.easeCamera(CameraUpdateFactory.bearingTo(bearing), SNAP_EASE_MS)
+        val bearing = rotationSnap?.invoke(camera.bearing, Coordinates(camera.lat, camera.lng)) ?: return
+        engine.snapRotation(bearing)
     }
 
     /** Requires location permission to have been granted. Moves at [locateSpeed] (`locateMove`). */
-    @SuppressLint("MissingPermission")
     fun followUserLocation(context: Context) {
-        val map = map ?: return
-        val style = map.style ?: return
-        map.locationComponent.apply {
-            if (!isLocationComponentActivated) {
-                activateLocationComponent(LocationComponentActivationOptions.builder(context, style).build())
-                addOnCameraTrackingChangedListener(trackingListener)
-            }
-            isLocationComponentEnabled = true
-            locationShown = true
-            val location = lastKnownLocation
-            if (location == null) {
-                cameraMode = CameraMode.TRACKING
-                zoomWhileTracking(LOCATE_ZOOM)
-            } else {
-                setCameraMode(CameraMode.TRACKING, locateDurationMs(map, location.latitude, location.longitude), LOCATE_ZOOM, null, null, null)
-            }
-        }
-        isFollowingUser = true
-    }
-
-    private fun locateDurationMs(map: MapLibreMap, lat: Double, lng: Double): Long = when (val move = locateMove(locateSpeed, lat, lng)) {
-        is LocateMove.Jump -> 0
-        is LocateMove.Fly -> move.durationMs ?: run {
-            val camera = map.cameraPosition
-            val from = camera.target ?: return@run 0L
-            val (width, height) = size ?: return@run 0L
-            flyToDurationMs(from.latitude, from.longitude, camera.zoom, lat, lng, LOCATE_ZOOM, width, height).toLong()
-        }
+        engine?.locate(context)
     }
 
     /** Debug: animates the pitch 0 → 30 → 0 every 3 seconds, logging each frame's pitch under `PitchCycle`. */
@@ -749,26 +672,14 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
             map.removeOnCameraMoveListener(logFrame)
         }
     }
-
-    private val trackingListener = object : OnCameraTrackingChangedListener {
-        override fun onCameraTrackingDismissed() {
-            isFollowingUser = false
-        }
-
-        override fun onCameraTrackingChanged(currentMode: Int) {
-            isFollowingUser = currentMode != CameraMode.NONE
-        }
-    }
 }
 
 @Composable
 fun rememberMapCanvasState(initialCamera: () -> MapCamera) = remember { MapCanvasState(initialCamera) }
 
 /**
- * The map. [layerVisibility] shows or hides style layers by id at runtime, without a style reload, after
- * every load; [dayNight] is the day/night overlay's state while the style draws one. [globeSky] is the sky around
- * the globe, null on a flat map. [seasons] turns the 3D objects' plants with the year. [runtimeLayers] are added
- * after every load and changed in place, without a style reload.
+ * The map, drawn by the engine in use (`MapEngineStore`). The one before it stays until the next one draws, and hands it
+ * the camera; everything else both draw from [state].
  */
 @Composable
 fun MapCanvas(
@@ -787,6 +698,65 @@ fun MapCanvas(
     now: () -> Long = System::currentTimeMillis,
     /** Logs the engine's GPU frame stats under `ParchmentFrames` once a second. */
     frameStats: Boolean = false,
+) {
+    val engines = LocalAppContainer.current.mapEngineStore
+    val wanted by engines.engine.collectAsStateWithLifecycle()
+    var drawn by remember { mutableStateOf(wanted) }
+    LaunchedEffect(wanted, state.loadedStyle != null) {
+        if (wanted == MapEngineId.MapLibre && state.loadedStyle != null) drawn = MapEngineId.MapLibre
+    }
+
+    state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    LaunchedEffect(state.engine, state.bottomPadding, state.startPadding) {
+        val start = state.startPadding.toDouble()
+        state.engine?.setPadding(Padding(0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble(), if (state.isRtl) 0.0 else start))
+    }
+
+    Box(modifier) {
+        if (wanted == MapEngineId.MapLibre || drawn == MapEngineId.MapLibre) {
+            MapLibreCanvas(
+                state, style, terrain3d, objects3d, buildings3d, layerVisibility, dayNight, globeSky,
+                Modifier.fillMaxSize(), runtimeLayers, seasons, shadows, now, frameStats,
+            )
+        }
+        if (wanted == MapEngineId.Ressel || drawn == MapEngineId.Ressel) {
+            resselEngine?.Canvas(
+                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows),
+                onReady = { engine ->
+                    state.currentCamera()?.let { engine.jump(it) }
+                    state.engine = engine
+                    drawn = MapEngineId.Ressel
+                    LaunchSplash.mapDrew(fullyRendered = true)
+                },
+                onFailed = engines::resselFailed,
+                Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/**
+ * The map as MapLibre draws it. [layerVisibility] shows or hides style layers by id at runtime, without a style reload, after
+ * every load; [dayNight] is the day/night overlay's state while the style draws one. [globeSky] is the sky around
+ * the globe, null on a flat map. [seasons] turns the 3D objects' plants with the year. [runtimeLayers] are added
+ * after every load and changed in place, without a style reload.
+ */
+@Composable
+private fun MapLibreCanvas(
+    state: MapCanvasState,
+    style: MapCanvasStyle?,
+    terrain3d: Boolean,
+    objects3d: Boolean,
+    buildings3d: Boolean,
+    layerVisibility: Map<String, Boolean>,
+    dayNight: DayNightState?,
+    globeSky: GlobeSkySettings?,
+    modifier: Modifier,
+    runtimeLayers: RuntimeLayers,
+    seasons: Boolean,
+    shadows: ShadowMode,
+    now: () -> Long,
+    frameStats: Boolean,
 ) {
     val context = LocalContext.current
     val container = LocalAppContainer.current
@@ -889,6 +859,8 @@ fun MapCanvas(
             lifecycle.removeObserver(observer)
             settler.removeCallbacksAndMessages(null)
             state.map = null
+            // The next engine may have taken over already.
+            if (state.engine is MapLibreEngine) state.engine = null
             state.look = null
             state.planView = null
             state.loadedStyle = null
@@ -899,7 +871,7 @@ fun MapCanvas(
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
             map.setMaxPitchPreference(MapCamera.MAX_PITCH)
-            val initial = state.initialCamera()
+            val initial = state.currentCamera() ?: state.initialCamera()
             map.cameraPosition = initial.toCameraPosition()
             // CameraPosition.Builder clamps tilt to 60°; a tilt update takes the map's own maximum.
             map.moveCamera(CameraUpdateFactory.tiltTo(initial.pitch))
@@ -927,7 +899,7 @@ fun MapCanvas(
                 state.lastMoveByUser = state.gestureSinceIdle
                 state.gestureSinceIdle = false
                 state.cameraIdles++
-                state.settled(map)
+                state.settled()
             }
             val settle = object : Runnable {
                 override fun run() {
@@ -1068,6 +1040,7 @@ fun MapCanvas(
             state.planView = planView
             state.look = MapLook(map, container.mapEngineAssets, container.shadeTuner)
             state.map = map
+            state.engine = MapLibreEngine(map, state)
         }
     }
 
@@ -1160,12 +1133,6 @@ fun MapCanvas(
     val floatingCard = rememberFloatingCard()
     // MapLibre's own "i" is a fixed bitmap; the app draws its attribution as a map control instead.
     LaunchedEffect(state.map) { state.map?.uiSettings?.isAttributionEnabled = false }
-
-    state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    LaunchedEffect(state.map, state.bottomPadding, state.startPadding) {
-        val start = state.startPadding.toDouble()
-        state.map?.moveCamera(CameraUpdateFactory.paddingTo(if (state.isRtl) 0.0 else start, 0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble()))
-    }
 
     var meshCredits by remember { mutableStateOf(emptyList<String>()) }
     DisposableEffect(mapView, state.map) {
@@ -1359,8 +1326,6 @@ internal fun Context.isLowEndDevice(): Boolean {
     val performanceClass = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0
     return isLowEndDevice(activity.isLowRamDevice, memory.totalMem, performanceClass)
 }
-
-private fun LatLngBounds.toMapBounds() = MapBounds(latitudeNorth, latitudeSouth, longitudeEast, longitudeWest)
 
 private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
     .target(LatLng(lat, lng))

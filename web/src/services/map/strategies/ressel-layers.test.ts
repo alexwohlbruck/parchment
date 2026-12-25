@@ -18,6 +18,7 @@ describe('ResselLayers', () => {
         set: data => { state.data = data },
         setLook: next => { state.look = next },
         show: visible => { state.visible = visible },
+        get: key => state.data.features.find((feature: any) => String(feature.id) === key),
         remove: () => { drawn.delete(name) },
       }
     })
@@ -46,7 +47,7 @@ describe('ResselLayers', () => {
     expect(drawn.get('fill')!.data.features).toHaveLength(1)
   })
 
-  it('draws only what a simple filter lets through, and no layer with another filter', () => {
+  it('draws only what a simple filter lets through, and leaves another filter to the engine', () => {
     const straight = (value: boolean) => ({ ...area, properties: { straight: value } })
     layers.addSource('legs', { data: { type: 'FeatureCollection', features: [straight(true), straight(false), area] } })
     layers.addLayer({ id: 'is', type: 'line', source: 'legs', filter: ['==', ['get', 'straight'], true] })
@@ -58,7 +59,7 @@ describe('ResselLayers', () => {
     layers.addLayer({ id: 'other', type: 'line', source: 'legs', filter: ['has', 'straight'] })
     expect(drawn.get('is')!.data.features).toHaveLength(1)
     expect(drawn.get('not')!.data.features).toHaveLength(2)
-    expect(drawn.has('other')).toBe(false)
+    expect(drawn.get('other')).toMatchObject({ look: { only: ['has', 'straight'] }, data: { features: { length: 3 } } })
   })
 
   it('leaves out a layer whose look the engine refuses', () => {
@@ -92,8 +93,39 @@ describe('ResselLayers', () => {
   })
 
   it('leaves out a layer it cannot draw', () => {
-    layers.addLayer({ id: 'names', type: 'symbol', source: 'area' })
-    expect(layers.getLayer('names')).toBeUndefined()
-    expect(drawn.has('names')).toBe(false)
+    layers.addLayer({ id: 'heat', type: 'heatmap', source: 'area' })
+    expect(layers.getLayer('heat')).toBeUndefined()
+    expect(drawn.has('heat')).toBe(false)
+  })
+
+  it('draws a glyph over its dot at the zooms of its layer', () => {
+    const size = ['interpolate', ['linear'], ['zoom'], 13, 0.2, 15, 0.6]
+    layers.addLayer({
+      id: 'glyph', type: 'symbol', source: 'area', minzoom: 13.5,
+      layout: { 'icon-image': ['get', 'image'], 'icon-size': size, 'icon-allow-overlap': true },
+      paint: { 'icon-opacity': 0.5 },
+    })
+    expect(drawn.get('glyph')!.look).toEqual({
+      slot: 'label', order: 2, zooms: [13.5, 24], points: { icon: ['get', 'image'], size, opacity: 0.5, whenCrowded: 'show' },
+    })
+  })
+
+  it('draws a name on its side of the point, clear of its icon', () => {
+    const layout = {
+      'text-field': ['get', 'name'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1], 'text-max-width': 7, 'symbol-sort-key': ['get', 'sortKey'],
+    }
+    const paint = { 'text-color': '#123456', 'text-halo-color': '#fff', 'text-halo-width': 1.5 }
+    layers.addLayer({ id: 'name', type: 'symbol', source: 'area', layout, paint })
+    layers.addLayer({ id: 'marked', type: 'symbol', source: 'area', layout: { ...layout, 'icon-image': ['get', 'image'] }, paint })
+    expect(drawn.get('name')!.look).toMatchObject({
+      points: { label: ['get', 'name'], rank: ['get', 'sortKey'], whenCrowded: 'hide' },
+      text: { size: 13, color: '#123456', halo: '#fff', haloWidth: 1.5, maxWidth: 7, side: 'below', gap: 13 },
+    })
+    expect(drawn.get('marked')!.look.text!.gap).toBeLessThan(13)
+  })
+
+  it('sets one picture along a line', () => {
+    layers.addLayer({ id: 'arrows', type: 'symbol', source: 'area', layout: { 'symbol-placement': 'line', 'symbol-spacing': 85, 'icon-image': 'chevron' } })
+    expect(drawn.get('arrows')!.look.points).toMatchObject({ icon: ['literal', 'chevron'], every: 85 })
   })
 })

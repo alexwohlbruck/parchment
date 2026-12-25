@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.31.5] - 2026-12-25
+
+### Changed
+
+* Internal improvements to the map code. Nothing changes in how you use the app.
+
 ## [0.31.4] - 2026-12-25
 
 ### Changed

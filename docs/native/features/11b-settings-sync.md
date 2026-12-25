@@ -28,7 +28,7 @@ It clones:
 |---|---|---|
 | `navigation` (modes, trip order, routing, speech, guidance) | Directions and Guidance | The apps have none of those settings yet |
 | `ask` | Ask | |
-| `app.general.floorNumbering`, `app.theme.radius`, `app.theme.uiTheme` | Indoor floor selector; not planned | Carried through untouched (see *Keys the app doesn't own*) |
+| `app.theme.radius`, `app.theme.uiTheme` | Not planned | Carried through untouched (see *Keys the app doesn't own*) |
 | `language` | — | Not synced in the apps (11, *Platform differences*) |
 
 ## What the apps have today
@@ -59,7 +59,7 @@ Each `app` section is absent until some client first saves it. The apps sync:
 | `account.unitSystem` | top-level `unitSystem` | the unit setting (11) | `metric` \| `imperial` |
 | `app.theme` | `theme` | `accentColor`, `colorScheme` | `ACCENT_COLORS`; `auto` \| `light` \| `dark` |
 | `app.map` | `map` | `basemap`, `mapStyle`, `poiStyle`, `projection`, `poiLabels`, `roadLabels`, `transitLabels`, `placeLabels`, `indoorMaps`, `northUpSnap`, `gridSnapMode`, `locateFlySpeed`, `startupLocation`, `satelliteImagery`, `compass` | `BASEMAPS`, `MAP_STYLE_IDS`, `POI_STYLES`, the MapLibre projections, booleans, the enums in 11, string array, `always` \| `while-rotating` \| `never` |
-| `app.general` | `general` | `homeSheetStart` | `search` \| `library` |
+| `app.general` | `general` | `homeSheetStart`, `floorNumbering` | `search` \| `library`; `zero-based` \| `one-based` |
 | `app.layerAppearances` | `layerAppearances` | the whole map of group id → appearance id | an id that exists in `LAYER_APPEARANCES` for that group |
 | `app.security` | `security` | `recoveryWordsSavedFor`, `recoveryWordsRemindAfter` (13), held by the identity store in the account database | strings; anything else clears the value. Sent only once set on this device, so loading never writes over another device's. |
 
@@ -67,7 +67,7 @@ Each `app` section is absent until some client first saves it. The apps sync:
 
 ### Keys the app doesn't own
 
-A section the app saves **replaces** the stored one, so the app must not drop fields only the web has (`theme.radius`, `theme.uiTheme`, `general.floorNumbering`, and any added later). The value an app sends for a section is:
+A section the app saves **replaces** the stored one, so the app must not drop fields only the web has (`theme.radius`, `theme.uiTheme`, and any added later). The value an app sends for a section is:
 
 1. the account's last-known copy of the section,
 2. with every field the app owns replaced by the device's value,
@@ -134,6 +134,7 @@ A failed or offline fetch (`fetchPreferences` returns null) changes nothing.
   | Behavior | Map projection, Snap to north, Snap to street grid | `app.map.projection`, `.northUpSnap`, `.gridSnapMode` |
   | | Startup location, Locate animation speed | `app.map.startupLocation`, `.locateFlySpeed` |
   | | Unit system | `account.unitSystem` |
+  | | Ground floor number | `app.general.floorNumbering` |
   | | Sheet opens to | `app.general.homeSheetStart` |
 
   `basemap`, `satelliteImagery` and `layerAppearances` sync with no control, as on the web (their UI is the layers sheet). Each later feature adds the controls for its own synced rows.

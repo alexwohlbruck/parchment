@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The direction symbols along a route line (`buildSymbolFeatures` in `route-builder-layer.ts`): one-way legs get
 /// chevrons; a leg the route retraces gets one two-headed arrow, drawn once, so opposing chevrons never cross.

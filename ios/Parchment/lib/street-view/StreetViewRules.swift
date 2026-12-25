@@ -8,6 +8,13 @@ nonisolated enum StreetViewRules {
     static let groundPitch = -5.0
     static let moveSector = 25.0
     static let minMoveMeters = 1.0
+    /// Look Around's and Street View's inset map: the block around the viewer.
+    static let streetLevelZoom = 17.0
+
+    /// The map's zoom on an image: street level when street view opens, unless already closer; stepping keeps it.
+    static func mapZoom(current: Double, opening: Bool) -> Double {
+        opening ? max(current, streetLevelZoom) : current
+    }
 
     /// `autoEnabledStreetView`: street view turns coverage on only when none shows, and remembers it did.
     static func autoEnables(coverageVisible: Bool) -> Bool { !coverageVisible }

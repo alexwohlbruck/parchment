@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's components/directions/travel-mode-icons.ts as Lucide names, drawn through `LucideIcon`.
 
@@ -36,6 +37,8 @@ nonisolated enum TravelModeIcons {
         "motorcycle": "CarFront",
         "truck": "Truck",
         "rideshare": "CarTaxiFront",
+        "flight": "Plane",
+        "unknown": "Route",
     ]
 
     static func modeIcon(_ mode: String) -> String {

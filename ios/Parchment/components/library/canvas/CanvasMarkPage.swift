@@ -17,7 +17,7 @@ struct CanvasMarkPage: View {
                 .navigationTitle(Text(verbatim: title(mark)))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
+                    BarItem(placement: .topBarTrailing) {
                         Button { editor.zoom(to: id) } label: { Label("canvases.annotations.zoomTo", systemImage: "scope") }
                         Menu {
                             Button("canvases.annotations.remove", systemImage: "trash", role: .destructive) { editor.remove(id) }
@@ -52,7 +52,7 @@ struct CanvasMarkPage: View {
     private func form(_ mark: CanvasAnnotation) -> some View {
         let style = AnnotationStyle.resolve(mark)
         let color = mark.color ?? (mark.tool == .note ? AnnotationStyle.defaultNoteColor : AnnotationStyle.defaultColor)
-        return Form {
+        return GroupedForm {
             Section {
                 if mark.tool.isText {
                     TextField("canvases.annotations.text", text: $name, prompt: Text(mark.tool == .note ? "canvases.annotations.notePlaceholder" : "canvases.annotations.textPlaceholder"),

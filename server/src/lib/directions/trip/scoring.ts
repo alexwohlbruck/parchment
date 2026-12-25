@@ -31,17 +31,6 @@ export function scoreTrip(trip: TripResponse, referenceTime: string): TripScore 
  *  must save about 3.3 minutes per dollar to beat a free alternative. */
 export const VALUE_OF_TIME_SEC_PER_DOLLAR = 200
 
-/**
- * Trip duration with monetary cost folded in as equivalent seconds
- * (generalized cost). This is what balanced ranking should compare:
- * paying $7.86 for a shared bike to arrive 5 minutes earlier is a bad
- * trade at any reasonable value of time, even though both raw dimensions
- * ("faster" and "only ~$8") look acceptable in isolation.
- */
-export function generalizedDurationSec(trip: TripResponse): number {
-  return trip.tripStats.totalDuration + costPenaltySec(trip)
-}
-
 /** Money, the extra fare a street transfer implies, and likely missed connections, as equivalent seconds. */
 export function costPenaltySec(trip: TripResponse): number {
   const streetTransfers = trip.segments.filter((s) => s.streetTransfer).length
@@ -53,22 +42,28 @@ export function costPenaltySec(trip: TripResponse): number {
 }
 
 /**
+ * Generalized duration counted from the reference time, so waiting for a
+ * late departure costs as much as riding. Never less than the trip itself.
+ */
+export function arrivalCostSec(trip: TripResponse, referenceTime?: string): number {
+  const arrivalOffset =
+    (new Date(trip.latestEndTime).getTime() -
+      new Date(referenceTime ?? NaN).getTime()) /
+    1000
+  const duration = trip.tripStats.totalDuration
+  return (
+    (Number.isFinite(arrivalOffset) ? Math.max(arrivalOffset, duration) : duration) +
+    costPenaltySec(trip)
+  )
+}
+
+/**
  * Time score: based on arrival offset from the requested departure time,
  * rather than raw duration, so trips with long waits (transit not leaving
  * for six hours) are penalized. For street modes the two are about equal.
  */
 export function scoreTime(trip: TripResponse, referenceTime: string): number {
-  const refMs = new Date(referenceTime).getTime()
-  const arrMs = new Date(trip.latestEndTime).getTime()
-  const arrivalOffset = (arrMs - refMs) / 1000
-
-  // Use the greater of arrival offset and duration. Arrival offset is
-  // normally ≥ duration, but if clocks or planning times are slightly
-  // off we never want the score to be *better* than raw duration implies.
-  // Monetary cost is added as equivalent time (generalized cost).
-  const effective =
-    Math.max(arrivalOffset, trip.tripStats.totalDuration) +
-    costPenaltySec(trip)
+  const effective = arrivalCostSec(trip, referenceTime)
   if (effective <= 0) return 1
 
   // Ratio-preserving: trips ≤10 min all score 1.0. Longer trips scale

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -27,6 +28,7 @@ import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.mapstyle.MapProjection
+import app.parchment.lib.power.PowerSaver
 import app.parchment.lib.shortcuts.ShortcutAction
 import app.parchment.lib.streetview.ControlVisibility
 import app.parchment.router.AppNavigator
@@ -73,6 +75,7 @@ private val GRID_SNAP_LABELS = mapOf(
 fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Command> {
     val container = LocalAppContainer.current
     val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
     val t = rememberTranslate()
     val askOffered = rememberAskOffered()
     val wide = LocalLayoutMode.current.wide
@@ -84,6 +87,7 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
         val mapStore = container.mapStore
         val themeStore = container.themeStore
         val appStore = container.appStore
+        val powerStore = container.powerStore
         fun settings() = mapStore.settings.value
         fun shown(on: Boolean) = t("palette.toggleState.${if (on) "shown" else "hidden"}")
         fun optional(key: String) = t(key).takeIf { it != key }
@@ -143,7 +147,7 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
             command(CommandId.OPEN_HOTKEYS_MENU, R.drawable.ic_info) { (context as? Activity)?.requestShowKeyboardShortcuts() },
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) command(
                 CommandId.UPDATE_LANGUAGE, R.drawable.ic_translate,
-                argument = argument(CommandId.UPDATE_LANGUAGE, "language", selected = { appLocaleTag(context.resources.configuration.locales[0]) }) {
+                argument = argument(CommandId.UPDATE_LANGUAGE, "language", selected = { appLocaleTag(locale) }) {
                     APP_LANGUAGES.map { (tag, name) -> ArgumentOption(tag, name) }
                 },
             ) { tag -> tag?.let { setAppLanguage(context, it) } } else null,
@@ -186,6 +190,12 @@ fun rememberCommands(navigator: AppNavigator, onSignOut: () -> Unit): List<Comma
                     UnitSystem.entries.map { ArgumentOption(it.id, t("settings.behavior.units.${it.id}")) }
                 },
             ) { id -> UnitSystem.from(id)?.let(appStore::setUnitSystem) },
+            command(
+                CommandId.BATTERY_SAVER, R.drawable.ic_eco,
+                argument = argument(CommandId.BATTERY_SAVER, "level", selected = { powerStore.choice.value.id }) {
+                    PowerSaver.entries.map { ArgumentOption(it.id, t("settings.behavior.batterySaver.values.${it.id}")) }
+                },
+            ) { id -> PowerSaver.from(id)?.let(powerStore::setChoice) },
             command(CommandId.SIGN_OUT, R.drawable.ic_logout) { onSignOut() }.takeIf { signedIn },
         ).sortedBy { CommandId.ORDER.indexOf(it.id) }
     }

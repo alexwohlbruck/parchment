@@ -16,14 +16,15 @@ const TILE_CACHE_CONTROL = 'private, max-age=2592000, immutable'
 
 const manifestSchema = t.Object({
   version: t.String({ description: 'The watch styles and map data this tile set was drawn from. Part of every tile path.' }),
-  variants: t.Array(t.String(), { description: '`watch-light` and `watch-dark`.' }),
+  variants: t.Array(t.String(), { description: 'The standard map, `watch-light` and `watch-dark`, and the topographic map, `outdoors-light` and `outdoors-dark`, with `-ft` copies labelling heights in feet.' }),
   tileSize: t.Number({ description: 'Points per tile side.' }),
   scales: t.Array(t.Number(), { description: 'Pixels per point the server renders: 1 or 2.' }),
   minZoom: t.Number(),
   maxZoom: t.Number(),
   template: t.String({ description: 'Tile path with `{version}`, `{variant}`, `{scale}`, `{z}`, `{x}` and `{y}`.' }),
   background: t.Record(t.String(), t.String(), { description: 'Hex colour per variant, drawn where no tile has loaded yet.' }),
-  attribution: t.String(),
+  attribution: t.String({ description: 'The OpenStreetMap credit alone, for older watch apps.' }),
+  credits: t.Array(t.String(), { description: 'Every credit the tiles need, one entry each.' }),
 })
 
 const errors = {
@@ -107,7 +108,7 @@ const app = new Elysia({ prefix: '/tiles/raster' })
     {
       params: t.Object({
         version: t.String({ description: 'The manifest\'s `version`. Any other answers 301 to the current one.' }),
-        variant: t.String({ description: '`watch-light` or `watch-dark`.' }),
+        variant: t.String({ description: 'A manifest variant, such as `watch-light` or `outdoors-dark-ft`.' }),
         scale: t.String({ description: '`1` (256 px) or `2` (512 px).' }),
         z: t.String({ description: 'Zoom, 0–18.' }),
         x: t.String(),

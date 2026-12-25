@@ -147,7 +147,7 @@ fun isThreadExpired(thread: AskThread, keepDays: Int, now: Long) = keepDays > 0 
 
 /** `threadGroups`: by how long ago each was last used, in local calendar days, newest first. */
 fun threadGroups(threads: List<AskThread>, now: Long, zone: ZoneId = ZoneId.systemDefault()): List<Pair<AskThreadGroup, List<AskThread>>> {
-    val today = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).atStartOfDay(zone).toInstant().toEpochMilli()
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
     fun group(at: Long) = when {
         at >= today -> AskThreadGroup.Today
         at >= today - DAY_MS -> AskThreadGroup.Yesterday

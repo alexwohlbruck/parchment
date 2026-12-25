@@ -6,7 +6,7 @@ import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.time.formatDurationParts
 import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
-import app.parchment.types.MapBounds
+import app.parchment.lib.map.camera.Rect
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -109,11 +109,15 @@ class TripTimelineTest {
 
     @Test
     fun `a trip that already fills the view stays put`() {
-        val view = MapBounds(north = 41.0, south = 40.0, east = -73.0, west = -74.0)
-        assertTrue(boundsFillView(GeometryBounds(40.2, -73.9, 40.9, -73.5), view))
-        assertFalse(boundsFillView(GeometryBounds(40.2, -73.9, 41.2, -73.5), view))
-        assertFalse(boundsFillView(GeometryBounds(40.5, -73.6, 40.6, -73.5), view))
-        assertFalse(boundsFillView(GeometryBounds(40.2, -73.9, 40.9, -73.5), null))
+        val view = Rect(0.0, 0.0, 1000.0, 800.0)
+        assertTrue(boxFillsView(Rect(100.0, 100.0, 600.0, 300.0), view))
+        assertFalse(boxFillsView(Rect(100.0, -50.0, 600.0, 300.0), view))
+        assertFalse(boxFillsView(Rect(100.0, 100.0, 200.0, 100.0), view))
+    }
+
+    @Test
+    fun `a trip under the side panel is not framed`() {
+        assertFalse(boxFillsView(Rect(100.0, 100.0, 600.0, 300.0), Rect(400.0, 0.0, 1200.0, 800.0)))
     }
 
     @Test

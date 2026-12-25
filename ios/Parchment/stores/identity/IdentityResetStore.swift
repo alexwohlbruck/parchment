@@ -27,7 +27,7 @@ final class IdentityResetStore {
         self.scope = scope
     }
 
-    func stepUp(email: Bool = false) async throws -> IdentityResetService.StepUp {
+    func stepUp(email: Bool = false) async throws -> StepUpService.Challenge {
         guard let account = scope.current else { throw IdentityStore.Failure.noAccount }
         return try await service.stepUp(email: email, server: account.server)
     }
@@ -36,7 +36,7 @@ final class IdentityResetStore {
         guard let account = scope.current else { throw IdentityStore.Failure.noAccount }
         do {
             try await service.reset(code: code, passkey: passkey, server: account.server)
-        } catch ApiError.status(401, _) {
+        } catch ApiError.status(403, _) {
             throw Failure.verify
         } catch {
             throw Failure.server((error as? ApiError)?.message)

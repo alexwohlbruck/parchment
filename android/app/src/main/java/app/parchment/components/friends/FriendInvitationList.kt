@@ -1,5 +1,9 @@
 package app.parchment.components.friends
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.components.moderation.ContentActionsMenu
+import app.parchment.lib.moderation.ReportTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -7,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,8 +40,11 @@ fun LazyListScope.invitationGroup(incoming: Boolean, invitations: List<FriendInv
 }
 
 @Composable
-private fun InvitationGroup(incoming: Boolean, invitations: List<FriendInvitation>, ourDomain: String, modifier: Modifier) {
+private fun InvitationGroup(incoming: Boolean, all: List<FriendInvitation>, ourDomain: String, modifier: Modifier) {
     val container = LocalAppContainer.current
+    val blocks by container.blocksStore.blocks.collectAsStateWithLifecycle()
+    val reported by container.blocksStore.reported.collectAsStateWithLifecycle()
+    val invitations = all.filterNot { incoming && container.blocksStore.isHidden(ReportTarget.user(it.fromHandle), blocks, reported) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val busy = remember { mutableStateMapOf<String, Boolean>() }
@@ -62,12 +69,13 @@ private fun InvitationGroup(incoming: Boolean, invitations: List<FriendInvitatio
         handleRow(invitation.otherHandle, ourDomain, trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (incoming) {
+                    ContentActionsMenu(ReportTarget.user(invitation.fromHandle), t("moderation.reportUser", mapOf("name" to invitation.fromHandle)))
                     OutlinedIconButton(onClick = { act(invitation, store::reject) }, enabled = !working) {
                         Icon(painterResource(R.drawable.ic_close), contentDescription = t("friends.decline"), modifier = Modifier.size(20.dp))
                     }
                     Button(onClick = { act(invitation, store::accept) }, enabled = !working) { Text(t("friends.accept")) }
                 } else {
-                    OutlinedButton(onClick = { act(invitation, store::cancel) }, enabled = !working) { Text(t("friends.cancel")) }
+                    FilledTonalButton(onClick = { act(invitation, store::cancel) }, enabled = !working) { Text(t("friends.cancel")) }
                 }
             }
         })

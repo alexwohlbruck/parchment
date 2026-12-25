@@ -27,6 +27,11 @@ describe('placeTypeLabel', () => {
     expect(placeTypeLabel({ place: 'suburb' })).toBe('Neighborhood')
   })
 
+  test('a boundary=place with its place=* left on the label node is a neighbourhood', () => {
+    expect(placeTypeLabel({ boundary: 'place', type: 'boundary', name: 'Lower East Side' })).toBe('Neighborhood')
+    expect(placeTypeLabel({ boundary: 'place', place: 'village' })).toBe('Village')
+  })
+
   test('postal codes and localized labels', () => {
     expect(placeTypeLabel({ boundary: 'postal_code', postal_code: '10997' })).toBe('Postal code')
     expect(placeTypeLabel({ boundary: 'administrative', border_type: 'state' }, 'es-ES')).toBe('Estado')

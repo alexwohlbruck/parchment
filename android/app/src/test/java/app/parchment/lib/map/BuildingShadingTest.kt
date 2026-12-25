@@ -46,6 +46,16 @@ class BuildingShadingTest {
         assertEquals(ShadowMode.Tilted, ShadowMode.from("tilted"))
     }
 
+    @Test fun `developer levers replace the tuning before scaling`() {
+        val tuned = buildingShading(controls, "light", "charlotte", ShadowMode.Always, noon, 14.0, 2.0, 1.0,
+            ShadeOverrides(levers = mapOf("edgeWidth" to 1.0, "strength" to 0.6), groundEffects = false, lightIntensity = 0.4))!!
+        assertEquals(2.0, tuned.tuning.edgeWidth!!, 1e-9)
+        assertEquals(0.6, tuned.tuning.strength!!, 0.0)
+        assertEquals(0.4, tuned.light.intensity, 0.0)
+        assertEquals(false, tuned.groundEffects)
+        assertEquals(1.9, shadingTuning(controls, "light", "charlotte")!!.levers()["edgeWidth"]!!, 1e-9)
+    }
+
     @Test fun `has no shading for an unknown flavor`() {
         assertNull(buildingShading(controls, "sepia", "charlotte", ShadowMode.Always, noon, null, 1.0, 1.0))
     }

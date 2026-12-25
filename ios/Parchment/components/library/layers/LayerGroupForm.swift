@@ -25,7 +25,7 @@ struct LayerGroupForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section("layers.groups.fields.name") {
                     TextField("layers.groups.fields.namePlaceholder", text: $name)
                         .submitLabel(.done)
@@ -49,13 +49,8 @@ struct LayerGroupForm: View {
             .navigationTitle(isCreating ? "layers.groups.create" : "layers.groups.edit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("general.save", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving) { save() }
             }
         }
         .interactiveDismissDisabled(isSaving)

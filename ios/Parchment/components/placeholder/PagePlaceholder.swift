@@ -13,10 +13,10 @@ struct PagePlaceholder: View {
                 .font(.title.weight(.bold))
             ComingSoon(details: route.debugParams)
             Button("notFound.action", systemImage: "arrow.left") { router.home() }
-                .buttonStyle(.bordered)
+                .actionButton()
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground))
+        .surfaceBackground()
     }
 }

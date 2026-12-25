@@ -35,7 +35,7 @@ struct SignInForm: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .disabled(!emailValid || sending)
 
             if passkeysAvailable {
@@ -49,7 +49,7 @@ struct SignInForm: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .disabled(awaitingPasskey)
             }
 
@@ -111,7 +111,7 @@ struct SignInForm: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 50)
         }
-        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard(cornerRadius: 16)
     }
 
     private var divider: some View {

@@ -9,6 +9,8 @@ struct AccountMenu: View {
     @State private var confirmingSignOut = false
     @State private var showingWords = false
     @State private var showingFeedback = false
+    @State private var showingHotkeys = false
+    @State private var browser: BrowserPage?
 
     private let auth = AuthStore.shared
     private let identity = IdentityStore.shared
@@ -16,40 +18,14 @@ struct AccountMenu: View {
 
     var body: some View {
         Menu {
-            if identity.isReminderDue {
-                Section {
-                    Button("settings.identity.recoveryKey.hint.title", systemImage: "key.fill") { showingWords = true }
-                    Button("settings.identity.recoveryKey.hint.later", systemImage: "clock") { identity.snoozeReminder() }
-                }
-            }
-            if let me = auth.me {
-                Section {
-                    Button { router.push(.settings) } label: {
-                        Text(verbatim: me.name)
-                        Text(verbatim: me.email)
-                        if let avatar = Avatar(image: auth.picture, initials: me.initials, size: 32).rendered() {
-                            Image(uiImage: avatar)
-                        }
-                    }
-                }
-            }
-
-            Button("settings.title", systemImage: "gear") { router.push(.settings) }
-            if IntegrationsStore.shared.isFeedbackActive {
-                Button("feedback.title", systemImage: "exclamationmark.bubble") { showingFeedback = true }
-            }
-
-            Section {
-                Button { AboutStore.shared.isOpen = true } label: {
-                    Text("about.title")
-                    Text(verbatim: "v\(AppInfo.version)")
-                    Image(systemName: "info.circle")
-                }
-            }
-
-            Section {
-                Button("palette.commands.signOut.name", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    confirmingSignOut = true
+            let sections = AccountMenuItems.sections(router: router, actions: AccountMenuActions(
+                recoveryWords: { showingWords = true }, feedback: { showingFeedback = true }, shortcuts: { showingHotkeys = true },
+                open: { browser = BrowserPage(url: $0) }, signOut: { confirmingSignOut = true }))
+            ForEach(sections) { section in
+                if let title = section.title {
+                    Section(title) { rows(section.items) }
+                } else {
+                    Section { rows(section.items) }
                 }
             }
         } label: {
@@ -59,11 +35,31 @@ struct AccountMenu: View {
                 }
         }
         .menuOrder(.fixed)
+        // A Mac button-style menu hands its label to AppKit as an image at the photo's own size (a 256 px photo drew a
+        // 280 pt square over the map); a plain button keeps SwiftUI drawing it at `size`.
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("settings.account.title"))
         .accessibilityValue(identity.isReminderDue ? Text("settings.identity.recoveryKey.hint.title") : Text(verbatim: ""))
         .signOutConfirmation(isPresented: $confirmingSignOut)
         .sheet(isPresented: $showingWords) { RecoveryWordsSheet(mode: .view) }
         .sheet(isPresented: $showingFeedback) { FeedbackSheet() }
+        .sheet(isPresented: $showingHotkeys) { HotkeysSheet() }
+        .fullScreenCover(item: $browser) { SafariView(url: $0.url).ignoresSafeArea() }
+        .task { await AccountMenuItems.refresh() }
+    }
+
+    private func rows(_ items: [AccountMenuItem]) -> some View {
+        ForEach(items) { item in
+            Button(role: item.destructive ? .destructive : nil, action: item.action) {
+                Text(verbatim: item.title)
+                if let subtitle = item.subtitle { Text(verbatim: subtitle) }
+                if let image = item.image {
+                    Image(uiImage: image)
+                } else if let systemImage = item.systemImage {
+                    Image(systemName: systemImage)
+                }
+            }
+        }
     }
 
     /// Sits on the circle's edge at 45°, ringed in the sheet's background so it reads as a badge, not a stray dot.
@@ -74,7 +70,7 @@ struct AccountMenu: View {
             .fill(.red)
             .frame(width: diameter, height: diameter)
             .padding(2)
-            .background(.background, in: .circle)
+            .background(Color.knockout, in: .circle)
             .offset(x: -inset + 2, y: inset - 2)
     }
 

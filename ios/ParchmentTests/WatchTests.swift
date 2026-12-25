@@ -243,7 +243,7 @@ struct WatchTravelTimeTests {
         #expect(WatchTravelTime.none.text == nil)
         #expect(WatchTravelTime.none.spoken(name: "Home") == "Home")
         let time = WatchTravelTime.duration(720, mode: "walking")
-        #expect(time.spoken(name: "Home") == "Home, \(DurationFormat.short(720))")
+        #expect(time.spoken(name: "Home") == "Home, \(DurationFormat.long(720))")
     }
 }
 
@@ -300,9 +300,9 @@ struct WatchServiceTests {
         ]}
         """#
         let (api, _) = StubServer.client { _ in .init(json: plan) }
-        let route = try #require(try await WatchRouteService.route(from: here, to: WatchDestination(name: "Work", coordinates: here),
-                                                                   mode: "walking", api: api))
-        #expect(route.plan.duration == 14 * 60)
+        let routes = try await WatchRouteService.routes(from: here, to: WatchDestination(name: "Work", coordinates: here), mode: "walking", api: api)
+        #expect(routes.map(\.plan.duration) == [14 * 60.0, 30 * 60.0])
+        let route = try #require(routes.first)
         #expect(route.steps.map(\.maneuver) == ["straight", "right", "arrive"])
         #expect(route.steps[1].text == "Turn right onto Park Ave")
         #expect(route.steps[1].distance == 420)
@@ -310,7 +310,7 @@ struct WatchServiceTests {
 
     @Test func noTripsIsNoRoute() async throws {
         let (api, _) = StubServer.client { _ in .init(json: #"{"trips":[]}"#) }
-        #expect(try await WatchRouteService.route(from: here, to: WatchDestination(name: "Work", coordinates: here), mode: "walking", api: api) == nil)
+        #expect(try await WatchRouteService.routes(from: here, to: WatchDestination(name: "Work", coordinates: here), mode: "walking", api: api).isEmpty)
     }
 }
 

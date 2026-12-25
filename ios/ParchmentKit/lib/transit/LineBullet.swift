@@ -44,7 +44,7 @@ public nonisolated struct BulletIndex: Sendable {
     public func bullet(routeId: String, shortName: String?, longName: String?, color: String?, textColor: String?, type: RouteType.Value?,
                        at point: Coordinates?) -> LineBullet {
         let feeds = point.map(feeds(at:)) ?? Array(routes.keys)
-        let curated = PortolanBullets.bullet(routeId: routeId, feeds: feeds, indexes: routes, routeType: type, name: shortName?.nilIfEmpty ?? longName)
+        let curated = PortolanBullets.bullet(routeId: routeId, feeds: feeds, indexes: routes, routeType: type, names: [shortName, longName])
         return LineBullet.resolve(shortName: shortName, longName: longName, color: color, textColor: textColor, type: type, curated: curated)
     }
 

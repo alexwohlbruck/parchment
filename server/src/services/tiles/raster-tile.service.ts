@@ -9,6 +9,8 @@ import {
   RASTER_SCALES,
   RASTER_TEMPLATE,
   RASTER_TILE_SIZE,
+  rasterAttribution,
+  rasterCredits,
   rasterTilePath,
   type RasterFormat,
   type RasterTile,
@@ -18,7 +20,6 @@ import type { RasterManifest } from '../../types/raster-tile.types'
 const RENDER_HOST = () => process.env.RENDER_HOST || 'http://parchment-render:5002'
 const MANIFEST_TTL_MS = 30_000
 const TILE_TIMEOUT_MS = 20_000
-export const RASTER_ATTRIBUTION = '© OpenStreetMap contributors'
 
 interface RenderManifest {
   version: string
@@ -57,7 +58,8 @@ export async function getRasterManifest(): Promise<RasterManifest | null> {
     maxZoom: RASTER_MAX_ZOOM,
     template: RASTER_TEMPLATE,
     background: Object.fromEntries(Object.entries(manifest.background).filter((entry): entry is [string, string] => !!entry[1])),
-    attribution: RASTER_ATTRIBUTION,
+    attribution: rasterAttribution(manifest.variants),
+    credits: rasterCredits(manifest.variants),
   }
 }
 

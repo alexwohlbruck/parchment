@@ -29,7 +29,7 @@ struct GuidanceSummary: View {
             Button(role: .destructive, action: onEnd) {
                 Text("guidance.exitShort").font(.headline).frame(minWidth: 64)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .tint(.red)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
@@ -47,6 +47,8 @@ struct GuidanceSummary: View {
 /// The sheet once arrived (`ArrivalPanel.vue`): a flag tile, where and when, Continue to the next leg, and Done.
 struct ArrivalPanel: View {
     let store: GuidanceStore
+    let hasNextLeg: Bool
+    let onContinue: () -> Void
     let onDone: () -> Void
 
     @Environment(\.locale) private var locale
@@ -73,13 +75,13 @@ struct ArrivalPanel: View {
                     Button { store.startRoam(mode) } label: {
                         Text(t("guidance.free.keepGoing.\(mode.rawValue)")).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                } else if store.nextLeg != nil {
-                    Button { store.continueToNextLeg() } label: { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
+                } else if hasNextLeg {
+                    Button(action: onContinue) { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
+                        .actionButton(.primary)
                 }
                 Button(action: onDone) { Text("guidance.arrival.done").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             }
             .controlSize(.large)
             .buttonBorderShape(.capsule)
@@ -102,7 +104,7 @@ struct HandoffCard: View {
             }
             Spacer(minLength: 0)
             Button("guidance.handoff.go", action: onGo)
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .buttonBorderShape(.capsule)
         }
         .padding(16)

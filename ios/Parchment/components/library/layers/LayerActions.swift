@@ -84,32 +84,28 @@ struct LayerRow: View {
     /// Layers inside a group follow the group's switch.
     var showsSwitch = true
     let menu: LayerMenuItems
+    var open: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 10) {
-            ItemIcon(item.icon ?? LucideIcon.fallback, iconPack: .lucide, color: .cobalt, size: .sm, variant: .ghost)
-            Text(verbatim: item.name).lineLimit(1)
-            if item.isCustom {
-                Circle().fill(Theme.primary).frame(width: 6, height: 6)
-                    .accessibilityLabel(Text("layers.badges.custom"))
+        OpenableRow(open: open) {
+            HStack(spacing: 10) {
+                ItemIcon(item.icon ?? LucideIcon.fallback, iconPack: .lucide, color: .cobalt, size: .sm, variant: .ghost)
+                Text(verbatim: item.name).lineLimit(1)
+                if item.isCustom {
+                    Circle().fill(Theme.primary).frame(width: 6, height: 6)
+                        .accessibilityLabel(Text("layers.badges.custom"))
+                }
+                if let count {
+                    Text(count, format: .number)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(.fill.tertiary, in: .capsule)
+                }
             }
-            if let count {
-                Text(count, format: .number)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(.fill.tertiary, in: .capsule)
-            }
-            Spacer(minLength: 0)
-            Menu { menu } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 28, height: 28)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("general.more"))
+        } trailing: {
+            MoreMenu(width: 28) { menu }
             if showsSwitch {
                 Toggle(isOn: Binding(get: { showInSelector }, set: { show in menu.actions.run { await $0.setShowInSelector(item, show) } })) {
                     Text(verbatim: item.name)
@@ -117,7 +113,6 @@ struct LayerRow: View {
                 .labelsHidden()
             }
         }
-        .frame(minHeight: 44)
         .contextMenu { menu }
     }
 

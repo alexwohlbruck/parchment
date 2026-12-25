@@ -1,5 +1,7 @@
 package app.parchment.components.guidance
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +26,7 @@ import app.parchment.lib.guidance.segmentAt
 import app.parchment.lib.guidance.shouldCheckAlternatives
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.services.guidance.RerouteService
-import app.parchment.services.guidance.canReroute
+import app.parchment.lib.guidance.canReroute
 import app.parchment.stores.guidance.GuidanceStatus
 import app.parchment.stores.guidance.GuidanceStore
 import app.parchment.stores.guidance.RouteOfferEvent
@@ -128,7 +130,7 @@ fun rememberAlternativeRoutes(store: GuidanceStore, canvas: MapCanvasState, serv
             store.publishOffer(null)
         }
     }
-    LaunchedEffect(store.state.value.route) { routes.show(null) }
+    LaunchedEffect(store, routes) { store.state.map { it.route }.distinctUntilChanged().collect { routes.show(null) } }
     LaunchedEffect(routes) {
         while (true) {
             delay(ALTERNATIVES_CHECK_INTERVAL_MS)
@@ -145,7 +147,7 @@ private suspend fun check(store: GuidanceStore, service: RerouteService): RouteO
 }
 
 /** Other ways to finish the segment being followed; [gated] holds back on short stretches or near a turn, as offers do. */
-private suspend fun candidates(store: GuidanceStore, service: RerouteService, gated: Boolean): RouteChoices? {
+internal suspend fun candidates(store: GuidanceStore, service: RerouteService, gated: Boolean): RouteChoices? {
     val state = store.state.value
     val route = state.route ?: return null
     val progress = state.progress ?: return null

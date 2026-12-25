@@ -1,5 +1,10 @@
 package app.parchment.views.offline
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
+import app.parchment.components.ui.LucideIcon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -69,6 +74,8 @@ fun OfflineMaps(@Suppress("UNUSED_PARAMETER") route: Route) {
     val percents by store.percents.collectAsStateWithLifecycle()
     val freeBytes by store.freeBytes.collectAsStateWithLifecycle()
     val overlay by store.overlay.collectAsStateWithLifecycle()
+    val watches by container.watchLink.watches.collectAsStateWithLifecycle()
+    val toWatch by container.watchLink.offlineToWatch.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<OfflineRegion?>(null) }
     var deleting by remember { mutableStateOf<OfflineRegion?>(null) }
     var pickingDate by remember { mutableStateOf<OfflineRegion?>(null) }
@@ -123,6 +130,14 @@ fun OfflineMaps(@Suppress("UNUSED_PARAMETER") route: Route) {
         } else {
             LazyColumn(Modifier.weight(1f), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
                 items(regions, key = { it.id }) { region -> RegionRow(region, percents[region.id] ?: store.percent(region), actions) }
+                if (watches.isNotEmpty()) item(key = "watch") {
+                    ListItem(
+                        headlineContent = { Text(t("watch.offline.syncToWatch")) },
+                        leadingContent = { LucideIcon("Watch", 20.dp) },
+                        trailingContent = { Switch(checked = toWatch, onCheckedChange = null) },
+                        modifier = Modifier.toggleable(toWatch, role = Role.Switch, onValueChange = container.watchLink::setOfflineToWatch),
+                    )
+                }
                 val used = regions.sumOf { it.bytes }
                 if (used > 0) item(key = "storage") {
                     Text(

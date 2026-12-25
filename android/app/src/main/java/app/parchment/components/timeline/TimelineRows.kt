@@ -1,5 +1,7 @@
 package app.parchment.components.timeline
 
+import app.parchment.components.ui.baseContainer
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +43,7 @@ import app.parchment.lib.directions.getTravelModeColor
 import app.parchment.lib.time.formatDurationCompact
 import app.parchment.lib.timeline.TimelineDays
 import app.parchment.lib.timeline.TimelineRide
+import app.parchment.lib.timeline.TimelineFlight
 import app.parchment.lib.timeline.TimelineSegmentMode
 import app.parchment.lib.timeline.TimelineSummary
 import app.parchment.types.LocationHistorySegment
@@ -84,7 +88,7 @@ fun TimelineStopRow(stop: LocationHistoryStop, dayKey: String, onClick: () -> Un
     val start = TimelineDays.parse(stop.startTime)
     val end = TimelineDays.parse(stop.endTime)
     val times = listOfNotNull(start?.let { TimelineDays.startLabel(it, dayKey, is24) }, end?.let { TimelineDays.timeLabel(it, is24) }).joinToString(" – ")
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
+    val surface = MaterialTheme.colorScheme.baseContainer
     Box(modifier) {
         RailRow(onClick, glyph = {
             Box(Modifier.size(14.dp).background(surface, CircleShape), contentAlignment = Alignment.Center) {
@@ -110,10 +114,12 @@ fun TimelineStopRow(stop: LocationHistoryStop, dayKey: String, onClick: () -> Un
 @Composable
 fun TimelineSegmentRow(segment: LocationHistorySegment, dayKey: String, metric: Boolean, modifier: Modifier = Modifier) {
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
+    val surface = MaterialTheme.colorScheme.baseContainer
     val start = TimelineDays.parse(segment.startTime)?.let { TimelineDays.startLabel(it, dayKey, is24) }
     val distance = TimelineDays.formatDistance(segment.distance, metric)
     val ride = TimelineRide.of(segment)
+    val flight = TimelineFlight.of(segment)
+    val mode = TimelineSegmentMode.of(segment.mode)
     Box(modifier) {
         RailRow(null, glyph = {
             Box(Modifier.background(surface).padding(vertical = 2.dp)) {
@@ -123,8 +129,11 @@ fun TimelineSegmentRow(segment: LocationHistorySegment, dayKey: String, metric: 
             if (ride != null) {
                 RideTitle(ride)
             } else {
+                val ends = flight?.let { mapOf("from" to it.from, "to" to it.to) }
+                val flightLabel = ends?.let { t("timeline.flight.label", it) }
                 Text(
-                    t("timeline.modes.${TimelineSegmentMode.of(segment.mode).key}", mapOf("distance" to distance)),
+                    ends?.let { t("timeline.ride.stations", it) } ?: t("timeline.modes.${mode.key}", mapOf("distance" to distance)),
+                    modifier = flightLabel?.let { label -> Modifier.semantics { contentDescription = label } } ?: Modifier,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -132,7 +141,7 @@ fun TimelineSegmentRow(segment: LocationHistorySegment, dayKey: String, metric: 
                 )
             }
             Text(
-                listOfNotNull(start, compactDuration(segment.duration), distance.takeIf { ride != null }).joinToString(" · "),
+                listOfNotNull(start, compactDuration(segment.duration), distance.takeIf { ride != null || mode == TimelineSegmentMode.Flight }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = TABULAR),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -168,7 +177,7 @@ fun TimelineDayHeader(title: String, summary: TimelineSummary, metric: Boolean) 
         summary.distance.takeIf { it > 0 }?.let { TimelineDays.formatDistance(it, metric) },
     ).joinToString(" · ")
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).heightIn(min = 40.dp).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.baseContainer).heightIn(min = 40.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -183,7 +192,7 @@ fun TimelineTotals(summary: TimelineSummary, metric: Boolean, modifier: Modifier
     Card(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer),
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             Total(summary.places.toString(), t("timeline.stats.places"))

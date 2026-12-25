@@ -17,7 +17,7 @@ struct ConnectOpenRouterView: View {
                     Label("ask.connect.failed", systemImage: "exclamationmark.triangle")
                 } actions: {
                     Button("ask.locked.addKey") { router.replace(with: .integrations(focus: "openrouter")) }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                         .controlSize(.small)
                 }
             } else {
@@ -25,7 +25,7 @@ struct ConnectOpenRouterView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle("ask.connect.action")
+        .pageBar(title: Text("ask.connect.action"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await connect() }
     }

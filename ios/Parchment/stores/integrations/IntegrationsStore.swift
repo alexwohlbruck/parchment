@@ -14,6 +14,8 @@ final class IntegrationsStore: AccountScoped {
 
     private(set) var records: [ConfiguredIntegration] = []
     private(set) var degraded: Set<String> = []
+    /// The list is an answer, from the server or the last one cached, rather than nothing loaded yet.
+    private(set) var isSettled = false
 
     @ObservationIgnored private var account: AccountSession?
     @ObservationIgnored private var opened: (envelope: String, seed: Data, credentials: DawarichCredentials?)?
@@ -60,11 +62,17 @@ final class IntegrationsStore: AccountScoped {
 
     /// The configured list as the server last sent it; only the user's sealed configs reach the disk.
     func update(_ records: [ConfiguredIntegration]) {
+        isSettled = true
         guard records != self.records else { return }
         self.records = records
         opened = nil
         guard let account else { return }
         Task { try? await account.database.setDocument(Key.configurations, records) }
+    }
+
+    /// The server couldn't be asked; what's held is all there will be until it can.
+    func settle() {
+        isSettled = true
     }
 
     func markDegraded(_ integrationId: String) {
@@ -84,6 +92,7 @@ final class IntegrationsStore: AccountScoped {
         self.account = account
         if records.isEmpty, let cached = try? await account.database.document(Key.configurations, as: [ConfiguredIntegration].self) {
             records = cached
+            isSettled = true
         }
         degraded = Set((try? await account.database.document(Key.degraded, as: [String].self)) ?? [])
         #if DEBUG
@@ -94,6 +103,7 @@ final class IntegrationsStore: AccountScoped {
     func close() {
         account = nil
         records = []
+        isSettled = false
         degraded = []
         opened = nil
     }

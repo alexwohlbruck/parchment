@@ -27,40 +27,45 @@ struct WeatherControl: View {
 
     private var imperial: Bool { app.unitSystem == .imperial }
 
+    /// The condition in colour beside the temperature, the air quality under it, on the map controls' glass and height.
     private func chip(_ weather: WeatherData) -> some View {
         Button { details = Shown(weather: weather) } label: {
-            VStack(spacing: 2) {
-                HStack(spacing: 4) {
-                    Image(systemName: WeatherGlyph.of(condition: weather.condition, description: weather.conditionDescription,
-                                                      icon: weather.conditionIcon).symbol)
-                        .symbolRenderingMode(.hierarchical)
-                        .scaledFont(15, weight: .medium, relativeTo: .subheadline, cap: .xxxLarge)
+            HStack(spacing: 6) {
+                Image(systemName: WeatherGlyph.of(condition: weather.condition, description: weather.conditionDescription,
+                                                  icon: weather.conditionIcon).symbol)
+                    .symbolRenderingMode(.multicolor)
+                    .scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
+                VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: WeatherUnits.degrees(weather.temperature, imperial: imperial))
-                        .scaledFont(15, weight: .bold, relativeTo: .subheadline, cap: .xxxLarge)
+                        .scaledFont(15, weight: .semibold, relativeTo: .subheadline, cap: .xxxLarge)
                         .monospacedDigit()
-                }
-                if let quality = weather.airQuality {
-                    HStack(spacing: 3) {
-                        Text(LocalizedStringKey(AirQualityLabel.levelKey(quality.severity)))
-                            .scaledFont(10, weight: .semibold, relativeTo: .caption2, cap: .xxxLarge)
-                            .foregroundStyle(.secondary)
-                        Circle().fill(AirQualityColor.of(quality.severity)).frame(width: 6, height: 6)
+                    if let quality = weather.airQuality {
+                        HStack(spacing: 3) {
+                            Circle().fill(AirQualityColor.of(quality.severity)).frame(width: 5, height: 5)
+                            Text(LocalizedStringKey(AirQualityLabel.levelKey(quality.severity)))
+                                .scaledFont(10, weight: .medium, relativeTo: .caption2, cap: .xxxLarge)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
             .foregroundStyle(.primary)
-            .frame(minWidth: 36, minHeight: 28)
+            .padding(.leading, 10)
+            .padding(.trailing, 14)
+            .frame(minHeight: MapControlMetrics.size)
+            .contentShape(.capsule)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
-        .tint(.primary)
-        .controlSize(.large)
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .hoverEffect(.highlight)
         .help(Text(verbatim: label(weather)))
         .accessibilityLabel(Text(verbatim: label(weather)))
     }
 
+    private func label(_ weather: WeatherData) -> String { Self.tooltip(weather, imperial: imperial) }
+
     /// The web's tooltip: "overcast clouds, 8°F • Air quality: Good".
-    private func label(_ weather: WeatherData) -> String {
+    static func tooltip(_ weather: WeatherData, imperial: Bool) -> String {
         let unit = imperial ? "°F" : "°C"
         let temperature = WeatherUnits.temperature(weather.temperature, imperial: imperial).map(String.init) ?? "–"
         var text = "\(weather.conditionDescription), \(temperature)\(unit)"

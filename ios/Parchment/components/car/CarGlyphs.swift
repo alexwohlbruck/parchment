@@ -4,8 +4,9 @@ import UIKit
 /// The phone banner's maneuver arrow and lane strip as images for CarPlay's maneuver cards, drawn white for the
 /// guidance green the cards sit on.
 enum CarGlyphs {
-    static func maneuver(_ kind: ManeuverKind, exit: Int? = nil, size: CGFloat = 48) -> UIImage {
-        let glyph = ManeuverIcon.glyph(kind)
+    static func maneuver(_ kind: ManeuverKind, exit: Int? = nil, roundabout: RoundaboutShape? = nil, drivingSide: DrivingSide = .right,
+                         size: CGFloat = 48) -> UIImage {
+        let glyph = ManeuverIcon.glyph(kind, roundabout: roundabout, drivingSide: drivingSide)
         return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { context in
             let cg = context.cgContext
             let scale = size / 24
@@ -27,7 +28,7 @@ enum CarGlyphs {
                 .font: UIFont.systemFont(ofSize: 5 * scale, weight: .bold), .foregroundColor: UIColor.white,
             ])
             let bounds = text.size()
-            text.draw(at: CGPoint(x: 12 * scale - bounds.width / 2, y: 10 * scale - bounds.height / 2))
+            text.draw(at: CGPoint(x: glyph.label.x * scale - bounds.width / 2, y: glyph.label.y * scale - bounds.height / 2))
         }
     }
 

@@ -15,7 +15,7 @@ struct SatelliteImageryPage: View {
         let available = ImageryStack.available(layers.library.layers, photorealistic: Self.photorealistic)
         let stack = map.satelliteImagery.compactMap { id in available.first { $0.id == id } }
         let unused = available.filter { !map.satelliteImagery.contains($0.id) }
-        List {
+        GroupedList {
             if !stack.isEmpty {
                 Section {
                     ForEach(stack, id: \.id) { layer in
@@ -42,7 +42,7 @@ struct SatelliteImageryPage: View {
         }
         .navigationTitle("settings.mapSettings.style.imagery.title")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            BarItem(placement: .primaryAction) {
                 Menu {
                     ForEach(unused, id: \.id) { layer in
                         Button(layer.name) { map.satelliteImagery.append(layer.id) }
@@ -56,7 +56,7 @@ struct SatelliteImageryPage: View {
                 }
             }
             if !stack.isEmpty {
-                ToolbarItem(placement: .primaryAction) { EditButton() }
+                BarItem(placement: .primaryAction) { EditItem() }
             }
         }
     }

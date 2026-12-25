@@ -160,7 +160,7 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
     // Drawn in its curated colour, as its bullet is, when the feed gives the line none of its own.
     val line = remember(state.route, version) {
         state.route?.let { detail ->
-            val curated = portolan.bullet(detail.routeId, detail.stops.firstOrNull()?.point, detail.routeType?.let(RouteTypeValue::Gtfs), detail.routeShortName?.ifEmpty { null } ?: detail.routeLongName)
+            val curated = portolan.bullet(detail.routeId, detail.stops.firstOrNull()?.point, detail.routeType?.let(RouteTypeValue::Gtfs), listOf(detail.routeShortName, detail.routeLongName))
                 ?.color?.ifEmpty { null }
             if (curated == null) detail else detail.copy(routeColor = curated, routeTextColor = bulletTextColor(curated))
         }

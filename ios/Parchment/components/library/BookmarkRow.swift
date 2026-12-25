@@ -14,8 +14,8 @@ struct BookmarkRow<Menu: View>: View {
         Button(action: onOpen) {
             HStack(spacing: 12) {
                 ItemIcon(look: meta.look, size: .md)
-                    .overlay(alignment: .topTrailing) {
-                        if !badges.isEmpty { IconBadges(looks: badges).offset(x: 6, y: -5) }
+                    .overlay(alignment: .bottomTrailing) {
+                        if !badges.isEmpty { IconBadges(looks: badges).offset(x: 4, y: 4) }
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: bookmark.name)
@@ -88,9 +88,8 @@ struct PlaceTypeFilterBar: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, 16)
         }
-        .scrollIndicators(.never)
+        .horizontalStrip()
         .accessibilityLabel(Text("library.collections.filterByType"))
         .sensoryFeedback(.selection, trigger: selected)
     }
@@ -122,7 +121,7 @@ struct CollectionLockedNotice: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("library.entities.collections.lockedNotice.unlock", action: onUnlock)
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .controlSize(.small)
             }
         }

@@ -1,5 +1,8 @@
 package app.parchment.components.place.reviews
 
+import androidx.compose.ui.platform.LocalConfiguration
+import app.parchment.components.moderation.ContentActionsMenu
+import app.parchment.lib.moderation.ReportTarget
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,7 +46,6 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.types.Place
 import java.text.NumberFormat
 import java.time.Instant
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -79,7 +81,12 @@ fun ReviewsSection(place: Place, openUrl: (String) -> Unit, onChanged: suspend (
     val successKey = if (own != null) "place.reviews.form.updated" else "place.reviews.form.posted"
 
     // The person's own review shows apart, so it leaves the list.
-    val reviews = place.reviews.orEmpty().filter { own == null || it.value.id != own.signature }
+    val blocks by container.blocksStore.blocks.collectAsStateWithLifecycle()
+    val reported by container.blocksStore.reported.collectAsStateWithLifecycle()
+    val reviews = place.reviews.orEmpty().filter {
+        (own == null || it.value.id != own.signature) &&
+            !container.blocksStore.isHidden(ReportTarget.review(it, place.id, null), blocks, reported)
+    }
     val rating = place.ratings?.rating?.value
     val reviewCount = place.ratings?.reviewCount?.value ?: 0.0
     val sourceNames = place.sources.associate { it.id to it.name }
@@ -93,7 +100,7 @@ fun ReviewsSection(place: Place, openUrl: (String) -> Unit, onChanged: suspend (
             Text(t("place.reviews.title", emptyMap()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if (rating != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(String.format(Locale.getDefault(), "%.1f", rating * 5), style = MaterialTheme.typography.displaySmall)
+                    Text(String.format(LocalConfiguration.current.locales[0], "%.1f", rating * 5), style = MaterialTheme.typography.displaySmall)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         StarRating(rating)
                         if (reviewCount > 0) {
@@ -143,11 +150,13 @@ fun ReviewsSection(place: Place, openUrl: (String) -> Unit, onChanged: suspend (
                 val review = attributed.value
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (review.rating != null || review.authorName != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            review.rating?.let { StarRating(it, size = 12.dp) }
-                            review.authorName?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        review.rating?.let { StarRating(it, size = 12.dp) }
+                        review.authorName?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
                         }
+                        Spacer(Modifier.weight(1f))
+                        ContentActionsMenu(ReportTarget.review(attributed, place.id, place.name?.value), t("moderation.reportReview"))
                     }
                     Text(review.text, style = MaterialTheme.typography.bodyMedium)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

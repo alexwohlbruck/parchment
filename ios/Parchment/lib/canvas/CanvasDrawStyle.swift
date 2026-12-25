@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The style fields a new mark takes from its tool, keyed as the mark stores them; only what was set.
 typealias DrawStyle = [String: JSONValue]

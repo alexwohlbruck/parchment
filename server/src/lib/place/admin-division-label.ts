@@ -92,6 +92,8 @@ function placeTypeKey(tags: Record<string, string>): PlaceTypeKey | null {
   if (tags.boundary === 'postal_code') return 'postalCode'
   const place = PLACE[tags.place]
   if (place) return place
+  // New York maps its neighbourhoods this way, leaving place=* on the label node.
+  if (tags.boundary === 'place' && !tags.place) return 'neighborhood'
   if (tags.boundary !== 'administrative') return null
   return BORDER_TYPE[tags.border_type] ?? adminLevelKey(Number(tags.admin_level))
 }

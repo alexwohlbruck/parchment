@@ -26,9 +26,7 @@ struct ServerPicker: View {
             .navigationTitle("auth.signIn.server")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
+                CloseItem { dismiss() }
             }
             .refreshable { servers.checkStatus() }
         }

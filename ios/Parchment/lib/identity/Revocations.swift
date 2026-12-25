@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The `POST /users/me/revocations/flush` body: one `RELATIONSHIP_REVOKE` per queued peer, signed with the current key.
 nonisolated enum Revocations {

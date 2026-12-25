@@ -1,4 +1,5 @@
 import SwiftUI
+import ParchmentKit
 
 /// All modes, then walking, cycling, transit and driving, as `ModeToggles.vue`: a multi-select segmented row on a glass
 /// capsule, each mode's travel time under its icon for premium users.
@@ -17,7 +18,7 @@ struct ModeToggles: View {
             }
         }
         .padding(4)
-        .glassEffect(.regular, in: .capsule)
+        .controlGlass(in: .capsule)
         .animation(.smooth, value: selection)
         .sensoryFeedback(.selection, trigger: selection)
     }
@@ -33,8 +34,7 @@ struct ModeToggles: View {
             .frame(maxWidth: .infinity, minHeight: showsTimes ? 48 : 36)
             .background {
                 if isOn {
-                    Capsule().fill(Color(.systemBackground))
-                        .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                    Color.clear.controlGlass(in: .capsule)
                 }
             }
             .contentShape(.capsule)

@@ -19,14 +19,16 @@ nonisolated struct TimelineDay: Equatable, Sendable, Identifiable {
 }
 
 nonisolated enum TimelineSegmentMode: String, Sendable {
-    case driving, cycling, transit, walking
+    case driving, cycling, transit, flight, walking, unknown
 
     init(_ mode: String) {
         switch mode {
         case "driving", "motorcycle", "truck": self = .driving
         case "cycling", "biking": self = .cycling
         case "transit": self = .transit
-        default: self = .walking
+        case "flight": self = .flight
+        case "walking": self = .walking
+        default: self = .unknown
         }
     }
 }

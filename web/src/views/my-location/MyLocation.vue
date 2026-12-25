@@ -12,7 +12,7 @@ import { useAbortController } from '@/composables/useAbortController'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { usePlaceService } from '@/services/place/place.service'
 import { useDirectionsService } from '@/services/directions/directions.service'
-import { formatAddress } from '@/lib/place/place-details'
+import { myLocationLabel } from '@/lib/place/my-location-label'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
 import { FREE_MODES } from '@/lib/guidance/free-roam'
 import { useAppStore } from '@/stores/app.store'
@@ -39,7 +39,7 @@ async function resolvePlace() {
   if (!position) return
   loading.value = true
   try {
-    resolved.value = await fetchPlaceDetailsByCoordinates(position.lat, position.lng, undefined, nextSignal())
+    resolved.value = await fetchPlaceDetailsByCoordinates(position.lat, position.lng, { inside: true }, nextSignal())
   } finally {
     loading.value = false
   }
@@ -79,15 +79,7 @@ const accuracy = computed(() => {
   return t('myLocation.accuracy', { distance: `${value} ${t(`guidance.units.${unit}`)}` })
 })
 
-const label = computed(() => {
-  const position = geolocation.lngLat.value
-  if (!position) return null
-  return (
-    resolved.value?.name?.value ||
-    (resolved.value && formatAddress(resolved.value)) ||
-    `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`
-  )
-})
+const label = computed(() => myLocationLabel(resolved.value, geolocation.lngLat.value ?? null))
 
 const otherModes = computed(() => FREE_MODES.filter(mode => mode !== guidance.freeMode))
 

@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'bun:test'
 import {
+  apnsBundleIdFor,
   buildApnsRequest,
   buildFcmMessage,
   lookCollapseId,
@@ -18,6 +19,7 @@ const messages: PushMessage[] = [
     alertBody: 'A friend checked your location',
   },
   { type: 'shares' },
+  { type: 'sessionRevoked' },
 ]
 
 describe('push payloads', () => {
@@ -54,6 +56,24 @@ describe('push payloads', () => {
     const { headers } = buildApnsRequest(messages[2], 'app.parchment.ios')
     expect(headers['apns-push-type']).toBe('background')
     expect(headers['apns-priority']).toBe('5')
+  })
+
+  test('a revoked session wakes a watch silently, carrying only its type', () => {
+    const { headers, body } = buildApnsRequest(messages[3], 'app.parchment.ios')
+    expect(headers['apns-push-type']).toBe('background')
+    expect(body).toEqual({ aps: { 'content-available': 1 }, t: 'sessionRevoked' })
+    expect(buildFcmMessage(messages[3], 'tok')).toEqual({
+      token: 'tok',
+      android: { priority: 'HIGH' },
+      data: { t: 'sessionRevoked' },
+    })
+  })
+
+  test('watches use their family\'s service, the Apple Watch under its own topic', () => {
+    expect(tokenKindFor('wearos', 'sessionRevoked')).toBe('fcm')
+    expect(tokenKindFor('watchos', 'sessionRevoked')).toBe('apns')
+    expect(apnsBundleIdFor('watchos', 'app.parchment.ios')).toBe('app.parchment.ios.watchkitapp')
+    expect(apnsBundleIdFor('ios', 'app.parchment.ios')).toBe('app.parchment.ios')
   })
 
   test('FCM locates are high priority with a 30 s ttl', () => {

@@ -1,5 +1,8 @@
 package app.parchment.components.identity
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +54,7 @@ fun RecoveryWordGrid(words: List<String>, onCopied: () -> Unit = {}) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedCard(
+        Card(
             onClick = {
                 copySensitive(context, words.joinToString(" "))
                 copied = true
@@ -67,6 +69,7 @@ fun RecoveryWordGrid(words: List<String>, onCopied: () -> Unit = {}) {
                     cornerRadius = CornerRadius(12.dp.toPx()),
                 )
             },
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer),
         ) {
             SelectionContainer {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

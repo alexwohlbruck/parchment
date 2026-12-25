@@ -19,14 +19,16 @@ struct ManeuverBanner: View {
                 .padding(.vertical, dash ? 20 : 16)
             if headline == nil, store.turnAround == nil, let plan = store.lanesAhead, let next = store.summary?.next {
                 Divider().overlay(.white.opacity(0.2))
-                LaneStrip(plan: plan, kind: next.instruction.kind, dash: dash)
+                LaneStrip(plan: plan, kind: next.instruction.kind, laneSize: dash ? 48 : 40)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, dash ? 8 : 6)
                     .background(.black.opacity(0.06))
             }
             if let then = store.summary?.then, headline == nil, store.turnAround == nil {
                 Divider().overlay(.white.opacity(0.2))
                 HStack(spacing: 8) {
                     Text("guidance.banner.then").font(dash ? .headline : .subheadline.weight(.semibold))
-                    ManeuverIconView(kind: then.instruction.kind, exit: then.instruction.exitNumber, size: dash ? 28 : 22)
+                    if let route = store.followed { ManeuverIconView(step: then, on: route, size: dash ? 28 : 22) }
                     Spacer()
                 }
                 .padding(.horizontal, dash ? 24 : 20)
@@ -72,24 +74,22 @@ struct ManeuverBanner: View {
                 if let hint = headline.hint { Text(verbatim: hint).font(dash ? .title3 : .body).opacity(0.85) }
                 if store.status == .away {
                     Button("guidance.preview.previewRoute", action: onPreviewRoute)
-                        .buttonStyle(.bordered)
-                        .tint(.white)
-                        .buttonBorderShape(.capsule)
+                        .actionButton()
+                        .environment(\.colorScheme, .dark)
                         .padding(.top, 4)
                 }
                 if store.isLocationOff {
                     Button("guidance.background.openSettings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.white)
-                    .buttonBorderShape(.capsule)
+                    .actionButton()
+                    .environment(\.colorScheme, .dark)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if let cue = store.turnAround {
             HStack(alignment: .center, spacing: dash ? 20 : 16) {
-                ManeuverIconView(kind: .uturn, exit: nil, size: dash ? 64 : 48)
+                ManeuverIconView(kind: .uturn, drivingSide: store.followed?.drivingSide ?? .right, size: dash ? 64 : 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("guidance.banner.turnAround").scaledFont(dash ? 32 : 28, weight: .bold, relativeTo: .title, cap: .accessibility2).lineLimit(2)
                     Text(verbatim: Self.headText(cue)).font(dash ? .title3 : .body).lineLimit(1).opacity(0.85)
@@ -98,7 +98,7 @@ struct ManeuverBanner: View {
             }
         } else if let next = store.summary?.next, let session = store.session {
             HStack(alignment: .top, spacing: dash ? 20 : 16) {
-                ManeuverIconView(kind: next.instruction.kind, exit: next.instruction.exitNumber, size: dash ? 64 : 48)
+                ManeuverIconView(step: next, on: session.route, size: dash ? 64 : 48)
                 VStack(alignment: .leading, spacing: 2) {
                     if let meters = store.summary?.distanceToNext {
                         let distance = GuidanceDisplay.bannerDistance(meters, metric: metric)

@@ -54,5 +54,5 @@ nonisolated enum FieldWidget: Equatable, Sendable {
         }
     }
 
-    static let addressKeys = ["addr:housenumber", "addr:street", "addr:city", "addr:postcode"]
+    static let addressKeys = ["addr:housenumber", "addr:street", "addr:unit", "addr:city", "addr:postcode"]
 }

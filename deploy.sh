@@ -169,16 +169,22 @@ update_ios_project_version() {
     echo "iOS version set to $VERSION_BASE ($build)"
 }
 
-# Stamp the native Android app's versionName and versionCode.
+# Play needs a distinct version code for the Wear OS bundle in the same app; this keeps it above every phone code.
+WEAR_VERSION_CODE_OFFSET=10000000
+
+# Stamp the native Android phone and Wear OS apps' versionName and versionCode.
 update_android_gradle_version() {
     local version=$1
-    local file="android/app/build.gradle.kts"
+    local file="android/app/build.gradle.kts" wear="android/wear/build.gradle.kts"
     local current code
     current=$(sed -n 's/^ *versionCode = \([0-9]*\).*/\1/p' "$file" | head -1)
     code=$(native_build_number "$version" "${current:-0}")
+    for f in "$file" "$wear"; do
+        sed_inplace 's/^\( *versionName = \)".*"/\1"'"$version"'"/' "$f"
+    done
     sed_inplace 's/^\( *versionCode = \)[0-9]*/\1'"$code"'/' "$file"
-    sed_inplace 's/^\( *versionName = \)".*"/\1"'"$version"'"/' "$file"
-    echo "Android version set to $version ($code)"
+    sed_inplace 's/^\( *versionCode = \)[0-9]*/\1'"$(( code + WEAR_VERSION_CODE_OFFSET ))"'/' "$wear"
+    echo "Android version set to $version ($code, Wear OS $(( code + WEAR_VERSION_CODE_OFFSET )))"
 }
 
 # Sourced (by a test) rather than run: stop after the definitions.
@@ -387,7 +393,7 @@ else
 fi
 
 # Stage version files and commit
-VERSION_FILES="web/package.json server/package.json ios/project.yml android/app/build.gradle.kts CHANGELOG.md RELEASE_TITLE"
+VERSION_FILES="web/package.json server/package.json ios/project.yml android/app/build.gradle.kts android/wear/build.gradle.kts CHANGELOG.md RELEASE_TITLE"
 git add $VERSION_FILES 2>/dev/null || true
 
 if ! git status --short $VERSION_FILES 2>/dev/null | grep -q .; then

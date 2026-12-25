@@ -7,7 +7,7 @@ struct PermissionsPage: View {
     @State private var loadState = LoadState.loading
 
     var body: some View {
-        List {
+        GroupedList {
             Section {
                 if permissions.isEmpty { LoadStateRow(state: loadState, retry: load) }
                 ForEach(permissions) { permission in

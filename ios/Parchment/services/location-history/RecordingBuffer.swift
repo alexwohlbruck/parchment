@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import ParchmentKit
 
 /// `recording_points`: kept points as Overland features, each sealed by the account's vault, until a batch takes them.
 nonisolated struct RecordingBuffer: Sendable {

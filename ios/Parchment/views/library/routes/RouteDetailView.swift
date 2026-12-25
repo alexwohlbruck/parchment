@@ -26,36 +26,35 @@ struct RouteDetailView: View {
     var body: some View {
         List(selection: RouteInsightsStore.shared.climbSelection) {
             Group {
-                if let saved {
-                    content(saved)
-                } else if state == .notFound {
-                    ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                Group {
+                    if let saved {
+                        content(saved)
+                    } else if state == .notFound {
+                        ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    }
+                }
+                .bareListRow()
+                if let saved, !saved.isUnreadable, let body = RouteEnvelope.body(saved), body.geometry.count > 1 {
+                    RouteClimbSection(geometry: body.geometry, elevation: body.elevation)
+                    RouteTurnSection(geometry: body.geometry, segments: body.segments)
                 }
             }
-            .bareListRow()
-            if let saved, !saved.isUnreadable, let body = RouteEnvelope.body(saved), body.geometry.count > 1 {
-                RouteClimbSection(geometry: body.geometry, elevation: body.elevation)
-                RouteTurnSection(geometry: body.geometry, segments: body.segments)
-            }
+            .bareRows()
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .navigationTitle(title)
+        .pageBar(title: Text(verbatim: title)) {
+            EmptyView()
+        } overflow: {
+            if let saved {
+                RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute", onPage: true)
+            }
+        }
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .title) { titleView }
-            if let saved {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute", onPage: true)
-                    } label: {
-                        Label("general.more", systemImage: "ellipsis")
-                    }
-                }
-            }
-            SheetCloseRoom()
         }
         .routeActions(actions)
         .sheet(item: $sharing) { item in
@@ -122,7 +121,7 @@ struct RouteDetailView: View {
     /// Maps' action row: equal glass tiles with Directions leading.
     private func actionsRow(_ saved: SavedRoute) -> some View {
         HStack(spacing: 8) {
-            if let directions = directions(saved) {
+            if let directions = Self.directions(saved) {
                 Button { router.push(directions) } label: {
                     ActionLabel(title: "directions.title", systemImage: "arrow.triangle.turn.up.right.diamond.fill", prominent: true)
                 }
@@ -157,7 +156,7 @@ struct RouteDetailView: View {
     }
 
     /// From the first to the last waypoint in the route's mode: Directions holds two stops until 14d.
-    private func directions(_ saved: SavedRoute) -> AppRoute? {
+    static func directions(_ saved: SavedRoute) -> AppRoute? {
         guard let body = RouteEnvelope.body(saved), let first = body.waypoints.first, let last = body.waypoints.last,
               body.waypoints.count > 1
         else { return nil }

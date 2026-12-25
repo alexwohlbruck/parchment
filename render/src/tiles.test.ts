@@ -86,7 +86,7 @@ describe('DiskCache', () => {
 
       const reopened = new DiskCache(dir, 100)
       await reopened.load()
-      assert.deepEqual(reopened.stats, { files: 2, bytes: 80, maxBytes: 100 })
+      assert.deepEqual(reopened.stats, { files: 2, bytes: 80, maxBytes: 100, pinned: 0 })
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

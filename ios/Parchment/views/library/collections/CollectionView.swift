@@ -27,51 +27,55 @@ struct CollectionView: View {
 
     var body: some View {
         List {
-            if let collection {
-                Section { header(collection) }
-                    .listSectionSeparator(.hidden)
-                if collection.isArchived { archivedBanner(collection).listRowSeparator(.hidden) }
-                if collection.locked {
-                    CollectionLockedNotice(sharerName: sharerName(collection)) { restoring = true }
-                        .listRowSeparator(.hidden)
-                } else {
-                    if facets.count >= 2 {
-                        PlaceTypeFilterBar(facets: facets, selected: typeFilter)
-                            .listRowInsets(EdgeInsets())
+            Group {
+                if let collection {
+                    if collection.isArchived { archivedBanner(collection).listRowSeparator(.hidden) }
+                    if collection.locked {
+                        CollectionLockedNotice(sharerName: sharerName(collection)) { restoring = true }
                             .listRowSeparator(.hidden)
-                    }
-                    ForEach(rows) { bookmark in
-                        BookmarkRow(bookmark: bookmark, badges: badges(bookmark), onOpen: { open(bookmark) }) {
-                            if !collection.isPrivate {
-                                Button("general.edit", systemImage: "pencil") { editing = bookmark }
-                                Button("library.actions.addToCollection", systemImage: "folder.badge.plus") { filing = bookmark }
-                            }
-                            if collection.canWrite { removeButton(bookmark, collection) }
+                    } else {
+                        if facets.count >= 2 {
+                            PlaceTypeFilterBar(facets: facets, selected: typeFilter)
+                                .listRowInsets(EdgeInsets())
+                                .listRowSeparator(.hidden)
                         }
-                        .pushZoomSource(Self.zoomID(bookmark))
+                        ForEach(rows) { bookmark in
+                            BookmarkRow(bookmark: bookmark, badges: badges(bookmark), onOpen: { open(bookmark) }) {
+                                if !collection.isPrivate {
+                                    Button("general.edit", systemImage: "pencil") { editing = bookmark }
+                                    Button("library.actions.addToCollection", systemImage: "folder.badge.plus") { filing = bookmark }
+                                }
+                                if collection.canWrite { removeButton(bookmark, collection) }
+                            }
+                            .pushZoomSource(Self.zoomID(bookmark))
+                        }
                     }
+                } else if !loaded {
+                    HStack { Spacer(); ProgressView("library.loading.collection"); Spacer() }
+                        .listRowSeparator(.hidden)
                 }
-            } else if !loaded {
-                HStack { Spacer(); ProgressView("library.loading.collection"); Spacer() }
-                    .listRowSeparator(.hidden)
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.bookmarks"))
+        .pageBar(title: Text(verbatim: title), search: $query, prompt: "library.search.bookmarks") {
+            if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
+        } overflow: {
+            if let collection { CollectionMenuItems(collection: collection, actions: actions) }
+        }
+        .toolbarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
-                if let collection {
-                    Menu {
-                        CollectionMenuItems(collection: collection, actions: actions)
-                    } label: {
-                        Label("general.more", systemImage: "ellipsis")
+            if let collection {
+                ToolbarItem(placement: .largeTitle) { largeTitle(collection) }
+                if let description = collection.locked ? nil : collection.description?.nilIfEmpty {
+                    ToolbarItem(placement: .largeSubtitle) {
+                        Text(verbatim: description).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
-            SheetCloseRoom()
         }
         .collectionActions(actions)
         .sheet(isPresented: $restoring) { RecoveryWordsSheet(mode: .restore) }
@@ -94,6 +98,10 @@ struct CollectionView: View {
     }
 
     private var collection: Collection? { store.collection(id) }
+
+    private var title: String {
+        collection.map(CollectionDisplay.title) ?? String(localized: "library.entities.collections.title.singular").capitalizedFirst
+    }
 
     private func sharerName(_ collection: Collection) -> String? {
         guard !collection.isMine, let handle = collection["senderHandle"]?.stringValue else { return nil }
@@ -141,25 +149,20 @@ struct CollectionView: View {
         }
     }
 
-    private func header(_ collection: Collection) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+    private func largeTitle(_ collection: Collection) -> some View {
+        HStack(spacing: 8) {
             ItemIcon(look: CollectionDisplay.icon(collection), size: .sm)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(verbatim: CollectionDisplay.title(collection))
-                        .font(.headline)
-                        .lineLimit(1)
-                    if collection.isPrivate && !collection.locked {
-                        Image(systemName: "lock.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                if let description = collection.description?.nilIfEmpty, !collection.locked {
-                    Text(verbatim: description)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+            Text(verbatim: title)
+                .font(.title2.bold())
+                .lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
+            if collection.isPrivate && !collection.locked {
+                Image(systemName: "lock.fill").font(.subheadline).foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
             }
         }
+        .padding(.top, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func archivedBanner(_ collection: Collection) -> some View {
@@ -247,12 +250,10 @@ struct CollectionView: View {
         }
     }
 
-    /// Fits every place once, as soon as any are known.
+    /// Fits every place once, as soon as any are known, unless they already fill the view.
     private func fitOnce() {
-        guard !fitted, loaded else { return }
-        let coordinates = places.compactMap(\.coordinates)
-        guard !coordinates.isEmpty else { return }
+        guard !fitted, let bounds = PlaceGeometry.Bounds(places.compactMap(\.coordinates)) else { return }
         fitted = true
-        map.fit(coordinates, maxZoom: 15)
+        map.frame(bounds, maxZoom: 15, fill: 0.25)
     }
 }

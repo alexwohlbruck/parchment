@@ -90,6 +90,12 @@ struct RenderTierTests {
         #expect(RenderTier.battery.lowered == .battery)
     }
 
+    @Test func antialiasingHalvesOnlyAtTheBatteryTier() {
+        #expect(RenderTier.high.antialiasingSamples == 4)
+        #expect(RenderTier.balanced.antialiasingSamples == 4)
+        #expect(RenderTier.battery.antialiasingSamples == 2)
+    }
+
     @Test func olderOrSmallerDevicesBalance() {
         #expect(RenderTier.tier(lowPower: false, memory: 4 * gb, model: "iPhone14,5") == .balanced)
         #expect(RenderTier.tier(lowPower: false, memory: 6 * gb, model: "iPhone13,3") == .balanced)

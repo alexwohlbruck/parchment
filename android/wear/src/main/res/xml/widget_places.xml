@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- group is the tile's class name, so a carousel slot holding the tile moves to the widget on Wear OS 7. -->
+<wearwidget-provider
+    description="@string/watch__widget__places__description"
+    group="app.parchment.wear.tiles.PlacesTileService"
+    icon="@drawable/ic_home"
+    label="@string/guidance__car__places"
+    preferredType="LARGE">
+
+    <container type="SMALL" previewImage="@drawable/tile_preview_places" />
+    <container type="LARGE" previewImage="@drawable/tile_preview_places" />
+</wearwidget-provider>

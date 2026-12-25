@@ -43,7 +43,7 @@ struct VoicePage: View {
     private var premium: [DeviceVoice] { groups.first { $0.quality == .mostNatural }?.voices ?? [] }
 
     var body: some View {
-        Form {
+        GroupedForm {
             Section {
                 VoiceRow(name: t("guidance.settings.speechAutomatic"), caption: automaticCaption,
                          selected: deviceChoice == nil && cloudChoice == nil) {

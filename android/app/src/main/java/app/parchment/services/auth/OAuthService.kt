@@ -37,6 +37,6 @@ class OAuthService(private val api: ApiClient) {
         private fun queryString(query: Map<String, String>): String =
             if (query.isEmpty()) "" else query.entries.joinToString("&", prefix = "?") { (k, v) -> "${encode(k)}=${encode(v)}" }
 
-        private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+        private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
     }
 }

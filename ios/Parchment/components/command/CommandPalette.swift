@@ -100,11 +100,7 @@ struct CommandPalette: View {
                 }
                 .accessibilityAddTraits(.isSearchField)
             if !store.query.isEmpty {
-                Button { store.query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("general.clearSearch"))
+                ClearButton(label: "general.clearSearch") { store.query = "" }
                 .help(Text("general.clearSearch"))
             }
         }

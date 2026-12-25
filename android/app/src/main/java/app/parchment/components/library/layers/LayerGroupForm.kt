@@ -1,5 +1,9 @@
 package app.parchment.components.library.layers
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,17 +18,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -67,9 +67,9 @@ fun LayerGroupForm(editing: LayerGroup?, onDismiss: () -> Unit) {
     }
 
     Dialog(onDismissRequest = { if (picking) picking = false else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(t(if (picking) "layers.groups.fields.icon" else if (editing == null) "layers.groups.create" else "layers.groups.edit")) },
                     navigationIcon = {
                         IconButton(onClick = { if (picking) picking = false else onDismiss() }) {
@@ -84,7 +84,7 @@ fun LayerGroupForm(editing: LayerGroup?, onDismiss: () -> Unit) {
         ) { padding ->
             if (picking) {
                 IconPicker(IconChoice(icon ?: "", "lucide", "ink"), { icon = it.icon; picking = false }, Modifier.padding(padding), lucideOnly = true)
-                return@Scaffold
+                return@PageScaffold
             }
             Column(
                 Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 16.dp),

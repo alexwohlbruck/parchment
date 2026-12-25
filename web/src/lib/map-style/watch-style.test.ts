@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StyleSpecification } from 'maplibre-gl'
-import { scaleValue, watchBackground, watchStyle } from './watch-style'
+import { scaleValue, watchBackground, watchMonoStyle, watchStyle } from './watch-style'
 
 describe('scaleValue', () => {
   it('scales a constant', () => {
@@ -60,6 +60,42 @@ describe('watchStyle', () => {
 
   it('keeps labels off tile edges, so none is cut at a seam', () => {
     expect((watch.layers as any[]).find(l => l.id === 'label').layout['symbol-avoid-edges']).toBe(true)
+  })
+})
+
+describe('watchMonoStyle', () => {
+  const flat = {
+    version: 8,
+    sources: { openmaptiles: { type: 'vector' }, contours: { type: 'vector' } },
+    layers: [
+      { id: 'Background', type: 'background', paint: { 'background-color': 'hsl(220, 20%, 12%)' } },
+      { id: 'Water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water' },
+      { id: 'Major road', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', paint: { 'line-color': 'hsl(40, 80%, 60%)', 'line-width': 4.6 } },
+      { id: 'Road labels', type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', layout: { 'text-size': 13.8 } },
+      { id: 'POI', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi' },
+      { id: 'Contours', type: 'line', source: 'contours' },
+    ],
+  } as unknown as StyleSpecification
+  const mono = watchMonoStyle(flat, 'Parchment watch-mono')
+
+  it('keeps one source and draws only roads and their labels on black', () => {
+    expect(Object.keys(mono.sources)).toEqual(['openmaptiles'])
+    expect(mono.layers.map(l => l.id)).toEqual(['Background', 'Major road', 'Road labels'])
+    expect(watchBackground(mono)).toBe('#000000')
+  })
+
+  it('draws labels without icons and names no sprite', () => {
+    const iconic = watchMonoStyle({ ...flat, sprite: 'x', layers: [{ id: 'City labels', type: 'symbol', source: 'openmaptiles', layout: { 'icon-image': 'dot', 'text-size': 12 }, paint: { 'icon-color': '#fff' } }] } as unknown as StyleSpecification, 'm')
+    expect(iconic).not.toHaveProperty('sprite')
+    expect((iconic.layers[1] as any).layout).toEqual({ 'text-size': 12 })
+    expect((iconic.layers[1] as any).paint).not.toHaveProperty('icon-color')
+  })
+
+  it('greys the roads and keeps the watch sizes', () => {
+    const [, road, label] = mono.layers as any[]
+    expect(road.paint['line-color']).toBe('hsl(0, 0%, 65%)')
+    expect(road.paint['line-width']).toBe(4.6)
+    expect(label.layout['text-size']).toBe(13.8)
   })
 })
 

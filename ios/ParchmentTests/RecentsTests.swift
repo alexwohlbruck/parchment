@@ -145,6 +145,24 @@ struct RecentsMirrorTests {
         #expect(!raw.isEmpty)
         #expect(raw.allSatisfy { String(decoding: $0, as: UTF8.self).contains("Fixture Bakery") == false })
     }
+
+    @Test func clearAllEmptiesBothListsAndTheSealedCopy() async throws {
+        let scope = AccountScope(paths: temporaryPaths(), secure: MemorySecureStore())
+        let store = RecentsStore(identity: IdentityStore(), scope: scope, debounce: .seconds(3600))
+        scope.register(store)
+        let account = try #require(await scope.open(server: URL(string: "http://localhost:5000")!, userId: "u1"))
+        store.record(place: recent("osm/node/7", at: 5))
+        store.record(search: search("coffee"))
+        await settle()
+        store.clearAll()
+        #expect(store.places.entries.isEmpty && store.searches.entries.isEmpty)
+        await settle()
+        scope.close()
+
+        _ = await scope.open(server: account.server, userId: "u1")
+        await settle()
+        #expect(store.places.entries.isEmpty && store.searches.entries.isEmpty)
+    }
 }
 
 private extension RecentPlaceEntry {

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Trip planning preferences on this device, as the web's `navigation-preferences.store`: the modes the rider uses,
 /// the default trip order and the routing slices. Kept in the shape 11b syncs as `navigation`.

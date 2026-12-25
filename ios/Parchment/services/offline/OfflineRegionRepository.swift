@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import ParchmentKit
 
 /// The saved areas in the device database's `offline_regions`, each row the area's JSON with any fields this build
 /// doesn't know kept as they were.

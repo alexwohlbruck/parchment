@@ -35,7 +35,7 @@ class CarClusterSession : Session() {
             override fun onDestroy(owner: LifecycleOwner) = map.release()
         })
         lifecycleScope.launch {
-            container.guidanceStore.state.map { it.route }.distinctUntilChanged().collect(map::setGuiding)
+            container.guidanceStore.state.map { it.carRoute }.distinctUntilChanged().collect(map::setGuiding)
         }
         return CarClusterScreen(carContext)
     }
@@ -48,6 +48,6 @@ class CarClusterSession : Session() {
 /** The cluster shows only the map; the template's one action is the app's mark, which the template requires. */
 private class CarClusterScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template = NavigationTemplate.Builder()
-        .setActionStrip(ActionStrip.Builder().addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.parchment_logo)).setOnClickListener {}.build()).build())
+        .setActionStrip(ActionStrip.Builder().addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.parchment_logo, tint = null)).setOnClickListener {}.build()).build())
         .build()
 }

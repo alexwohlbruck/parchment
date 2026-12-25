@@ -9,9 +9,10 @@ import app.parchment.components.map.streetview.StreetViewImagery
 import app.parchment.components.map.streetview.StreetViewState
 import app.parchment.components.map.streetview.mapToInset
 import app.parchment.components.map.streetview.streetFrame
+import app.parchment.components.shell.LocalScreenLayout
+import app.parchment.components.shell.rememberScreenLayout
 import android.util.Log
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.RuntimeLayers
 import app.parchment.components.map.controls.StartupLocate
 import app.parchment.components.map.layerVisibility
+import app.parchment.components.map.quieted
 import app.parchment.components.map.rememberMapCanvasState
 import app.parchment.components.map.rememberMapStyleSource
 import app.parchment.lib.imagery.availableImagery
@@ -48,6 +50,7 @@ import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.geo.GriddedCity
 import app.parchment.lib.guidance.withGuidanceFixtures
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.map3d
 import app.parchment.lib.map.camera.rotationSnapBearing
 import app.parchment.stores.MapSettings
 import app.parchment.stores.StartupLocation
@@ -76,18 +79,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import app.parchment.components.shell.rememberDarkTheme
 
 /** Signed out, the sign-in screen stands in for the shell, except for a public link, which opens over the map. */
 @Composable
 fun App(launch: LaunchOptions) {
     val container = LocalAppContainer.current
-    val colorScheme by container.themeStore.colorScheme.collectAsStateWithLifecycle()
     val accent by container.themeStore.accent.collectAsStateWithLifecycle()
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
     val needsOnboarding by container.authStore.needsOnboarding.collectAsStateWithLifecycle()
     val onboardedHere by container.onboardingStore.finishedHere.collectAsStateWithLifecycle()
 
-    val dark = colorScheme.isDark(isSystemInDarkTheme())
+    val dark = rememberDarkTheme(container)
 
     ParchmentTheme(darkTheme = dark, accent = accent) {
         if (launch.itemIconGallery) {
@@ -179,8 +182,13 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     StartupLocate(mapCanvasState) { launch.camera == null && mapStore.settings.value.startup == StartupLocation.LocateMe }
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
-    val terrain3d = terrain3d(launch.terrain)
-    val objects3d = settings.objects3d && !launch.objectsOff
+    val saving by container.powerStore.saving.collectAsStateWithLifecycle()
+    val look = map3d(
+        terrain3d(launch.terrain), settings.objects3d && !launch.objectsOff, settings.buildings3d && !launch.overlays.buildingsOff,
+        settings.shadowMode, saving,
+    )
+    val terrain3d = look.terrain
+    val objects3d = look.objects
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val imagery = remember(settings.satelliteImagery, library, permissions) {
         resolveImageryStack(launch.imagery ?: settings.satelliteImagery, availableImagery(library.layers, canPickPhotorealistic(permissions)))
@@ -199,7 +207,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val stationStep by remember { guidanceStore.transit.state.map { it.stationGuide != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
     val previewHidden by container.layerPreviewStore.hiddenLayerId.collectAsStateWithLifecycle()
     val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep, previewHidden) {
-        val shown = settings.copy(poiLabels = settings.poiLabels && !poisStandDown, transitLabels = settings.transitLabels && !quiet)
+        val shown = settings.quieted(quiet, poisStandDown)
         withGuidanceFixtures(source?.let { layerVisibility(it, shown, library, previewHidden) }.orEmpty(), isGuiding, stationStep)
     }
     val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
@@ -212,14 +220,14 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
         globeSkySettings(basemap, canvas.mapStyle, dayNightOn, fixedTime, canvas.controls.globeSky)
     }
     val streetView = remember { StreetViewState() }
-    CompositionLocalProvider(LocalStreetView provides streetView) {
+    CompositionLocalProvider(LocalStreetView provides streetView, LocalScreenLayout provides rememberScreenLayout(launch.posture, launch.shell)) {
     Box(Modifier.fillMaxSize()) {
         MapCanvas(
-            mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d && !launch.overlays.buildingsOff,
+            mapCanvasState, source?.canvas, terrain3d, objects3d, look.buildings,
             visibility, dayNight, globeSky, Modifier.fillMaxSize().streetFrame { streetView.mapToInset() },
             runtimeLayers = source?.runtimeLayers ?: RuntimeLayers(),
             seasons = settings.seasons,
-            shadows = settings.shadowMode,
+            shadows = look.shadows,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
             frameStats = launch.frameStats,
         )

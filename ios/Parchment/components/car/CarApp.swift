@@ -21,6 +21,8 @@ final class CarApp: NSObject {
     private var planning: Task<Void, Never>?
     private var searching: Task<Void, Never>?
     private var searchResults: [CarPlace] = []
+    private var replan: (offer: CarTrips.Offer, alert: CPAlertTemplate)?
+    private var dismissedReplans: Set<String> = []
     private static let log = Logger(subsystem: "app.parchment", category: "car")
 
     init(interface: CPInterfaceController, window: CPWindow, dark: Bool) {
@@ -35,7 +37,7 @@ final class CarApp: NSObject {
         root.guidanceBackgroundColor = CarGuidance.cardColor
         root.tripEstimateStyle = dark ? .dark : .light
         guidance.onGuidingChange = { [weak self] _ in self?.refreshButtons() }
-        map.onFollowingChange = { [weak self] _ in self?.refreshMapButtons() }
+        map.onFollowingChange = { [weak self] in self?.refreshMapButtons() }
         interface.delegate = self
         interface.setRootTemplate(root, animated: false) { _, _ in }
         refreshButtons()
@@ -88,18 +90,60 @@ final class CarApp: NSObject {
             _ = AlternativeRoutesStore.shared.offer
             _ = GuidanceSettingsStore.shared.guidance
             _ = CarStore.shared.pendingPreview
+            _ = DirectionsStore.shared.drawnTrip
+            _ = RoutePreviewStore.shared.route
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeGuidance() }
         }
         guidance.update()
         refreshButtons()
+        updateReplan()
         if !guidance.isGuiding, let place = CarStore.shared.takePendingPreview() { choose(place) }
+    }
+
+    // MARK: Trips that aren't drives
+
+    /// The phone's trip when it isn't a drive: the car offers driving directions to the same place instead.
+    private var replanOffer: CarTrips.Offer? {
+        let preview = RoutePreviewStore.shared
+        let trip = CarTrips.phoneTrip(
+            guiding: store.session?.segments,
+            previewing: preview.route == nil ? nil : preview.trip.map { LegNavigation.segments($0, legIndex: preview.legIndex) },
+            planned: DirectionsStore.shared.drawnTrip?.segments)
+        return CarTrips.offer(trip, dismissed: dismissedReplans, unnamed: t("guidance.car.replan.unnamed"))
+    }
+
+    private func updateReplan() {
+        let offer = replanOffer
+        if let shown = replan, shown.offer != offer {
+            replan = nil
+            interface.dismissTemplate(animated: true) { _, _ in }
+        }
+        guard let offer, replan == nil, interface.presentedTemplate == nil else { return }
+        let drive = CPAlertAction(title: t("guidance.car.replan.accept"), style: .default) { [weak self] _ in self?.closeReplan(offer, drive: true) }
+        let dismiss = CPAlertAction(title: t("guidance.car.replan.dismiss"), style: .cancel) { [weak self] _ in self?.closeReplan(offer, drive: false) }
+        let alert = CPAlertTemplate(titleVariants: [t("guidance.car.replan.title", ["place": offer.place.title])], actions: [drive, dismiss])
+        replan = (offer, alert)
+        interface.presentTemplate(alert, animated: true) { _, _ in }
+    }
+
+    /// Either answer keeps the offer from coming back for this trip; Drive plans the drive and starts it at once.
+    private func closeReplan(_ offer: CarTrips.Offer, drive: Bool) {
+        dismissedReplans.insert(offer.key)
+        replan = nil
+        interface.dismissTemplate(animated: true) { _, _ in }
+        if drive { choose(offer.place, startWhenPlanned: true) }
     }
 
     // MARK: Buttons
 
     private func refreshButtons() {
-        if guidance.isGuiding, let mode = store.session?.mode {
+        if root.isPanningInterfaceVisible {
+            root.leadingNavigationBarButtons = []
+            root.trailingNavigationBarButtons = [CPBarButton(title: t("general.done")) { [weak self] _ in
+                self?.root.dismissPanningInterface(animated: true)
+            }]
+        } else if guidance.isGuiding, let mode = store.session?.mode {
             let muted = store.voice?.isMuted(mode) ?? false
             let end = CPBarButton(title: t("guidance.exitShort")) { [weak self] _ in self?.guidance.endFromCar() }
             let mute = CPBarButton(title: t(muted ? "guidance.background.unmute" : "guidance.background.mute")) { [weak self] _ in
@@ -118,23 +162,27 @@ final class CarApp: NSObject {
     }
 
     private func refreshMapButtons() {
-        let zoomIn = CPMapButton { [weak self] _ in self?.map.zoom(by: 1) }
-        zoomIn.image = Self.symbol("plus.magnifyingglass")
-        zoomIn.accessibilityLabel = t("map.controls.zoomIn")
-        let zoomOut = CPMapButton { [weak self] _ in self?.map.zoom(by: -1) }
-        zoomOut.image = Self.symbol("minus.magnifyingglass")
-        zoomOut.accessibilityLabel = t("map.controls.zoomOut")
-        let pan = CPMapButton { [weak self] _ in self?.root.showPanningInterface(animated: true) }
-        pan.image = Self.symbol("arrow.up.and.down.and.arrow.left.and.right")
-        pan.accessibilityLabel = t("guidance.car.pan")
-        var buttons = [pan, zoomIn, zoomOut]
-        if !map.isFollowing {
-            let recenter = CPMapButton { [weak self] _ in self?.map.recenter() }
-            recenter.image = Self.symbol("location.fill")
-            recenter.accessibilityLabel = t("guidance.camera.resume")
-            buttons.insert(recenter, at: 0)
+        root.mapButtons = CarCamera.buttons(following: map.isFollowing, panning: root.isPanningInterfaceVisible).map(mapButton)
+    }
+
+    private func mapButton(_ kind: CarMapButton) -> CPMapButton {
+        let (symbol, label, action): (String, String, () -> Void) = switch kind {
+        case .view: (map.viewMode.systemImage, t("guidance.camera.modes.\(map.viewMode.rawValue)"), { [weak self] in
+            self?.map.toggleView()
+            self?.refreshMapButtons()
+        })
+        case .recenter: ("location.fill", t("guidance.camera.resume"), { [weak self] in self?.map.recenter() })
+        case .pan: ("arrow.up.and.down.and.arrow.left.and.right", t("guidance.car.pan"), { [weak self] in
+            self?.root.showPanningInterface(animated: true)
+            self?.refreshPanning()
+        })
+        case .zoomIn: ("plus.magnifyingglass", t("map.controls.zoomIn"), { [weak self] in self?.map.zoom(by: 1) })
+        case .zoomOut: ("minus.magnifyingglass", t("map.controls.zoomOut"), { [weak self] in self?.map.zoom(by: -1) })
         }
-        root.mapButtons = Array(buttons.prefix(4))
+        let button = CPMapButton { _ in action() }
+        button.image = Self.symbol(symbol)
+        button.accessibilityLabel = label
+        return button
     }
 
     private static func symbol(_ name: String) -> UIImage {
@@ -240,14 +288,15 @@ final class CarApp: NSObject {
 
     // MARK: Preview
 
-    private func choose(_ place: CarPlace) {
+    /// The trip preview for `place`; `startWhenPlanned` starts the fastest drive at once.
+    private func choose(_ place: CarPlace, startWhenPlanned: Bool = false) {
         interface.popToRootTemplate(animated: true) { _, _ in }
         planning?.cancel()
         root.hideTripPreviews()
-        planning = Task { [weak self] in await self?.plan(place) }
+        planning = Task { [weak self] in await self?.plan(place, startWhenPlanned: startWhenPlanned) }
     }
 
-    private func plan(_ place: CarPlace) async {
+    private func plan(_ place: CarPlace, startWhenPlanned: Bool) async {
         let trips: [TripOption]
         do {
             trips = try await planner.plan(to: place)
@@ -274,6 +323,7 @@ final class CarApp: NSObject {
         preview = (place, choices, trip)
         root.showTripPreviews([trip], textConfiguration: textConfiguration)
         map.showPreview(choices.map { CarRoutes.line($0.trip) }, selected: 0)
+        if startWhenPlanned { return start(choices[0]) }
         #if DEBUG
         if LaunchOptions.carStart, !LaunchOptions.consumed("car-start") {
             try? await Task.sleep(for: .seconds(3))
@@ -337,16 +387,30 @@ extension CarApp: CPMapTemplateDelegate {
 
     func mapTemplateShouldProvideNavigationMetadata(_ mapTemplate: CPMapTemplate) -> Bool { true }
 
+    func mapTemplateDidShowPanningInterface(_ mapTemplate: CPMapTemplate) { refreshPanning() }
+    func mapTemplateDidDismissPanningInterface(_ mapTemplate: CPMapTemplate) { refreshPanning() }
+
+    private func refreshPanning() {
+        map.panEnded()
+        refreshButtons()
+        refreshMapButtons()
+    }
+
     func mapTemplate(_ mapTemplate: CPMapTemplate, panWith direction: CPMapTemplate.PanDirection) { map.pan(direction) }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, panBeganWith direction: CPMapTemplate.PanDirection) { map.panBegan(direction) }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, panEndedWith direction: CPMapTemplate.PanDirection) { map.panEnded() }
+
     func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) { map.dragBegan() }
     func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdatePanGestureWithTranslation translation: CGPoint, velocity: CGPoint) {
         map.drag(translation)
     }
-    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndPanGestureWithVelocity velocity: CGPoint) { map.dragEnded() }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndPanGestureWithVelocity velocity: CGPoint) { map.dragEnded(velocity: velocity) }
 
+    func mapTemplateDidBeginZoomGesture(_ mapTemplate: CPMapTemplate) { map.pinchBegan() }
     func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdateZoomGestureWithCenter center: CGPoint, scale: CGFloat, velocity: CGFloat) {
         map.pinch(scale: scale)
     }
+    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndZoomGestureWithVelocity velocity: CGFloat) { map.pinchEnded() }
 
     func mapTemplate(_ mapTemplate: CPMapTemplate, didDismiss navigationAlert: CPNavigationAlert,
                      dismissalContext: CPNavigationAlert.DismissalContext) {

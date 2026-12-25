@@ -1,5 +1,7 @@
 package app.parchment.components.guidance.panels
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,16 +30,15 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -54,10 +55,9 @@ import app.parchment.components.ui.IconPack
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
-import app.parchment.components.ui.LucideIcon
+import app.parchment.components.place.details.CategoryChipIcon
 import app.parchment.lib.guidance.AddedStop
-import app.parchment.lib.guidance.AheadCategory
-import app.parchment.lib.guidance.aheadCategoriesFor
+import app.parchment.lib.guidance.AlongRouteCategories
 import app.parchment.lib.guidance.aheadDetail
 import app.parchment.lib.guidance.routeAhead
 import app.parchment.lib.i18n.rememberTranslate
@@ -74,17 +74,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private val CATEGORY_ICONS = mapOf(
-    AheadCategory.Fuel to "Fuel",
-    AheadCategory.Charging to "Zap",
-    AheadCategory.Coffee to "Coffee",
-    AheadCategory.Food to "Utensils",
-    AheadCategory.Restrooms to "Toilet",
-    AheadCategory.Parking to "SquareParking",
-    AheadCategory.Water to "Droplet",
-    AheadCategory.BikeRepair to "Wrench",
-)
-
 private enum class Phase { Idle, Loading, Done, Failed }
 
 /**
@@ -99,13 +88,15 @@ fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFou
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val query = rememberTextFieldState()
-    var active by remember { mutableStateOf<AheadCategory?>(null) }
+    var categories by remember { mutableStateOf<AlongRouteCategories?>(null) }
+    var active by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<AheadResult>>(emptyList()) }
     var phase by remember { mutableStateOf(Phase.Idle) }
     var adding by remember { mutableStateOf<String?>(null) }
     var addFailed by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     DisposableEffect(Unit) { onDispose(onRelease) }
+    LaunchedEffect(Unit) { categories = runCatching { search.categories() }.getOrNull() }
 
     fun run(text: String? = null, categories: List<String>? = null) {
         val state = store.state.value
@@ -155,20 +146,20 @@ fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFou
         GuidancePanelHeader(t(if (roaming) "guidance.free.ahead.title" else "guidance.ahead.title"), onBack)
         QueryField(query, t(if (roaming) "guidance.free.ahead.placeholder" else "guidance.ahead.placeholder"), onSubmit = { submit(focus) }, onClear = { query.clearText() })
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            aheadCategoriesFor(travelMode).forEach { category ->
+            categories?.categoriesFor(travelMode).orEmpty().forEach { category ->
                 FilterChip(
-                    selected = active == category,
+                    selected = active == category.id,
                     onClick = {
-                        active = category
+                        active = category.id
                         query.clearText()
                         focus.clearFocus()
-                        run(categories = category.presetIds)
+                        run(categories = listOf(category.id))
                     },
-                    label = { Text(t("guidance.ahead.categories.${category.key}")) },
-                    leadingIcon = { LucideIcon(CATEGORY_ICONS.getValue(category), 18.dp) },
+                    label = { Text(category.shortName) },
+                    leadingIcon = { CategoryChipIcon(category.iconName, category.iconPack, category.iconCategory) },
                 )
             }
         }
@@ -243,7 +234,7 @@ private fun AheadRow(result: AheadResult, metric: Boolean, adding: String?, acti
                 maxLines = 1,
             )
         }
-        OutlinedButton(onClick = onAdd, enabled = adding == null, modifier = Modifier.heightIn(min = 36.dp)) {
+        FilledTonalButton(onClick = onAdd, enabled = adding == null, modifier = Modifier.heightIn(min = 36.dp)) {
             if (adding == place.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(action)
         }
     }

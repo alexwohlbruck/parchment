@@ -26,7 +26,7 @@ final class TravelTimesStore {
                          mode: mode, loaded: true, online: true, now: now)
         }
         #endif
-        return .make(estimate: seconds[place.id], leave: nil, mode: mode, loaded: loaded, online: online, now: now)
+        return .make(estimate: seconds[place.id], leave: LeaveByStore.shared.leave(for: place.id), mode: mode, loaded: loaded, online: online, now: now)
     }
 
     func refresh(_ context: WatchContext, api: ApiClient) {
@@ -61,6 +61,12 @@ final class TravelTimesStore {
             online = !(failed && seconds.isEmpty)
             loaded = true
             if !failed { fetchedAt = .now }
+            if let home = context.frequents.first(where: { $0.kind == .home }) {
+                let seconds = seconds[home.id]
+                GlanceService.update(.directionsHome) { glances in
+                    glances.home = .init(destination: WatchDestination(name: home.name, coordinates: home.coordinates), seconds: seconds)
+                }
+            }
         }
     }
 

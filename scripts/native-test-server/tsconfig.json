@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "types": [
+      "bun-types"
+    ],
+    "typeRoots": [
+      "../../server/node_modules/@types",
+      "../../server/node_modules"
+    ],
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@/*": [
+        "./../../web/src/*"
+      ],
+      "@server/*": [
+        "./../../server/src/*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts"
+  ]
+}

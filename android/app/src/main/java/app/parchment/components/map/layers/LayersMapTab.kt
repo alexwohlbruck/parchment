@@ -1,5 +1,6 @@
 package app.parchment.components.map.layers
 
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -81,7 +82,7 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
             BasemapPicker(settings.storedBasemap, imageryAvailable, container.mapStore::setBasemap)
         }
         Section(stringResource(R.string.layers__selector__overlays)) {
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.groupedContainer) {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     for (node in withRecentPlaces(nodes, signedIn, recentPlaces)) {
                         LayerSelectorRow(node, node.id in expanded, catalog) {

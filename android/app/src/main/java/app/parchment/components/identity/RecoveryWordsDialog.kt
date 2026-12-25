@@ -1,5 +1,9 @@
 package app.parchment.components.identity
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import app.parchment.components.ui.OnWarningContainer
 import app.parchment.components.ui.WarningContainer
 import app.parchment.components.ui.rememberSharedAxisX
@@ -25,22 +29,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -62,11 +62,15 @@ import app.parchment.lib.identity.RecoveryWords
 import app.parchment.services.identity.KeysAlreadyRegisteredException
 import app.parchment.types.Passkey
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class RecoveryWordsMode { Setup, Import, View }
 
-private enum class Step { Words, Check, PasskeyOffer, Choose, TypeWords }
+private enum class Step { Words, Check, PasskeyOffer, Choose, TypeWords, Complete }
+
+/** How long the completion holds before the dialog closes, as `useDialogCompletion`. */
+private const val COMPLETE_HOLD_MS = 1_500L
 
 /** The web's `RecoveryWordsDialog`: setting up, restoring, or viewing the words, as a full-screen dialog of steps. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,14 +87,19 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
             },
         )
     }
-    remember(mode) { if (mode == RecoveryWordsMode.Setup && store.pending == null) store.startSetup() }
+    remember(mode) { if (mode == RecoveryWordsMode.Setup && store.pending == null) store.startSetup(); true }
     LaunchedEffect(mode) {
         if (mode != RecoveryWordsMode.Import) return@LaunchedEffect
         store.refreshSlots()
         if (store.state.value.slotIds.isNotEmpty() && step == Step.TypeWords) step = Step.Choose
     }
     val close = {
-        if (mode == RecoveryWordsMode.Setup) store.cancelSetup()
+        if (mode == RecoveryWordsMode.Setup && step != Step.Complete) store.cancelSetup()
+        onDismiss()
+    }
+    LaunchedEffect(step) {
+        if (step != Step.Complete) return@LaunchedEffect
+        delay(COMPLETE_HOLD_MS)
         onDismiss()
     }
     var pairing by remember { mutableStateOf(false) }
@@ -103,9 +112,9 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         if (step == Step.Words || step == Step.Check) SecureWindow()
-        Scaffold(
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = {},
                     navigationIcon = {
                         IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__close)) }
@@ -134,18 +143,38 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
                             onContinue = { step = Step.PasskeyOffer },
                             snackbar = snackbar,
                         )
-                        Step.PasskeyOffer -> PasskeyOfferStep(onFinish = onDismiss)
-                        Step.Choose -> ChooseStep(onWords = { step = Step.TypeWords }, onPair = { pairing = true }, onDone = onDismiss)
+                        Step.PasskeyOffer -> PasskeyOfferStep(onFinish = { step = Step.Complete })
+                        Step.Choose -> ChooseStep(onWords = { step = Step.TypeWords }, onPair = { pairing = true }, onDone = { step = Step.Complete })
                         Step.TypeWords -> TypeWordsStep(
                             canUsePasskey = state.slotIds.isNotEmpty(),
                             onPasskey = { step = Step.Choose },
                             onPair = { pairing = true },
                             onLost = { resetting = true },
-                            onDone = onDismiss,
+                            onDone = { step = Step.Complete },
                         )
+                        Step.Complete -> CompleteStep(restored = mode == RecoveryWordsMode.Import, handle = state.handle)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompleteStep(restored: Boolean, handle: String?) {
+    Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
+        Text(
+            t(if (restored) "settings.identity.recoveryKey.import.completeTitle" else "settings.identity.recoveryKey.complete.title"),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            t(if (restored) "settings.identity.recoveryKey.import.completeMessage" else "settings.identity.recoveryKey.complete.message"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        handle?.let {
+            Text(t("settings.identity.recoveryKey.complete.federationId", mapOf("handle" to it)), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -248,7 +277,7 @@ internal fun WordsStep(
                     }
                 }
                 if (!passed) {
-                    OutlinedButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.settings__identity__recoveryKey__check__start))
                     }
                 }
@@ -395,7 +424,7 @@ private fun ChooseStep(onWords: () -> Unit, onPair: () -> Unit, onDone: () -> Un
         Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.settings__identity__recoveryKey__import__unlockWithPasskey), modifier = Modifier.padding(start = 8.dp))
     }
-    OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
+    FilledTonalButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
         Icon(painterResource(R.drawable.ic_qr_code_2), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.settings__identity__recoveryKey__import__pairWithOtherDevice), modifier = Modifier.padding(start = 8.dp))
     }

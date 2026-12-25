@@ -131,8 +131,8 @@ export async function ensureBulletsAt(lat?: number, lng?: number): Promise<void>
  * Mode is not enough between two railroads. Metro-North's Harlem line and
  * an LIRR branch are both regional and both answer to `2`, so the first
  * `:2` in key order won — which is how the Harlem line came up lettered
- * "Hempstead Branch". Pass `name` (the route's own short or long name) and
- * a cross-agency match must AGREE with it. When several candidates remain
+ * "Hempstead Branch". Pass `names` (the route's own short and long names) and
+ * a cross-agency match must AGREE with one of them. When several candidates remain
  * and none agrees, the answer is null rather than a guess: an uncurated
  * circle in the feed's own colours is right, and another railroad's pill
  * is not.
@@ -142,7 +142,7 @@ export function bulletFor(
   lat?: number,
   lng?: number,
   routeType?: number | TransitRouteType | null,
-  name?: string | null,
+  names: readonly (string | null | undefined)[] = [],
 ): PortolanBullet | null {
   // touch the generation so Vue re-evaluates when a fetch lands
   void state.generation
@@ -154,8 +154,8 @@ export function bulletFor(
   const usable = (b?: PortolanBullet) =>
     !!b && (!wanted || !b.mode || b.mode === wanted)
   const norm = (v?: string | null) => (v ?? '').trim().toLowerCase()
-  const wantedName = norm(name)
-  const agrees = (b: PortolanBullet) => !!wantedName && norm(b.label) === wantedName
+  const wantedNames = new Set(names.map(norm).filter(Boolean))
+  const agrees = (b: PortolanBullet) => wantedNames.has(norm(b.label))
   const suffix = `:${routeId}`
   for (const feed of feeds) {
     const idx = indexes[feed]
@@ -230,7 +230,7 @@ export function stopBulletFor<R extends StopRouteRef>(
   stop: { lat: number; lng: number },
 ): ResolvedStopBullet<R> {
   const name = route.routeShortName || route.routeLongName
-  const b = bulletFor(route.routeId, stop.lat, stop.lng, route.routeType, name)
+  const b = bulletFor(route.routeId, stop.lat, stop.lng, route.routeType, [route.routeShortName, route.routeLongName])
   return {
     route,
     label: b?.label || name || '',
@@ -282,7 +282,7 @@ function curatedColors(
   at: { lat: number; lng: number },
 ) {
   if (!routeId) return null
-  const b = bulletFor(splitFeedId(routeId).localId, at.lat, at.lng, routeType, name)
+  const b = bulletFor(splitFeedId(routeId).localId, at.lat, at.lng, routeType, [name])
   return b?.color ? { color: b.color, textColor: null } : null
 }
 

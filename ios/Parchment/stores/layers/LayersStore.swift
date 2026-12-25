@@ -70,6 +70,7 @@ final class LayersStore: AccountScoped {
             IntegrationsStore.shared.update(configured)
         } catch {
             // The cached copy stays.
+            IntegrationsStore.shared.settle()
         }
         if let account { await refreshOwned(account) }
     }

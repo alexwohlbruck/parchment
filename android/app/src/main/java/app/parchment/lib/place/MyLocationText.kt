@@ -11,10 +11,10 @@ import java.util.Locale
 
 // What `MyLocation.vue` says about where the user is.
 
-/** The place's name, else its address, else the coordinates to 5 decimals; null without a fix. */
+/** The place the user is inside, else their address, else the coordinates to 5 decimals; null without a fix. */
 fun myLocationLabel(place: Place?, position: Coordinates?): String? {
     position ?: return null
-    return place?.name?.value?.takeIf { it.isNotEmpty() }
+    return place?.takeUnless { it.id.startsWith("coords/") }?.name?.value?.takeIf { it.isNotEmpty() }
         ?: place?.let(::formatAddress)?.takeIf { it.isNotEmpty() }
         ?: String.format(Locale.ROOT, "%.5f, %.5f", position.lat, position.lng)
 }

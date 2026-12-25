@@ -67,7 +67,10 @@ final class DashboardSceneDelegate: UIResponder, CPTemplateApplicationDashboardS
     private static let retryAfter: TimeInterval = 15
 
     private func showShortcuts(_ frequents: [CarPlace]) {
-        controller?.shortcutButtons = CarDashboard.shortcuts(frequents, driveTimes: driveTimes).map { shortcut in
+        let shortcuts = CarDashboard.shortcuts(frequents, driveTimes: driveTimes)
+        // CarPlay's Dashboard aborts on an empty list; with no frequents it keeps its own.
+        guard !shortcuts.isEmpty else { return }
+        controller?.shortcutButtons = shortcuts.map { shortcut in
             let image = UIImage(systemName: shortcut.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold))
             return CPDashboardButton(titleVariants: [shortcut.place.title], subtitleVariants: shortcut.subtitle.map { [$0] } ?? [],
                                      image: image ?? UIImage()) { [weak self] _ in self?.open(shortcut.place) }

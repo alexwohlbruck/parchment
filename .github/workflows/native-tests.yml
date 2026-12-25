@@ -8,6 +8,7 @@ on:
       - 'web/src/lib/i18n/**'
       - 'scripts/export-native-strings*.ts'
       - 'scripts/native/**'
+      - 'deploy.sh'
       - '.github/actions/maplibre-native/**'
       - '.github/workflows/native-tests.yml'
 
@@ -33,7 +34,7 @@ jobs:
         run: bun scripts/export-native-strings.ts --check
 
       - name: Run script tests
-        run: bun test scripts/export-native-strings.test.ts scripts/native/testflight-notes.test.ts
+        run: bun test scripts/export-native-strings.test.ts scripts/native/testflight-notes.test.ts scripts/native/deploy-version.test.ts scripts/native/build-number.test.ts scripts/native/google-play.test.ts scripts/native/development-certificate.test.ts
 
   android:
     name: Android unit tests and lint
@@ -86,7 +87,7 @@ jobs:
 
   ios:
     name: iOS unit tests
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
@@ -106,6 +107,10 @@ jobs:
           brew install xcodegen
           cd server && bun install --frozen-lockfile
           cd ../web && bun install --frozen-lockfile
+
+      - name: Build script tests
+        if: steps.engine.outputs.ready == 'true'
+        run: bun test scripts/native/strip-carplay.test.ts
 
       - name: Generate the Xcode project
         if: steps.engine.outputs.ready == 'true'

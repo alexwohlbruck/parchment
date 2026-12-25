@@ -1,5 +1,8 @@
 package app.parchment.views.directions
 
+import app.parchment.components.ui.baseContainer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import app.parchment.services.contacts.PickContactAddress
 import app.parchment.services.contacts.readContactAddress
 import app.parchment.components.ui.PoliteAnnouncement
@@ -29,7 +32,7 @@ import app.parchment.lib.i18n.Translate
 import app.parchment.types.WaypointTimeConstraint
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -75,12 +78,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -107,6 +108,7 @@ import app.parchment.components.directions.TripListRow
 import app.parchment.components.directions.TripScheduleRow
 import app.parchment.components.directions.TripTimeSheet
 import app.parchment.components.directions.WaypointInput
+import app.parchment.components.directions.WaypointSummary
 import app.parchment.components.directions.WaypointSuggestions
 import app.parchment.components.directions.rememberTimelineLayout
 import app.parchment.components.directions.tripSections
@@ -139,7 +141,9 @@ import app.parchment.stores.directions.TripView
 import app.parchment.types.Coordinates
 import app.parchment.types.Waypoint
 import app.parchment.types.TripOption
+import app.parchment.views.map.LocalSheetFull
 import app.parchment.views.map.LocalSheetPeek
+import app.parchment.views.map.LocalSheetRaise
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.delay
@@ -314,6 +318,10 @@ fun Directions(route: Route.Directions) {
         }
     }
 
+    val raiseSheet = LocalSheetRaise.current
+    val folded = !LocalSheetFull.current && editing == null && state.waypoints.size == 2 && state.waypoints.all { it.point != null }
+    LaunchedEffect(editing) { if (editing != null) raiseSheet() }
+
     val stops = rememberStopTimes(store, state, use24Hour, t)
     val starter = rememberGuidanceStarter()
     val freeRoam = remember(state.waypoints, state.selectedMode) { freeRoamMode(state.waypoints, state.selectedMode) }
@@ -339,9 +347,10 @@ fun Directions(route: Route.Directions) {
             }
         }
         stickyHeader(key = "controls") {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.baseContainer)) {
                 Column(Modifier.onSizeChanged { controlsHeight = it.height }.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WaypointInput(
+                    if (folded) WaypointSummary(state.waypoints, onExpand = raiseSheet, onSwap = store::swapStops)
+                    else WaypointInput(
                         waypoints = state.waypoints,
                         editing = editing,
                         summaries = stops.summaries,
@@ -618,7 +627,7 @@ private fun LegWaiting(place: String, canLeaveNow: Boolean, onLeaveNow: () -> Un
         )
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canLeaveNow) Button(onClick = onLeaveNow) { Text(t("directions.legs.leaveNow")) }
-            OutlinedButton(onClick = onSetTime) {
+            FilledTonalButton(onClick = onSetTime) {
                 LucideIcon("Clock", 18.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(t("directions.legs.setTime"))

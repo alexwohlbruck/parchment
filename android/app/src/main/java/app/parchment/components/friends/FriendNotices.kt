@@ -1,5 +1,6 @@
 package app.parchment.components.friends
 
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.devices.deviceName
+import app.parchment.lib.devices.Devices
+import app.parchment.lib.devices.SharedFrom
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.location.openAppSettings
 import app.parchment.components.ui.ConfirmDialog
 import app.parchment.components.ui.errorMessage
@@ -53,13 +57,23 @@ private fun Notice(icon: Int, title: String, description: String?, outlined: Boo
             content()
         }
     }
-    if (outlined) OutlinedCard(Modifier.fillMaxWidth()) { body() }
+    if (outlined) Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) { body() }
     else Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.secondaryContainer)) { body() }
 }
 
 /** Under the list while any share is on: only the chosen friends can read the location. */
 @Composable
-fun EncryptedNotice() = Notice(R.drawable.ic_shield, t("friends.e2ee.title"), t("friends.e2ee.description"))
+fun EncryptedNotice() {
+    val store = LocalAppContainer.current.devicesStore
+    val devices by store.devices.collectAsStateWithLifecycle()
+    val loaded by store.loaded.collectAsStateWithLifecycle()
+    val sharedFrom = when (val from = Devices.sharedFrom(devices, loaded)) {
+        is SharedFrom.Primary -> t("friends.devices.usingOther", mapOf("name" to deviceName(from.device)))
+        SharedFrom.Nowhere -> t("friends.devices.noPrimary")
+        null -> null
+    }
+    Notice(R.drawable.ic_shield, t("friends.e2ee.title"), listOfNotNull(t("friends.e2ee.description"), sharedFrom).joinToString("\n"))
+}
 
 /** Location is refused outright: the switch stays off, and Settings is one tap away. */
 @Composable

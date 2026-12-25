@@ -76,3 +76,22 @@ describe('which stretches a route rides', () => {
     expect((ys.reduce((a, b) => a + b, 0) / ys.length) / scale).toBeCloseTo(2, 1)
   })
 })
+
+test('each corner lies on the drawn top under it', () => {
+  const origin: Point = [0.25, 0.4], scale = 1 / metresPerUnit(origin[1])
+  const at = (x: number): Point => [origin[0] + x * scale, origin[1]]
+  const surface = testSurface([at(0), at(100)], [10, 10])
+  // The left edge 0.6 m higher than the right: 5 cm a metre across the deck
+  for (const top of surface.tops!) {
+    for (const corner of [top[0], top[3]]) corner[2] += 0.3
+    for (const corner of [top[1], top[2]]) corner[2] -= 0.3
+  }
+  const mesh = deckMeshOut()
+  routeOverlay(mesh, [{ points: [at(10), at(90)] }], [surface], origin)
+  expect(mesh.position.length).toBeGreaterThan(0)
+  for (let v = 0; v < mesh.position.length / 3; v++) {
+    const across = mesh.position[v * 3 + 1] / scale
+    const lift = mesh.color[v * 3] === 16 ? 0.06 : 0.08
+    expect(mesh.position[v * 3 + 2] / scale).toBeCloseTo(10 + 0.05 * across + lift, 3)
+  }
+})

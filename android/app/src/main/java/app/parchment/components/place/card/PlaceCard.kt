@@ -1,5 +1,9 @@
 package app.parchment.components.place.card
 
+import androidx.compose.ui.platform.LocalConfiguration
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.NegativeColor
 import app.parchment.components.ui.PositiveColor
@@ -13,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.widthIn
@@ -54,7 +57,6 @@ import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
 import app.parchment.types.Place
 import java.text.NumberFormat
-import java.util.Locale
 
 
 /** A place as its list rows show it, resolved against the category palette and the user's clock. */
@@ -76,7 +78,7 @@ fun rememberPlaceDisplay(place: Place): PlaceDisplay {
 @Composable
 fun PlaceCard(place: Place, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val route = rememberPlaceRoute(place)
-    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth().placeContainer(route)) {
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth().placeContainer(route), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         PlaceRowContent(place, route, Modifier.padding(12.dp))
     }
 }
@@ -163,7 +165,7 @@ private fun DetailLine(icon: Int, text: String, color: Color) {
 @Composable
 private fun Rating(rating: Double, reviewCount: Double?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(String.format(Locale.getDefault(), "%.1f", rating), style = MaterialTheme.typography.bodyMedium)
+        Text(String.format(LocalConfiguration.current.locales[0], "%.1f", rating), style = MaterialTheme.typography.bodyMedium)
         Icon(painterResource(R.drawable.ic_star), contentDescription = null, tint = starColor, modifier = Modifier.size(14.dp))
         reviewCount?.takeIf { it > 0 }?.let {
             Text("(${NumberFormat.getIntegerInstance().format(it)})", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

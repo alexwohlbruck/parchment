@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Saves each section to the account as it changes on this device, as the web's `account-sync.ts`. Sections are
 /// named by their path from the preferences root (`app.theme`, `account.unitSystem`). Nothing is sent until `adopt`

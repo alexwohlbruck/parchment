@@ -8,6 +8,8 @@ protocol MapEngine: AnyObject {
     /// Turns the map north up and flat.
     func resetNorth()
     func orient(bearing: Double, pitch: Double)
+    /// Animates to a pitch, keeping the bearing, as the 3D button does.
+    func tilt(to pitch: Double)
     /// Snaps the bearing to north or the city grid, as the end of a rotate gesture does.
     func snapRotation()
     func locate()
@@ -59,6 +61,8 @@ struct SelectedPlace: Equatable {
     var owner: AppRoute
     var center: Coordinates
     var outline: PlaceGeometryGeoJSON.Feature?
+    /// The place's category glyph, which the Mac draws in Maps' balloon.
+    var icon: PlaceIcon?
 }
 
 @Observable
@@ -102,9 +106,22 @@ final class MapStore {
     /// The map's top safe-area inset, under the status bar and the top controls.
     var topInset: CGFloat = 0
     var bottomInset: CGFloat = 0
+    /// The safe area's sides, such as the column iPhone Duo's cover screen keeps for its camera and status pill.
+    var sideInsets = HorizontalInsets()
+    /// iPhone Duo's trailing column below its status region, where the controls stand.
+    var controlColumn: ControlColumn?
     var screenWidth: CGFloat = 0
     /// Bumped each time the camera comes to rest, for what reads the projection then rather than every frame.
     private(set) var restCount = 0
+    /// The engine has placed its first camera, so a fit from now on isn't overwritten by it.
+    var hasCamera = false {
+        didSet {
+            guard hasCamera, let pending = pendingFrame else { return }
+            pendingFrame = nil
+            frame(pending.bounds, maxZoom: pending.maxZoom, fill: pending.fill)
+        }
+    }
+    @ObservationIgnored private var pendingFrame: (bounds: PlaceGeometry.Bounds, maxZoom: Double, fill: Double)?
 
     var isRotated: Bool { MapCamera.isRotated(bearing: bearing) }
     var isRotatedOrPitched: Bool { MapCamera.isRotatedOrPitched(bearing: bearing, pitch: pitch) }
@@ -212,12 +229,27 @@ final class MapStore {
 
     /// Fits points once, at zoom 15 or wider, against the sheet at its opening height.
     func fit(_ points: [Coordinates], maxZoom: Double, duration: Double = 1) {
-        guard let first = points.first else { return }
-        let box = points.dropFirst().reduce(PlaceGeometry.Bounds(minLat: first.lat, minLng: first.lng, maxLat: first.lat, maxLng: first.lng)) {
-            PlaceGeometry.Bounds(minLat: min($0.minLat, $1.lat), minLng: min($0.minLng, $1.lng),
-                                 maxLat: max($0.maxLat, $1.lat), maxLng: max($0.maxLng, $1.lng))
-        }
+        guard let box = PlaceGeometry.Bounds(points) else { return }
         engine?.frame(.fit(box, maxZoom: maxZoom, duration: duration), sheetCover: framingCover)
+    }
+
+    /// Fits `bounds` above the sheet unless the map already shows them, spanning at least `fill` of it (`showTrips`).
+    /// Before the first camera, the latest request waits for it.
+    func frame(_ bounds: PlaceGeometry.Bounds, maxZoom: Double, fill: Double = 0.5) {
+        guard hasCamera else { pendingFrame = (bounds, maxZoom, fill); return }
+        let cover = min(contentSheetCover, screenHeight / 2)
+        let view = CGRect(x: visibleArea.minX, y: visibleArea.minY, width: visibleArea.width, height: max(screenHeight - cover - visibleArea.minY, 0))
+        if let box = screenBox(bounds), TripBounds.fillsView(box, view: view, fill: fill) { return }
+        engine?.frame(.fit(bounds, maxZoom: maxZoom, duration: 1), sheetCover: cover)
+    }
+
+    /// Where `bounds` lands on screen; nil when a corner is off the map, as past a globe's edge.
+    private func screenBox(_ bounds: PlaceGeometry.Bounds) -> CGRect? {
+        let corners = [(bounds.minLat, bounds.minLng), (bounds.minLat, bounds.maxLng), (bounds.maxLat, bounds.minLng), (bounds.maxLat, bounds.maxLng)]
+            .compactMap { engine?.screenPoint(of: Coordinates(lat: $0.0, lng: $0.1)) }
+        guard corners.count == 4, corners.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
+        let xs = corners.map(\.x), ys = corners.map(\.y)
+        return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
     }
 
     /// The sheet's opening height on phones, which frames are fitted against rather than wherever it is mid-animation.
@@ -225,6 +257,7 @@ final class MapStore {
 
     func resetNorth() { engine?.resetNorth() }
     func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }
+    func tilt(to pitch: Double) { engine?.tilt(to: pitch) }
     func snapRotation() { engine?.snapRotation() }
     func locate() { engine?.locate() }
     func zoom(by levels: Double) { engine?.zoom(by: levels) }

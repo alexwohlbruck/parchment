@@ -236,8 +236,16 @@ nonisolated enum RichInstructions {
         let anchor = Anchors.landmark(route, step, from: context.from, speed: context.speed, mode: mode)
         let saysLight = if case .crosswalk(let way) = instruction.action { way.signals } else { false }
         if let anchor, !(saysLight && anchor.kind == .trafficSignals) { instruction.anchor = anchor }
+        if anchor?.corner == true, let crossing = instruction.crossing, crossing.first {
+            // A plain crosswalk is the light's "after"; one with an island or a button keeps its own words.
+            if plainCrossing(crossing) { instruction.crossing = nil } else { instruction.anchor = nil }
+        }
         instruction.lanes = context.lanes.flatMap(laneAdvice)
         return instruction
+    }
+
+    private static func plainCrossing(_ c: StepCrossing) -> Bool {
+        !c.unmarked && !c.island && !c.button && !c.diagonal && c.then == nil && c.at == nil
     }
 
     /// How the route sets off: the heading, and the road it follows.

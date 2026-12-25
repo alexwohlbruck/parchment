@@ -153,7 +153,7 @@ struct PlaceBooking<Content: View>: View {
             .font(.subheadline.weight(.medium))
         }
         .menuStyle(.button)
-        .buttonStyle(.bordered)
+        .actionButton()
         .buttonBorderShape(.capsule)
         .controlSize(.small)
         .tint(.primary)

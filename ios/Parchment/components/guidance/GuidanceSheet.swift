@@ -8,6 +8,8 @@ struct GuidanceSheet: View {
     let store: GuidanceStore
     let camera: GuidanceCamera
     @Bindable var panels: GuidancePanels
+    let hasNextLeg: Bool
+    let onContinue: () -> Void
     let onEnd: () -> Void
 
     @Bindable private var settings = GuidanceSettingsStore.shared
@@ -19,13 +21,14 @@ struct GuidanceSheet: View {
                 Section {
                     Group {
                         if store.status == .arrived {
-                            ArrivalPanel(store: store, onDone: onEnd)
+                            ArrivalPanel(store: store, hasNextLeg: hasNextLeg, onContinue: onContinue, onDone: onEnd)
                         } else if store.roam != nil {
                             FreeRoamSummary(store: store, onWhereTo: { panels.open(.destination) }, onEnd: onEnd)
                         } else {
                             GuidanceSummary(store: store, onEnd: onEnd)
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panels.fitPeek(summaryHeight: $0) }
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 12, trailing: 20))
                     .listRowBackground(Color.clear)
                 }
@@ -48,7 +51,7 @@ struct GuidanceSheet: View {
             }
             .animation(.smooth, value: panels.detent)
         }
-        .presentationDetents([.height(GuidanceSheet.peek), .medium], selection: $panels.detent)
+        .presentationDetents([.height(panels.peek), .medium], selection: $panels.detent)
         #if DEBUG
         .task {
             try? await Task.sleep(for: .seconds(4))
@@ -163,7 +166,6 @@ struct GuidanceSheet: View {
         return Reroute.canReroute(store.puck.flatMap { session.route.segment(at: $0.s)?.mode } ?? session.mode)
     }
 
-    static let peek: CGFloat = 120
 }
 
 /// The upcoming steps (`GuidanceSteps.vue`): each turn's arrow, words and how far it is.
@@ -178,7 +180,7 @@ struct GuidanceSteps: View {
                 let s = store.puck?.s ?? 0
                 ForEach(session.route.steps.filter { $0.startDistance > s }, id: \.index) { step in
                     HStack(spacing: 12) {
-                        ManeuverIconView(kind: step.instruction.kind, exit: step.instruction.exitNumber, size: 28)
+                        ManeuverIconView(step: step, on: session.route, size: 28)
                             .foregroundStyle(.primary)
                         Text(verbatim: InstructionText.listedStepText(session.route, step, rich: session.richGuidance)).lineLimit(2)
                         Spacer(minLength: 8)

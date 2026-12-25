@@ -2,6 +2,7 @@ package app.parchment.views.debug
 
 import app.parchment.AppContainer
 import app.parchment.lib.api.ApiException
+import app.parchment.lib.integrations.LanguageModelOption
 import app.parchment.lib.layers.ConfiguredIntegration
 import app.parchment.lib.layers.IntegrationCapability
 import app.parchment.services.auth.AccessTokenCreate
@@ -243,6 +244,13 @@ class AdminFixture private constructor() : AdminService, IntegrationsService, Ac
         delay(600)
         return IntegrationTestResult(success = "fail" !in config.values)
     }
+
+    override suspend fun openRouterModels(): List<LanguageModelOption> = listOf(
+        LanguageModelOption("meta/muse-ember-1.1", "Muse Ember 1.1", "Meta", 0.07, 0.35),
+        LanguageModelOption("anthropic/claude-haiku-5.5", "Claude Haiku 5.5", "Anthropic", 1.0, 5.0),
+        LanguageModelOption("google/gemini-4-flash", "Gemini 4 Flash", "Google", 0.3, 2.5),
+        LanguageModelOption("openrouter/auto", "Auto Router", null, 0.0, 0.0),
+    )
 
     override suspend fun list(): List<AccessTokenSummary> = tokens.toList()
 

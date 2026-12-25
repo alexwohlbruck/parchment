@@ -31,6 +31,9 @@ fun roundUpToFive(time: Instant): Instant {
     return if (remainder == 0) minutes else minutes.plus(Duration.ofMinutes((5 - remainder).toLong()))
 }
 
+/** Where the time sheet opens: a saved time to its exact minute, else the rounded suggestion. */
+fun draftStart(saved: Instant?, baseline: Instant): Instant = saved?.truncatedTo(ChronoUnit.MINUTES) ?: baseline
+
 /** "45 min" / "1 hr 30 min". */
 fun formatDwell(minutes: Int, t: Translate): String =
     formatDurationLong(minutes * 60.0, t("directions.duration.hoursLong"), t("directions.duration.minutes"))

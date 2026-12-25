@@ -1,5 +1,8 @@
 package app.parchment.components.recents
 
+import app.parchment.components.ui.baseContainer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.text.format.DateUtils
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ScrollState
@@ -8,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -20,15 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,7 +110,7 @@ fun RecentRow(
             is RecentItem.PlaceItem -> {
                 val entry = item.entry
                 CompactListRow(
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.background(MaterialTheme.colorScheme.baseContainer),
                     startPadding = startPadding,
                     onClick = { openRecent(item) },
                     leading = { BadgedIcon(badges) { RecentItemIcon(item) } },
@@ -124,7 +122,7 @@ fun RecentRow(
             is RecentItem.SearchItem -> {
                 val entry = item.entry
                 CompactListRow(
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.background(MaterialTheme.colorScheme.baseContainer),
                     startPadding = startPadding,
                     onClick = { openRecent(item) },
                     leading = { RecentItemIcon(item) },
@@ -182,9 +180,7 @@ val RecentItem.title: String
 @Composable
 private fun RemoveButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = t("recents.remove"), modifier = Modifier.size(16.dp))
-        }
+        Icon(painterResource(R.drawable.ic_close), contentDescription = t("recents.remove"), modifier = Modifier.size(20.dp))
     }
 }
 

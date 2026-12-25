@@ -15,7 +15,7 @@ struct LibraryImportPage: View {
     private let identity = IdentityStore.shared
 
     var body: some View {
-        Form {
+        GroupedForm {
             switch model.step {
             case .pick: pick
             case .reading, .saving: working
@@ -28,12 +28,10 @@ struct LibraryImportPage: View {
         .navigationBarBackButtonHidden(model.step == .review || model.step == .saving)
         .toolbar {
             if model.step == .review {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("libraryImport.review.cancel", role: .cancel) { model.reset() }
-                }
+                CancelItem(title: "libraryImport.review.cancel") { model.reset() }
             }
         }
-        .safeAreaInset(edge: .bottom) { bottomBar }
+        .bottomActions(isPresented: model.step == .review || model.step == .done) { bottomBar }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.zip, .commaSeparatedText, .json], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             let picked = urls.compactMap { url -> (name: String, data: Data)? in
@@ -233,17 +231,11 @@ struct LibraryImportPage: View {
     private func barButton(_ title: LocalizedStringKey, prominent: Bool, action: @escaping () -> Void) -> some View {
         Group {
             if prominent {
-                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.actionButton(.primary)
             } else {
-                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+                Button(action: action) { Text(title).frame(maxWidth: .infinity) }.actionButton()
             }
         }
         .controlSize(.large)
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
     }
 }

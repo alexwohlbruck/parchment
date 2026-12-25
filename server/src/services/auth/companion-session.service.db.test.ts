@@ -6,8 +6,8 @@ import { sessions } from '../../schema/sessions.schema'
 import { generateId } from '../../lib/id'
 import { publicSessionId } from '../../lib/auth/public-session-id'
 import { createCompanionSession } from './companion-session.service'
-import { listSessionSummaries, revokeSession } from './user-sessions.service'
-import { destroySession } from './session.service'
+import { listSessionSummaries, revokeSession, setSessionKeyScope } from './user-sessions.service'
+import { createSession, destroySession } from './session.service'
 
 const RUN = Math.random().toString(36).slice(2, 8)
 const userId = generateId()
@@ -110,5 +110,50 @@ describe('ending the parent ends the watch', () => {
 
     expect(await exists(child!.token)).toBe(false)
     expect(await exists(parent)).toBe(true)
+  })
+})
+
+describe('a watch signing in on its own', () => {
+  const standalone = { platform: 'wearos' as const, model: 'Pixel Watch 3', deviceId: crypto.randomUUID() }
+  const signIn = (transport?: string) => {
+    const set = { status: 200 } as { status: number; cookie?: unknown }
+    const headers = { 'user-agent': 'okhttp', ...(transport && { 'x-session-transport': transport }) }
+    return createSession(userId, { set, headers } as never, standalone).then((session) => ({ session, set }))
+  }
+
+  test('is listed as that watch, gets no cookie, and replaces its earlier session', async () => {
+    const first = await signIn('bearer')
+    const { session, set } = await signIn('bearer')
+
+    expect(set.cookie).toBeUndefined()
+    expect(await exists(first.session.id)).toBe(false)
+    const listed = (await listSessionSummaries(userId, null)).find((s) => s.id === publicSessionId(session.id))
+    expect(listed).toMatchObject({ platform: 'wearos', model: 'Pixel Watch 3' })
+  })
+
+  test("can't sign a paired watch in", async () => {
+    const { session } = await signIn('bearer')
+    expect(await createCompanionSession(userId, session.id, watch)).toBeNull()
+  })
+})
+
+describe('setSessionKeyScope', () => {
+  test("lists a watch holding read keys, and clears it when they're wiped", async () => {
+    const parent = await phoneSession()
+    const grant = await createCompanionSession(userId, parent, { ...watch, deviceId: crypto.randomUUID() })
+    const listed = async () => (await listSessionSummaries(userId, parent)).find((s) => s.id === grant!.sessionId)
+
+    expect(await listed()).toMatchObject({ keyScope: null })
+    expect(await setSessionKeyScope(grant!.token, 'watch-read')).toBe(true)
+    expect(await listed()).toMatchObject({ keyScope: 'watch-read' })
+    expect(await setSessionKeyScope(grant!.token, null)).toBe(true)
+    expect(await listed()).toMatchObject({ keyScope: null })
+  })
+
+  test("refuses a session that isn't a watch's", async () => {
+    const phone = await phoneSession()
+    expect(await setSessionKeyScope(phone, 'watch-read')).toBe(false)
+    const [row] = await db.select({ keyScope: sessions.keyScope }).from(sessions).where(eq(sessions.id, phone))
+    expect(row.keyScope).toBeNull()
   })
 })

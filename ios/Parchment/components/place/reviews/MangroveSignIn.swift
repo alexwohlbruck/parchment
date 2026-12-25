@@ -49,7 +49,6 @@ struct MangroveSignIn: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
-        .buttonStyle(.bordered)
-        .tint(.primary)
+        .actionButton()
     }
 }

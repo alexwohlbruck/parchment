@@ -19,7 +19,7 @@ import app.parchment.lib.guidance.ParkedVehicle
 import app.parchment.lib.guidance.fitFlat
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.i18n.rememberTranslate
-import app.parchment.services.guidance.canReroute
+import app.parchment.lib.guidance.canReroute
 import app.parchment.stores.guidance.GuidanceState
 import app.parchment.stores.guidance.GuidanceStore
 import app.parchment.types.Coordinates

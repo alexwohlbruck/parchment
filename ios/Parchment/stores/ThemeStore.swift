@@ -71,8 +71,11 @@ final class ThemeStore {
         }
     }
 
+    /// Extreme battery saver goes dark for the OLED savings without touching the stored scheme.
+    var shownScheme: ColorSchemePreference { PowerStore.shared.saver == .extreme ? .dark : colorScheme }
+
     private func style(_ window: UIWindow) {
-        window.overrideUserInterfaceStyle = colorScheme.interfaceStyle
+        window.overrideUserInterfaceStyle = shownScheme.interfaceStyle
         window.tintColor = accentColor.primaryUIColor
     }
 }

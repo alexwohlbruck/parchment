@@ -82,9 +82,9 @@ final class GuidanceRouteLayers {
     private var drawnPoints: [Coordinates] = []
     private var hidden: [DeckLift.Span] = []
 
-    func attach(to style: MLNStyle, styleJSON: String?) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts) {
         self.style = style
-        anchor = SelectedPlaceLayers.slotAnchors(styleJSON)["middle"] ?? SelectedPlaceLayers.slotAnchors(styleJSON)["route"]
+        anchor = styleFacts.slots["middle"] ?? styleFacts.slots["route"]
         drawnPoints = []
         draw()
     }

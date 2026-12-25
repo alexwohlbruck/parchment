@@ -125,7 +125,7 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     category: 'commercial_services',
     replaces: 'amenity/bicycle_repair_station',
     members: [
-      'amenity/bicycle_repair_station',
+      'amenity/bicycle_repair_station', 'shop/bicycle',
       { 'service:bicycle:repair': 'yes' }, { 'service:bicycle:pump': 'yes' },
     ],
     aliases: ['bike repair', 'bicycle repair', 'bike pump', 'bicycle pump', 'fix my bike'],
@@ -210,6 +210,18 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     replaces: 'emergency/defibrillator',
     members: ['emergency/defibrillator', { defibrillator: 'yes' }],
     aliases: ['aed', 'defib', 'defibrillator'],
+  },
+  {
+    id: 'group/food',
+    nameKey: 'food',
+    icon: 'Utensils',
+    category: 'food_and_drink',
+    // Coffee, dessert and groceries have their own groups.
+    members: ['amenity/restaurant', 'amenity/fast_food', 'amenity/food_court'],
+    aliases: [
+      'food', 'eat', 'somewhere to eat', 'place to eat', 'restaurants', 'grab a bite',
+      'meal', 'lunch', 'dinner',
+    ],
   },
   {
     id: 'group/groceries',
@@ -301,6 +313,14 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     replaces: 'amenity/bicycle_rental',
     members: ['amenity/bicycle_rental', { 'service:bicycle:rental': 'yes' }],
     aliases: ['bike rental', 'bicycle rental', 'rent a bike', 'bike share', 'e-bike rental'],
+  },
+  {
+    id: 'group/trails',
+    nameKey: 'trails',
+    icon: 'Mountain',
+    category: 'park',
+    members: ['highway/trailhead', 'type/route/hiking', 'type/route/foot'],
+    aliases: ['trail', 'hiking', 'hike', 'hiking trail', 'trailhead', 'walking trail', 'footpath'],
   },
   ...CUISINE_GROUPS,
 ]

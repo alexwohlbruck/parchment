@@ -42,6 +42,11 @@ nonisolated enum WaypointTime {
         return remainder == 0 ? floored : floored.addingTimeInterval(Double(5 - remainder) * 60)
     }
 
+    /// Where the time sheet opens: a saved time to its exact minute, else the rounded suggestion.
+    static func draftStart(saved: Date?, baseline: Date) -> Date {
+        saved.map { Date(timeIntervalSinceReferenceDate: ($0.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60) } ?? baseline
+    }
+
     /// "45 min" / "1 hr 30 min".
     static func formatDwell(_ minutes: Int, units: DurationUnits = .localized) -> String {
         DurationFormat.long(Double(minutes) * 60, units: units)

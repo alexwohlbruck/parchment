@@ -20,6 +20,10 @@ final class WatchLocation: NSObject, CLLocationManagerDelegate {
 
     /// The watch's own fix, else the phone's last, else nil.
     func here(fallback: Coordinates?) async -> Coordinates? {
+        #if DEBUG
+        // `-watch-no-location YES`: the simulator's watch can't be granted location, so paired runs use the phone's fix.
+        if UserDefaults.standard.bool(forKey: "watch-no-location") { return fallback }
+        #endif
         if let location = manager.location, -location.timestamp.timeIntervalSinceNow < Self.maxAge { return Self.coordinates(location) }
         switch manager.authorizationStatus {
         case .denied, .restricted: return fallback

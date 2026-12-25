@@ -36,7 +36,6 @@ import app.parchment.lib.canvas.AttributeColumn
 import app.parchment.lib.canvas.AttributeRow
 import app.parchment.lib.canvas.attributeColumns
 import app.parchment.lib.canvas.attributeRows
-import java.util.Locale
 import kotlinx.serialization.json.JsonObject
 
 private val COLUMN_WIDTH = 160.dp
@@ -49,7 +48,7 @@ private val COLUMN_WIDTH = 160.dp
 fun CanvasAttributeTablePage(name: String, features: List<JsonObject>, back: () -> Unit, pick: (Int) -> Unit) {
     val query = rememberTextFieldState()
     val columns = remember(features) { attributeColumns(features) }
-    val rows = attributeRows(features, columns, query.text.toString(), Locale.getDefault())
+    val rows = attributeRows(features, columns, query.text.toString(), LocalConfiguration.current.locales[0])
     val searching = query.text.isNotBlank()
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
         EditorPageHeader(name, back)

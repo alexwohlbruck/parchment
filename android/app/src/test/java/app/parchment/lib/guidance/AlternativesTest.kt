@@ -65,8 +65,14 @@ class AlternativesTest {
 
     @Test
     fun `along the way offers what each mode looks for`() {
-        assertEquals(AheadCategory.BikeRepair, aheadCategoriesFor("biking")[2])
-        assertEquals(aheadCategoriesFor("driving"), aheadCategoriesFor("transit"))
+        val categories = AlongRouteCategories(
+            driving = listOf(AlongRouteCategory("amenity/fuel", "Gas Station", "Gas")),
+            cycling = listOf(AlongRouteCategory("group/bike_repair", "Bike Repair Shop", "Bike repair")),
+            walking = listOf(AlongRouteCategory("group/food", "Food", "Food")),
+        )
+        assertEquals(listOf("group/bike_repair"), categories.categoriesFor("biking").map { it.id })
+        assertEquals(listOf("group/food"), categories.categoriesFor("walking").map { it.id })
+        assertEquals(categories.driving, categories.categoriesFor("transit"))
     }
 
     @Test
@@ -74,6 +80,14 @@ class AlternativesTest {
         assertEquals(RouteChoiceDelta.Same, routeChoiceDelta(1020.0, 1000.0))
         assertEquals(RouteChoiceDelta.Faster(120.0), routeChoiceDelta(880.0, 1000.0))
         assertEquals(RouteChoiceDelta.Slower(30.0), routeChoiceDelta(1030.0, 1000.0))
+    }
+
+    @Test
+    fun `a route choice reads as current, the same time, or its difference`() {
+        assertEquals("guidance.alternatives.current", routeChoiceHeadline(880.0, 1000.0, current = true, keys))
+        assertEquals("guidance.alternatives.sameTime", routeChoiceHeadline(1020.0, 1000.0, current = false, keys))
+        assertEquals("guidance.alternatives.faster{duration=2m}", routeChoiceHeadline(880.0, 1000.0, current = false, keys))
+        assertEquals("guidance.alternatives.slower{duration=4m}", routeChoiceHeadline(1240.0, 1000.0, current = false, keys))
     }
 
     private val keys = Translate { key, args, _ -> if (args.isEmpty()) key else "$key$args" }

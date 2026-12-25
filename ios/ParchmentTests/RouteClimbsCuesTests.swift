@@ -1,6 +1,7 @@
 import Foundation
 @testable import Parchment
 import Testing
+import ParchmentKit
 
 /// A profile sampled every 10 m from piecewise-linear (distance, elevation) corners.
 private func profile(_ corners: (Double, Double)...) -> [ElevationProfile.Point] {

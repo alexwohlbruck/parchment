@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// One leg's request: its two stops, untimed, with the timing the stops imply.
 nonisolated struct LegRequest: Equatable, Sendable {

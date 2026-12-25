@@ -1,5 +1,7 @@
 package app.parchment.views.lookout
 
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.subscription.LockedFeature
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -125,7 +127,7 @@ fun Lookout(route: Route) {
         AnimatedContent(tab, transitionSpec = { axis.between(ahead = targetState.ordinal > initialState.ordinal) }, label = "lookout-tab", modifier = Modifier.weight(1f)) { shown ->
             when {
                 shown == LookoutTab.Trackers -> TrackerList()
-                !canRead -> UpgradeMessage()
+                !canRead -> LockedMessage()
                 shown == LookoutTab.Devices -> DeviceList()
                 shown == LookoutTab.Friends -> FriendsTab(ready, identity.status == IdentityStatus.NeedsRestore, openIdentity) { adding = true }
                 else -> InvitationsTab(ready, identity.domain.orEmpty())
@@ -250,11 +252,9 @@ private fun InvitationsTab(ready: Boolean, ourDomain: String) {
     }
 }
 
-/** The web's `UpgradeBanner`, without a purchase button until the apps have billing. */
 @Composable
-private fun UpgradeMessage() {
-    val tier = t("settings.billing.plan.basic")
-    EmptyState(t("subscription.upgradeBanner.title", mapOf("tier" to tier)), t("subscription.upgradeBanner.description", mapOf("tier" to tier))) {
+private fun LockedMessage() {
+    EmptyState(LockedFeature.note(LockedFeature.Tier.Basic, rememberTranslate()), null) {
         Icon(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(32.dp), tint = LocalContentColor.current)
     }
 }

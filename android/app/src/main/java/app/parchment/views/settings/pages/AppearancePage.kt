@@ -258,7 +258,7 @@ private fun PointerGesturesItem(selected: PointerGestures, onSelect: (PointerGes
 
 private val PointerGestures.label
     get() = when (this) {
-        PointerGestures.Natural -> R.string.settings__mapSettings__pointer__natural
+        PointerGestures.Natural -> R.string.settings__mapSettings__pointer__naturalGoogle
         PointerGestures.Classic -> R.string.settings__mapSettings__pointer__classic
     }
 

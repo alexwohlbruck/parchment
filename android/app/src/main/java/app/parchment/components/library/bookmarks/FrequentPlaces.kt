@@ -1,5 +1,10 @@
 package app.parchment.components.library.bookmarks
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -43,17 +48,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,7 +111,8 @@ private val TILE_PADDING = 12.dp
 private fun frequentText(bookmark: Bookmark): Pair<String, String?> {
     val chip = frequentChipMeta(bookmark)
     val address = bookmark.address?.takeIf { it.isNotEmpty() }
-    return if (chip.labelKey != null) t(chip.labelKey) to (address ?: bookmark.name) else bookmark.name to address
+    val labelKey = chip.labelKey
+    return if (labelKey != null) t(labelKey) to (address ?: bookmark.name) else bookmark.name to address
 }
 
 /** `FrequentPlacesRow`: a tile per frequent, then the add tile, once the bookmarks have loaded. A tap starts directions; a long press opens the menu. */
@@ -173,7 +175,7 @@ fun FrequentTile(bookmark: Bookmark, onClick: () -> Unit, modifier: Modifier = M
     Card(
         modifier = modifier.width(TILE_WIDTH),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer),
     ) {
         Row(
             Modifier
@@ -284,9 +286,9 @@ fun SetFrequentDialog(type: String, onDismiss: () -> Unit) {
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(if (custom) t("dashboard.yourPlaces.setCustomTitle") else t("dashboard.yourPlaces.setTitle", mapOf("label" to label))) },
                     navigationIcon = { IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_close), contentDescription = t("general.close")) } },
                 )

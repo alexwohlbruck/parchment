@@ -27,50 +27,53 @@ struct CreateNoteView: View {
         Group {
             if account.isConnected { form } else { OsmConnectPrompt() }
         }
-        .navigationTitle("notes.createNote")
+        .pageBar(title: Text("notes.createNote"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .onAppear { if let start { pin.show(for: route, at: start) } }
         .onDisappear { pin.hide(for: route) }
     }
 
     private var form: some View {
         List {
-            Section {
-                HStack(spacing: 10) {
-                    NoteBadgeIcon()
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("notes.createNote").font(.title3.bold())
-                        if let point {
-                            Text(verbatim: ContextMenuItems.coordinatesLabel(point)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            Group {
+                Section {
+                    HStack(spacing: 10) {
+                        NoteBadgeIcon()
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("notes.createNote").font(.title3.bold())
+                            if let point {
+                                Text(verbatim: ContextMenuItems.coordinatesLabel(point)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
                         }
                     }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-            }
-            Section {
-                TextField("notes.createPlaceholder", text: $text, axis: .vertical)
-                    .lineLimit(4...20)
-                    .focused($focused)
-            } footer: {
-                Text("notes.createDescription")
-            }
-            Section {
-                Button { Task { await submit() } } label: {
-                    Group {
-                        if sending { ProgressView() } else { Label("notes.submitNote", systemImage: "paperplane") }
+                Section {
+                    TextField("notes.createPlaceholder", text: $text, axis: .vertical)
+                        .lineLimit(4...20)
+                        .focused($focused)
+                } footer: {
+                    Text("notes.createDescription")
+                }
+                Section {
+                    Button { Task { await submit() } } label: {
+                        Group {
+                            if sending { ProgressView() } else { Label("notes.submitNote", systemImage: "paperplane") }
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
+                    .actionButton(.primary)
+                    .controlSize(.large)
+                    .disabled(trimmed.isEmpty || sending || point == nil)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(trimmed.isEmpty || sending || point == nil)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)
     }

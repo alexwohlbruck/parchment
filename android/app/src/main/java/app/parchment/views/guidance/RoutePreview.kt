@@ -1,5 +1,6 @@
 package app.parchment.views.guidance
 
+import app.parchment.components.ui.baseContainer
 import app.parchment.components.map.streetview.StreetStepImage
 import app.parchment.components.map.streetview.rememberOpenStreetView
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.directions.longDuration
 import app.parchment.components.map.GuidanceDrawing
 import app.parchment.components.map.coversMapBottom
+import app.parchment.lib.guidance.maneuverLook
 import app.parchment.lib.guidance.PREVIEW_FLY_MS
 import app.parchment.lib.guidance.legDestination
 import app.parchment.lib.guidance.previewFocus
@@ -136,11 +138,11 @@ private fun PreviewCard(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val step = state.step
     val route = state.route ?: return
-    Surface(modifier, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 3.dp) {
+    Surface(modifier, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.baseContainer, shadowElevation = 3.dp) {
         Column(Modifier.padding(top = 8.dp, bottom = 8.dp)) {
             Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
                 if (step != null) {
-                    ManeuverIcon(step.kind, Modifier.padding(top = 12.dp, end = 16.dp).size(36.dp), exit = step.instruction.exitNumber)
+                    ManeuverIcon(maneuverLook(route, step), Modifier.padding(top = 12.dp, end = 16.dp).size(36.dp))
                 }
                 Column(Modifier.weight(1f).padding(top = 12.dp)) {
                     val title = if (step != null) stepText(step.instruction, t) else legDestination(state.segments) ?: t("guidance.preview.title")

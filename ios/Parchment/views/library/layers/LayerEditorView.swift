@@ -44,7 +44,7 @@ struct LayerEditorView: View {
     private var isDirty: Bool { draft != pristine }
 
     var body: some View {
-        Form {
+        GroupedForm {
             identity
             if let error = preview.error {
                 Label(t("layers.editor.previewFailed", ["error": error]), systemImage: "exclamationmark.triangle")
@@ -74,25 +74,23 @@ struct LayerEditorView: View {
             .padding(.vertical, 8)
             .background(.bar)
         }
-        .navigationTitle(Text(isEditing ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle"))
+        .pageBar(title: Text(isEditing ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle")) {
+            if saving {
+                ProgressView()
+            } else {
+                Button(role: .confirm, action: save)
+                    .accessibilityLabel(Text("general.save"))
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isDirty)
         .toolbar {
             if isDirty {
-                ToolbarItem(placement: .topBarLeading) {
+                BarItem(placement: .topBarLeading) {
                     Button { confirmingDiscard = true } label: { Image(systemName: "chevron.backward") }
                         .accessibilityLabel(Text("general.back"))
                 }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if saving {
-                    ProgressView()
-                } else {
-                    Button(role: .confirm, action: save)
-                        .accessibilityLabel(Text("general.save"))
-                }
-            }
-            SheetCloseRoom()
         }
         .confirmationDialog(Text("general.unsavedChanges.title"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button("general.unsavedChanges.discard", role: .destructive) { router.back() }
@@ -161,7 +159,7 @@ struct LayerEditorView: View {
                                    showsColors: false, lucideOnly: true)
                             .navigationTitle(Text("layers.meta.fields.icon"))
                             .navigationBarTitleDisplayMode(.inline)
-                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { pickingIcon = false } } }
+                            .toolbar { CloseItem { pickingIcon = false } }
                     }
                     .presentationDetents([.medium, .large])
                 }

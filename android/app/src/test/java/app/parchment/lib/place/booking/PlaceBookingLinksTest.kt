@@ -29,7 +29,7 @@ class PlaceBookingLinksTest {
     private fun providers(target: PlaceBookingLinks.Target) = PlaceBookingLinks.links(target).map { it.provider.key }
 
     private fun query(url: String): Map<String, String> = url.substringAfter('?', "").split('&').filter { it.isNotEmpty() }
-        .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), Charsets.UTF_8) }
+        .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), Charsets.UTF_8.name()) }
 
     @Test
     fun `reads the reservation policy`() {

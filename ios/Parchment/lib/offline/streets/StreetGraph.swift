@@ -1,9 +1,9 @@
 import Foundation
 
-/// Port of `web/src/lib/offline/streets/street-graph.ts`: the decoded walk and bike graph of a saved area, both
-/// directions of every edge in one adjacency list.
+/// Port of `web/src/lib/offline/streets/street-graph.ts`: the decoded walk and bike graph of a saved area, or a route
+/// corridor's driving graph, both directions of every edge in one adjacency list.
 nonisolated final class StreetGraph: @unchecked Sendable {
-    enum Profile: String, Sendable { case walking, cycling }
+    enum Profile: String, Sendable { case walking, cycling, driving }
 
     static let scale = 1e6
     static let cellDegrees = 0.002
@@ -28,14 +28,20 @@ nonisolated final class StreetGraph: @unchecked Sendable {
     let cells: [Int64: [Int]]
     /// `[west, south, east, north]`.
     let bounds: [Double]
+    /// Turn restrictions keyed by `turnKey` of the from edge and the via node: each a to edge and a kind.
+    private let restrictions: [Int64: [(to: Int, kind: Int)]]
 
     private let lock = NSLock()
     private var mainNetworks: [Profile: [Bool]] = [:]
+    private var edgeCells: [Int64: [Int]]?
 
     var nodeCount: Int { nodeLng.count }
 
     private static func cellKey(_ x: Int, _ y: Int) -> Int64 { Int64(x) << 32 | Int64(UInt32(bitPattern: Int32(truncatingIfNeeded: y))) }
     private static func cell(_ value: Double) -> Int { Int((value / cellDegrees).rounded(.down)) }
+    private static func turnKey(_ edge: Int, _ node: Int) -> Int64 { Int64(edge) << 32 | Int64(UInt32(truncatingIfNeeded: node)) }
+    /// km/h by `RoadClass` when a way has no `maxspeed`.
+    private static let defaultKmh: [Double] = [30, 105, 85, 65, 55, 45, 40, 30, 10, 15, 45, 30, 30, 30, 30, 30]
 
     init(_ pkg: StreetsPackage) {
         let nodeCount = pkg.nodes.count / 2
@@ -91,6 +97,17 @@ nonisolated final class StreetGraph: @unchecked Sendable {
         }
         var cells: [Int64: [Int]] = [:]
         for n in 0..<nodeCount { cells[Self.cellKey(Self.cell(nodeLng[n]), Self.cell(nodeLat[n])), default: []].append(n) }
+        var restrictions: [Int64: [(to: Int, kind: Int)]] = [:]
+        let records = pkg.restrictions, rs = StreetFlags.restrictionStride
+        for o in Swift.stride(from: 0, through: records.count - rs, by: rs) {
+            let from = records[o], to = records[o + 1]
+            guard (0..<edgeCount).contains(from), (0..<edgeCount).contains(to) else { continue }
+            let via: Int
+            if edgeTo[from] == edgeFrom[to] || edgeTo[from] == edgeTo[to] { via = edgeTo[from] }
+            else if edgeFrom[from] == edgeFrom[to] || edgeFrom[from] == edgeTo[to] { via = edgeFrom[from] }
+            else { continue }
+            restrictions[Self.turnKey(from, via), default: []].append((to, records[o + 2]))
+        }
 
         self.nodeLng = nodeLng
         self.nodeLat = nodeLat
@@ -109,6 +126,23 @@ nonisolated final class StreetGraph: @unchecked Sendable {
         self.adjReverse = adjReverse
         self.cells = cells
         self.bounds = pkg.bounds
+        self.restrictions = restrictions
+    }
+
+    /// Whether a driver may turn from edge `from` onto edge `to` at node `via`.
+    func turnAllowed(from: Int, via: Int, to: Int) -> Bool {
+        guard let rules = restrictions[Self.turnKey(from, via)] else { return true }
+        let only = rules.filter { $0.kind == StreetFlags.restrictionOnly }
+        if !only.isEmpty { return only.contains { $0.to == to } }
+        return !rules.contains { $0.to == to }
+    }
+
+    /// Seconds to drive edge `e`: its tagged limit, else its road class's usual speed.
+    func driveSeconds(_ e: Int) -> Double {
+        let flags = edgeFlags[e]
+        let tagged = flags >> StreetFlags.maxspeedShift & StreetFlags.maxspeedMask
+        let kmh = tagged > 0 ? Double(tagged) : Self.defaultKmh[flags >> StreetFlags.roadClassShift & StreetFlags.roadClassMask]
+        return edgeLength[e] / (kmh / 3.6)
     }
 
     /// Whether a cyclist riding edge `e` in this direction goes against a one-way street.
@@ -120,11 +154,71 @@ nonisolated final class StreetGraph: @unchecked Sendable {
     func canTraverse(_ e: Int, reverse: Bool, profile: Profile, walkBike: Bool = false) -> Bool {
         let flags = edgeFlags[e]
         if profile == .walking { return flags & StreetFlags.foot != 0 }
+        if profile == .driving {
+            if flags & StreetFlags.car == 0 { return false }
+            return flags & (reverse ? StreetFlags.carForwardOnly : StreetFlags.carBackwardOnly) == 0
+        }
         if flags & StreetFlags.bike == 0 { return false }
         return walkBike || !againstOneWay(e, reverse: reverse)
     }
 
     func next(_ half: Int) -> Int { adjReverse[half] ? edgeFrom[adjEdge[half]] : edgeTo[adjEdge[half]] }
+
+    /// The half-edge travelling `e` in the given direction.
+    func half(_ e: Int, reverse: Bool) -> Int {
+        let start = reverse ? edgeTo[e] : edgeFrom[e]
+        for i in adjStart[start]..<adjStart[start + 1] where adjEdge[i] == e && adjReverse[i] == reverse { return i }
+        preconditionFailure("edge \(e) has no half from node \(start)")
+    }
+
+    /// Edges by the cells they pass through: a highway edge can run kilometres between its nodes.
+    private func cellsOfEdges() -> [Int64: [Int]] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let edgeCells { return edgeCells }
+        var found: [Int64: [Int]] = [:]
+        for e in edgeFrom.indices {
+            let points = edgePoints(e, reverse: false)
+            for (a, b) in zip(points, points.dropFirst()) {
+                let pieces = max(1, Int((max(abs(b[0] - a[0]), abs(b[1] - a[1])) / (Self.cellDegrees / 2)).rounded(.up)))
+                for k in 0...pieces {
+                    let t = Double(k) / Double(pieces)
+                    let key = Self.cellKey(Self.cell(a[0] + (b[0] - a[0]) * t), Self.cell(a[1] + (b[1] - a[1]) * t))
+                    if found[key]?.last != e { found[key, default: []].append(e) }
+                }
+            }
+        }
+        edgeCells = found
+        return found
+    }
+
+    /// Edges that may pass within `maxMeters` of a point; the caller measures them.
+    func edgesNear(lng: Double, lat: Double, maxMeters: Double) -> Set<Int> {
+        let reach = Int((maxMeters / 111_195 / Self.cellDegrees / max(0.2, cos(lat * .pi / 180))).rounded(.up))
+        let cx = Self.cell(lng), cy = Self.cell(lat), cells = cellsOfEdges()
+        var out: Set<Int> = []
+        for dx in -reach...reach {
+            for dy in -reach...reach { out.formUnion(cells[Self.cellKey(cx + dx, cy + dy)] ?? []) }
+        }
+        return out
+    }
+
+    /// Nodes within `maxMeters` of a point, nearest first.
+    func nodesNear(lng: Double, lat: Double, maxMeters: Double) -> [Int] {
+        let cosLat = cos(lat * .pi / 180)
+        let reach = Int((maxMeters / 111_195 / Self.cellDegrees / max(0.2, cosLat)).rounded(.up))
+        let cx = Self.cell(lng), cy = Self.cell(lat)
+        var found: [(node: Int, d: Double)] = []
+        for dx in -reach...reach {
+            for dy in -reach...reach {
+                for n in cells[Self.cellKey(cx + dx, cy + dy)] ?? [] {
+                    let d = Self.approxMeters(lng, lat, nodeLng[n], nodeLat[n])
+                    if d <= maxMeters { found.append((n, d)) }
+                }
+            }
+        }
+        return found.sorted { $0.d < $1.d }.map(\.node)
+    }
 
     /// Nodes on the largest network `profile` can travel, ignoring one-way rules, so a stray piece cut off at the
     /// area's edge never strands a route.

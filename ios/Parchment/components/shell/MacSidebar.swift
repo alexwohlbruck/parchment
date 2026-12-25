@@ -7,25 +7,32 @@ struct MacSidebar: View {
     @Environment(CommandStore.self) private var commands
     @Environment(WindowScope.self) private var scope
     @State private var query = ""
+    /// The open results' search, which the field keeps showing as Maps does.
+    @State private var shownQuery: String?
     @State private var suggestions = SearchSuggestionsModel()
-    @FocusState private var searchFocused: Bool
+    @State private var searchFocused = false
 
     private let recents = RecentsStore.shared
     private static let recentsShown = 10
 
     var body: some View {
         Group {
-            if query.isEmpty {
+            if !isTyping {
                 list
             } else {
                 SearchSuggestionList(model: suggestions, onOpen: endSearch)
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("palette.placeholder.default"))
-        .searchFocused($searchFocused)
-        .onSubmit(of: .search, commit)
+        // In the column, not a navigation bar drawer: the window owns its toolbar, so the column's bar would sit empty above it.
+        .safeAreaBar(edge: .top, spacing: 0) {
+            SystemSearchField(text: $query, prompt: String(localized: "general.search"), isFocused: $searchFocused, onSubmit: commit)
+                .frame(height: 32)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+        }
         .onChange(of: query) { _, query in suggestions.update(query) }
-        .onChange(of: searchFocused || !query.isEmpty, initial: true) { _, searching in commands.isSearchActive = searching }
+        .onChange(of: searchFocused || isTyping, initial: true) { _, searching in commands.isSearchActive = searching }
+        .onChange(of: router.contentStack.last, initial: true) { _, route in showQuery(of: route) }
         .onChange(of: commands.searchFocusRequest) { searchFocused = true }
         .onChange(of: commands.searchEscapeRequest) { endSearch() }
         .task { await recents.hydrate() }
@@ -39,8 +46,10 @@ struct MacSidebar: View {
             Section {
                 ForEach(SidebarItem.pages.filter { $0 != .ask || DashboardTileStatus.askOffered }, id: \.self, content: row)
             }
-            Section("dashboard.yourPlaces.title") {
-                FrequentPlacesRow(inSidebar: true)
+            if BookmarksStore.shared.hasLoaded || !BookmarksStore.shared.frequents.isEmpty {
+                Section("dashboard.yourPlaces.title") {
+                    FrequentPlacesRow(inSidebar: true)
+                }
             }
             Section("library.title") {
                 ForEach(SidebarItem.library, id: \.self, content: row)
@@ -48,8 +57,29 @@ struct MacSidebar: View {
             recentsSection
         }
         .listStyle(.sidebar)
-        // Catalyst keeps iOS's 44 pt minimum; a Mac source list's rows are 28.
-        .environment(\.defaultMinListRowHeight, 28)
+        // The system's selection, as Finder and Maps draw it, rather than the app's accent.
+        .tint(Color.accentColor)
+        // Catalyst keeps iOS's 44 pt minimum; Maps' sidebar rows are 32.
+        .environment(\.defaultMinListRowHeight, 32)
+        .safeAreaBar(edge: .bottom, spacing: 0) { footer }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
+    }
+
+    /// Maps' Terms & Conditions link: ours opens About, with the map's data credits.
+    private var footer: some View {
+        Button { AboutStore.shared.isOpen = true } label: {
+            HStack(spacing: 2) {
+                Text("about.title")
+                Image(systemName: "chevron.forward").imageScale(.small)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private func row(_ item: SidebarItem) -> some View {
@@ -58,6 +88,7 @@ struct MacSidebar: View {
             .badge(status.map { Text(verbatim: DashboardTileStatus.text($0)) })
             .tag(item)
             .opensInNewWindow(item.route)
+            .accessibilityAction { open(item) }
             .contextMenu { OpenInNewWindowButton(route: item.route) }
     }
 
@@ -70,6 +101,10 @@ struct MacSidebar: View {
                     RecentRow(item: item, inSidebar: true, onOpen: { RecentOpener.open(item, in: scope) },
                               onRemove: { withAnimation { recents.forget(item.identity) } })
                 }
+                Button("recents.clear") { withAnimation { recents.clearAll() } }
+                    .buttonStyle(.borderless)
+                    .font(.footnote)
+                    .foregroundStyle(.tint)
             }
         }
     }
@@ -77,18 +112,34 @@ struct MacSidebar: View {
     /// The row the open page belongs to; choosing one opens its page in place of whatever the panel shows.
     private var selection: Binding<SidebarItem?> {
         Binding(get: { router.contentStack.first.flatMap(SidebarItem.init(route:)) }, set: { item in
-            guard let item else { return }
-            router.home()
-            router.push(item.route)
+            if let item { open(item) }
         })
     }
+
+    private func open(_ item: SidebarItem) {
+        router.home()
+        router.push(item.route)
+    }
+
+    private var isTyping: Bool { !query.isEmpty && query != shownQuery }
 
     private func commit() {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let route = SearchResults.route(query: query)
-        endSearch()
+        searchFocused = false
+        suggestions.update("")
         router.home()
         router.push(route)
+    }
+
+    private func showQuery(of route: AppRoute?) {
+        if case .searchResults(let search) = route, let text = search.query ?? search.categoryName ?? search.brandName {
+            shownQuery = text
+            query = text
+        } else if let shownQuery {
+            if query == shownQuery { query = "" }
+            self.shownQuery = nil
+        }
     }
 
     private func endSearch() {

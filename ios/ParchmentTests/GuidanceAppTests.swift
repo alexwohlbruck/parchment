@@ -132,3 +132,34 @@ struct DeckLiftTests {
         #expect(abs(spans[1].start - 100) < 1 && abs(spans[1].end - 200) < 1)
     }
 }
+
+struct GuidancePeekTests {
+    @Test func thePeekHugsTheSummary() {
+        let panels = GuidancePanels()
+        panels.fitPeek(summaryHeight: 60.67)
+        #expect(panels.peek == 86)
+        #expect(panels.detent == .height(86))
+    }
+
+    @Test func aTallerSummaryGrowsThePeek() {
+        let panels = GuidancePanels()
+        panels.fitPeek(summaryHeight: 60)
+        panels.fitPeek(summaryHeight: 110)
+        #expect(panels.peek == 135)
+    }
+
+    @Test func theDashCardHugsTheSameSummary() {
+        let panels = GuidancePanels()
+        panels.fitPeek(summaryHeight: 60.67)
+        #expect(panels.dashPeek == 85)
+    }
+
+    @Test func refittingKeepsAnOpenPanelOpen() {
+        let panels = GuidancePanels()
+        panels.open(.steps)
+        panels.fitPeek(summaryHeight: 110)
+        #expect(panels.detent == .medium)
+        panels.close()
+        #expect(panels.detent == .height(panels.peek))
+    }
+}

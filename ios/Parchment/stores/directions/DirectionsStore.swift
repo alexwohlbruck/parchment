@@ -312,6 +312,15 @@ final class DirectionsStore {
         legs.leaveNow(leg)
     }
 
+    /// The leg after the active one while it waits for the rider to say when they leave, and where it goes.
+    var onwardLeg: (leg: Int, place: String)? {
+        let next = legs.activeLeg + 1
+        guard legs.isActive, next < legs.plans.count, legs.plans[next].status == .waiting else { return nil }
+        let stops = filledStops
+        guard next + 1 < stops.count else { return nil }
+        return (next, Waypoints.label(stops[next + 1]))
+    }
+
     /// Drops the stops and trips, and with them the line and markers.
     func clearTrip() {
         planTask?.cancel()
@@ -629,10 +638,7 @@ final class DirectionsStore {
     func placeTravelTime(from: Coordinates, to destination: Coordinates) -> (mode: String, time: TravelTime) {
         let key = travelKey([from, destination], departureTime: nil)
         let isLoading = pending.contains(key)
-        let time = selectedMode == SelectedMode.multi && planned[key]?.keys.contains(selectedMode) != true
-            ? ModeEstimates.fastest(planned: planned[key], estimated: estimated[key], loading: isLoading)
-            : ModeEstimates.travelTime(for: selectedMode, planned: planned[key], estimated: estimated[key], loading: isLoading)
-        return (selectedMode, time)
+        return (selectedMode, ModeEstimates.travelTime(for: selectedMode, planned: planned[key], estimated: estimated[key], loading: isLoading))
     }
 
     func estimatePlace(from: Coordinates, to destination: Coordinates) async {

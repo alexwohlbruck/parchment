@@ -1,5 +1,6 @@
 package app.parchment.components.settings
 
+import app.parchment.components.ui.baseContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -62,8 +63,8 @@ fun SettingsPage(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     val colors = TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.baseContainer,
+        scrolledContainerColor = MaterialTheme.colorScheme.baseContainer,
     )
     val hideBack = LocalSettingsPaneRoot.current && !large
     val navigationIcon = @Composable {
@@ -77,7 +78,7 @@ fun SettingsPage(
     }
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.baseContainer,
         snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
         topBar = {
             if (large) {

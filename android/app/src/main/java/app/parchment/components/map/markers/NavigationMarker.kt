@@ -16,6 +16,7 @@ import app.parchment.lib.guidance.liftPixels
 import app.parchment.types.Coordinates
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 
 // The web's UserLocationMarker.vue in navigation mode, drawn over the map like iOS's NavigationMarkerView: the disc
 // and arrow laid on the map and turned to the facing, a dot while the heading is unknown, and a breathing halo while
@@ -41,15 +42,16 @@ private const val PERSPECTIVE_DP = 600f
 /** [Camera] places itself in inches of 72 points. */
 private const val POINTS_PER_INCH = 72f
 
-class NavigationMarker(private val map: MapLibreMap, private val parent: ViewGroup) {
+class NavigationMarker(private val map: MapLibreMap, private val parent: MapView) {
     private val view = MarkerView(parent.context)
     private var pose: NavigationPose? = null
     private var look: Triple<Int, Boolean, Boolean>? = null
-    private val follow = MapLibreMap.OnCameraMoveListener { place() }
+    /** Placed after each map frame is drawn rather than on camera moves, which arrive before the map draws them. */
+    private val follow = MapView.OnDidFinishRenderingFrameWithStatsListener { _, _ -> place() }
 
     init {
         parent.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        map.addOnCameraMoveListener(follow)
+        parent.addOnDidFinishRenderingFrameListener(follow)
     }
 
     fun draw(pose: NavigationPose?) {
@@ -88,7 +90,7 @@ class NavigationMarker(private val map: MapLibreMap, private val parent: ViewGro
 
     fun remove() {
         view.stop()
-        map.removeOnCameraMoveListener(follow)
+        parent.removeOnDidFinishRenderingFrameListener(follow)
         parent.removeView(view)
     }
 }

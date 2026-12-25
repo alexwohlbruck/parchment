@@ -1,6 +1,7 @@
 package app.parchment.wear.views.signin
 
 import app.parchment.lib.watch.WatchReply
+import app.parchment.wear.services.auth.EmailResult
 import app.parchment.wear.services.auth.DeviceCode
 import app.parchment.wear.services.auth.DeviceCodeOutcome
 import app.parchment.wear.services.auth.SessionGrant
@@ -20,9 +21,13 @@ sealed interface SignInState {
     data object Expired : SignInState
     data object Denied : SignInState
     data object Failed : SignInState
+    /** Sending the email code, or checking the one typed. */
+    data object Working : SignInState
+    data class EmailCode(val email: String, val wrong: Boolean = false) : SignInState
+    data object NoAccount : SignInState
 }
 
-/** The signed-out screen's two ways in (31a *Sign-in*): from the phone, or with a code entered at `/link`. */
+/** The signed-out screen's three ways in (31a, 31j): from the phone, a code entered at `/link`, or an emailed code. */
 class SignInViewModel(
     private val scope: CoroutineScope,
     private val requestFromPhone: suspend () -> WatchReply?,
@@ -30,6 +35,8 @@ class SignInViewModel(
     private val requestCode: suspend () -> DeviceCode,
     private val awaitCode: suspend (DeviceCode) -> DeviceCodeOutcome,
     private val adopt: (SessionGrant) -> Unit,
+    private val sendEmailCode: suspend (String) -> EmailResult = { EmailResult.Failed },
+    private val verifyEmailCode: suspend (String, String) -> EmailResult = { _, _ -> EmailResult.Failed },
     initial: SignInState = SignInState.Idle,
 ) {
     private val _state = MutableStateFlow(initial)
@@ -54,6 +61,32 @@ class SignInViewModel(
             is DeviceCodeOutcome.Approved -> SignInState.Idle.also { adopt(outcome.grant) }
             DeviceCodeOutcome.Expired -> SignInState.Expired
             DeviceCodeOutcome.Denied -> SignInState.Denied
+        }
+    }
+
+    /** The address from the system input; the server emails it a code. */
+    fun emailEntered(email: String) = run {
+        val address = email.trim()
+        if (address.isEmpty()) return@run
+        _state.value = SignInState.Working
+        _state.value = when (sendEmailCode(address)) {
+            EmailResult.Ok -> SignInState.EmailCode(address)
+            EmailResult.NoAccount -> SignInState.NoAccount
+            EmailResult.WrongCode, EmailResult.Failed -> SignInState.Failed
+        }
+    }
+
+    /** The emailed code; a session arrives on its own once it's right. */
+    fun codeEntered(code: String) = run {
+        val waiting = _state.value as? SignInState.EmailCode ?: return@run
+        val digits = code.filter(Char::isLetterOrDigit)
+        if (digits.isEmpty()) return@run
+        _state.value = SignInState.Working
+        _state.value = when (verifyEmailCode(waiting.email, digits)) {
+            EmailResult.Ok -> SignInState.Idle
+            EmailResult.WrongCode -> waiting.copy(wrong = true)
+            EmailResult.NoAccount -> SignInState.NoAccount
+            EmailResult.Failed -> SignInState.Failed
         }
     }
 

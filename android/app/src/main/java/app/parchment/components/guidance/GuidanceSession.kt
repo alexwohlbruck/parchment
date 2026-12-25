@@ -1,8 +1,5 @@
 package app.parchment.components.guidance
 
-import app.parchment.types.Coordinates
-import app.parchment.components.map.markers.NavigationPose
-import app.parchment.lib.guidance.PuckState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,11 +30,8 @@ import app.parchment.R
 import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.map.GuidanceDrawing
 import app.parchment.components.map.MapCanvasState
-import app.parchment.lib.guidance.drawnPoint
-import app.parchment.lib.guidance.VehicleChoice
-import app.parchment.lib.guidance.VehicleIndicator
+import app.parchment.lib.guidance.shownAt
 import app.parchment.lib.guidance.vehicleChoice
-import org.maplibre.android.maps.VehiclePuck
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.getPlaceRoute
 import app.parchment.router.AppNavigator
@@ -69,7 +63,7 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         val route = state.route
         if (route != null) canvas.guidance = GuidanceDrawing(route, travelled, lineShown = state.roam == null)
         else {
-            canvas.showVehiclePuck(null, 0, 0.0, 0.0, 0.0)
+            canvas.clearVehiclePuck()
             if (top != Route.RoutePreview) canvas.guidance = null
         }
     }
@@ -77,9 +71,9 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         if (top == Route.Guidance) return@LaunchedEffect
         val route = state.route ?: return@LaunchedEffect
         val puck = state.progress?.puck ?: return@LaunchedEffect
-        val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
+        val shown = puck.shownAt(route)
         val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.vehicle, state.travelMode)
-        drawGuidancePuck(canvas, choice, puck, shown, container.facingService.sample()?.bearing, canvas.deckLiftAt(puck.s))
+        canvas.drawGuidancePuck(choice, puck, shown, container.facingService.sample()?.bearing, canvas.deckLiftAt(puck.s))
     }
     LaunchedEffect(opens) { if (opens > 0 && store.state.value.isActive && navigator.current != Route.Guidance) navigator.navigate(Route.Guidance) }
     val stoppedForOther by container.carStoppedForOther.collectAsStateWithLifecycle()
@@ -112,24 +106,6 @@ private fun returnToTrip(navigator: AppNavigator, trip: TripOption, directions: 
     directions.showOpenedTrip(trip)
     navigator.show(Route.Trip(trip.id))
 }
-
-/**
- * Draws the traveller turned to [facing]: the chosen 3D vehicle where one applies (`useGuidanceVehicle`), else the
- * navigation disc, which shows a dot while the facing is unknown.
- */
-fun drawGuidancePuck(canvas: MapCanvasState, choice: VehicleChoice, puck: PuckState, at: Coordinates, facing: Double?, lift: Double) {
-    val model = VEHICLE_MODELS[choice.indicator]
-    val color = android.graphics.Color.parseColor(choice.color)
-    canvas.showVehiclePuck(model, color, at.lat, at.lng, facing ?: puck.bearing, lift)
-    canvas.showGuidancePuck?.invoke(if (model == null) NavigationPose(at, facing, color, choice.color, puck.estimated, lift) else null)
-}
-
-private val VEHICLE_MODELS = mapOf(
-    VehicleIndicator.Hatchback to VehiclePuck.MODEL_HATCHBACK,
-    VehicleIndicator.Suv to VehiclePuck.MODEL_SUV,
-    VehicleIndicator.Pickup to VehiclePuck.MODEL_PICKUP,
-    VehicleIndicator.Bike to VehiclePuck.MODEL_BIKE,
-)
 
 /** The return bar's height and the gaps above and below it, which the map screen's sheets and controls stay under. */
 val RETURN_BAR_INSET = 72.dp
@@ -171,7 +147,7 @@ fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
                 }
                 roam != null -> Text(t("guidance.free.title.${roam.mode.id}"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 content is BannerContent.Maneuver -> {
-                    ManeuverIcon(content.kind, Modifier.size(28.dp), exit = content.exit)
+                    ManeuverIcon(content.look, Modifier.size(28.dp))
                     Text("${content.value} ${content.unit}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                     Text(content.road, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }

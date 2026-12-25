@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import app.parchment.lib.api.Reachability
+import app.parchment.lib.connectivity.DefaultNetwork
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
@@ -29,6 +30,7 @@ class ConnectivityService(
     private val probe: suspend () -> Boolean,
     pathAvailable: Boolean = true,
     private val log: (String) -> Unit = {},
+    private val onFreshNetwork: () -> Unit = {},
 ) : Reachability {
     private val lock = Any()
     private var path = pathAvailable
@@ -56,7 +58,7 @@ class ConnectivityService(
             if (!available) stopProbing()
         }
         publish()
-        if (available) checkNow()
+        if (available) checkNow() else scheduleProbe()
     }
 
     override fun reportReachable() {
@@ -92,12 +94,12 @@ class ConnectivityService(
 
     private fun scheduleProbe() {
         synchronized(lock) {
-            if (probeJob != null || !path) return
+            if (probeJob != null) return
             val wait = probeDelayMs(probeAttempts)
             probeJob = scope.launch {
                 delay(wait)
                 synchronized(lock) { probeJob = null }
-                if (synchronized(lock) { serverReachable }) return@launch
+                if (synchronized(lock) { path && serverReachable }) return@launch
                 if (runProbe()) {
                     reportReachable()
                 } else {
@@ -135,30 +137,29 @@ class ConnectivityService(
     var unregister: () -> Unit = {}
         private set
 
-    /**
-     * Follows the default network, as validated internet or nothing. A loss counts only for the current
-     * default, since a switch can report the old network lost after the new one arrives. App-lifetime;
-     * [unregister] undoes it.
-     */
+    /** Applies a default-network change; a fresh network drops the old one's connections and checks the server at once. */
+    fun networkChanged(change: DefaultNetwork.Change) {
+        if (change.fresh) onFreshNetwork()
+        if (change.fresh || change.usable != pathAvailable) setPathAvailable(change.usable)
+    }
+
+    /** Follows the default network, as validated, unblocked internet or nothing. App-lifetime; [unregister] undoes it. */
     fun register(context: Context) {
         val manager = context.getSystemService(ConnectivityManager::class.java)
-        var current: Network? = manager.activeNetwork
-        setPathAvailable(manager.getNetworkCapabilities(current).isUsable())
+        val network = DefaultNetwork<Network>()
+        setPathAvailable(manager.getNetworkCapabilities(manager.activeNetwork).isUsable())
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            override fun onCapabilitiesChanged(net: Network, capabilities: NetworkCapabilities) {
                 val usable = capabilities.isUsable()
-                scope.launch {
-                    current = network
-                    if (usable != pathAvailable) setPathAvailable(usable)
-                }
+                scope.launch { networkChanged(network.capabilities(net, usable)) }
             }
 
-            override fun onLost(network: Network) {
-                scope.launch {
-                    if (network != current) return@launch
-                    current = null
-                    setPathAvailable(false)
-                }
+            override fun onBlockedStatusChanged(net: Network, blocked: Boolean) {
+                scope.launch { networkChanged(network.blocked(net, blocked)) }
+            }
+
+            override fun onLost(net: Network) {
+                scope.launch { network.lost(net)?.let(::networkChanged) }
             }
         }
         manager.registerDefaultNetworkCallback(callback)

@@ -1,4 +1,4 @@
-import type { PushEnvironment, PushTokenKind } from '../../types/devices.types'
+import type { DevicePlatform, PushEnvironment, PushTokenKind } from '../../types/devices.types'
 import type { PushMessage } from '../../lib/push/push-payload'
 import type { PushOutcome } from '../../lib/push/push-response'
 
@@ -20,11 +20,12 @@ export class RelayClient {
     token: string,
     environment: PushEnvironment | null,
     message: PushMessage,
+    platform: DevicePlatform,
   ): Promise<{ outcome: PushOutcome; retryAfter: string | null }> {
     const res = await this.fetchImpl(`${this.baseUrl}/push/relay`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ kind, token, environment, message }),
+      body: JSON.stringify({ kind, token, environment, message, platform }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
     const retryAfter = res.headers.get('retry-after')

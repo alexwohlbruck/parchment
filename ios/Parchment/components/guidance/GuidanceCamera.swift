@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The guidance camera (`useGuidanceCamera.ts`): following with springs, freed by a gesture and back after 10 s, or the
 /// whole-route overview until Resume. Low Power Mode takes the extreme budget, which drops 3D.
@@ -17,7 +18,7 @@ final class GuidanceCamera {
 
     var state: CameraState { gesture.state }
 
-    var budget: NavPowerBudget { NavPowerBudget.of(ProcessInfo.processInfo.isLowPowerModeEnabled ? .extreme : .off) }
+    var budget: NavPowerBudget { NavPowerBudget.of(PowerStore.shared.saver) }
 
     var effectiveMode: CameraMode { budget.cameraMode(mode) }
 

@@ -11,8 +11,6 @@ import androidx.core.content.getSystemService
 import java.util.concurrent.Executors
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -44,7 +42,8 @@ fun ParchmentTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
+            // A car screen's presentation has no activity window to tint.
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme
@@ -77,7 +76,4 @@ fun rememberSystemContrast(): Float {
 
 /** Material You: read on each composition, so a wallpaper change (which recreates the activity) recolours the app. */
 @Composable
-fun wallpaperColorScheme(dark: Boolean): ColorScheme {
-    val context = LocalContext.current
-    return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-}
+fun wallpaperColorScheme(dark: Boolean): ColorScheme = AccentChoice.Wallpaper.colorScheme(LocalContext.current, dark)

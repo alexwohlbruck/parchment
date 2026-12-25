@@ -110,8 +110,8 @@ struct TimelineDaysTests {
     }
 
     @Test func mapsEveryModeToItsSentence() {
-        #expect(["driving", "motorcycle", "truck", "cycling", "transit", "walking", "ferry"].map { TimelineSegmentMode($0).rawValue }
-            == ["driving", "driving", "driving", "cycling", "transit", "walking", "walking"])
+        #expect(["driving", "motorcycle", "truck", "cycling", "transit", "flight", "walking", "unknown", "ferry"].map { TimelineSegmentMode($0).rawValue }
+            == ["driving", "driving", "driving", "cycling", "transit", "flight", "walking", "unknown", "unknown"])
     }
 
     @Test func roundsDistancesToWholeUnitsFromTen() {
@@ -194,6 +194,26 @@ struct LocationHistoryDecodingTests {
         #expect(leg.line == LocationHistoryTransitLine(name: "R", color: "FCCC0A", textColor: "000000", routeType: "subway"))
         #expect(leg.to.name == "25 St")
         #expect(leg.geometry.count == 2)
+    }
+
+    @Test func readsAFlightByItsAirports() throws {
+        let trip = try segment(#""mode":"flight","flight":{"from":{"name":"LaGuardia Airport","code":"LGA"},"to":{"name":"Raleigh","code":null}}"#)
+        #expect(trip.flight?.from == LocationHistoryFlightEnd(name: "LaGuardia Airport", code: "LGA"))
+        let flight = try #require(TimelineFlight(trip))
+        #expect(flight.stations == "LGA → Raleigh")
+        #expect(flight.label == "Flew from LGA to Raleigh")
+    }
+
+    @Test func isNoNamedFlightWithAnEndUnknown() throws {
+        #expect(TimelineFlight(try segment(#""mode":"flight","flight":{"from":{"name":"LaGuardia Airport","code":"LGA"},"to":null}"#)) == nil)
+        #expect(TimelineFlight(try segment(#""mode":"flight""#)) == nil)
+    }
+
+    @Test func readsAStayAtASavedPlace() throws {
+        let json = #"{"entries":[{"type":"stop","id":"s","name":"Home","coordinate":{"lat":1,"lng":2},"startTime":"t","endTime":"t","duration":5,"bookmarkId":"bm-home"}]}"#
+        let history = try JSONDecoder().decode(LocationHistory.self, from: Data(json.utf8))
+        guard case .stop(let stop) = try #require(history.entries.first) else { throw CancellationError() }
+        #expect(stop.bookmarkId == "bm-home")
     }
 
     @Test func keepsATripWhoseLegsAreMalformed() throws {
@@ -413,5 +433,66 @@ struct PlaceVisitsStoreTests {
         await PlaceVisitsStore(fetcher: fake, credentials: { DawarichCredentials(url: "https://d", apiToken: "t") }).load(nil)
         await PlaceVisitsStore(fetcher: fake, credentials: { nil }).load(request)
         #expect(fake.calls.isEmpty)
+    }
+}
+
+/// A Timeline link opened on a cold start, before the integrations arrive.
+@MainActor
+struct TimelineGateTests {
+    @Test func waitsForTheIntegrationsBeforeSayingThereIsNoTracker() {
+        #expect(TimelineGate.of(hasAccess: true, integrationsSettled: false, locationHistoryActive: false) == .waiting)
+        #expect(TimelineGate.of(hasAccess: true, integrationsSettled: true, locationHistoryActive: false) == .noIntegration)
+        #expect(TimelineGate.of(hasAccess: true, integrationsSettled: false, locationHistoryActive: true) == .open)
+    }
+
+    @Test func locksWithoutTheSubscriptionWhateverTheIntegrations() {
+        #expect(TimelineGate.of(hasAccess: false, integrationsSettled: false, locationHistoryActive: true) == .locked)
+    }
+
+    @Test func integrationsSettleOnTheServersAnswerEvenWhenItIsEmpty() {
+        let store = IntegrationsStore(identity: IdentityStore())
+        #expect(!store.isSettled)
+        store.update([])
+        #expect(store.isSettled)
+        store.close()
+        #expect(!store.isSettled)
+    }
+
+    @Test func integrationsSettleWhenTheServerCantBeAsked() {
+        let store = IntegrationsStore(identity: IdentityStore())
+        store.settle()
+        #expect(store.isSettled)
+    }
+}
+
+@MainActor
+struct TimelineStopTargetTests {
+    private let home = Bookmark(json: .object([
+        "id": .string("bm-home"), "externalIds": .object(["osm": .string("way/42")]), "name": .string("Home"),
+        "lat": .number(1), "lng": .number(2),
+    ]))!
+
+    private func stay(bookmarkId: String?) -> LocationHistoryStop {
+        var stop = LocationHistoryStop(id: "s", coordinate: Coordinates(lat: 1, lng: 2), startTime: "t", endTime: "t", duration: 60)
+        stop.bookmarkId = bookmarkId
+        return stop
+    }
+
+    @Test func opensTheSavedPlaceAStayWasAt() {
+        guard case .place(let place, let route) = TimelineStopTarget.resolve(stay(bookmarkId: "bm-home"), bookmark: { $0 == "bm-home" ? home : nil })
+        else { Issue.record("expected the saved place"); return }
+        #expect(route == .place(type: "way", id: "42"))
+        #expect(place.name?.value == "Home")
+    }
+
+    @Test func centresTheMapOnAnyOtherStay() {
+        guard case .point(let point) = TimelineStopTarget.resolve(stay(bookmarkId: nil), bookmark: { _ in home })
+        else { Issue.record("expected the map"); return }
+        #expect(point == Coordinates(lat: 1, lng: 2))
+    }
+
+    @Test func centresTheMapWhenTheSavedPlaceIsGone() {
+        guard case .point = TimelineStopTarget.resolve(stay(bookmarkId: "bm-gone"), bookmark: { _ in nil })
+        else { Issue.record("expected the map"); return }
     }
 }

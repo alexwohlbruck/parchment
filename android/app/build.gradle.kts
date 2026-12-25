@@ -58,10 +58,21 @@ android {
             matchingFallbacks += "release"
             ndk { abiFilters += "arm64-v8a" }
         }
+        // Debug for the Android Automotive emulator, which runs the car screens without Android Auto or a phone.
+        create("car") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".car"
+            matchingFallbacks += "debug"
+        }
     }
 
     // Profile builds ship like release, so they take release's stand-ins for debug-only screens.
-    sourceSets.getByName("profile").java.srcDir("src/release/java")
+    sourceSets.getByName("profile").kotlin.srcDir("src/release/java")
+    sourceSets.getByName("car") {
+        kotlin.srcDir("src/debug/java")
+        res.srcDir("src/debug/res")
+        assets.srcDir("src/debug/assets")
+    }
 
     buildFeatures {
         compose = true
@@ -122,7 +133,6 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-    implementation(libs.tink.android)
     implementation(libs.zxing.core)
     implementation(libs.play.services.code.scanner)
     implementation(libs.play.services.location)
@@ -133,6 +143,7 @@ dependencies {
     implementation(libs.androidx.appsearch.platform.storage)
     implementation(libs.androidx.car.app)
     implementation(libs.androidx.car.app.projected)
+    "carImplementation"(libs.androidx.car.app.automotive)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
 
@@ -140,7 +151,10 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

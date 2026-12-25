@@ -38,10 +38,12 @@ class AndroidGuidanceDevice(
     private val reroutes: RerouteService,
     private val appStore: AppStore,
     private val compassService: CompassService,
+    private val corridors: CorridorService,
 ) : GuidanceDevice {
     private val location = GuidanceLocationSource(context)
     private val motion = GuidanceMotionSource(context)
     private val snapshots = GuidanceSnapshots(context)
+    private val wakeLock = RideWakeLock(context)
 
     /** Debug builds: replaces the device's fixes with a drive along the guided route. */
     var simulation: SimulatedLocation? = null
@@ -80,6 +82,8 @@ class AndroidGuidanceDevice(
 
     override fun stopMotion() = motion.stop()
 
+    override fun keepAwake(awake: Boolean) = wakeLock.hold(awake)
+
     override fun speak(text: String, options: SpeechOptions) = speech.speak(text, options)
 
     override fun stopSpeech() = speech.stop()
@@ -103,6 +107,8 @@ class AndroidGuidanceDevice(
 
     override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?) =
         reroutes.reroute(position, heading, speed, destination, mode, preferences)
+
+    override suspend fun corridor(geometry: List<Coordinates>) = corridors.corridor(geometry)
 
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) = snapshots.write(snapshot)
 

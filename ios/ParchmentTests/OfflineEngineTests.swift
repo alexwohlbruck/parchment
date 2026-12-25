@@ -124,6 +124,16 @@ struct OfflineLocalSearchTests {
         #expect(LocalSearch.autocomplete("P2C7+V2 New York", saved: [], recents: [], center: center).isEmpty)
     }
 
+    @Test func readsThreePlainWordsAsWhat3wordsOnlyNearTheMap() {
+        #expect(LocalSearch.parseSpacedWhat3words(" Normal  ground FASTER ") == "normal.ground.faster")
+        for query in ["normal ground", "normal ground faster deli", "350 5th ave", "filled.count.soap"] {
+            #expect(LocalSearch.parseSpacedWhat3words(query) == nil)
+        }
+        let brooklyn = Coordinates(lat: 40.7, lng: -73.95)
+        #expect(LocalSearch.isNearMap(Coordinates(lat: 40.673445, lng: -73.952734), brooklyn))
+        #expect(!LocalSearch.isNearMap(Coordinates(lat: 27.633638, lng: 103.297586), brooklyn))
+    }
+
     @Test func matchesWordPrefixesInAnyOrder() {
         for query in ["cafe", "FLORE caf", "de fl"] {
             #expect(LocalSearch.autocomplete(query, saved: [saved("Café de Flore", "node/1")], recents: []).map(\.title) == ["Café de Flore"])

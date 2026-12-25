@@ -1,5 +1,12 @@
 package app.parchment.components.library.collections
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,18 +26,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
@@ -96,9 +98,9 @@ fun CollectionForm(
     }
 
     Dialog(onDismissRequest = { if (picking) picking = false else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(t(if (picking) "general.icon" else if (editing == null) "library.dialog.createCollection.title" else "library.dialog.editCollection.title")) },
                     navigationIcon = {
                         IconButton(onClick = { if (picking) picking = false else onDismiss() }) {
@@ -113,7 +115,7 @@ fun CollectionForm(
         ) { padding ->
             if (picking) {
                 IconPicker(icon, { icon = it }, Modifier.padding(padding))
-                return@Scaffold
+                return@PageScaffold
             }
             Column(
                 Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -188,11 +190,12 @@ internal fun FormRow(modifier: Modifier = Modifier, content: @Composable android
 @Composable
 internal fun PrivacyTile(value: String, icon: String, selected: String, enabled: Boolean, modifier: Modifier, onSelect: (String) -> Unit) {
     val isSelected = value == selected
-    OutlinedCard(
+    Card(
         onClick = { onSelect(value) },
         enabled = enabled,
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.alpha(if (enabled) 1f else 0.5f).semantics { this.selected = isSelected },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             LucideIcon(icon, 20.dp, tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `geo-read.ts` and `wkt.ts`'s `fromWkt`: GeoJSON, KML, GPX and CSV read into one `FeatureCollection`, with KML and
 /// GPX read the way `@tmcw/togeojson` reads them.

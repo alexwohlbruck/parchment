@@ -39,7 +39,7 @@ struct GuidanceView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
         .sheet(isPresented: .constant(store.isActive && router.route == .guidance && !isDash)) {
-            GuidanceSheet(store: store, camera: camera, panels: panels, onEnd: end)
+            GuidanceSheet(store: store, camera: camera, panels: panels, hasNextLeg: hasNextLeg, onContinue: continueTrip, onEnd: end)
         }
         .onChange(of: dashLeadingInset, initial: true) { _, inset in
             map.guidanceLeadingInset = inset
@@ -154,17 +154,17 @@ struct GuidanceView: View {
         .overlay(alignment: .bottomLeading) {
             SpeedPanel(store: store)
                 .padding(.leading, 16)
-                .padding(.bottom, GuidanceSheet.peek + 16)
+                .padding(.bottom, panels.peek + 16)
         }
         .overlay(alignment: .bottomTrailing) {
             if let mode = store.travelMode {
                 GuidanceMapButtons(camera: camera, mode: mode)
                     .padding(.trailing, 16)
-                    .padding(.bottom, GuidanceSheet.peek + 16)
+                    .padding(.bottom, panels.peek + 16)
             }
         }
         .overlay(alignment: .bottom) {
-            roadStack.padding(.bottom, GuidanceSheet.peek + 24)
+            roadStack.padding(.bottom, panels.peek + 24)
         }
     }
 
@@ -179,15 +179,15 @@ struct GuidanceView: View {
         } road: {
             roadStack
         } sheet: {
-            GuidanceSheet(store: store, camera: camera, panels: panels, onEnd: end)
+            GuidanceSheet(store: store, camera: camera, panels: panels, hasNextLeg: hasNextLeg, onContinue: continueTrip, onEnd: end)
         }
     }
 
     private var isDash: Bool { layout == .wide }
 
-    /// The window, safe area included: roomy windows get the dash's larger sizes.
+    /// The window, safe area included: roomy windows get the dash's larger, arm's-length sizes. A Mac is read up close.
     private var isRoomyDash: Bool {
-        isDash && GuidanceDash.isRoomy(height: size.height + safeArea.top + safeArea.bottom)
+        isDash && !AppPlatform.isMac && GuidanceDash.isRoomy(height: size.height + safeArea.top + safeArea.bottom)
     }
 
     /// The dash column's trailing edge from the window's leading edge, which guidance cameras frame beside.
@@ -205,16 +205,23 @@ struct GuidanceView: View {
             if let road = roadName, camera.state == .following, store.transit?.ride == nil {
                 Text(verbatim: road)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
                     .glassEffect(.regular, in: .capsule)
+                    // On the phone the speed panel and map buttons share its baseline.
+                    .padding(.horizontal, isDash ? 0 : Self.roadPillInset)
             }
         }
         .animation(.smooth, value: store.handoff)
     }
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
-    private static let bottomObstruction = GuidanceSheet.peek + 60
+    private var bottomObstruction: CGFloat { panels.peek + 60 }
+
+    /// The speed panel's width and leading margin, plus a gap.
+    private static let roadPillInset: CGFloat = 104
 
     /// Waiting, riding or past the plan take the banner's place; walking to the stop keeps the turns.
     /// The ride whose runs can still be swapped: walking to its stop or waiting there.
@@ -299,9 +306,9 @@ struct GuidanceView: View {
             var wait = 0.25
             if let route = store.followed, let puck = store.puck, scenePhase == .active {
                 let dash = map.guidanceLeadingInset > 0
-                let bottom = dash ? safeArea.bottom : Self.bottomObstruction
+                let bottom = dash ? safeArea.bottom : bottomObstruction
                 let visible = dash ? VisibleMap(top: Double(safeArea.top), height: Double(max(size.height, 1)))
-                    : VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - Self.bottomObstruction, 1)))
+                    : VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - bottomObstruction, 1)))
                 let now = Date().timeIntervalSince1970
                 if let frame = camera.frame(route: route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
                                             current: map.engine?.cameraState, lift: map.engine?.deckLift(at: puck.s) ?? 0,
@@ -362,7 +369,7 @@ struct GuidanceView: View {
 
     /// What covers the map's top and bottom: the phone's banner and sheet, or in the dash only the safe area.
     private var frameTop: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.top : bannerBottom }
-    private var frameBottom: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.bottom : GuidanceSheet.peek }
+    private var frameBottom: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.bottom : panels.peek }
 
     private func showOverview() {
         guard let route = store.followed, let bounds = PreviewCamera.overview(route) else { return }
@@ -459,6 +466,17 @@ struct GuidanceView: View {
         RoutePreviewStore.shared.open(trip: session.trip, legIndex: session.legIndex)
         store.stop()
         router.push(.routePreview)
+    }
+
+    private var hasNextLeg: Bool { store.nextLeg != nil || directions.onwardLeg != nil }
+
+    /// On to the next leg of this trip, or else to choosing how to reach the next stop, leaving now.
+    private func continueTrip() {
+        if store.nextLeg != nil { return store.continueToNextLeg() }
+        guard let onward = directions.onwardLeg else { return }
+        store.stop()
+        directions.leaveNow(onward.leg)
+        router.replace(with: .directions())
     }
 
     private func end() {

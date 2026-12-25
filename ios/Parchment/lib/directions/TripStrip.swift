@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/directions/trip-strip.ts: a trip laid out along its timeline, one bar per leg, and the ground the
 // traveller climbs on the legs they power.

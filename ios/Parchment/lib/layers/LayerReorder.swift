@@ -1,3 +1,4 @@
+import ParchmentKit
 /// What a drop changes (`layer-reorder.ts`): an item's index among its new siblings becomes its order.
 nonisolated enum LayerReorder {
     /// One owned row in `PUT /library/layers/reorder`'s `items`.

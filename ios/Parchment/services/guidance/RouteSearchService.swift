@@ -41,6 +41,16 @@ final class RouteSearchService {
         return (try await api.post("/search/along-route", body: body) as AheadResponse).results.items
     }
 
+    private var alongRouteCategories: AlongRouteCategories?
+
+    /// `GET /search/along-route/categories`, once per launch.
+    func categories() async throws -> AlongRouteCategories {
+        if let alongRouteCategories { return alongRouteCategories }
+        let fetched: AlongRouteCategories = try await api.get("/search/along-route/categories")
+        alongRouteCategories = fetched
+        return fetched
+    }
+
     /// Places of `presetId` within `radius` metres of `center`, nearest first.
     func near(presetId: String, center: Coordinates, radius: Double) async throws -> [Place] {
         let dLat = radius / GeoLine.metersPerDegree

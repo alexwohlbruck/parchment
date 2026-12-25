@@ -115,6 +115,13 @@ nonisolated enum Devices {
         case quiet(name: String)
     }
 
+    /// `usePrimaryNotice`'s `sharedFrom`: where the location is shared from, nil until the devices load.
+    static func sharedFrom(_ devices: [DeviceView], loaded: Bool) -> String? {
+        guard loaded else { return nil }
+        guard let primary = devices.first(where: \.isPrimary) else { return t("friends.devices.noPrimary") }
+        return t("friends.devices.usingOther", ["name": primary.displayName])
+    }
+
     /// *When the primary goes away*: offered on any other device while a share is on, never on the primary itself.
     static func offer(devices: [DeviceView], sharing: Bool, now: Date) -> Offer? {
         guard sharing, let current = devices.first(where: \.isCurrent), !current.isPrimary else { return nil }

@@ -13,22 +13,19 @@ struct LayersView: View {
     var body: some View {
         List {
             LayerTreeRows(items: topItems, parentId: nil, context: context)
+            .bareRows()
         }
         .listStyle(.plain)
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("layers.search.placeholder"))
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if !topItems.isEmpty && query.isEmpty { EditButton() }
-                Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
-                Menu {
-                    Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { router.push(.layerEditorNew()) }
-                    Button("layers.actions.newGroup", systemImage: "folder.badge.plus") { actions.groupForm = .create }
-                } label: {
-                    Label("layers.actions.new", systemImage: "plus")
-                }
+        .pageBar(search: $query, prompt: "layers.search.placeholder") {
+            if !topItems.isEmpty && query.isEmpty { EditItem() }
+            Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
+            Menu {
+                Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { router.push(.layerEditorNew()) }
+                Button("layers.actions.newGroup", systemImage: "folder.badge.plus") { actions.groupForm = .create }
+            } label: {
+                Label("layers.actions.new", systemImage: "plus")
             }
-            SheetCloseRoom()
         }
         .layerActions(actions)
         .refreshable { await layers.reload() }
@@ -58,7 +55,7 @@ struct LayersView: View {
                     Text("layers.empty.description")
                 } actions: {
                     Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                 }
             } else {
                 ContentUnavailableView(String(localized: "layers.empty.message"), systemImage: "folder")
@@ -118,10 +115,7 @@ private struct LayerTreeRows: View {
         let menu = LayerMenuItems(item: item, parentId: parentId, actions: context.actions, moveTargets: context.moveTargets(item, parentId: parentId))
         switch item {
         case .layer where item.isCustom:
-            Button { router.push(.layerEditor(id: item.id)) } label: {
-                LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
-            }
-            .buttonStyle(.plain)
+            LayerRow(item: item, showsSwitch: parentId == nil, menu: menu) { router.push(.layerEditor(id: item.id)) }
         case .layer:
             LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
         case .group(let group):

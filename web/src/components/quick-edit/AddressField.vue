@@ -24,7 +24,8 @@ const { t } = useI18n()
 const PARTS = [
   { key: 'addr:housenumber', labelKey: 'quickEdit.address.housenumber', span: 'col-span-1' },
   { key: 'addr:street', labelKey: 'quickEdit.address.street', span: 'col-span-2' },
-  { key: 'addr:city', labelKey: 'quickEdit.address.city', span: 'col-span-2' },
+  { key: 'addr:unit', labelKey: 'quickEdit.address.unit', span: 'col-span-1' },
+  { key: 'addr:city', labelKey: 'quickEdit.address.city', span: 'col-span-1' },
   { key: 'addr:postcode', labelKey: 'quickEdit.address.postcode', span: 'col-span-1' },
 ]
 

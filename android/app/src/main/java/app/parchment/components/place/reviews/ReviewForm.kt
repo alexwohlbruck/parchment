@@ -1,5 +1,8 @@
 package app.parchment.components.place.reviews
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.DestructiveTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,18 +16,15 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -93,11 +93,11 @@ fun ReviewForm(
             TextButton(onClick = onCancel) { Text(t("general.cancel")) }
             Spacer(Modifier.weight(1f))
             if (review != null) {
-                TextButton(
+                DestructiveTextButton(
+                    label = t("place.reviews.form.delete"),
                     onClick = { confirmingDelete = true },
                     enabled = !saving,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(t("place.reviews.form.delete")) }
+                )
             }
         }
     }
@@ -106,13 +106,13 @@ fun ReviewForm(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(t("place.reviews.form.delete")) },
             confirmButton = {
-                TextButton(
+                DestructiveTextButton(
+                    label = t("place.reviews.form.delete"),
                     onClick = {
                         confirmingDelete = false
                         onDelete()
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(t("place.reviews.form.delete")) }
+                )
             },
             dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(t("general.cancel")) } },
         )

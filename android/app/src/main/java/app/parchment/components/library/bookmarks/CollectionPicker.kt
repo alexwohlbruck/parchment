@@ -1,6 +1,7 @@
 package app.parchment.components.library.bookmarks
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -33,7 +32,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -127,20 +125,17 @@ fun CollectionPicker(fields: CreateBookmarkParams, showFrequents: Boolean, onDis
                     FREQUENT_TYPES.forEach { type ->
                         val active = bookmark?.frequentType == type
                         val meta = FREQUENT_META.getValue(type)
-                        OutlinedButton(
+                        FilterChip(
+                            selected = active,
                             onClick = {
                                 scope.launch {
                                     if (active) bookmark?.let { saved.clearFrequent(it.id) } else saved.setFrequent(fields, type)
                                 }
                             },
+                            label = { Text(t(meta.labelKey), maxLines = 1) },
+                            leadingIcon = { DataItemIcon(meta.icon, "lucide", meta.color, size = ItemIconSize.Xs, variant = ItemIconVariant.Ghost) },
                             modifier = Modifier.weight(1f),
-                            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                            border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                            colors = if (active) ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer) else ButtonDefaults.outlinedButtonColors(),
-                        ) {
-                            DataItemIcon(meta.icon, "lucide", meta.color, size = ItemIconSize.Xs, variant = ItemIconVariant.Ghost)
-                            Text(t(meta.labelKey), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
-                        }
+                        )
                     }
                 }
             }

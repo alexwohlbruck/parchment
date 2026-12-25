@@ -175,6 +175,12 @@ struct LegStretchesTests {
         #expect(only.count == 1 && only[0].surface == .protected && only[0].quality?.group == "high")
     }
 
+    @Test func classifiesMajorRoadsAndTheirLinks() {
+        func surface(_ road: String) -> StretchSurface { LegStretches.surface(RouteEdgeSegment(startDistance: 0, endDistance: 1, roadClass: road)) }
+        #expect(surface("primary") == .road && surface("motorway_link") == .road && surface("trunk") == .road)
+        #expect(surface("residential") == .quiet && surface("road") == .unknown)
+    }
+
     @Test func namesASustainedClimbAndWeighsComfortByLength() {
         let climb = LegStretches.stretches(mode: "walking", instructions: [step("Hill St", 200)],
                                            edges: [RouteEdgeSegment(startDistance: 0, endDistance: 200, averageSlope: 6)])

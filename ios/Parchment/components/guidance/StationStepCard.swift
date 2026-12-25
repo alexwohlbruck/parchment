@@ -43,7 +43,7 @@ struct StationStepCard: View {
                     Text(view.next == nil ? "guidance.transit.station.done" : "guidance.transit.station.next")
                         .font(.headline).padding(.horizontal, 4).frame(minHeight: 30)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .buttonBorderShape(.capsule)
                 .tint(.white)
             }

@@ -1,10 +1,10 @@
 import ParchmentKit
 import SwiftUI
 
-/// After choosing a place (31b): how long and how, the mode to go by, and Start, which guides on the phone.
+/// After choosing a place (31b): how long and how, up to 3 routes to choose from (31o), the mode to go by, and Start,
+/// which guides here or on the phone (31k).
 struct RouteOverviewView: View {
     @State private var model: RouteOverviewModel
-    @State private var link = PhoneLink.shared
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var starting = false
 
@@ -21,10 +21,22 @@ struct RouteOverviewView: View {
                     Text(verbatim: subtitle).lineLimit(1)
                 }
             }
+            if let profile = model.route?.profile {
+                Section {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: ClimbText.text(profile, metric: metric))
+                            .font(.footnote)
+                        ElevationChart(profile: profile, metric: metric)
+                    }
+                }
+            }
             Section {
                 ModePicker(selection: model.mode, select: model.select)
+                    .listRowBackground(Color.clear)
+                start
+                    .listRowBackground(Color.clear)
             }
-            if case .route(let route) = model.state {
+            if let route = model.route {
                 NavigationLink(value: WatchPage.steps(route.steps)) {
                     Label(t("guidance.menu.steps"), systemImage: "list.bullet")
                 }
@@ -35,10 +47,14 @@ struct RouteOverviewView: View {
             }
         }
         .navigationTitle(Text(verbatim: model.destination.name))
-        .toolbar {
-            ToolbarItem(placement: .bottomBar) { start }
+        .task {
+            model.plan()
         }
-        .task { model.plan() }
+        #if DEBUG
+        .onChange(of: model.route?.plan.duration) { _, duration in
+            if duration != nil, LaunchFixture.once("watch-start") { startHere() }
+        }
+        #endif
     }
 
     /// The plan in the first glance: how long, or why there's no time.
@@ -48,8 +64,14 @@ struct RouteOverviewView: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity)
-        case .route(let route):
-            PlanSummary(plan: route.plan)
+        case .routes(let routes) where routes.count > 1:
+            ForEach(Array(routes.enumerated()), id: \.offset) { index, route in
+                RouteChoice(route: route, type: route.typeLabel(mode: model.mode), index: index, total: routes.count, selected: index == model.selected) {
+                    model.selected = index
+                }
+            }
+        case .routes(let routes):
+            if let route = routes.first { PlanSummary(plan: route.plan, type: route.typeLabel(mode: model.mode)) }
         case .noRoute:
             Text(t("directions.noRoutes"))
                 .foregroundStyle(.secondary)
@@ -59,9 +81,19 @@ struct RouteOverviewView: View {
         }
     }
 
-    /// The phone guides; without it in reach, the button says so and waits.
+    private func startHere() {
+        guard let route, !route.guidedSegments.isEmpty else { return }
+        WatchGuide.shared.start(.init(segments: route.guidedSegments, destination: model.destination.name, planId: route.trip?.id,
+                                      startedAt: .now, profile: route.profile))
+        WatchRouter.shared.showGuidance()
+    }
+
+    /// Guides on the watch with no phone in reach or when *Guide on* says so; otherwise the phone guides.
     private var start: some View {
         Button {
+            if WatchGuide.shared.guidesHere(model.mode), let route, !route.guidedSegments.isEmpty {
+                return startHere()
+            }
             starting = true
             Task {
                 if await mirror.start(model.destination, mode: model.mode) { WatchRouter.shared.showGuidance() }
@@ -71,27 +103,32 @@ struct RouteOverviewView: View {
             if starting {
                 ProgressView()
             } else {
-                Text(link.isReachable ? t("guidance.start") : t("watch.route.startOnPhone"))
+                Text(t("guidance.start"))
+                    .frame(maxWidth: .infinity)
             }
         }
         .buttonStyle(.glassProminent)
-        .disabled(!link.isReachable || starting || !isPlanned)
+        .disabled(starting || route == nil)
         .handGestureShortcut(.primaryAction)
     }
 
-    private var isPlanned: Bool {
-        if case .route = model.state { true } else { false }
-    }
+    private var route: WatchRoute? { model.route }
+
+    private var metric: Bool { WatchContextStore.shared.context?.settings.units != .imperial }
 }
 
 /// The plan in a glance: how long in the big text, when it arrives, and for transit the first ride.
 private struct PlanSummary: View {
     let plan: LeavePlan
+    let type: String?
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(verbatim: DurationFormat.short(plan.duration))
+            Text(verbatim: DurationFormat.long(plan.duration))
                 .font(.title2)
+            if let type {
+                Text(verbatim: type)
+            }
             Text(t("guidance.background.eta", ["time": plan.arrive.formatted(date: .omitted, time: .shortened)]))
                 .foregroundStyle(.secondary)
             if let ride = plan.rides.first {
@@ -104,12 +141,73 @@ private struct PlanSummary: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 if plan.leave > .now {
-                    Text(t("platform.widget.leaveBy.leaveIn", ["duration": DurationFormat.short(plan.leave.timeIntervalSinceNow)]))
+                    Text(verbatim: WatchTravelTime.leaveIn(plan.leave.timeIntervalSinceNow, mode: "transit").text ?? "")
                         .font(.footnote)
                 }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One of up to 3 routes: how long in the big text, then *via Main St* or the line bullets, and when it arrives.
+private struct RouteChoice: View {
+    let route: WatchRoute
+    let type: String?
+    let index: Int
+    let total: Int
+    let selected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(verbatim: DurationFormat.long(route.plan.duration))
+                        .font(.headline)
+                    if let type {
+                        Text(verbatim: type)
+                            .font(.footnote)
+                    }
+                    if !route.plan.rides.isEmpty {
+                        HStack {
+                            ForEach(Array(route.plan.rides.enumerated()), id: \.offset) { _, ride in
+                                RouteBullet(ride.bullet)
+                            }
+                        }
+                    }
+                    Text(verbatim: [via, arrive].compactMap { $0 }.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var via: String? {
+        guard route.plan.rides.isEmpty, let street = route.via else { return nil }
+        return t("guidance.alternatives.via", ["street": street])
+    }
+
+    private var arrive: String {
+        t("guidance.background.eta", ["time": route.plan.arrive.formatted(date: .omitted, time: .shortened)])
+    }
+
+    /// *Route 2 of 3, 14 minutes, via Main Street, arrive 9:14*.
+    private var spoken: String {
+        let lines = route.plan.rides.map(\.bullet.label).filter { !$0.isEmpty }
+        return [t("watch.route.choice", ["n": index + 1, "total": total]), DurationFormat.long(route.plan.duration), type, via,
+                lines.isEmpty ? nil : lines.joined(separator: ", "), arrive]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -125,8 +223,10 @@ private struct ModePicker: View {
                     select(mode)
                 } label: {
                     Image(systemName: WatchModes.symbol(mode))
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(mode == selection ? AnyPrimitiveButtonStyle(.glassProminent) : AnyPrimitiveButtonStyle(.glass))
+                .buttonBorderShape(.circle)
                 .accessibilityLabel(t("directions.preferences.modes.\(mode)"))
                 .accessibilityAddTraits(mode == selection ? .isSelected : [])
             }

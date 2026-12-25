@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A layer designed in the layer editor for one canvas (`saveToCanvas`): the canvas holds the layer itself, not a
 /// reference to a library row, so it stays self-contained.

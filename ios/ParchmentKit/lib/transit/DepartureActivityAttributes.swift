@@ -4,18 +4,28 @@ import ActivityKit
 import AppIntents
 import Foundation
 
-/// A line on a lock-screen card: its bullet's label and colours, and its GTFS mode.
+/// A line on a lock-screen card: its bullet's label, colours and curated outline, and its GTFS mode.
 public nonisolated struct ActivityLine: Codable, Hashable, Sendable {
     public var name: String
     public var color: String?
     public var textColor: String?
     public var mode: String?
+    public var shape: String?
 
-    public init(name: String, color: String? = nil, textColor: String? = nil, mode: String? = nil) {
+    public init(name: String, color: String? = nil, textColor: String? = nil, mode: String? = nil, shape: String? = nil) {
         self.name = name
         self.color = color
         self.textColor = textColor
         self.mode = mode
+        self.shape = shape
+    }
+
+    /// A departure's line as its board draws it: the curated bullet where Portolan knows the route, else the feed's own.
+    public init(_ route: TransitDeparture.Route, curated: PortolanBullet?) {
+        let type = RouteType.Value(gtfs: route.type)
+        let bullet = LineBullet.resolve(shortName: route.shortName, longName: route.longName, color: route.color,
+                                        textColor: route.textColor, type: type, curated: curated)
+        self.init(name: bullet.label, color: bullet.color, textColor: bullet.textColor, mode: route.type.map(String.init), shape: bullet.shape)
     }
 }
 

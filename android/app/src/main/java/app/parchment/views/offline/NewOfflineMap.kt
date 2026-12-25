@@ -1,5 +1,8 @@
 package app.parchment.views.offline
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.baseContainer
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,11 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,7 +88,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 private const val NAME_TIMEOUT_MS = 3_000L
 private const val SAMPLE_DEBOUNCE_MS = 500L
@@ -241,10 +241,7 @@ fun NewOfflineMap(route: Route) {
             if (editing != null) {
                 store.edit(editing.id, input)
             } else {
-                val place = withTimeoutOrNull(NAME_TIMEOUT_MS) { runCatching { container.placeService.reverseGeocode(area.center) }.getOrNull() }
-                val address = place?.address?.value
-                val name = listOf(address?.locality, address?.neighborhood, address?.region).firstOrNull { !it.isNullOrBlank() }
-                    ?: container.strings.t("offlineMaps.new.defaultName")
+                val name = container.offlineAreaNamer.name(area.center, store.areas.value.map { it.name }, timeoutMs = NAME_TIMEOUT_MS)
                 store.create(input, name)
             }
             if (navigator.contentStack.dropLast(1).lastOrNull() == Route.OfflineMaps) navigator.back() else navigator.replace(Route.OfflineMaps)
@@ -380,7 +377,7 @@ private fun Footer(
     onSave: () -> Unit,
 ) {
     val hidden = LocalSheetHiddenBottom.current
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().offset { IntOffset(0, -hidden().roundToInt()) }) {
+    Surface(color = MaterialTheme.colorScheme.baseContainer, modifier = Modifier.fillMaxWidth().offset { IntOffset(0, -hidden().roundToInt()) }) {
         Column(
             Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

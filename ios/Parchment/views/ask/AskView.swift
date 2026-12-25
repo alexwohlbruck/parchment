@@ -26,7 +26,6 @@ struct AskView: View {
     var body: some View {
         content
             .navigationTitle("ask.title")
-            .toolbar { SheetCloseRoom() }
             .sheet(item: $browsing) { SafariView(url: $0.url).ignoresSafeArea() }
             .task(id: query) { await start() }
             .onAppear(perform: showOnMap)
@@ -54,7 +53,7 @@ struct AskView: View {
             ContentUnavailableView {
                 Label("ask.off.title", systemImage: "power")
             } actions: {
-                Button("ask.off.action") { router.push(.askSettings()) }.buttonStyle(.bordered)
+                Button("ask.off.action") { router.push(.askSettings()) }.actionButton()
             }
         case .quotaExceeded(_, let resetsAt):
             locked(title: "ask.quota.title", description: t("ask.quota.description", ["date": AskText.resetDay(resetsAt)]))
@@ -78,9 +77,9 @@ struct AskView: View {
         } actions: {
             VStack(spacing: 8) {
                 if OpenRouterConnectService.isOffered(server: ServerStore.shared.selected) {
-                    Button("ask.connect.action") { router.push(.connectOpenrouter) }.buttonStyle(.borderedProminent)
+                    Button("ask.connect.action") { router.push(.connectOpenrouter) }.actionButton(.primary)
                 }
-                Button("ask.locked.addKey") { router.push(.integrations(focus: "openrouter")) }.buttonStyle(.bordered)
+                Button("ask.locked.addKey") { router.push(.integrations(focus: "openrouter")) }.actionButton()
             }
         }
     }

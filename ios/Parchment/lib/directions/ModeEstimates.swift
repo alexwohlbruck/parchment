@@ -58,6 +58,7 @@ nonisolated enum ModeEstimates {
         let seconds: Double? = known ? planned?[mode] ?? nil : estimated?[mode] ?? nil
         if let seconds { return .ready(seconds) }
         if present { return .noRoute }
+        if mode == SelectedMode.multi { return fastest(planned: planned, estimated: estimated, loading: loading) }
         return loading ? .loading : .unknown
     }
 

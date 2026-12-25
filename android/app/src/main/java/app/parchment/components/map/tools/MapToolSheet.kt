@@ -1,8 +1,8 @@
 package app.parchment.components.map.tools
 
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.parchment.components.ui.predictiveBackSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -323,7 +323,7 @@ private fun ToolResultActions(tool: MapTool, state: MapToolsState, iso: Isochron
             Text(stringResource(R.string.measure__saveToCanvas))
         }
         androidx.compose.foundation.layout.Box {
-            androidx.compose.material3.OutlinedButton(onClick = { exporting = true }) {
+            androidx.compose.material3.FilledTonalButton(onClick = { exporting = true }) {
                 app.parchment.components.ui.LucideIcon("Download", 18.dp, tint = androidx.compose.material3.LocalContentColor.current)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.geoFile__export))

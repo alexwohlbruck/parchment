@@ -124,4 +124,11 @@ class StreetViewTest {
         assertTrue(lru.containsKey("a"))
         assertFalse(lru.containsKey("b"))
     }
+
+    @Test fun `opening frames the map at street level and stepping keeps the zoom`() {
+        assertEquals(17.0, STREET_LEVEL_ZOOM, 0.0)
+        assertEquals(17.0, streetMapZoom(3.0, opening = true), 0.0)
+        assertEquals(18.5, streetMapZoom(18.5, opening = true), 0.0)
+        assertEquals(15.0, streetMapZoom(15.0, opening = false), 0.0)
+    }
 }

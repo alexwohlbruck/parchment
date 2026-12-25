@@ -106,12 +106,15 @@ final class GuidanceStore {
     let stationGuide = StationGuideStore()
     @ObservationIgnored private let background = GuidanceBackgroundSession.shared
     @ObservationIgnored private let reroutes = RerouteService.shared
+    @ObservationIgnored private let corridor = TripCorridor()
+    @ObservationIgnored private var corridorCheckedAt = -Double.infinity
     @ObservationIgnored private let liveActivity = GuidanceLiveActivity()
     @ObservationIgnored private let preferences = NavigationPreferencesStore.shared
     @ObservationIgnored private var engine: GuidanceEngine?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var endTimer: Task<Void, Never>?
     @ObservationIgnored private var lastFix: Fix?
+    @ObservationIgnored private let fixGate = FixGate()
     @ObservationIgnored private var joined = false
     @ObservationIgnored private var lastRerouteAt = -Double.infinity
     @ObservationIgnored private var rerouting = false
@@ -134,8 +137,11 @@ final class GuidanceStore {
     @ObservationIgnored private var spokenTransit: Set<String> = []
     @ObservationIgnored private var ride: (segment: Int, estimator: RideEstimator)?
     @ObservationIgnored private var alightWatch = AlightWatch()
-    /// Where the ridden vehicle was last seen, from the realtime feed.
-    @ObservationIgnored private var rideVehicle: (segment: Int, position: Coordinates, atMs: Double)?
+    /// The feed's latest on the run being ridden: where it is, and its times at the `known` stops.
+    @ObservationIgnored private var rideRun: (segment: Int, run: VehicleCandidate, known: Set<String>)?
+    /// Debug builds: a recorder for each ride, so real rides can be replayed in tests.
+    @ObservationIgnored var rideTraces: (() -> RideTraceRecorder?)?
+    @ObservationIgnored private var rideTrace: RideTraceRecorder?
     @ObservationIgnored private var gpsCadence = GpsCadence()
     /// Rides whose boarding has been squared with the plan.
     @ObservationIgnored private var boarded: Set<Int> = []
@@ -146,6 +152,10 @@ final class GuidanceStore {
 
     /// Re-plans while off route, at most this often.
     static let rerouteGap: TimeInterval = 10
+    /// How often the corridor is checked against the route ahead.
+    static let corridorCheckGap: TimeInterval = 30
+    /// Farther than this from the server's route, the driver has gone on past where it leaves the local one.
+    private static let serverRouteReachMetres = 60.0
     /// Final arrival ends guidance after this long.
     static let autoEndDelay: TimeInterval = 8
     /// Waiting at a leg end for Continue, before guidance ends.
@@ -160,10 +170,15 @@ final class GuidanceStore {
         location.onAuthorizationChange = { [weak self] in self?.authorizationChanged($0) }
         motion.onSample = { [weak self] sample in
             self?.engine?.pushMotion(sample)
+            self?.rideTrace?.motion(sample)
             let up = sample.accelWithGravity
             self?.tilt = atan2(up.y, up.z) * 180 / .pi
         }
         stationGuide.onStep = { [weak self] in self?.voice?.announce(.stationStep(text: $0)) }
+        WatchLinkService.shared.alertActivity = { [weak self] in self?.liveActivity.alert($0) }
+        #if DEBUG
+        rideTraces = RideTraceFiles.open
+        #endif
     }
 
     // MARK: Starting and stopping
@@ -171,6 +186,7 @@ final class GuidanceStore {
     /// Starts guiding a leg: location, the background session and the lock-screen card. Permission is already settled.
     func start(trip: TripOption, legIndex: Int) {
         stop(silently: true)
+        fixGate.reset()
         endedAtPlace = nil
         let segments = LegNavigation.segments(trip, legIndex: legIndex)
         guard !segments.isEmpty else { return }
@@ -192,6 +208,9 @@ final class GuidanceStore {
         liveActivity.start(destination: destination ?? t("guidance.arrival.destination"), mode: next.mode)
         voice?.started(next)
         GuidanceSnapshot.write(next)
+        corridor.clear()
+        corridor.follow(route, s: 0)
+        corridorCheckedAt = clock
         startTicker()
         #if DEBUG
         if let speed = DeveloperSettings.shared.replaySpeed { replay(route, speed: speed) }
@@ -214,6 +233,7 @@ final class GuidanceStore {
         voice?.stopped()
         GuidanceSnapshot.clear()
         RoutePrefetchService.shared.stop()
+        corridor.clear()
         session = nil
         roam = nil
         engine = nil
@@ -232,7 +252,7 @@ final class GuidanceStore {
         furthestS = 0
         spokenTransit = []
         leaveRide()
-        rideVehicle = nil
+        rideRun = nil
         boarded = []
         gpsCadence.reset()
         lastFix = nil
@@ -285,7 +305,9 @@ final class GuidanceStore {
                       accuracy: location.horizontalAccuracy,
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
+        guard plausible(fix) else { return }
         lastFix = fix
+        WatchLinkService.shared.trackPhone(fix.position)
         guard let engine else { return extendHorizon() }
         if !joined { join(fix) }
         engine.pushFix(fix, now: clock)
@@ -296,6 +318,14 @@ final class GuidanceStore {
         if !foreground { tick() }
     }
 
+    /// The gate knows how cars move; a ride's estimate and a walk's own filter want even the rough fixes it turns away.
+    private func plausible(_ fix: Fix) -> Bool {
+        let mode = session.map { $0.route.segment(at: puck?.s ?? 0)?.mode ?? $0.mode } ?? roam?.mode.rawValue ?? "driving"
+        if TravelMode.canonical(mode) == "driving" { return fixGate.push(fix).moved }
+        fixGate.reset()
+        return true
+    }
+
     /// On the first fix: follow the route, join it with a reroute, or say the traveller is away.
     private func join(_ fix: Fix) {
         guard let session else { return }
@@ -303,7 +333,7 @@ final class GuidanceStore {
         switch StartCorridor.joinPlan(session.segments.map(RouteSegment.init), position: fix.position, accuracy: fix.accuracy) {
         case .onRoute: break
         case .join(let index):
-            reroute(segmentIndex: index, from: fix)
+            reroute(segmentIndex: index, from: fix, local: false)
         case .away:
             status = .away
         }
@@ -337,6 +367,10 @@ final class GuidanceStore {
         guard status != .arrived, status != .away else { return publish() }
         RoutePrefetchService.shared.update(route: session.route, s: puck.s, mode: session.route.segment(at: puck.s)?.mode ?? session.mode,
                                            zoom: WindowRegistry.shared.guidanceScope.map.engine?.cameraState?.zoom)
+        if now - corridorCheckedAt > Self.corridorCheckGap {
+            corridorCheckedAt = now
+            corridor.follow(session.route, s: puck.s)
+        }
 
         if isOffRoute, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
             let origin = Reroute.puckOrigin(puck)
@@ -441,26 +475,23 @@ final class GuidanceStore {
         var content = GuidanceActivityContent.make(
             status: activityStatus, summary: summary, route: session.route, puck: puck,
             arrival: Date.now.addingTimeInterval(summary?.remainingSeconds ?? 0),
-            muted: voice?.isMuted(session.mode) ?? false, destination: session.destination
+            muted: voice?.isMuted(session.mode) ?? false, destination: session.destination, metric: AppStore.shared.unitSystem == .metric
         )
         if let puck { content.progress = GuidanceActivityProgress.route(travelled: puck.s, length: session.route.length) }
         content.stepProgress = GuidanceActivityProgress.step(distanceToNext: summary?.distanceToNext, next: summary?.next, steps: session.route.steps)
         if let transit {
-            let segment = transitInputs.indices.contains(transit.segmentIndex) ? transitInputs[transit.segmentIndex] : nil
-            let afterRide = transitInputs.prefix(transit.segmentIndex).contains { $0.mode == "transit" }
-            content.transit = GuidanceActivityProgress.transit(transit, segment: segment, afterRide: afterRide)
-            if status == .navigating, let headline = TransitStageText.headline(transit, nowMs: Date.now.timeIntervalSince1970 * 1000) {
-                // The card counts a wait down itself, so the headline never costs an update while waiting.
-                content.headline = content.transit?.stage == .waiting ? nil : headline
-                content.road = TransitStageText.detail(transit, segment: segment)
-            }
+            GuidanceActivityContent.addTransit(&content, stage: transit, segments: transitInputs, worded: status == .navigating,
+                                               nowMs: Date.now.timeIntervalSince1970 * 1000)
         }
+        if let handoff, status == .navigating { GuidanceActivityContent.addHandoff(&content, handoff) }
         liveActivity.update(content)
         let then = summary?.then.map {
             ($0.instruction.kind.rawValue, GuidanceText.nextRoad(session.route, $0, s: puck?.s ?? 0, destination: session.destination))
         }
         WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
-                                                then: then)
+                                                then: content.handoff == nil ? then : nil,
+                                                lanes: turnAround == nil && content.handoff == nil ? lanesAhead : nil)
+        WatchLinkService.shared.publishRoute(session, stepIndex: puck?.stepIndex ?? 0)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {
@@ -475,7 +506,8 @@ final class GuidanceStore {
 
     // MARK: Rerouting
 
-    private func reroute(segmentIndex: Int, from fix: Fix) {
+    /// A driving reroute shows the corridor's route at once, then the server's, which knows the traffic and speed limits (14i).
+    private func reroute(segmentIndex: Int, from fix: Fix, local allowLocal: Bool = true) {
         guard let session, session.segments.indices.contains(segmentIndex),
               let destination = session.segments[segmentIndex].geometry.last
         else { return }
@@ -485,16 +517,34 @@ final class GuidanceStore {
         lastRerouteAt = clock
         status = .rerouting
         voice?.rerouting()
+        let fromS = puck?.s ?? 0
         let preferences = routingPreferences(for: mode)
-        Task { [weak self, reroutes] in
+        Task { [weak self, reroutes, corridor] in
+            let local = allowLocal ? await CorridorReroute.patch(route: session.route, index: segmentIndex, segment: session.segments[segmentIndex],
+                                                                 fromS: fromS, fix: fix, destination: destination, reroute: corridor.reroute) : nil
+            if let local, let self, let current = self.session, current.startedAt == session.startedAt, current.route == session.route {
+                self.splice(local, at: segmentIndex, into: current)
+                self.status = .navigating
+            }
+            let shown = self?.session?.route
             let fresh = try? await reroutes.reroute(position: fix.position, heading: fix.heading, speed: fix.speed,
                                                      destination: destination, mode: mode, preferences: preferences)
             guard let self, let current = self.session, current.startedAt == session.startedAt else { return }
             self.rerouting = false
             if self.status == .rerouting { self.status = .navigating }
             guard let fresh else { return }
-            self.splice(fresh, at: segmentIndex, into: current)
+            guard current.route == shown else { return }
+            if local == nil { return self.splice(fresh, at: segmentIndex, into: current) }
+            if self.stillOn(fresh) { self.splice(fresh, at: 0, into: current) }
         }
+    }
+
+    /// Whether the driver, going on along a local route, hasn't already passed where the server's turns off it.
+    private func stillOn(_ fresh: [String: JSONValue]) -> Bool {
+        guard let lastFix else { return true }
+        let line = NavRoute([NavSegmentInput(mode: "driving", geometry: Coordinates.list(fresh["geometry"]))])
+        guard let offset = RouteMatcher.match(line, lastFix.position)?.offset else { return false }
+        return offset <= Self.serverRouteReachMetres + Reroute.leadSeconds * (lastFix.speed ?? 0)
     }
 
     func routingPreferences(for mode: String) -> JSONValue {
@@ -524,6 +574,7 @@ final class GuidanceStore {
         engine?.setRoute(current.route)
         turnAroundWatch = TurnAroundWatch()
         if let lastFix { engine?.pushFix(lastFix, now: clock) }
+        corridor.follow(current.route, s: 0)
         GuidanceSnapshot.write(current)
     }
 
@@ -759,21 +810,31 @@ final class GuidanceStore {
         if let ride, ride.segment == index {
             estimator = ride.estimator
         } else {
-            estimator = RideEstimator(stops, start: Aboard.rideStart(stage, stops: stops, puckS: puck.s, nowMs: nowMs),
-                                      realtime: transitInputs[index].realTimeData == true)
+            let start = Aboard.rideStart(stage, stops: stops, puckS: puck.s, nowMs: nowMs)
+            let realtime = transitInputs[index].realTimeData == true
+            estimator = RideEstimator(stops, start: start, realtime: realtime)
             ride = (index, estimator)
+            rideTrace = rideTraces?()
+            rideTrace?.begin(stops, start: start, realtime: realtime)
         }
         let span = route.segments[index]
         let raw = diagnostics.rawFix
         let fix = raw.flatMap { RideEstimator.rideFix(route, ride: span, fix: $0, clockOffsetMs: 0) }
-        let vehicle = rideVehicle.flatMap { seen in
-            seen.segment == index
-                ? RideEstimator.rideFix(route, ride: span, fix: Fix(t: seen.atMs / 1000, position: seen.position,
-                                                                    accuracy: RideEstimator.vehicleAccuracy, speed: nil, heading: nil),
-                                        clockOffsetMs: 0)
-                : nil
+        let live = rideRun.flatMap { $0.segment == index ? $0 : nil }
+        let calls = live.flatMap { $0.run.realTime == true ? Dictionary($0.run.calls.map { ($0.stop, $0.timeMs) }, uniquingKeysWith: { a, _ in a }) : nil }
+        if let calls, let live { estimator.retime(calls, known: live.known, now: nowMs) }
+        let seen = live?.run.position
+        let vehicle = seen.flatMap { seen in
+            seen.estimated ? nil : RideEstimator.rideFix(route, ride: span, fix: Fix(t: seen.atMs / 1000, position: seen.position,
+                                                                                     accuracy: RideEstimator.vehicleAccuracy, speed: nil, heading: nil),
+                                                         clockOffsetMs: 0)
         }
-        let estimate = estimator.update(RideObservation(now: nowMs, fix: fix, still: diagnostics.sensorStill, vehicle: vehicle))
+        let report = seen.flatMap { seen in
+            seen.stop.flatMap { stop in seen.status.map { RideVehicleStop(t: seen.atMs, stop: stop, status: $0) } }
+        }
+        let observation = RideObservation(now: nowMs, fix: fix, still: diagnostics.sensorStill, vehicle: vehicle, vehicleStop: report)
+        rideTrace?.tick(RideTick(observation: observation, calls: calls, known: live?.known ?? []))
+        let estimate = estimator.update(observation)
         if estimate != rideEstimate { rideEstimate = estimate }
         engine.hold(estimate.fresh ? nil : estimate.shownS)
         let judged = RideEstimator.estimatedStage(
@@ -809,13 +870,15 @@ final class GuidanceStore {
         voice?.announce(.vehicleQuestion(vehicle: RouteType.key(transitInputs[index].routeType.map { .planner($0) })))
     }
 
-    /// The ridden vehicle was seen at `position` at `atMs`.
-    func observeRideVehicle(segment: Int, position: Coordinates, atMs: Double) {
-        rideVehicle = (segment, position, atMs)
+    /// The feed's latest on the run being ridden on `segment`.
+    func observeRideRun(segment: Int, run: VehicleCandidate, known: Set<String>) {
+        rideRun = (segment, run, known)
     }
 
     private func leaveRide() {
         alightWatch.reset()
+        rideTrace?.end()
+        rideTrace = nil
         guard ride != nil else { return }
         ride = nil
         rideEstimate = nil
@@ -843,6 +906,7 @@ final class GuidanceStore {
     /// Drops whatever guidance was following and roams free from here.
     func startRoam(_ mode: FreeMode) {
         stop(silently: true)
+        fixGate.reset()
         endedAtPlace = nil
         defaults.set(mode.rawValue, forKey: "free-roam-mode")
         roam = Roam(mode: mode, startedAt: .now)
@@ -948,7 +1012,7 @@ final class GuidanceStore {
     private func publishRoam(_ roam: Roam) {
         guard let line = roam.horizon else { return }
         var content = GuidanceActivityContent.make(status: activityStatus, summary: summary, route: line, puck: puck, arrival: .now,
-                                                   muted: voice?.isMuted(roam.mode.rawValue) ?? false)
+                                                   muted: voice?.isMuted(roam.mode.rawValue) ?? false, metric: AppStore.shared.unitSystem == .metric)
         content.road = puck.flatMap { GuidanceText.road(GuidanceDisplay.roadLabel(line, $0.s)) }
         content.remaining = DurationFormat.long(Date.now.timeIntervalSince(roam.startedAt))
         liveActivity.update(content)
@@ -960,12 +1024,10 @@ final class GuidanceStore {
     /// The next turn's lanes, once it's close enough to show (`InstructionCard.vue`).
     var lanesAhead: LanePlan? {
         guard let next = summary?.next, let distance = summary?.distanceToNext, let puck,
-              distance <= max(Self.lanesShowMeters, puck.speed * Self.lanesShowSeconds) else { return nil }
+              Lanes.showsAhead(distance: distance, speed: puck.speed) else { return nil }
         return lanePlans[next.index]
     }
 
-    private static let lanesShowMeters = 500.0
-    private static let lanesShowSeconds = 30.0
     private static let lanesLookWithin = 800.0
     private static let lanesApproach = 20.0
     private static let lanesRetry: TimeInterval = 2

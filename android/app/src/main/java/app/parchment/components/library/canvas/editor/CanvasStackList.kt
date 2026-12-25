@@ -5,11 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -168,12 +167,24 @@ fun LazyListScope.stackItems(
         val modifier = Modifier
             .then(if (lifted) Modifier.graphicsLayer { translationY = drag.offset }.shadow(6.dp).background(scheme.surfaceContainerHigh) else Modifier.animateItem())
             .then(if (selected || fresh > 0f) Modifier.background(scheme.secondaryContainer.copy(alpha = if (selected) 1f else fresh * 0.6f)) else Modifier)
-            .padding(start = (row.depth * 16).dp)
+            .padding(start = STACK_INDENT * row.depth)
         when (val entry = row.entry) {
             is StackLayer -> LayerRow(entry.layer, modifier, handle, actions)
             is StackGroup -> GroupRow(entry, modifier, handle, entry.id == destination || selected, actions)
             is StackAnnotation -> MarkRow(entry.annotation, modifier, handle, actions)
         }
+    }
+}
+
+/** One nesting level: the leading glyph's slot and its gap, so a child's grip sits under its group's glyph. */
+private val STACK_INDENT = 36.dp
+
+/** Every row's leading glyph sits in the same slot, so names line up whatever the row is. */
+@Composable
+private fun RowLeading(handle: Modifier, glyph: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Grip(handle)
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { glyph() }
     }
 }
 
@@ -253,9 +264,7 @@ private fun LayerRow(layer: CanvasLayer, modifier: Modifier, handle: Modifier, a
         onClick = { actions.select(layer.id) },
         startPadding = 4.dp,
         leading = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Grip(handle)
-                Spacer(Modifier.width(4.dp))
+            RowLeading(handle) {
                 DataItemIcon(LAYER_GLYPHS[layer.kind] ?: "Layers", "lucide", layer.iconColor ?: "parchment", size = ItemIconSize.Xs, variant = ItemIconVariant.Ghost)
             }
         },
@@ -285,12 +294,15 @@ private fun GroupRow(entry: StackGroup, modifier: Modifier, handle: Modifier, de
         onClick = { actions.select(group.id) },
         startPadding = 4.dp,
         leading = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Grip(handle)
+            RowLeading(handle) {
                 IconButton(onClick = { actions.toggleFolded(group.id) }, modifier = Modifier.size(32.dp)) {
-                    Icon(painterResource(R.drawable.ic_expand_more), contentDescription = group.name, modifier = Modifier.rotate(turn))
+                    Icon(
+                        painterResource(R.drawable.ic_expand_more),
+                        contentDescription = group.name,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.rotate(turn),
+                    )
                 }
-                LucideIcon("Folder", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         headline = { RowName(group.name, renaming) { renamed -> renaming = false; renamed?.trim()?.takeIf { it.isNotEmpty() && it != group.name }?.let { actions.rename(group.id, it) } } },
@@ -321,27 +333,20 @@ private fun MarkRow(annotation: CanvasAnnotation, modifier: Modifier, handle: Mo
         onClick = { actions.select(annotation.id) },
         startPadding = 4.dp,
         leading = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Grip(handle)
-                Spacer(Modifier.width(6.dp))
+            RowLeading(handle) {
                 Box(Modifier.size(16.dp).background(color, RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
                     LucideIcon(TOOL_GLYPHS[annotation.tool] ?: "MapPin", 11.dp, tint = androidx.compose.ui.graphics.Color.White)
                 }
-                Spacer(Modifier.width(2.dp))
             }
         },
         headline = { RowName(name, renaming) { renamed -> renaming = false; renamed?.trim()?.takeIf { it.isNotEmpty() && it != name }?.let { actions.rename(annotation.id, it) } } },
         supporting = actions.markDetail(annotation)?.let { detail -> { Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { actions.zoomTo(annotation.id) }) {
-                    LucideIcon("Crosshair", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                RowMenu(listOf(
-                    MenuItem(t("canvases.annotations.rename"), "Pencil") { renaming = true },
-                    MenuItem(t("canvases.annotations.remove"), "Trash2", destructive = true) { actions.removeMark(annotation.id) },
-                ))
-            }
+            RowMenu(listOf(
+                MenuItem(t("canvases.annotations.zoomTo"), "Crosshair") { actions.zoomTo(annotation.id) },
+                MenuItem(t("canvases.annotations.rename"), "Pencil") { renaming = true },
+                MenuItem(t("canvases.annotations.remove"), "Trash2", destructive = true) { actions.removeMark(annotation.id) },
+            ))
         },
     )
 }

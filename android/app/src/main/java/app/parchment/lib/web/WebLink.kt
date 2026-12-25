@@ -12,7 +12,7 @@ object WebLink {
         return base + (if ('?' in base) "&" else "?") + joined
     }
 
-    fun formEncode(text: String): String = URLEncoder.encode(text, Charsets.UTF_8)
+    fun formEncode(text: String): String = URLEncoder.encode(text, Charsets.UTF_8.name())
 
     /** JavaScript's `encodeURIComponent`. */
     fun encodeURIComponent(text: String): String = formEncode(text)

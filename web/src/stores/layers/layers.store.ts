@@ -1025,6 +1025,7 @@ export const useLayersStore = defineStore('layers', () => {
     layerGroups,
     allLayerGroups,
     isSyncing,
+    isLoadingLayers,
 
     // Lower-level state (for debugging / specific consumers)
     defaultLayerTemplates,

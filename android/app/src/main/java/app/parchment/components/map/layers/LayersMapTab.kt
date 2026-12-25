@@ -1,5 +1,7 @@
 package app.parchment.components.map.layers
 
+import app.parchment.lib.map.MapEngineId
+import app.parchment.lib.map.draws
 import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,6 +55,7 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
     val catalog by container.layerAppearanceStore.catalog.collectAsStateWithLifecycle()
     val chosen by container.layerAppearanceStore.chosen.collectAsStateWithLifecycle()
     val timeActive by container.mapTimeStore.active.collectAsStateWithLifecycle()
+    val engine by container.mapEngineStore.engine.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     val imageryAvailable = remember(settings.satelliteImagery, library) {
         resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, photorealistic = false)).isNotEmpty()
@@ -71,10 +74,10 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
         overrides[RECENT_PLACES_TOGGLE_ID] ?: true,
         { container.layersStore.setLayerVisible(RECENT_PLACES_TOGGLE_ID, it) },
     )
-    val nodes = remember(settings, library, chosen, catalog, transitFilters.map { it.visible }, showAllLayers, labels) {
+    val nodes = remember(settings, library, chosen, catalog, transitFilters.map { it.visible }, showAllLayers, labels, engine) {
         mapLayerNodes(container, settings, library, labels, transitFilters, showAllLayers) { id, open ->
             expanded = if (open) expanded + id else expanded - id
-        }
+        }.drawnBy(engine)
     }
 
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -84,7 +87,7 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
         Section(stringResource(R.string.layers__selector__overlays)) {
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.groupedContainer) {
                 Column(Modifier.padding(vertical = 4.dp)) {
-                    for (node in withRecentPlaces(nodes, signedIn, recentPlaces)) {
+                    for (node in withRecentPlaces(nodes, if (engine == MapEngineId.MapLibre) 2 else 0, signedIn, recentPlaces)) {
                         LayerSelectorRow(node, node.id in expanded, catalog) {
                             expanded = if (node.id in expanded) expanded - node.id else expanded + node.id
                         }
@@ -111,9 +114,16 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** Recent places (13d) after POIs and Labels, signed in only: the slot 09 left. */
-private fun withRecentPlaces(nodes: List<SelectorNode>, signedIn: Boolean, recentPlaces: SelectorNode): List<SelectorNode> =
-    if (!signedIn) nodes else nodes.take(2) + recentPlaces + nodes.drop(2)
+/** Recent places (13d) after the [first] rows, POIs and Labels, signed in only: the slot 09 left. */
+private fun withRecentPlaces(nodes: List<SelectorNode>, first: Int, signedIn: Boolean, recentPlaces: SelectorNode): List<SelectorNode> =
+    if (!signedIn) nodes else nodes.take(first) + recentPlaces + nodes.drop(first)
+
+/** The rows whose layers [engine] draws, and the groups that still have one. */
+private fun List<SelectorNode>.drawnBy(engine: MapEngineId): List<SelectorNode> = mapNotNull { node ->
+    if (engine.draws(node.id)) return@mapNotNull node
+    val children = node.children.drawnBy(engine)
+    if (children.isEmpty()) null else SelectorNode(node.id, node.name, node.icon, node.visible, node.onToggle, children = children)
+}
 
 private data class SelectorNodeLabels(val pois: String, val labels: String)
 

@@ -12,6 +12,7 @@ final class MapSettingsStore {
     static let shared = MapSettingsStore()
 
     private enum Key {
+        static let engine = "map-engine"
         static let basemap = "map-basemap"
         static let streetViewControl = "map-control-street-view"
         static let mapStyle = "map-style"
@@ -40,6 +41,8 @@ final class MapSettingsStore {
         static let weatherControl = "map-control-weather"
     }
 
+    /// The engine asked for; `MapEngineStore` says which one runs.
+    var engine: MapEngineId { didSet { defaults.set(engine.rawValue, forKey: Key.engine) } }
     var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
     var mapStyle: String { didSet { defaults.set(mapStyle, forKey: Key.mapStyle) } }
     var poiStyle: PoiStyle { didSet { defaults.set(poiStyle.rawValue, forKey: Key.poiStyle) } }
@@ -93,6 +96,7 @@ final class MapSettingsStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         func flag(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
+        engine = defaults.string(forKey: Key.engine).flatMap(MapEngineId.init) ?? .maplibre
         basemap = defaults.string(forKey: Key.basemap).flatMap(Basemap.init) ?? .standard
         mapStyle = defaults.string(forKey: Key.mapStyle) ?? "charlotte"
         poiStyle = defaults.string(forKey: Key.poiStyle).flatMap(PoiStyle.init) ?? .badge

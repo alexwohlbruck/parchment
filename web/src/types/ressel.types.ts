@@ -101,6 +101,8 @@ export interface ResselHit {
   along?: number
   /** Only on something the app drew: the name of its overlay. */
   source?: string
+  /** Of a style layer, its own id. */
+  layer?: string
   properties?: Record<string, unknown>
 }
 
@@ -123,6 +125,8 @@ export interface ResselEvents {
   cameraend: ResselCameraEvent
   /** At rest with everything in view loaded and drawn. */
   settled: { camera: ResselCameraState }
+  /** After every frame, with the camera it was drawn with. */
+  frame: { camera: ResselCameraState }
   tap: ResselPointerEvent
   /** A long press or a right click. */
   press: ResselPointerEvent
@@ -215,6 +219,20 @@ export interface ResselVehicle {
   remove(): void
 }
 
+export interface ResselPictureOptions {
+  image: string
+  /** Its corners, clockwise from the top left. */
+  area: ResselPosition[]
+  slot: 'ground' | 'road'
+  tone: { opacity: number }
+}
+
+export interface ResselPicture {
+  readonly ready: Promise<void>
+  set(change: Partial<ResselPictureOptions>): Promise<void>
+  remove(): void
+}
+
 /** Made whole or not at all. */
 export interface ResselStyleChange {
   /** Null takes a layer away. */
@@ -263,6 +281,38 @@ export interface ResselTransit {
   remove(): void
 }
 
+/** `streets` are the tint and the lanes of streets, `planned` what is proposed or being built. */
+export type ResselBicyclePart = 'streets' | 'cycleways' | 'paths' | 'planned' | 'routes'
+
+export interface ResselBicycles {
+  /** Called again with other parts, it fetches nothing anew. */
+  show(options: { parts: ResselBicyclePart[] }): void
+  hide(): void
+}
+
+export interface ResselVenue {
+  id: number
+  name: string
+  floors: { floor: number; name: string }[]
+  /** Null for its outside. */
+  opensOn: number | null
+  /** The buildings it stands in, such as `way/12`. */
+  buildings: string[]
+}
+
+/** The venue in the middle of the map, and the floor of it that shows; null for its outside. */
+export interface ResselIndoorState { venue: ResselVenue | null; floor: number | null }
+
+export interface ResselIndoor {
+  readonly state: ResselIndoorState
+  show(): void
+  hide(): void
+  setFloor(floor: number | null): void
+  /** Shows a guided step's floor until a person picks another; the same `key` again changes nothing. */
+  follow(step: { key: string; floor: number } | null): void
+  on(event: 'change', listener: (state: ResselIndoorState) => void): () => void
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -281,8 +331,19 @@ export interface ResselMap {
   changeStyleLayers?(name: string, change: ResselStyleChange): Promise<string[]>
   removeStyleLayers?(name: string): void
   setStyleData?(name: string, source: string, data: object | string): Promise<void>
+  /** One picture laid on the ground; one of the same name is replaced. Absent in older modules. */
+  addImage?(name: string, options: ResselPictureOptions): ResselPicture
   /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
+  /** Floors of terminals, stations and malls. Absent in older modules. */
+  readonly indoor?: ResselIndoor
+  /** The layer for riding, off at first. Absent in older modules. */
+  readonly bicycles?: ResselBicycles
+  /** What is drawn at a point, topmost first, or anywhere in a box. Absent in older modules. */
+  hits?(at: ScreenPoint, options?: { reach?: number }): ResselHit[]
+  hits?(within: { from: ScreenPoint; to: ScreenPoint }): ResselHit[]
+  /** All of them: what is left out goes back to the engine's default. */
+  setGestures?(gestures: ResselGestures): void
   /** Undefined where the place is not on screen, such as behind the globe. */
   project(at: ResselPosition): ScreenPoint | undefined
   /** Undefined above the horizon. */
@@ -315,6 +376,12 @@ export interface ResselOptions {
 
 /** What is left out keeps the engine's default. */
 export interface ResselGestures {
+  pan?: boolean
+  doubleTapZoom?: boolean
+  /** A second tap that is held and dragged, to zoom. */
+  doubleTapDrag?: boolean
+  /** A drag with Shift, to zoom to a box. */
+  box?: boolean
   /** Degrees within which a turn goes to north, 0 for never. */
   snapNorth?: number
   /** Further bearings a turn goes to, asked for the map's centre when a hand leaves the map. */

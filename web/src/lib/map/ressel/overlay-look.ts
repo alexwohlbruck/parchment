@@ -125,6 +125,8 @@ export function overlayLook({ type, filter, minzoom, maxzoom, layout, paint = {}
     if (kind.paint[property] && value != null) look[kind.paint[property]] = value
   }
   if (type === 'line') {
+    // Ressel finds only what it draws, and unseen lines are there to be grabbed.
+    if (look.opacity === 0) look.opacity = 0.001
     const gradient = (paint as Record<string, unknown>)['line-gradient']
     if (Array.isArray(gradient)) look.gradient = gradientStops(gradient)
     look.cap = (layout as Record<string, unknown> | undefined)?.['line-cap'] === 'round' ? 'round' : 'square'

@@ -51,7 +51,7 @@ export function createPegmanLayers(map: any, mapbox: boolean) {
     type: 'circle',
     source: 'pegman',
     paint: positionPaint,
-    filter: ['==', '$type', 'Point'],
+    filter: ['==', ['geometry-type'], 'Point'],
   })
 
   // FOV cone
@@ -67,7 +67,7 @@ export function createPegmanLayers(map: any, mapbox: boolean) {
     type: 'fill',
     source: 'pegman',
     paint: fovPaint,
-    filter: ['==', '$type', 'Polygon'],
+    filter: ['==', ['geometry-type'], 'Polygon'],
   })
 }
 

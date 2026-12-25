@@ -1,7 +1,7 @@
 package app.parchment.components.map.controls
 
 import app.parchment.components.ui.floatingContainer
-import app.parchment.components.map.mapAttributions
+import app.parchment.components.map.engine.MapEngine
 import app.parchment.LocalAppContainer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import org.maplibre.android.maps.MapLibreMap
 
 /**
  * The map's attribution ("i") as one of the map controls: a small `surfaceContainer` disc at the controls' elevation with
@@ -36,9 +35,9 @@ import org.maplibre.android.maps.MapLibreMap
  * Google's mark sits beside it, as the Map Tiles API's policies require while Photorealistic 3D Tiles draw.
  */
 @Composable
-fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier, googleMark: Boolean = false) {
+fun AttributionControl(engine: MapEngine, modifier: Modifier = Modifier, googleMark: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        AttributionButton(map)
+        AttributionButton(engine)
         if (googleMark) {
             Text(
                 GOOGLE_MARK,
@@ -50,10 +49,10 @@ fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier, googleMa
 }
 
 @Composable
-private fun AttributionButton(map: MapLibreMap) {
+private fun AttributionButton(engine: MapEngine) {
     val about = LocalAppContainer.current.aboutStore
-    DisposableEffect(map, about) {
-        about.mapAttributions.value = { mapAttributions(map) }
+    DisposableEffect(engine, about) {
+        about.mapAttributions.value = engine::attributions
         onDispose { about.mapAttributions.value = { emptyList() } }
     }
     val label = stringResource(R.string.map__controls__mapInfo)

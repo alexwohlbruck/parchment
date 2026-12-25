@@ -22,18 +22,24 @@ function isBboxTooLarge(bounds: { north: number; south: number; east: number; we
 }
 
 export function useNotesLayerService() {
-  let reactivityInitialized = false
+  let mapStrategy: MapStrategy
+  let load: (() => void) | null = null
+  let stopWatching: (() => void) | null = null
   const router = useRouter()
 
-  function initializeNotesLayer(mapStrategy: MapStrategy) {
-    if (!mapStrategy) return
-    initializeReactivity(mapStrategy)
+  /** Called for every new style, and for the new map after a change of engine. */
+  function initializeNotesLayer(strategy: MapStrategy) {
+    if (!strategy || strategy === mapStrategy) return
+    mapStrategy = strategy
+    markerNoteStatus.clear()
+    load ??= initializeReactivity()
+    stopWatching?.()
+    stopWatching = onViewSettled(strategy.mapInstance, load)
+    load()
   }
 
-  function initializeReactivity(mapStrategy: MapStrategy) {
-    if (reactivityInitialized) return
-    reactivityInitialized = true
-
+  /** Returns what loads and shows the notes in view, while the layer is on. */
+  function initializeReactivity() {
     const notesStore = useNotesStore()
     const notesService = useNotesService()
     const layersStore = useLayersStore()
@@ -96,11 +102,9 @@ export function useNotesLayerService() {
       { deep: true },
     )
 
-    // Listen for map move to load & show notes
-    onViewSettled(mapStrategy.mapInstance, () => {
-      if (!isLayerVisible.value) return
-      loadAndShowNotes()
-    })
+    return () => {
+      if (isLayerVisible.value) void loadAndShowNotes()
+    }
   }
 
   function updateNoteMarkers(

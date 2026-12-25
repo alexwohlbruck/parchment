@@ -57,8 +57,10 @@ export class ResultMarkersLayer {
 
   async setMarkers(markers: ResultMarker[]): Promise<void> {
     const generation = ++this.generation
-    if (!this.map.style) return
-    if (markers.length && !spriteLoaded(this.map)) await new Promise(resolve => this.map.once('idle', resolve))
+    // Ressel has the app's layers but no style, and so no sprite to wait for.
+    const styled = !!this.map.style
+    if (!styled && !(this.map as any).overlays) return
+    if (styled && markers.length && !spriteLoaded(this.map)) await new Promise(resolve => this.map.once('idle', resolve))
     // A badge has to be registered before the data names it.
     const images = await Promise.all(markers.map((m, i) => ensurePoiBadge(this.map, { pack: 'number', name: String(i + 1) }, m.colors)))
     if (generation !== this.generation) return

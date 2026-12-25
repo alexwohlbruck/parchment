@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
+import { poiBadgeName } from '@/lib/map-style/poi-badge'
 import { mapEventBus } from '@/lib/event-bus'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { MapProjection, MapTheme, ShadowMode, type MapEvents, type MapSettings } from '@/types/map.types'
@@ -159,6 +160,45 @@ describe('ResselStrategy', () => {
     expect(overlay.remove).toHaveBeenCalledTimes(1)
     strategy.removeLayer('route')
     expect(strategy.mapInstance.getLayer('route')).toBeUndefined()
+  })
+
+  it('repaints a layer from a newer version of it', async () => {
+    const engine = fakeEngine()
+    const overlay = { set: vi.fn(), setLook: vi.fn(), show: vi.fn(), remove: vi.fn() }
+    Object.assign(engine.map, { overlay: vi.fn(() => overlay) })
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const names = (color: string, size: number) => ({ configuration: {
+      id: 'names', type: 'symbol', source: 'places', layout: { 'text-field': ['get', 'name'], 'text-size': size }, paint: { 'text-color': color },
+    } }) as any
+    strategy.restyleLayer(names('#111111', 12))
+    expect(overlay.setLook).not.toHaveBeenCalled()
+    strategy.mapInstance.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    strategy.addLayer(names('#111111', 12))
+    strategy.restyleLayer(names('#eeeeee', 14))
+    expect(overlay.setLook).toHaveBeenLastCalledWith(expect.objectContaining({ text: expect.objectContaining({ color: '#eeeeee', size: 14 }) }))
+  })
+
+  it('hands pictures over once the engine is up, and has missing ones drawn', async () => {
+    vi.stubGlobal('ImageData', class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} })
+    const engine = fakeEngine()
+    const addIcon = vi.fn(async (_name: string, _picture: ImageData, _options?: object) => {})
+    Object.assign(engine.map, { addIcon })
+    const map = create(engine.module).mapInstance
+    const picture = (side: number) => ({ width: side, height: side, data: new Uint8ClampedArray(side * side * 4).fill(255) })
+    map.addImage('plate', picture(4), { pixelRatio: 2, stretchX: [[1, 3]], stretchY: [[1, 2]] })
+    expect(map.hasImage('plate')).toBe(true)
+    expect(addIcon).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(addIcon).toHaveBeenCalledWith('plate', expect.objectContaining({ width: 4 }), { ratio: 2, stretch: [1, 1, 3, 2] })
+
+    map.addImage('badge-lucide:star', picture(32), { pixelRatio: 1, sdf: true })
+    expect(addIcon).toHaveBeenCalledTimes(1)
+    const badge = poiBadgeName({ art: 'badge-lucide:star', plate: '#aa0000', ring: '#ffffff', ink: '#ffffff' } as any)
+    engine.options().icon!(badge)
+    expect(addIcon).toHaveBeenLastCalledWith(badge, expect.anything(), expect.anything())
+    engine.options().icon!('somebody-elses')
+    expect(addIcon).toHaveBeenCalledTimes(2)
   })
 
   it('draws Mapbox light expressions for the theme, and follows a change of theme', async () => {

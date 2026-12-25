@@ -74,7 +74,11 @@ export class ResselLayers {
   }
 
   setLayoutProperty(id: string, property: string, value: unknown) {
-    if (property === 'visibility') this.find(id)?.overlay.show(value !== 'none')
+    const layer = this.find(id)
+    if (!layer) return
+    layer.spec = { ...layer.spec, layout: { ...layer.spec.layout, [property]: value } }
+    if (property === 'visibility') layer.overlay.show(value !== 'none')
+    else layer.overlay.setLook(overlayLook(layer.spec, layer.order)!)
   }
 
   moveLayer(id: string, before?: string) {

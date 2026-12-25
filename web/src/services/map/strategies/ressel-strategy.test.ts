@@ -382,7 +382,7 @@ describe('ResselStrategy', () => {
     strategy.requestIndoorLevel({ key: 'street', level: null })
     expect(indoor.follow.mock.calls).toEqual([[{ key: 'step', floor: -1 }], [null]])
 
-    const tap = { at, screen: { x: 1, y: 2 }, hits: [{ kind: 'building', key: 'way/12', at }] }
+    const tap = { at, screen: { x: 1, y: 2 }, hits: [{ kind: 'place', key: 'way/12', osm: { type: 'way', id: '12' }, at }] }
     indoor.state = { venue, floor: null }
     engine.fire('tap', tap)
     expect(clicked).not.toHaveBeenCalled()

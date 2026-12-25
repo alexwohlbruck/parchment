@@ -153,7 +153,7 @@ export class ResselStrategy extends MapStrategy {
     const tools = useMapToolsStore()
     // The engine goes into a venue shown from outside by itself, and nothing else answers that tap.
     const { venue, floor } = this.mapInstance.engine?.indoor?.state ?? {}
-    if (venue && floor === null && hits[0]?.kind === 'building' && venue.buildings.includes(hits[0].key)) return
+    if (venue && floor === null && hits[0] && venue.buildings.includes(hits[0].key)) return
     const takesPlaces = mapPoiClickPolicy.enabled && !tools.rawClickCapture && tools.activeTool !== 'measure'
     const place = takesPlaces ? hits.find(hit => hit.kind === 'place' && hit.osm) : undefined
     mapEventBus.emit('click', {

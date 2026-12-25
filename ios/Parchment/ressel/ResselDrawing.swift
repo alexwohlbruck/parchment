@@ -1,0 +1,162 @@
+import Foundation
+import ParchmentKit
+
+/// The app's drawings in the words of Ressel's layers: GeoJSON and looks, as JSON.
+nonisolated enum ResselDrawing {
+    /// A layer of the app's own things.
+    struct Layer: Equatable {
+        var look: String
+        var things: String
+    }
+
+    static func json(_ value: Any) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: .sortedKeys) else { return "[]" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// `0xRRGGBBAA`, the way routes and the own position take colours.
+    static func number(_ css: String, opacity: Double = 1) -> Int64 {
+        let color = CSSColor(css) ?? CSSColor(red: 0.53, green: 0.53, blue: 0.53)
+        return [color.red, color.green, color.blue, color.alpha * opacity].reduce(0) { sum, part in
+            sum << 8 | Int64((min(max(part, 0), 1) * 255).rounded())
+        }
+    }
+
+    struct Dot: Equatable {
+        var id: String
+        var name: String?
+        var point: Coordinates
+    }
+
+    /// Dots with their names, for places. `order` puts the ones that matter more on top.
+    static func dots(_ dots: [Dot], color: String, radius: Double, order: Int) -> Layer {
+        let look: [String: Any] = [
+            "slot": "label", "order": order, "key": "id",
+            "circles": ["radius": radius, "color": color, "edge": "#ffffff", "edgeWidth": 2, "glow": 1],
+            "points": ["label": ["get", "name"], "color": color, "whenCrowded": "hide"],
+        ]
+        return Layer(look: json(look), things: json(dots.map { dot in
+            ["type": "Feature", "geometry": ["type": "Point", "coordinates": [dot.point.lng, dot.point.lat]],
+             "properties": ["id": dot.id, "name": dot.name ?? ""]] as [String: Any]
+        }))
+    }
+
+    /// The open place's area or line.
+    static func outline(_ outline: PlaceGeometryGeoJSON.Feature, color: String) -> Layer? {
+        guard let collection = try? JSONSerialization.jsonObject(with: outline.data) as? [String: Any] else { return nil }
+        let look: [String: Any] = [
+            "slot": "road", "order": 5,
+            "areas": ["color": color, "opacity": 0.08],
+            "lines": ["color": color, "opacity": 0.75, "width": 2.5],
+        ]
+        return Layer(look: json(look), things: json(collection["features"] ?? [collection]))
+    }
+
+    struct Line: Equatable {
+        struct Leg: Equatable {
+            /// Metres from the start to where it ends.
+            var end: Double
+            var color: String
+            var edge: String
+        }
+
+        var points: [Coordinates]
+        var legs: [Leg]
+        var opacity = 1.0
+
+        var places: [Double] { points.flatMap { [$0.lng, $0.lat] } }
+
+        var legNumbers: [Double] {
+            legs.flatMap { [$0.end, Double(number($0.color, opacity: opacity)), Double(number($0.edge, opacity: opacity)), 0] }
+        }
+    }
+
+    @MainActor static func lines(_ trip: TripOption) -> [Line] {
+        let replaced = StationGuidance.replacedTransferWalks(trip.segments.map(StationGuidance.Segment.init))
+        return trip.segments.enumerated().compactMap { index, segment in
+            guard segment.geometry.count > 1, !replaced.contains(index) else { return nil }
+            return Line(points: segment.geometry, legs: [.init(
+                end: GeoLine.length(segment.geometry),
+                color: TravelModeColors.segmentColor(mode: segment.mode, lineColor: segment.lineColor),
+                edge: TravelModeColors.segmentCaseColor(mode: segment.mode, lineColor: segment.lineColor)
+            )])
+        }
+    }
+
+    @MainActor static func line(_ route: RouteLineDrawing) -> Line? {
+        let points = route.geometry.compactMap { $0.count > 1 ? Coordinates(lat: $0[1], lng: $0[0]) : nil }
+        guard points.count > 1 else { return nil }
+        return Line(points: points, legs: [.init(end: GeoLine.length(points), color: TravelModeColors.color(route.mode),
+                                                 edge: TravelModeColors.caseColor(route.mode))])
+    }
+
+    @MainActor static func line(_ route: GuidanceRouteDrawing) -> Line? {
+        guard route.points.count > 1 else { return nil }
+        let ends = route.spans.dropFirst().map(\.start) + [route.length]
+        return Line(points: route.points, legs: zip(route.spans, ends).map { .init(end: $1, color: $0.color, edge: $0.caseColor) })
+    }
+
+    /// The aerial pictures under Hybrid and Aerial, or nothing for the map's own ground.
+    static func ground(_ basemap: BasemapSelection) -> String {
+        guard basemap.variant.basemap != .standard else { return "" }
+        let imagery = basemap.imagery.filter { $0.kind == .raster }.compactMap { source -> [String: Any]? in
+            guard let plain = source.source.mapValues(\.foundationValue) as [String: Any]?, let tiles = plain["tiles"] as? [String],
+                  !tiles.isEmpty else { return nil }
+            var picture: [String: Any] = ["tiles": tiles]
+            for (ours, theirs) in [("maxzoom", "maxZoom"), ("minzoom", "minZoom"), ("tileSize", "tileSize"), ("scheme", "scheme")] {
+                if let value = plain[ours] { picture[theirs] = value }
+            }
+            return picture
+        }
+        guard !imagery.isEmpty else { return "" }
+        let labels = basemap.variant.basemap == .hybrid
+        return json(["imagery": imagery, "labels": labels, "roads": labels, "buildings": false])
+    }
+}
+
+/// What Ressel says, as far as the app listens.
+nonisolated enum ResselWords {
+    struct Camera: Decodable, Equatable {
+        var lon: Double
+        var lat: Double
+        var zoom: Double
+        var bearing: Double
+        var pitch: Double
+    }
+
+    struct Point: Decodable {
+        var lon: Double
+        var lat: Double
+    }
+
+    struct Hit: Decodable {
+        struct Osm: Decodable {
+            var type: String
+            var id: String
+        }
+
+        var kind: String
+        var at: Point
+        var key: String?
+        var source: String?
+        var name: String?
+        var osm: Osm?
+    }
+
+    struct Event: Decodable {
+        struct Screen: Decodable {
+            var x: Double
+            var y: Double
+        }
+
+        var type: String
+        var cause: String?
+        var screen: Screen?
+        var at: Point?
+        var hits: [Hit]?
+    }
+
+    static func read<T: Decodable>(_ json: String, as type: T.Type = T.self) -> T? {
+        try? JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+}

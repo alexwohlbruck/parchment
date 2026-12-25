@@ -34,6 +34,7 @@ struct MapView: View {
                   transitRoute: transitRoute.isDrawnByNetwork ? nil : transitRoute.overlay, transitVehicles: transitRoute.vehicles ?? TripVehiclesStore.shared.drawing,
                   transitNetwork: transitNetwork, contextPin: contextPin, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: guides ? GuidanceStore.shared.session?.route : nil, scope: scope)
+            .drawnByChosenEngine()
             .ignoresSafeArea()
             .accessibilityIgnoresInvertColors()
             .overlay { MapAccessibilityLayer(results: mapResults, stops: guidanceRoute == nil ? tripStops : []).ignoresSafeArea() }

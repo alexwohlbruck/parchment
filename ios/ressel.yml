@@ -1,0 +1,16 @@
+# The app with the experimental Ressel engine, for our own devices only. The engine is not public: the library is a
+# local file, and nothing built from this spec goes to TestFlight or the App Store.
+#   PARCHMENT_RESSEL=/path/to/Ressel.xcframework xcodegen generate --spec ressel.yml
+include:
+  - project.yml
+name: Parchment
+targets:
+  Parchment:
+    sources:
+      - path: Parchment/ressel
+    dependencies:
+      - framework: ${PARCHMENT_RESSEL}
+        embed: false
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) RESSEL

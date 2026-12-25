@@ -32,6 +32,8 @@ struct MapCanvas: UIViewRepresentable {
     var guidanceDeckRoute: NavRoute?
     /// The window this map is in.
     var scope: WindowScope
+    /// Told once the map has drawn all of a frame.
+    var onDrawn: (() -> Void)?
 
     /// Faster than a cyclist, so only a phone in a car locks to the street.
     static let snapSpeed = 9.0
@@ -67,6 +69,7 @@ struct MapCanvas: UIViewRepresentable {
         view.toleranceForSnappingToNorth = 0
         view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
+        context.coordinator.onDrawn = onDrawn
         context.coordinator.scenePause.install(on: view)
         context.coordinator.deckRoute.mapView = view
         context.coordinator.pointerGestures = MapPointerGestures(mapView: view, map: context.coordinator.store)
@@ -109,6 +112,7 @@ struct MapCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ view: CanvasMapView, context: Context) {
+        context.coordinator.onDrawn = onDrawn
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.setPowerSaving(PowerStore.shared.saver)
         context.coordinator.setTerrain(terrain)
@@ -135,6 +139,7 @@ struct MapCanvas: UIViewRepresentable {
         let styles: BasemapStyleService
         let settings: MapSettingsStore
         weak var mapView: MLNMapView?
+        var onDrawn: (() -> Void)?
         private var basemap: BasemapSelection?
         private var styleFacts = BasemapStyleFacts.none
         private var defaultFieldOfView: CGFloat?
@@ -1192,6 +1197,10 @@ struct MapCanvas: UIViewRepresentable {
             if fullyRendered { LaunchTiming.mark("map fully rendered") }
             #endif
             if isStyleLoaded { LaunchCover.mapDrew(fullyRendered: fullyRendered) }
+            if isStyleLoaded, fullyRendered, let onDrawn {
+                self.onDrawn = nil
+                onDrawn()
+            }
         }
 
         func mapView(_ mapView: MLNMapView, didChangeMeshCredits credits: [String]) {

@@ -3,6 +3,7 @@ import SwiftUI
 struct DashboardHome: View {
     @Environment(WindowScope.self) private var scope
     @Environment(SheetZoom.self) private var zoom
+    @Environment(\.accountInVerticalBar) private var accountInBar
     var isCollapsed: Bool
     /// At half height only the library shows; what follows fades in as the sheet rises.
     var isHalf: Bool
@@ -18,6 +19,7 @@ struct DashboardHome: View {
     @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.surface) private var surface
     @Environment(\.isNarrowWindow) private var narrow
 
     private static let sectionsTop: CGFloat = 12
@@ -88,19 +90,22 @@ struct DashboardHome: View {
 
     private var home: some View {
         List {
-            VStack(alignment: .leading, spacing: 8) {
-                section("library.title", tiles: libraryTiles)
-                FrequentPlacesRow(inset: MobileNavigation.inset).padding(.horizontal, -MobileNavigation.inset)
+            Group {
+                VStack(alignment: .leading, spacing: 8) {
+                    section("library.title", tiles: libraryTiles)
+                    FrequentPlacesRow(inset: MobileNavigation.inset).padding(.horizontal, -MobileNavigation.inset)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
+                }
+                .opacity(isCollapsed ? 0 : 1)
+                .dashboardRow(top: Self.sectionsTop)
+                section("navigation.title", tiles: navigationTiles)
+                    .opacity(isCollapsed || isHalf ? 0 : 1)
+                    .dashboardRow(top: Self.sectionSpacing)
+                recents
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
-            }
-            .opacity(isCollapsed ? 0 : 1)
-            .dashboardRow(top: Self.sectionsTop)
-            section("navigation.title", tiles: navigationTiles)
-                .opacity(isCollapsed || isHalf ? 0 : 1)
-                .dashboardRow(top: Self.sectionSpacing)
-            recents
+            .bareRows()
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -161,11 +166,7 @@ struct DashboardHome: View {
                     .autocorrectionDisabled()
                     .onSubmit(commit)
                 if !query.isEmpty {
-                    Button { query = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("general.clearSearch"))
+                    ClearButton(label: "general.clearSearch") { query = "" }
                     .help(Text("general.clearSearch"))
                 } else if !isSearching, HotkeyService.isEnabled(.palette) {
                     PaletteButton()
@@ -182,19 +183,22 @@ struct DashboardHome: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { DashboardPeekDetent.searchHeight = $0 }
 
             if isSearching {
-                Button(action: endSearch) {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("general.close"))
+                CloseButton(size: MobileNavigation.searchHeight, action: endSearch)
             } else {
                 // At 280 wide the field keeps its 160 beside both only with the smallest targets and gaps.
                 SyncStatusChip(height: narrow ? 44 : MobileNavigation.searchHeight)
-                AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight)
+                if !accountInBar { AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight) }
             }
+        }
+    }
+
+    @State private var tileSlots: [AppRoute: CGFloat] = [:]
+    @State private var tileTitles: [AppRoute: CGFloat] = [:]
+
+    /// Tiles whose title would be cut at the regular size.
+    private var overflowingTiles: [AppRoute] {
+        dynamicTypeSize.isAccessibilitySize ? [] : tileTitles.compactMap { route, title in
+            tileSlots[route].flatMap { title > $0 + 0.5 ? route : nil }
         }
     }
 
@@ -213,12 +217,17 @@ struct DashboardHome: View {
                                     if let status { TileStatusBadge(status: status, tint: tile.color.ghost.foreground).offset(x: 5, y: -5) }
                                 }
                             VStack(alignment: .leading, spacing: 1) {
-                                // One word never breaks mid-word in the iPad card's narrower columns.
+                                // Every tile steps down together when any title would not fit, so the grid keeps one size.
                                 Text(tile.title)
-                                    .font(.subheadline.weight(.medium))
+                                    .font((overflowingTiles.isEmpty ? Font.subheadline : .footnote).weight(.medium))
                                     .foregroundStyle(.primary)
                                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                                    .minimumScaleFactor(0.75)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tileSlots[tile.route] = $0 }
+                                    .background(alignment: .leading) {
+                                        Text(tile.title).font(.subheadline.weight(.medium)).fixedSize().hidden()
+                                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tileTitles[tile.route] = $0 }
+                                    }
                                 if let status {
                                     Text(verbatim: DashboardTileStatus.text(status))
                                         .font(.caption)
@@ -238,7 +247,7 @@ struct DashboardHome: View {
                                     .padding(.bottom, 5)
                             }
                         }
-                        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+                        .insetCard(cornerRadius: 16)
                         .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -312,7 +321,7 @@ struct DashboardHome: View {
         let bottom = last ? Self.cardRadius : 0
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
                                       topTrailingRadius: top, style: .continuous)
-            .fill(.fill.quaternary)
+            .fill(surface.platter)
             .padding(.horizontal, MobileNavigation.inset)
     }
 }

@@ -59,3 +59,9 @@ fun interpolateAlongPolyline(fraction: Double, polyline: List<Coordinates>, cumu
     val t = if (segLen > 0) (target - cumulativeDistances[lo]) / segLen else 0.0
     return PolylinePoint(lerpLatLng(polyline[lo], polyline[lo + 1], t), bearingDeg(polyline[lo], polyline[lo + 1]))
 }
+
+/** The vertices of [polyline] from its start up to [meters] along it. */
+fun polylineStart(polyline: List<Coordinates>, meters: Double): List<Coordinates> {
+    val distances = buildPolylineDistances(polyline).cumulativeDistances
+    return polyline.filterIndexed { i, _ -> distances[i] <= meters }
+}

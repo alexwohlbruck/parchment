@@ -25,8 +25,21 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.parchment.watchkitapp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>parchment</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSExceptionDomains</key>
@@ -39,12 +52,26 @@
 		</dict>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Parchment uses your location for travel times and what's leaving nearby.</string>
+	<string>Parchment uses your location for travel times, what's leaving nearby and turn-by-turn directions.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Parchment uses the barometer to save your elevation with each location you mark.</string>
+	<key>ParchmentPush</key>
+	<string>$(PARCHMENT_PUSH)</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>remote-notification</string>
+	</array>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>app.parchment</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>
 	<true/>
+	<key>WKSupportsLiveActivityLaunchAttributeTypes</key>
+	<array>
+		<string>GuidanceActivityAttributes</string>
+		<string>DepartureActivityAttributes</string>
+	</array>
 </dict>
 </plist>

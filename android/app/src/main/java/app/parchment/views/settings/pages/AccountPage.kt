@@ -1,5 +1,7 @@
 package app.parchment.views.settings.pages
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,16 +14,14 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.auth.DeleteAccountDialog
 import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.moderation.BlockedDialog
 import app.parchment.components.dataexport.DataExportDialog
 import app.parchment.components.library.libraryimport.LibraryImportDialog
 import app.parchment.components.identity.IdentitySettings
@@ -68,6 +70,8 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
     var editingName by remember { mutableStateOf(launch.settingsPreview == SettingsPreview.EditName) }
     var photoBusy by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmDeletion by remember { mutableStateOf(false) }
+    var showingBlocked by remember { mutableStateOf(route.section == "blocked") }
 
     var recoveryWords by remember { mutableStateOf<RecoveryWordsMode?>(null) }
     val preview = launch.settingsPreview?.routeName
@@ -157,9 +161,26 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
             SettingsSection(
                 listOf(
                     SettingsRow(
+                        headline = stringResource(R.string.settings__account__blocked__title),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_block)) },
+                        onClick = { showingBlocked = true },
+                    ),
+                ),
+            )
+        }
+        item {
+            SettingsSection(
+                listOf(
+                    SettingsRow(
                         headline = stringResource(R.string.palette__commands__signOut__name),
                         leading = { SettingsIcon(painterResource(R.drawable.ic_logout)) },
                         onClick = { confirmSignOut = true },
+                        destructive = true,
+                    ),
+                    SettingsRow(
+                        headline = stringResource(R.string.settings__account__deleteAccount__title),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_delete)) },
+                        onClick = { confirmDeletion = true },
                         destructive = true,
                     ),
                 ),
@@ -181,6 +202,8 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
         )
     }
     if (confirmSignOut) SignOutDialog { confirmSignOut = false }
+    if (confirmDeletion) DeleteAccountDialog { confirmDeletion = false }
+    if (showingBlocked) BlockedDialog { showingBlocked = false }
     recoveryWords?.let { mode -> RecoveryWordsDialog(mode) { recoveryWords = null } }
     if (importing) LibraryImportDialog(onDismiss = { importing = false }, preview = preview?.takeIf { it.startsWith("import-") })
     if (exporting) DataExportDialog(onDismiss = { exporting = false }, privatePreview = preview == "export-private")
@@ -231,7 +254,7 @@ private fun ProfileHeader(
                     )
                 }
             }
-            OutlinedButton(onClick = onEdit, enabled = me != null, contentPadding = ButtonDefaults.SmallContentPadding) {
+            FilledTonalButton(onClick = onEdit, enabled = me != null, contentPadding = ButtonDefaults.SmallContentPadding) {
                 Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
                 Text(stringResource(R.string.general__edit), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
             }

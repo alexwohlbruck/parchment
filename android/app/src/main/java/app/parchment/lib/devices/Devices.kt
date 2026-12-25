@@ -46,6 +46,13 @@ data class DeviceView(
     val kindKey get() = Devices.kindKey(platform, formFactor)
 }
 
+/** `usePrimaryNotice`'s `sharedFrom`: the primary the location is shared from, or none. */
+sealed interface SharedFrom {
+    data class Primary(val device: DeviceView) : SharedFrom
+
+    data object Nowhere : SharedFrom
+}
+
 sealed interface DeviceOffer {
     data object NoPrimary : DeviceOffer
 
@@ -90,6 +97,12 @@ object Devices {
 
     fun kindKey(platform: String, formFactor: String) =
         if (platform == "ios") (if (formFactor == "tablet") "ipad" else "iphone") else formFactor
+
+    /** Null until the devices load. */
+    fun sharedFrom(devices: List<DeviceView>, loaded: Boolean): SharedFrom? {
+        if (!loaded) return null
+        return devices.firstOrNull { it.isPrimary }?.let(SharedFrom::Primary) ?: SharedFrom.Nowhere
+    }
 
     /** *When the primary goes away*: offered on any other device while a share is on, never on the primary itself. */
     fun offer(devices: List<DeviceView>, sharing: Boolean, now: Long): DeviceOffer? {

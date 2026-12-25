@@ -1,7 +1,10 @@
 package app.parchment.styles
 
+import android.content.Context
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -36,6 +39,15 @@ sealed interface AccentChoice {
 
 val AccentColor.id get() = name.lowercase()
 
+/** The theme's scheme outside a composition: Material You from the wallpaper, or the chosen accent's tokens. */
+fun AccentChoice.colorScheme(context: Context, dark: Boolean): ColorScheme = when (this) {
+    AccentChoice.Wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    is AccentChoice.Accent -> accentColorScheme(color, dark)
+}
+
+/** The theme's primary colour as ARGB, for what draws outside Compose, such as the car's map. */
+fun AccentChoice.primaryArgb(context: Context, dark: Boolean): Int = colorScheme(context, dark).primary.toArgb()
+
 /** The shade-500 palette colour the picker's dot shows. */
 val AccentColor.swatch get() = Color(PaletteHue.valueOf(name).shade(500))
 
@@ -54,6 +66,7 @@ fun accentColorScheme(accent: AccentColor, dark: Boolean): ColorScheme {
     val surfaceContainer = if (dark) card else muted
     // The web's muted text sits near 4.2:1 on its light surfaces; secondary text on sheets must reach 4.5:1.
     val secondaryText = mutedForeground.atLeast(MIN_TEXT_CONTRAST, listOf(surfaceContainerLow, surfaceContainer))
+    val tonal = Color(t.secondary).atLeast(MIN_TONAL_CONTRAST, listOf(surfaceContainerLow, surfaceContainer))
     return base.copy(
         primary = primary,
         onPrimary = Color(t.primaryForeground),
@@ -61,8 +74,8 @@ fun accentColorScheme(accent: AccentColor, dark: Boolean): ColorScheme {
         onPrimaryContainer = primary.withHsl(saturation = 1.2, lightness = if (dark) 88.0 else 18.0),
         secondary = secondaryText,
         onSecondary = background,
-        secondaryContainer = Color(t.secondary),
-        onSecondaryContainer = Color(t.secondaryForeground),
+        secondaryContainer = tonal,
+        onSecondaryContainer = Color(t.secondaryForeground).atLeast(MIN_TEXT_CONTRAST, listOf(tonal)),
         background = background,
         onBackground = foreground,
         surface = background,
@@ -84,6 +97,9 @@ fun accentColorScheme(accent: AccentColor, dark: Boolean): ColorScheme {
 
 const val MIN_TEXT_CONTRAST = 4.5
 
+/** Tonal buttons and selected chips must stand apart from the sheet they sit on. */
+const val MIN_TONAL_CONTRAST = 1.25
+
 /**
  * The scheme at the system's contrast level (`UiModeManager.getContrast()`, 0 standard to 1 high): secondary text
  * moves toward primary text and outlines darken, as Material's generated medium and high contrast schemes do.
@@ -100,7 +116,7 @@ fun ColorScheme.atContrast(level: Float): ColorScheme {
 }
 
 /** This colour, its lightness moved away from [backgrounds] a percent at a time until it reaches [ratio] on each. */
-private fun Color.atLeast(ratio: Double, backgrounds: List<Color>): Color {
+internal fun Color.atLeast(ratio: Double, backgrounds: List<Color>): Color {
     fun meets(c: Color) = backgrounds.all { contrastRatio(c.argb, it.argb) >= ratio }
     if (meets(this)) return this
     val hsl = parseColorToHsl("#%06x".format(toArgb() and 0xFFFFFF))!!

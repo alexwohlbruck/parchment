@@ -71,7 +71,7 @@ struct CanvasLayerPicker: View {
             .searchable(text: $query, prompt: Text("general.search"))
             .navigationTitle(Text(t("canvases.add.options.\(step.rawValue).title")))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
+            .toolbar { CloseItem { dismiss() } }
         }
     }
 
@@ -201,7 +201,7 @@ struct CanvasDataSources: View {
             .searchable(text: $query, prompt: Text("canvases.sources.search"))
             .navigationTitle(Text("canvases.sources.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
+            .toolbar { CloseItem { dismiss() } }
             .fileImporter(isPresented: $importing, allowedContentTypes: Self.types) { result in
                 guard case .success(let url) = result else { return }
                 run("file") { try await GeoImportService.shared.read(file: url) }

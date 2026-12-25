@@ -1,5 +1,8 @@
 package app.parchment.stores
 
+import app.parchment.lib.auth.StepUpChallenge
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import android.app.Activity
 import android.util.Log
 import app.parchment.lib.api.ApiClient
@@ -114,6 +117,23 @@ class AuthStore(
         val user = _me.value?.copy(onboardingCompletedAt = timestamp) ?: return
         _me.value = user
         adopted?.let { sessionCache.saveUser(it, user) }
+    }
+
+    suspend fun deletionStepUp(email: Boolean = false): StepUpChallenge =
+        StepUpChallenge.of(service.deletionStepUp(servers.selected.value, email))
+
+    suspend fun stepUpPasskeyProof(activity: Activity, optionsJson: String): JsonElement? =
+        service.stepUpPasskeyProof(activity, optionsJson)
+
+    /** Deletes the account on the server, then wipes it from this device, which signs the watch out too. */
+    suspend fun deleteAccount(code: String? = null, passkey: JsonElement? = null) {
+        val server = servers.selected.value
+        val proof = buildMap<String, JsonElement> {
+            code?.let { put("code", JsonPrimitive(it)) }
+            passkey?.let { put("passkey", it) }
+        }
+        service.deleteAccount(server, proof)
+        endSession(server)
     }
 
     /** Clears this device's session after the server already ended it, without telling it again. */

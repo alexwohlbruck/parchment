@@ -47,16 +47,7 @@ struct RegionRow: View {
             }
             .buttonStyle(PressReportingStyle(onPress: { actions.press($0 ? region.id : nil) }))
             trailingControl
-            Menu {
-                RegionMenuItems(region: region, actions: actions)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 32, height: 32)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("general.more"))
+            MoreMenu { RegionMenuItems(region: region, actions: actions) }
         }
         .contextMenu { RegionMenuItems(region: region, actions: actions) }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {

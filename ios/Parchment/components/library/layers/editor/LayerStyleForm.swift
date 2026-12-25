@@ -37,7 +37,7 @@ struct LayerStyleForm: View {
         }
         .sheet(item: $editingJson) { property in
             NavigationStack {
-                Form {
+                GroupedForm {
                     Section {
                         JsonField(value: value(property)) { write(property, $0) }
                     } footer: {
@@ -46,7 +46,7 @@ struct LayerStyleForm: View {
                 }
                 .navigationTitle(Text(verbatim: property.label))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(role: .close) { editingJson = nil } } }
+                .toolbar { CloseItem { editingJson = nil } }
             }
             .presentationDetents([.medium, .large])
         }
@@ -94,7 +94,7 @@ private struct LayerPropertyRow: View {
                 Spacer(minLength: 8)
                 if StyleCatalogue.isExpression(value) {
                     Button("layers.editor.expression", systemImage: "curlybraces", action: editJson)
-                        .buttonStyle(.bordered).controlSize(.small)
+                        .actionButton().controlSize(.small)
                 } else {
                     control
                 }

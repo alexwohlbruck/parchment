@@ -48,27 +48,13 @@ class GuidanceProgressStyle(private val context: Context) {
     private val ends get() = palette.walk
 
     private fun line(hex: String?): Int? = palette.line(hex)
-
-    private fun color(segment: LiveSegment?): Int = when (segment?.kind) {
-        LiveSegmentKind.Walk -> palette.walk
-        LiveSegmentKind.Ride -> line(segment.lineColor) ?: accent
-        else -> accent
-    }
-
-    private fun ink(segment: LiveSegment?): Int = when (segment?.kind) {
-        LiveSegmentKind.Walk -> palette.onWalk
-        LiveSegmentKind.Ride -> palette.inkOn(color(segment))
-        else -> palette.onAccent
-    }
+    private fun color(segment: LiveSegment?): Int = palette.segment(segment)
+    private fun ink(segment: LiveSegment?): Int = palette.onSegment(segment)
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     fun style(model: LiveProgress, percent: Int, @DrawableRes glyph: Int): Notification.ProgressStyle {
-        val position = at(model, percent)
-        return Notification.ProgressStyle()
-            .setStyledByProgress(true)
-            .setProgressSegments(model.segments.map { Notification.ProgressStyle.Segment(it.length).setColor(color(it)) })
-            .setProgressPoints(model.points.map { Notification.ProgressStyle.Point(it.position).setColor(line(it.lineColor) ?: accent) })
-            .setProgress(position)
+        val position = model.atPercent(percent)
+        return palette.progressStyle(model, percent)
             .setProgressTrackerIcon(Icon.createWithBitmap(puck(model.segmentAt(position), glyph, PUCK_DP)))
             .setProgressEndIcon(Icon.createWithResource(context, R.drawable.ic_place_filled).setTint(ends))
     }
@@ -132,7 +118,7 @@ class GuidanceProgressStyle(private val context: Context) {
             setBounds(full - height, 0, full, height)
             draw(canvas)
         }
-        val puck = puck(model.segmentAt(at(model, percent)), glyph, BAR_PUCK_DP)
+        val puck = puck(model.segmentAt(model.atPercent(percent)), glyph, BAR_PUCK_DP)
         val left = (done - height / 2f).coerceIn(0f, width - height.toFloat())
         canvas.drawCircle(left + height / 2f, height / 2f, height / 2f + gap, clear)
         canvas.drawBitmap(puck, left, 0f, null)
@@ -153,12 +139,10 @@ class GuidanceProgressStyle(private val context: Context) {
         private const val BAR_GAP_DP = 2
         private const val FAINT_ALPHA = 80
 
-        private fun at(model: LiveProgress, percent: Int) = (model.total.toLong() * percent / 100).toInt()
-
         /** The glyph on the tracker and in the status-bar chip: a walker on a walk, else the mode or the ride's vehicle. */
         @DrawableRes
         fun glyph(model: LiveProgress?, percent: Int?, mode: String, routeType: String?): Int = when {
-            mode == "walking" || model?.segmentAt(at(model, percent ?: 0))?.kind == LiveSegmentKind.Walk -> R.drawable.ic_directions_walk
+            mode == "walking" || model?.segmentAt(model.atPercent(percent ?: 0))?.kind == LiveSegmentKind.Walk -> R.drawable.ic_directions_walk
             mode == "cycling" -> R.drawable.ic_directions_bike
             mode == "scooter" -> R.drawable.maki_scooter
             mode == "transit" -> vehicleIcon(routeTypeValue(routeType))

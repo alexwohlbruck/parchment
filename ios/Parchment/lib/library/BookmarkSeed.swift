@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A saved place as the place panel's first paint: its name, icon and point, before the details load.
 enum BookmarkSeed {

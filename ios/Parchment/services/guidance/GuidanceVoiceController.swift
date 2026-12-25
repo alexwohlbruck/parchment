@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Guidance's voice: the announcement schedule for the route, each prompt's words and delivery under the mode's sound
 /// setting, and the speech queue.
@@ -15,6 +16,8 @@ final class GuidanceVoiceController: GuidanceVoice {
     private var borders: [BorderCrossing] = []
     private var welcomed: Set<Int> = []
     private var preparedStep: Int?
+    /// The warning last spoken for each upcoming maneuver, so the prompt at it doesn't say it again.
+    private var warned: [Int: String] = [:]
 
     init(speech: SpeechService = .shared, settings: GuidanceSettingsStore = .shared) {
         self.speech = speech
@@ -34,6 +37,7 @@ final class GuidanceVoiceController: GuidanceVoice {
         borders = premium ? Borders.crossings(session.route) : []
         announcer = Announcer(session.route, destination: session.route.points.last)
         preparedStep = nil
+        warned = [:]
     }
 
     func stopped() {
@@ -48,6 +52,7 @@ final class GuidanceVoiceController: GuidanceVoice {
         if premium { borders = Borders.crossings(route) }
         announcer?.setRoute(route)
         preparedStep = nil
+        warned = [:]
     }
 
     func tick(_ store: GuidanceStore, now: Double) {
@@ -108,6 +113,19 @@ final class GuidanceVoiceController: GuidanceVoice {
     }
 
     private func text(_ announcement: Announcement, puck: PuckState?) -> String? {
+        guard let text = speechText(announcement, puck: puck) else { return nil }
+        guard case .maneuver(let prompt) = announcement else { return text }
+        guard prompt.phase == .now else {
+            warned[prompt.step.index] = text
+            return text
+        }
+        var alone = prompt
+        alone.then = nil
+        let own = prompt.then == nil ? text : speechText(.maneuver(alone), puck: puck) ?? text
+        return Phrases.unrepeated(text, own: own, said: warned[prompt.step.index], kind: prompt.step.instruction.kind)
+    }
+
+    private func speechText(_ announcement: Announcement, puck: PuckState?) -> String? {
         guard let route else { return nil }
         let s = puck?.s ?? 0
         let text = RichAnnouncement.speech(announcement, RichSource(route: route, from: s, speed: puck?.speed ?? 0, lanes: lanes, home: home,

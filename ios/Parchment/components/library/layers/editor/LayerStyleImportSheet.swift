@@ -12,7 +12,7 @@ struct LayerStyleImportSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 if let parsed {
                     Section {
                         ForEach(parsed.candidates) { candidate in
@@ -54,7 +54,7 @@ struct LayerStyleImportSheet: View {
             }
             .navigationTitle(Text("layers.editor.import.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
+            .toolbar { CloseItem { dismiss() } }
         }
         .presentationDetents([.large])
     }

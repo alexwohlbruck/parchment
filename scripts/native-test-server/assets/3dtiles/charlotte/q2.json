@@ -1,0 +1,29 @@
+{
+ "asset": {
+  "version": "1.1"
+ },
+ "geometricError": 0,
+ "root": {
+  "boundingVolume": {
+   "box": [
+    100,
+    100,
+    258.0,
+    100,
+    0,
+    0,
+    0,
+    100,
+    0,
+    0,
+    0,
+    60
+   ]
+  },
+  "geometricError": 0,
+  "content": {
+   "uri": "q2.glb"
+  },
+  "refine": "REPLACE"
+ }
+}

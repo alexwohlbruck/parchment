@@ -26,11 +26,13 @@ fun closeRing(ring: List<List<Double>>): List<List<Double>> =
 fun createGeometryGeoJSON(place: Place): JsonObject {
     val geometry = place.geometry?.value ?: return EMPTY_FEATURE_COLLECTION
     fun List<Coordinates>.positions() = map { listOf(it.lng, it.lat) }
+    val rings = geometry.rings
+    val nodes = geometry.nodes
     val shape: Pair<String, JsonElement>? = when (geometry.type) {
         "linestring" -> geometry.nodes?.takeIf { it.isNotEmpty() }?.let { "LineString" to it.positions().json() }
         "polygon" -> when {
-            !geometry.rings.isNullOrEmpty() -> "Polygon" to geometry.rings.map { closeRing(it.positions()) }.json()
-            !geometry.nodes.isNullOrEmpty() -> "Polygon" to listOf(closeRing(geometry.nodes.positions())).json()
+            !rings.isNullOrEmpty() -> "Polygon" to rings.map { closeRing(it.positions()) }.json()
+            !nodes.isNullOrEmpty() -> "Polygon" to listOf(closeRing(nodes.positions())).json()
             else -> null
         }
         "multipolygon" -> multipolygon(geometry.polygons)?.let { "MultiPolygon" to it.json() }

@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// The style export on disk: a refreshed copy in Application Support over the copy bundled with the app.
 /// Both mirror the web origin's paths, so `styles/v1/<file>` and `fonts/…` resolve the same in either.
@@ -7,6 +8,8 @@ nonisolated final class BasemapCache: Sendable {
 
     let root: URL
     let bundled: URL?
+    /// Parsed manifests by base: the map reads them on every render, and only `commit` changes one.
+    private let manifests = Mutex<[URL: StyleManifest?]>([:])
 
     init(root: URL, bundled: URL?) {
         self.root = root
@@ -64,6 +67,7 @@ nonisolated final class BasemapCache: Sendable {
         guard let manifest else { return }
         let previous = cachedManifest
         try manifest.write(to: styles.appending(path: StyleManifest.fileName), options: .atomic)
+        _ = manifests.withLock { $0.removeValue(forKey: root) }
         if let etag { try Data(etag.utf8).write(to: etagFile, options: .atomic) }
         prune(keeping: [previous, cachedManifest].compactMap(\.self))
     }
@@ -79,8 +83,11 @@ nonisolated final class BasemapCache: Sendable {
     }
 
     private func manifest(in base: URL) -> StyleManifest? {
+        if let known = manifests.withLock({ $0[base] }) { return known }
         let url = base.appending(path: "\(Self.stylesPath)/\(StyleManifest.fileName)")
-        return (try? Data(contentsOf: url)).flatMap { try? StyleManifest.parse($0) }
+        let parsed = (try? Data(contentsOf: url)).flatMap { try? StyleManifest.parse($0) }
+        manifests.withLock { $0[base] = .some(parsed) }
+        return parsed
     }
 
     private static func sameOrigin(_ a: URL, _ b: URL) -> Bool {

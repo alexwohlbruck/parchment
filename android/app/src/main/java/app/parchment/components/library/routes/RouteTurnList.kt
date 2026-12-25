@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,7 +79,16 @@ fun RouteTurnList(geometry: List<List<Double>>, segments: List<JsonObject>, modi
                 },
                 shapes = ListItemDefaults.segmentedShapes(index + 1, count),
                 leadingContent = { ManeuverIcon(maneuverKind(cue.type, cue.modifier), Modifier.size(24.dp), cue.exitNumber) },
-                trailingContent = if (index > 0) ({ Text(formatDistance(cue.startDistance - cues[index - 1].startDistance, metric)) }) else null,
+                trailingContent = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        if (index > 0) Text(formatDistance(cue.startDistance - cues[index - 1].startDistance, metric))
+                        Text(
+                            formatDistance(cue.startDistance, metric),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
             ) {
                 Text(cue.text)
             }

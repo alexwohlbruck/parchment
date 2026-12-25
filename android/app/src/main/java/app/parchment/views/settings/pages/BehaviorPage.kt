@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.friends.NotifyOnLookSection
+import app.parchment.components.power.BATTERY_SAVER_SECTION
 import app.parchment.components.settings.LocationRecordingSection
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsSection
@@ -21,15 +22,19 @@ import app.parchment.components.settings.switchRow
 import app.parchment.lib.geo.GridSnapMode
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.MapProjection
+import app.parchment.lib.power.PowerSaver
+import app.parchment.lib.power.strongerSaver
+import kotlin.math.roundToInt
 import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.Route
 import app.parchment.router.SettingsPreview
+import app.parchment.lib.place.FloorNumbering
 import app.parchment.stores.HomeSheetStart
 import app.parchment.stores.StartupLocation
 import app.parchment.stores.UnitSystem
 
 /** Sections in page order, for landing on one from search. */
-private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "location-sharing", "units", "home-screen")
+private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "location-sharing", "floor-numbering", "units", BATTERY_SAVER_SECTION, "home-screen")
 
 
 @Composable
@@ -40,6 +45,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
     val settings by mapStore.settings.collectAsStateWithLifecycle()
     val units by appStore.unitSystem.collectAsStateWithLifecycle()
     val sheetStart by appStore.homeSheetStart.collectAsStateWithLifecycle()
+    val floors by appStore.floorNumbering.collectAsStateWithLifecycle()
     val target = route.section
     val preview = LocalLaunchOptions.current.settingsPreview
 
@@ -119,6 +125,21 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
         item { NotifyOnLookSection(title = stringResource(R.string.settings__behavior__locationSharing__title)) }
         item {
             SettingsSection(
+                title = stringResource(R.string.settings__behavior__floorNumbering__title),
+                flash = target == "floor-numbering",
+                rows = listOf(
+                    menuRow(
+                        R.string.settings__behavior__floorNumbering__system, R.drawable.ic_layers,
+                        options = FloorNumbering.entries.map { it.id to it.label() },
+                        selected = floors.id,
+                        onSelect = { id -> FloorNumbering.from(id)?.let(appStore::setFloorNumbering) },
+                        syncPath = "app.general.floorNumbering",
+                    ),
+                ),
+            )
+        }
+        item {
+            SettingsSection(
                 title = stringResource(R.string.settings__behavior__units__title),
                 flash = target == "units",
                 rows = listOf(
@@ -132,6 +153,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
                 ),
             )
         }
+        item { BatterySaverSection(flash = target == BATTERY_SAVER_SECTION) }
         item {
             SettingsSection(
                 title = stringResource(R.string.settings__behavior__homeScreen__title),
@@ -150,6 +172,70 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
     }
 }
 
+/** `BehaviorPage.vue`'s battery saver: the level, and turning it on by itself as the battery runs down. */
+@Composable
+private fun BatterySaverSection(flash: Boolean) {
+    val power = LocalAppContainer.current.powerStore
+    val choice by power.choice.collectAsStateWithLifecycle()
+    val auto by power.auto.collectAsStateWithLifecycle()
+    val fromBattery by power.fromBattery.collectAsStateWithLifecycle()
+    val battery by power.battery.collectAsStateWithLifecycle()
+    val lowBattery = strongerSaver(choice, fromBattery) != choice
+    val rows = buildList {
+        add(
+            menuRow(
+                R.string.settings__behavior__batterySaver__level, R.drawable.ic_eco,
+                supporting = stringResource(
+                    if (lowBattery) R.string.settings__behavior__batterySaver__lowBattery else R.string.settings__behavior__batterySaver__levelDescription,
+                ),
+                options = PowerSaver.entries.map { it.id to it.label() },
+                selected = choice.id,
+                onSelect = { id -> PowerSaver.from(id)?.let(power::setChoice) },
+            ),
+        )
+        if (battery != null) {
+            add(
+                switchRow(
+                    R.string.settings__behavior__batterySaver__auto, R.drawable.ic_battery_charging_full, auto.enabled,
+                    supporting = stringResource(R.string.settings__behavior__batterySaver__autoDescription),
+                ) { on -> power.updateAuto { it.copy(enabled = on) } },
+            )
+            if (auto.enabled) {
+                add(
+                    menuRow(
+                        R.string.settings__behavior__batterySaver__normalAt, R.drawable.ic_battery_low,
+                        options = NORMAL_THRESHOLDS.map { it.toString() to percent(it) },
+                        selected = auto.normalAt.toString(),
+                        onSelect = { v -> power.updateAuto { it.copy(normalAt = v.toDouble()) } },
+                    ),
+                )
+                add(
+                    menuRow(
+                        R.string.settings__behavior__batterySaver__extremeAt, R.drawable.ic_battery_very_low,
+                        options = EXTREME_THRESHOLDS.map { it.toString() to percent(it) },
+                        selected = auto.extremeAt.toString(),
+                        onSelect = { v -> power.updateAuto { it.copy(extremeAt = v.toDouble()) } },
+                    ),
+                )
+            }
+        }
+    }
+    SettingsSection(title = stringResource(R.string.settings__behavior__batterySaver__title), flash = flash, rows = rows)
+}
+
+private val NORMAL_THRESHOLDS = listOf(0.5, 0.3, 0.2, 0.15)
+private val EXTREME_THRESHOLDS = listOf(0.15, 0.1, 0.05)
+
+private fun percent(level: Double) = "${(level * 100).roundToInt()}%"
+
+@Composable
+private fun PowerSaver.label() = stringResource(
+    when (this) {
+        PowerSaver.Off -> R.string.settings__behavior__batterySaver__values__off
+        PowerSaver.Normal -> R.string.settings__behavior__batterySaver__values__normal
+        PowerSaver.Extreme -> R.string.settings__behavior__batterySaver__values__extreme
+    },
+)
 
 @Composable
 private fun MapProjection.label() = stringResource(
@@ -199,5 +285,13 @@ private fun HomeSheetStart.label() = stringResource(
     when (this) {
         HomeSheetStart.Search -> R.string.settings__behavior__homeScreen__search
         HomeSheetStart.Library -> R.string.settings__behavior__homeScreen__library
+    },
+)
+
+@Composable
+private fun FloorNumbering.label() = stringResource(
+    when (this) {
+        FloorNumbering.ZeroBased -> R.string.settings__behavior__floorNumbering__zeroBased
+        FloorNumbering.OneBased -> R.string.settings__behavior__floorNumbering__oneBased
     },
 )

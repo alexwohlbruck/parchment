@@ -81,7 +81,11 @@ fun RouteList() {
             active.isEmpty() && fetching -> item { Loading() }
             shown.isEmpty() && query.text.isNotEmpty() -> item { LibraryNoMatches(t("library.entities.routes.title.plural")) { query.clearText() } }
             shown.isEmpty() -> item {
-                EmptyState(t("library.empty.noRoutes"), null, action = t("library.routeImport.draw") to { navigator.navigate(Route.RouteBuilder) }) {
+                EmptyState(
+                    t("library.empty.noRoutes"), null,
+                    action = t("library.routeImport.draw") to { navigator.navigate(Route.RouteBuilder) },
+                    secondaryAction = t("library.routeImport.action") to { picker.launch(arrayOf("*/*")) },
+                ) {
                     LucideIcon("Route", 32.dp, tint = LocalContentColor.current)
                 }
             }

@@ -243,6 +243,8 @@ struct StationGuidanceTests {
         #expect(StationGuidance.transferParts(transfer).parts == ["2 min 30 s"])
         let out = StationGuidance.Transfer(class: "out_of_system", surfaces: true, reentryFree: false, seconds: 300, source: "estimated", walk: nil)
         #expect(StationGuidance.transferParts(out).parts == ["≈ 5 min", "via street", "pay again to re-enter"])
+        #expect(!StationGuidance.isEstimate(transfer))
+        #expect(StationGuidance.isEstimate(out))
     }
 
     @Test func walksSplitByLevelAndStreetWalksTheyReplace() {

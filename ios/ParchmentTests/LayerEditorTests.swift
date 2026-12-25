@@ -1,6 +1,7 @@
 import Foundation
 @testable import Parchment
 import Testing
+import ParchmentKit
 
 private func json(_ text: String) -> JSONValue { try! JSONValue(data: Data(text.utf8)) }
 

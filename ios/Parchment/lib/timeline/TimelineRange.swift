@@ -13,9 +13,9 @@ nonisolated enum TimelinePreset: String, CaseIterable, Sendable {
 
     var titleKey: String {
         switch self {
-        case .today: "timeline.today"
-        case .week: "timeline.thisWeek"
-        case .month: "timeline.thisMonth"
+        case .today: "timeline.range.day"
+        case .week: "timeline.range.week"
+        case .month: "timeline.range.month"
         }
     }
 

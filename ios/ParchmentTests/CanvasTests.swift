@@ -218,3 +218,23 @@ struct CanvasInspectionTests {
         #expect(feature.rows.map(\.value.text) == ["Yes", "example.com", "1999"])
     }
 }
+
+struct OfflineCanvasTests {
+    private let metadata = CanvasMetadata(name: "Weekend in Brooklyn", description: nil, icon: "map", iconColor: nil)
+    private let body: [String: JSONValue] = ["layers": .array([])]
+
+    @Test func aSharedCanvasMadeOfflineReadsLikeAServerOne() {
+        let canvas = CanvasesStore.local(metadata, scheme: .serverKey, body: body, userId: "u1")
+        #expect(OfflineId.isOffline(canvas.id))
+        #expect(canvas.metadata.name == "Weekend in Brooklyn")
+        #expect(canvas.body == body)
+    }
+
+    @Test func aPrivateCanvasMadeOfflineKeepsItsContentOffTheCachedRow() {
+        let canvas = CanvasesStore.local(metadata, scheme: .userE2ee, body: body, userId: "u1")
+        #expect(canvas.row["name"] == nil)
+        #expect(canvas.row["body"] == nil)
+        #expect(canvas.metadata.name == "Weekend in Brooklyn")
+        #expect(canvas.body == body)
+    }
+}

@@ -1,12 +1,21 @@
 package app.parchment
 
+import app.parchment.lib.moderation.ReportTarget
+import app.parchment.services.moderation.ModerationService
+import app.parchment.stores.moderation.BlocksStore
 import kotlinx.coroutines.flow.StateFlow
 import app.parchment.lib.guidance.FreeMode
 import app.parchment.services.weather.WeatherService
+import app.parchment.services.map.OfflineAreaNamer
 import app.parchment.stores.weather.WeatherStore
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.components.ui.LocalPowerSaver
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -79,17 +88,20 @@ import app.parchment.services.directions.DirectionsService
 import app.parchment.services.friends.FriendsService
 import app.parchment.services.friends.LocationShareService
 import app.parchment.services.guidance.AndroidGuidanceDevice
+import app.parchment.services.guidance.CorridorService
 import app.parchment.services.guidance.DockService
 import app.parchment.services.guidance.DockSource
 import app.parchment.services.guidance.FacingService
 import app.parchment.services.guidance.FillingDockSource
 import app.parchment.services.guidance.RerouteService
+import app.parchment.services.guidance.RideTraceFiles
 import app.parchment.services.guidance.RoutePrefetchService
 import app.parchment.services.guidance.RouteSearchService
 import app.parchment.services.guidance.SimulatedLocation
 import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.services.guidance.TransitScenarios
+import app.parchment.services.identity.FixtureSeed
 import app.parchment.services.identity.IdentityService
 import app.parchment.services.identity.KeyManagementService
 import app.parchment.services.identity.PasskeySlotService
@@ -190,6 +202,7 @@ import app.parchment.stores.MapTimeStore
 import app.parchment.stores.NoticeAction
 import app.parchment.stores.PreferenceStorage
 import app.parchment.stores.ServerStore
+import app.parchment.stores.PowerStore
 import app.parchment.stores.ThemeStore
 import app.parchment.stores.ask.AskHistoryStore
 import app.parchment.stores.ask.AskStore
@@ -290,7 +303,8 @@ class AppContainer(context: Context) {
     val authService = AuthService(api, passkeyService)
     val userService = UserService(api)
 
-    val connectivity = ConnectivityService(scope, probe = ::probeServer, log = { if (realtimeLog) Log.d(CONNECTIVITY_TAG, it) })
+    val connectivity = ConnectivityService(scope, probe = ::probeServer, log = { if (realtimeLog) Log.d(CONNECTIVITY_TAG, it) },
+        onFreshNetwork = { scope.launch(Dispatchers.IO) { api.dropConnections() } })
     val connectivityStore = ConnectivityStore(connectivity)
 
     private val deviceDatabase by lazy { DeviceDatabase.open(context) }
@@ -389,9 +403,11 @@ class AppContainer(context: Context) {
     val offlinePacks = OfflinePackService(context.applicationContext, scope, online = { !connectivity.isOffline })
 
     val themeStore = ThemeStore(storage)
+    val powerStore = PowerStore(context, storage)
     val mapStore = MapStore(storage)
     val appStore = AppStore(storage)
-    val aboutStore = AboutStore(context.assets)
+    val shadeTuner = app.parchment.stores.developer.ShadeTunerStore()
+    val aboutStore = AboutStore(context.assets, app.parchment.services.about.GitHubReleasesService(http))
     val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     private val sessionCache = StoredSessionCache(storage)
@@ -411,6 +427,7 @@ class AppContainer(context: Context) {
             BootstrapStep("categories") { categoryPaletteStore.refresh() },
             BootstrapStep("recents", LIBRARY_READ) { recentsStore.hydrate() },
             BootstrapStep("vehicles") { vehiclesStore.refresh() },
+            BootstrapStep("blocks") { blocksStore.refresh() },
         ),
         realtime = realtime,
         queue = mutationQueue,
@@ -425,9 +442,10 @@ class AppContainer(context: Context) {
         PasskeySlotService(authService, identityService),
         personalBlobService,
         words = { recoveryWords },
-    )
+    ).apply { fixtureSeed = FixtureSeed.load(context) }
     val strings = AppStrings(context)
-    val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) }
+    val offlineAreaNamer by lazy { OfflineAreaNamer(api, strings) }
+    val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) { watchLink.hasWatch } }
     val historyStore = HistoryStore(scope) { strings.t(it) }
     val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)
     /** `canReadSocial`: the Friends and Invitations content, and every friends request. */
@@ -437,6 +455,8 @@ class AppContainer(context: Context) {
     val friendLocationsStore = FriendLocationsStore(scope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial)
         .also { locations -> friendsStore.afterKeySync = locations::fetch }
     val vehiclesStore = VehiclesStore(VehiclesService(api))
+    val moderationService = ModerationService(api)
+    val blocksStore = BlocksStore(moderationService)
     val locationSharingStore = LocationSharingStore(
         context.applicationContext, scope, accountScope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial,
         onError = { historyStore.error(errorMessage(it, context.resources)) },
@@ -451,7 +471,7 @@ class AppContainer(context: Context) {
     private val lookNotifications = LookNotifications(context.applicationContext, strings)
     private val revocationsStore = RevocationsStore(scope, identityStore, RevocationsService(api))
     private val collectionKeysStore = CollectionKeysStore(friendsStore, friendKeyPinsStore, identityStore::encryptionPrivateKey)
-    private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
+    val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
     val privatePointsStore = PrivatePointsStore(collectionsService).also { points -> collectionKeysStore.onVersionChange = points::clear }
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val sharingStore = SharingStore(accountScope, SharingService(api), identityStore, friendsStore, friendKeyPinsStore, collectionsStore, collectionsService, collectionKeysStore, privatePointsStore)
@@ -503,9 +523,10 @@ class AppContainer(context: Context) {
     var feedbackPortal = false
     val feedbackSubmitted = MutableStateFlow<app.parchment.components.feedback.FeedbackSubmitted?>(null)
     val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
-    val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
-    val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)
-    val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"))
+    val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService,
+        app.parchment.services.subscription.SubscriptionService(api))
+    val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update, integrationsStore::settle)
+    val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"), isHidden = { blocksStore.isHidden(ReportTarget.note(it)) })
     val centrePinStore = CentrePinStore()
     val osmAccount = OsmAccountService(api) { serverStore.selected.value }
     val notesService = NotesService(api, notesStore, osmAccount)
@@ -582,7 +603,7 @@ class AppContainer(context: Context) {
     /** Debug builds: guidance gives rich guidance without `premium:navigation`. */
     var forceRichGuidance = false
     val compassService = CompassService(context)
-    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore, compassService)
+    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore, compassService, CorridorService(api))
     private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
     private val premiumNavigation = { forceRichGuidance || PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value }
     val guidanceStore = GuidanceStore(
@@ -591,7 +612,9 @@ class AppContainer(context: Context) {
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
         rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
         tripStarted = { trip, segments -> TripMemoryRecorder.record(context, scope, widgetStore, trip, segments) },
-    )
+    ).also { store ->
+        if (BuildConfig.DEBUG) RideTraceFiles(context).let { files -> store.transit.traces = files::open }
+    }
     /** The free-roam mode last started, which My location offers first. */
     val freeRoamMode: StateFlow<FreeMode> = storage.state(FREE_ROAM_MODE) { id -> FreeMode.entries.find { it.id == id } ?: FreeMode.Driving }
     /** The traveller's facing each frame, from the route, the course and the compass. */
@@ -706,6 +729,8 @@ class AppContainer(context: Context) {
     val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
     val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext)
     val watchLink by lazy { app.parchment.services.watch.WatchLinkService(context.applicationContext, this, scope) }
+    val watchKeys by lazy { app.parchment.services.watch.WatchKeySync(context.applicationContext, this, scope) }
+    val arrivalShare by lazy { app.parchment.stores.friends.ArrivalShareStore(locationSharingStore, friendsStore) }
 
     private val preferencesService = PreferencesService(api)
     val askStore = AskStore()
@@ -726,7 +751,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, devicesStore, vehiclesStore, askHistoryStore)
+        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, devicesStore, vehiclesStore, askHistoryStore, blocksStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         registerLibraryMutations(mutationRegistry, bookmarksStore, canvasesStore, routesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
@@ -903,4 +928,10 @@ class AppContainer(context: Context) {
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {
     error("AppContainer is provided by MainActivity")
+}
+
+@Composable
+fun ProvideAppContainer(container: AppContainer, content: @Composable () -> Unit) {
+    val saver by container.powerStore.saver.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalAppContainer provides container, LocalPowerSaver provides saver, content = content)
 }

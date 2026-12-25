@@ -24,7 +24,7 @@ struct FeedbackSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 if loading {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if !boards.isEmpty {
@@ -79,15 +79,8 @@ struct FeedbackSheet: View {
                     .padding(.bottom, 4)
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if submitting {
-                        ProgressView()
-                    } else {
-                        Button("feedback.submit", action: submit)
-                            .disabled(!FeedbackScreenshot.canSubmit(boardId: boardId, title: title))
-                    }
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("feedback.submit", disabled: !FeedbackScreenshot.canSubmit(boardId: boardId, title: title), busy: submitting, action: submit)
             }
         }
         .task { await load() }

@@ -198,6 +198,11 @@ nonisolated extension InstructionText {
         return translate("\(k).toward", ["action": text, "destination": leadsTo])
     }
 
+    /// A walker's corner light, said within the turn: "Turn right before the light onto Rogers Avenue".
+    private static func saysCorner(_ instruction: RichInstruction) -> Bool {
+        instruction.anchor?.corner == true && instruction.action.kind == .turn && instruction.plaza == nil && instruction.park == nil
+    }
+
     private static func maneuverText(_ instruction: RichInstruction, _ translate: Translator) -> String {
         let action = instruction.action, maneuver = instruction.maneuver, kind = action.kind
         let toward = instruction.toward, leadsTo = instruction.leadsTo
@@ -235,7 +240,11 @@ nonisolated extension InstructionText {
             return translate("\(k).followSigns", ["action": maneuverWords(maneuver, translate), "destination": toward])
         }
         if maneuver == .board, case .named(let stop, _) = instruction.target { return translate("guidance.voice.maneuvers.boardAt", ["stop": stop]) }
-        let base = baseAction(action, maneuver, translate)
+        let base = if saysCorner(instruction), let side = instruction.anchor?.relation {
+            translate("\(k).cornerLight.\(side.rawValue)", ["action": baseAction(action, maneuver, translate)])
+        } else {
+            baseAction(action, maneuver, translate)
+        }
         let through = if case .roundabout(_, true) = action { true } else { false }
         if let road, onto.contains(kind), !through {
             if let leadsTo, generic { return translate("\(k).ontoToward", ["action": base, "road": road, "destination": leadsTo]) }
@@ -288,7 +297,7 @@ nonisolated extension InstructionText {
         } else {
             actionText(instruction, distance: distance, translate: translate)
         }
-        if let anchor = instruction.anchor {
+        if let anchor = instruction.anchor, !saysCorner(instruction) {
             if anchor.relation == .past {
                 text = translate("\(k).past", ["action": inline(text)])
             } else if anchor.kind == .overpass {
@@ -308,6 +317,7 @@ nonisolated extension InstructionText {
 
     /// The banner's second line: the street crossed, the landmark, else the exit or where the signs point.
     static func bannerCue(_ instruction: RichInstruction, translate: Translator = appTranslate) -> String? {
+        if let anchor = instruction.anchor, anchor.corner { return anchorText(anchor, translate: translate) }
         if let crossing = instruction.crossing { return crossingText(crossing, bare: true, translate) }
         if instruction.action.kind == .twoStage { return translate("\(k).cues.twoStage", [:]) }
         if let anchor = instruction.anchor { return anchorText(anchor, translate: translate) }

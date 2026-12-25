@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/layers/editor/import.ts`: a pasted Mapbox Studio or Maputnik style, as layers the user can pick, each
 /// stitched back together with its source inlined.

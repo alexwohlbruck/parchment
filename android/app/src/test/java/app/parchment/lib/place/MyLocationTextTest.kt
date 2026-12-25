@@ -18,6 +18,8 @@ class MyLocationTextTest {
         assertEquals("100 N Tryon St, Charlotte", myLocationLabel(addressed, here))
         val named = addressed.copy(name = AttributedValue("Bank of America Plaza", "osm"))
         assertEquals("Bank of America Plaza", myLocationLabel(named, here))
+        val outside = addressed.copy(id = "coords/35.2271/-80.8431", name = AttributedValue("35.2271, -80.8431", "geocoding"))
+        assertEquals("100 N Tryon St, Charlotte", myLocationLabel(outside, here))
     }
 
     @Test fun accuracyRoundsAsTheBanner() {

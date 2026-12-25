@@ -29,6 +29,7 @@ import {
 import {
   listSessionSummaries,
   revokeSession,
+  setSessionKeyScope,
 } from '../../services/auth/user-sessions.service'
 import {
   getCurrentAccount,
@@ -405,7 +406,7 @@ app.group('/sessions', (app) => {
     '/',
     async (context) => {
       const {
-        body: { email, token },
+        body: { email, token, platform, model, deviceId },
         status,
         t,
       } = context
@@ -423,7 +424,8 @@ app.group('/sessions', (app) => {
         })
       }
 
-      const session = await createSession(result.user.id, context)
+      const watch = platform && model && deviceId ? { platform, model, deviceId } : null
+      const session = await createSession(result.user.id, context, watch)
 
       return {
         token: session.id,
@@ -441,7 +443,19 @@ app.group('/sessions', (app) => {
       detail: {
         tags: ['Auth'],
         description:
-          'Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+          'Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.\n\n' +
+          'Send `X-Session-Transport: bearer` (or any `Authorization` header) to get the token in the body only, with no cookie. ' +
+          'A watch signing in on its own also sends `platform`, `model` and `deviceId`: the session shows in Sessions as that watch, ' +
+          'and replaces any earlier session for the same `deviceId`.',
+        parameters: [
+          {
+            in: 'header',
+            name: 'X-Session-Transport',
+            required: false,
+            schema: { type: 'string', enum: ['bearer'] },
+            description: '`bearer`: return the token in the body and set no cookie.',
+          },
+        ],
       },
       body: t.Union([
         t.Object({
@@ -451,6 +465,9 @@ app.group('/sessions', (app) => {
           }),
           // TODO: Accept 8 digit otp or server token
           token: t.String(),
+          platform: t.Optional(companionDeviceFields.platform),
+          model: t.Optional(companionDeviceFields.model),
+          deviceId: t.Optional(companionDeviceFields.deviceId),
         }),
       ]),
     },
@@ -573,6 +590,32 @@ app.group('/sessions', (app) => {
       },
     )
 
+    guarded.put(
+      'current/key-scope',
+      async ({ session, body, set, status, t }) => {
+        if (!(await setSessionKeyScope(session.id, body.scope))) {
+          return status(403, { message: t('errors.auth.keyScopeWatchOnly') })
+        }
+        set.status = 204
+      },
+      {
+        body: t.Object({
+          scope: t.Nullable(t.Literal('watch-read', { description: '`watch-read`, or null once the keys are wiped.' })),
+        }),
+        response: { 403: messageSchema },
+        detail: {
+          tags: ['Auth'],
+          summary: 'Record the keys a watch holds',
+          responses: { 204: NO_CONTENT },
+          description:
+            'Called by a watch after it stores, or wipes, the read keys its phone sent over the paired link (31m): ' +
+            'the user\'s encryption key, personal and metadata keys and collection keys, never the seed or signing key. ' +
+            'The keys themselves never reach the server. `GET /auth/sessions` then shows the watch with `keyScope: "watch-read"`. ' +
+            'Answers 403 for any session that isn\'t a watch\'s.',
+        },
+      },
+    )
+
     guarded.get(
       '/',
       async ({ user, request }) =>
@@ -590,6 +633,9 @@ app.group('/sessions', (app) => {
               t.UnionEnum(COMPANION_PLATFORMS, { description: "Set only on a paired watch's session." }),
             ),
             model: t.Nullable(t.String({ description: "The watch model; set only on a paired watch's session." })),
+            keyScope: t.Nullable(
+              t.Literal('watch-read', { description: '`watch-read` while a watch holds the user\'s read keys.' }),
+            ),
           }),
         ),
         detail: {
@@ -597,7 +643,8 @@ app.group('/sessions', (app) => {
           summary: 'Get all sessions for current user',
           description:
             'Each `id` is a hash of the session, never the session token itself. ' +
-            'A paired watch\'s session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session.',
+            'A paired watch\'s session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session. ' +
+            '`keyScope` is `watch-read` while that watch can read private data.',
         },
       },
     )

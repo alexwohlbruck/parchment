@@ -749,7 +749,7 @@ Trains and buses move on the map while you look at their line or ride them. It c
 
 - **Call:** `GET /transit/route-vehicles?routeIds=<routeId + relatedRouteIds>&feedId` → `{ vehicles: TransitVehiclePosition[] }`.
 - **Interval:** every **5 s** (`VEHICLE_POLL_MS`), first poll immediately.
-  - The web multiplies the interval by its power saver (×3 normal, ×6 extreme). The apps have no power saver, so they use **Low Power Mode** (iOS) or **Battery Saver** (Android) as the web's "normal" (×3).
+  - The interval is multiplied by the battery saver level (×3 normal, ×6 extreme), as the web does. **Low Power Mode** (iOS) and **Battery Saver** (Android) count as normal.
   - Polling pauses in the background.
 - **Followed trip:** each poll also refreshes its `trip-stops`.
 - **Trip focus:** each transit leg's routes, grouped by feed, at the same cadence. Only while the trip page or guidance is showing; the web keeps polling whenever trips exist (see *Open questions* 18).
@@ -1404,7 +1404,7 @@ No new endpoints. It reuses 15c's route detail and served stops, and 14's trips.
 - **Board refresh (both):** refetched on returning to the foreground after 60 s. The web never refetches an open board.
 - **Alert tiers (both):** in effect vs upcoming is re-evaluated on the 60 s clock.
 - **Vehicle taps (both):** a map tap toggles selection, like the panel.
-- **Power saver (both):** the system's Low Power Mode / Battery Saver stands in for the web's power-saver setting (×3).
+- **Power saver (both):** the battery saver level from 25 (×3 normal, ×6 extreme); the system saver counts as normal.
 - **Network (both):**
   - The fork is always present, so ramps are eased and line bullets always draw. The web drops both on stock MapLibre.
   - Row wraps use platform text measurement with the web's 12 % slack, because Native has no glyph-advance API.

@@ -65,6 +65,22 @@ nonisolated enum LocalSearch {
         return String(text[range]).map { "｡。･・︒។։။۔።।".contains($0) ? "." : $0 }.reduce(into: "") { $0.append($1) }.lowercased()
     }
 
+    private static let spacedWhat3wordsQuery = try! NSRegularExpression(pattern: #"^(\p{L}+)\s+(\p{L}+)\s+(\p{L}+)$"#)
+
+    /// Plain words are often an ordinary search, so a spaced address counts only this close to the map.
+    static let spacedWordsRadiusMeters = 100_000.0
+
+    /// `parseSpacedWhat3words`: three plain words ("Normal ground faster") as a dotted address.
+    static func parseSpacedWhat3words(_ query: String) -> String? {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let m = spacedWhat3wordsQuery.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        return (1...3).compactMap { Range(m.range(at: $0), in: text).map { String(text[$0]) } }.joined(separator: ".").lowercased()
+    }
+
+    static func isNearMap(_ point: Coordinates, _ center: Coordinates) -> Bool {
+        GeoLine.haversineMeters(point.lat, point.lng, center.lat, center.lng) <= spacedWordsRadiusMeters
+    }
+
     static func what3wordsResult(_ words: String, at point: Coordinates) -> AutocompleteResult {
         AutocompleteResult(id: coordinatePlaceId(point.lat, point.lng), type: .place, title: "///\(words)", description: "what3words",
                            icon: "MapPin", iconPack: "lucide", lat: point.lat, lng: point.lng)

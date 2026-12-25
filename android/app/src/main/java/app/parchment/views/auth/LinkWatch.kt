@@ -1,5 +1,7 @@
 package app.parchment.views.auth
 
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +22,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -66,9 +66,9 @@ fun LinkWatch(route: Route.LinkWatch) {
 
     LaunchedEffect(model, model.code) { model.lookUp() }
 
-    Scaffold(
+    PageScaffold(
         topBar = {
-            TopAppBar(
+            PageTopAppBar(
                 title = { Text(t("watch.link.title")) },
                 navigationIcon = {
                     IconButton(onClick = home) { Icon(painterResource(R.drawable.ic_close), contentDescription = t("general.close")) }
@@ -84,7 +84,7 @@ fun LinkWatch(route: Route.LinkWatch) {
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(t("general.continue")) }
                     is Phase.Confirming -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = { scope.launch { model.decline() } },
                             enabled = !model.busy,
                             modifier = Modifier.weight(1f),

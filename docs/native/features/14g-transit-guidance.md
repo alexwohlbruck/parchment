@@ -31,11 +31,21 @@ Transit guidance runs on 14e's background session; this matters most while ridin
 - **Lock-screen card:** the Live Activity / notification shows the stage instead of a maneuver: the line's bullet and the stage text, the departure countdown while walking or waiting, the stops left while riding.
 - **Waits for the app:** the run picker, the vehicle question, Find another way and better-itinerary offers. A pending choice is spoken and shown on the card; its countdown doesn't run until you're back. Station steps advance on the pedometer and barometer in the background too.
 
+## Underground rides
+
+Both apps share the ride estimator (`RideEstimator` in `:core` and ParchmentKit). Off GPS it carries the timetable forward, snaps to a station on a sensed stop, and waits short of the next station until one is sensed. On top of the web's version (see [the research brief](../research/location-accuracy.md#subway-underground)):
+
+- **Live delays aboard.** The boarded run's `calls` from `GET /transit/boarding-candidates` (polled every 30 s aboard) retime the estimate with `retime(calls, known, now)`. Each stop takes the delay predicted for it, or one interpolated by distance between two predictions. A train due later at the next stop leaves this one that much later. The estimate stays where its last sensed anchor put it and gives way to the feed's timing as that anchor ages (time constant 300 s). A stop in the leg's `known` list with no call, still ahead of a later call, is one the run passes through: no dwell matches it, and the estimate doesn't wait short of it.
+- **Holds between stations.** A stop sensed sooner than 70 % of the scheduled run from the last station departure (sensed, else from the timetable) is a hold, not a station (`MIN_RUN_SHARE`, after SubwayPS). It still needs 12 s still between at least 3 s of movement on each side.
+- **The feed's stop report.** A vehicle position with `stopId` and `status` (`STOPPED_AT`, `INCOMING_AT`, `IN_TRANSIT_TO`) places the ride by stop, up to 90 s old. Stopped at a stop puts the rider there. In transit to a stop keeps the estimate between it and the stop before, undoes a station matched since that report, and stops a later stop being matched by a dwell that began before it. A position marked `estimated` (the NYC subway, interpolated by Barrelman) is never used as a coordinate fix.
+- **Motion with the screen off.** iOS reads device motion at 50 Hz in every state, stamped with Core Motion's own timestamps. Android asks for 50 Hz in front and 25 Hz behind (stillness needs 10 samples in 1.5 s; `SENSOR_DELAY_NORMAL` gives 5 Hz), batched up to 1 s by the sensor hub, stamped from `event.timestamp`. While riding a subway, rail or tram line, or once the estimate is off GPS, Android holds a partial wake lock (`RideWakeLock`, renewed hourly) so samples and the guidance tick keep coming; it is released when the ride ends. iOS needs none: the background location session keeps the app running.
+- **Ride traces.** Debug builds record every ride as JSON lines (`RideTraceRecorder`): the stops, the start, every motion sample and each tick's observation and calls. Android writes `files/ride-traces/`, iOS `Documents/ride-traces/`, the latest 10 kept. `replayRide` / `RideTrace.replay()` runs one back through the stillness detector and the estimator as the app does. `RideReplayTest` and `RideReplayTests` replay synthetic rides on both platforms: station stops, a signal hold, an express held at a station it skips, a late train, surfacing at an outdoor station, and the feed undoing a held train taken for a station. Each platform also reads a trace the other wrote.
+
 ## Data
 
 | Call | Auth |
 |---|---|
-| `GET /transit/boarding-candidates` | Optional, 300/min |
+| `GET /transit/boarding-candidates` (a candidate's `position` may carry `stopId`, `status` and `estimated`) | Optional, 300/min |
 | `GET /transit/departures` | Optional, 300/min |
 | `POST /directions/` (transit only) | Optional |
 | `POST /directions/reroute` (walks between choices) | Optional |

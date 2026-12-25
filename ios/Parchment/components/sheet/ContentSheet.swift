@@ -15,12 +15,10 @@ struct ContentSheet: View {
         _detent = State(initialValue: Self.launchDetent(route) ?? route.sheet.initial.detent)
     }
 
-    /// `--sheet` opens a content view at that height too, for screenshots.
+    /// `--sheet` opens a content view at that height too, for screenshots; `peek` lowers it once it has measured itself.
     private static func launchDetent(_ route: AppRoute) -> PresentationDetent? {
         #if DEBUG
-        let points = route.sheet.snapPoints
         switch LaunchOptions.sheet {
-        case "peek": return points.first?.detent
         case "full": return .large
         default: break
         }
@@ -35,16 +33,16 @@ struct ContentSheet: View {
             page(router.contentStack.first ?? .map)
                 .navigationDestination(for: AppRoute.self, destination: page)
         }
-        .sheetDetents(Set(snapPoints.map(\.detent)), selection: $detent)
+        .sheetDetents(snapPoints.map(\.detent), selection: $detent)
         .presentationBackgroundInteraction(.enabled(upThrough: meta.lastBelowFull.detent))
         .presentationDragIndicator(.visible)
+        .lowersToPeekAtLaunch { detent = self.snapPoints(router.route)[0].detent }
         .interactiveDismissDisabled(!meta.dismissable)
         .onChange(of: router.route) { _, route in
             if route.container == .contentSheet { detent = route.sheet.initial.detent }
         }
         .onChange(of: router.contentStack) { _, stack in zoom.keep(stack) }
         .environment(\.pushZoomNamespace, pushZoom)
-        .overlay(alignment: .topTrailing) { SheetCloseButton() }
         .accessibilityAction(.escape) { router.canGoBack ? router.back() : router.home() }
         .onChange(of: snapPoints[0]) { old, new in
             if detent == old.detent { detent = new.detent }
@@ -64,12 +62,18 @@ struct ContentSheet: View {
     /// The route's heights, with its measured peek in place of the first once it has one.
     private func snapPoints(_ route: AppRoute) -> [SheetMeta.SnapPoint] {
         var points = route.sheet.snapPoints
-        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] { points[0] = .height(peek) }
+        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] {
+            points[0] = .height(peek)
+        } else if case .height(let peek) = points[0] {
+            points[0] = .height(SheetPeek.clearingBar(sheets.barHeight[route], peek: peek, limit: map.screenHeight / 2 - 24))
+        }
         return points
     }
 
     private func page(_ route: AppRoute) -> some View {
         MapRouteView(route: route)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { sheets.noteBar($0, for: route) }
+            .sheetCloseToolbar()
             .toolbarTitleDisplayMode(.inlineLarge)
             .pushZoomTransition(for: route, in: pushZoom)
     }

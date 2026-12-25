@@ -225,6 +225,21 @@ describe('photos and contact info', () => {
     })
   })
 
+  test('shows the thumbnail rather than the full-size original', () => {
+    const place = adapt(
+      pageData({
+        original: { source: 'https://wiki.test/img.jpg', width: 6000, height: 4000 },
+        thumbnail: { source: 'https://wiki.test/800px-img.jpg', width: 800, height: 533 },
+      }),
+    )
+
+    expect(place.photos[0].value).toMatchObject({
+      url: 'https://wiki.test/800px-img.jpg',
+      width: 6000,
+      height: 4000,
+    })
+  })
+
   test('emits no photos when the page has no image', () => {
     expect(adapt(pageData()).photos).toEqual([])
   })

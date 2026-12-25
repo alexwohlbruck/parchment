@@ -71,8 +71,8 @@ fun perFeedRegions(regions: List<PortolanIndexEntry>, merged: List<MergedTier>):
 
 /** A pyramid's tile template with Barrelman's elevation format; merged tiers carry their version. */
 fun pyramidTiles(proxyBase: String, feed: String, version: String? = null): String {
-    val base = "$proxyBase/${java.net.URLEncoder.encode(feed, Charsets.UTF_8).replace("+", "%20")}/{z}/{x}/{y}.mvt"
-    val versioned = version?.let { "$base?v=${java.net.URLEncoder.encode(it, Charsets.UTF_8)}" } ?: base
+    val base = "$proxyBase/${java.net.URLEncoder.encode(feed, Charsets.UTF_8.name()).replace("+", "%20")}/{z}/{x}/{y}.mvt"
+    val versioned = version?.let { "$base?v=${java.net.URLEncoder.encode(it, Charsets.UTF_8.name())}" } ?: base
     return "$versioned${if ('?' in versioned) '&' else '?'}elevation=$ELEVATION_FORMAT"
 }
 

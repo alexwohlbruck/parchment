@@ -10,6 +10,7 @@ export function addressToTags(
   const { housenumber, street } = splitStreetLine(address.street1)
   if (housenumber) tags['addr:housenumber'] = housenumber
   if (street) tags['addr:street'] = street
+  if (address.street2) tags['addr:unit'] = address.street2
   if (address.locality) tags['addr:city'] = address.locality
   if (address.region) tags['addr:state'] = address.region
   if (address.postalCode) tags['addr:postcode'] = address.postalCode

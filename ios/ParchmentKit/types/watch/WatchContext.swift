@@ -23,12 +23,24 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
         /// The travel mode Directions last used, for a destination with no trip memory.
         public var mode: String?
         public var haptics: Bool
+        /// *Remind me when to leave*: a notification on the watch 5 minutes before Leave by's plan.
+        public var leaveBy: Bool
 
-        public init(units: UnitSystem, language: String, mode: String? = nil, haptics: Bool = true) {
+        public init(units: UnitSystem, language: String, mode: String? = nil, haptics: Bool = true, leaveBy: Bool = false) {
             self.units = units
             self.language = language
             self.mode = mode
             self.haptics = haptics
+            self.leaveBy = leaveBy
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            units = try c.decode(UnitSystem.self, forKey: .units)
+            language = try c.decode(String.self, forKey: .language)
+            mode = try c.decodeIfPresent(String.self, forKey: .mode)
+            haptics = try c.decodeIfPresent(Bool.self, forKey: .haptics) ?? true
+            leaveBy = try c.decodeIfPresent(Bool.self, forKey: .leaveBy) ?? false
         }
     }
 
@@ -52,7 +64,7 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
         }
     }
 
-    public struct Stop: Codable, Equatable, Sendable, Identifiable {
+    public struct Stop: Codable, Hashable, Sendable, Identifiable {
         public var id: String
         public var name: String
         public var coordinates: Coordinates
@@ -82,7 +94,7 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
         }
     }
 
-    public struct Friend: Codable, Equatable, Sendable {
+    public struct Friend: Codable, Hashable, Sendable {
         public var handle: String
         public var name: String
         public var coordinates: Coordinates
@@ -90,9 +102,11 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
         public var updatedAt: Date
         public var place: String?
         public var battery: Double?
+        /// The picture's image key, sent separately as a file (`WatchImage`).
+        public var avatar: String?
 
         public init(handle: String, name: String, coordinates: Coordinates, accuracy: Double? = nil, updatedAt: Date, place: String? = nil,
-                    battery: Double? = nil) {
+                    battery: Double? = nil, avatar: String? = nil) {
             self.handle = handle
             self.name = name
             self.coordinates = coordinates
@@ -100,6 +114,7 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
             self.updatedAt = updatedAt
             self.place = place
             self.battery = battery
+            self.avatar = avatar
         }
     }
 
@@ -115,13 +130,15 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
     public var friends: [Friend]
     /// The last mode guidance used to each destination (23i trip memory).
     public var tripMemory: TripMemory
+    /// Saved trips still to leave, for Leave by (23i).
+    public var upcomingTrips: [LeaveByDestination]
     /// Where the phone last was, for a watch that has no fix of its own.
     public var phoneLocation: Coordinates?
     public var sentAt: Date
 
     public init(version: Int = WatchContext.version, account: Account, settings: Settings, frequents: [Place] = [], favourites: [Place] = [],
                 savedStops: [Stop] = [], recents: [Recent] = [], friends: [Friend] = [], tripMemory: TripMemory = TripMemory(),
-                phoneLocation: Coordinates? = nil, sentAt: Date) {
+                upcomingTrips: [LeaveByDestination] = [], phoneLocation: Coordinates? = nil, sentAt: Date) {
         self.version = version
         self.account = account
         self.settings = settings
@@ -131,8 +148,35 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
         self.recents = recents
         self.friends = friends
         self.tripMemory = tripMemory
+        self.upcomingTrips = upcomingTrips
         self.phoneLocation = phoneLocation
         self.sentAt = sentAt
+    }
+
+    /// Lists added after version 1 shipped default to empty, so a context stored by an older build still reads.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        account = try c.decode(Account.self, forKey: .account)
+        settings = try c.decode(Settings.self, forKey: .settings)
+        frequents = try c.decode([Place].self, forKey: .frequents)
+        favourites = try c.decode([Place].self, forKey: .favourites)
+        savedStops = try c.decode([Stop].self, forKey: .savedStops)
+        recents = try c.decode([Recent].self, forKey: .recents)
+        friends = try c.decode([Friend].self, forKey: .friends)
+        tripMemory = try c.decode(TripMemory.self, forKey: .tripMemory)
+        upcomingTrips = try c.decodeIfPresent([LeaveByDestination].self, forKey: .upcomingTrips) ?? []
+        phoneLocation = try c.decodeIfPresent(Coordinates.self, forKey: .phoneLocation)
+        sentAt = try c.decode(Date.self, forKey: .sentAt)
+    }
+
+    /// Where Leave by may send the user next: the frequents and the saved trips.
+    public var leaveByDestinations: (frequents: [LeaveByDestination], trips: [LeaveByDestination]) {
+        let frequents = self.frequents.map { place in
+            LeaveByDestination(id: place.id, kind: LeaveByDestination.Kind(rawValue: place.kind.rawValue) ?? .custom, name: place.name,
+                               coordinates: place.coordinates, path: place.path)
+        }
+        return (frequents, upcomingTrips)
     }
 
     /// The mode to open a destination's route in: the one last taken there, else Directions' last, else walking.

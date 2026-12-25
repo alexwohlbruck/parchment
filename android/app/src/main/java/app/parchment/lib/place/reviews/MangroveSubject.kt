@@ -42,5 +42,5 @@ object MangroveSubject {
         return sub.substring(0, queryStart) + "?q=" + WebLink.encodeURIComponent(q.joinToString(" ")) + rest.joinToString("") { "&${it.first}=${it.second}" }
     }
 
-    private fun formDecode(text: String) = runCatching { URLDecoder.decode(text, Charsets.UTF_8) }.getOrDefault(text)
+    private fun formDecode(text: String) = runCatching { URLDecoder.decode(text, Charsets.UTF_8.name()) }.getOrDefault(text)
 }

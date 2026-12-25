@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Replans a transit-only remainder from where the rider is every couple of minutes while off board, and offers a
 /// clearly earlier plan for 12 s (`useBetterItinerary.ts`). It takes precedence over faster-route offers.

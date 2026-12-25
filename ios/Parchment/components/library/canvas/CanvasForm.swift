@@ -31,7 +31,7 @@ struct CanvasForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     HStack(spacing: 12) {
                         Button { isPickingIcon = true } label: { ItemIcon(look: look, size: .md) }
@@ -67,13 +67,8 @@ struct CanvasForm: View {
             .navigationTitle(isCreating ? "canvases.dialog.newTitle" : "canvases.dialog.editTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isCreating ? "general.create" : "general.save") { save() }
-                        .disabled(!canSave)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem(isCreating ? "general.create" : "general.save", disabled: !canSave) { save() }
             }
         }
         .interactiveDismissDisabled(isSaving)

@@ -1,9 +1,10 @@
 import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 
-/** Encoded tiles on disk, least recently used evicted first once over `maxBytes`. */
+/** Encoded tiles on disk, least recently used evicted first once over `maxBytes`. Pinned tiles are never evicted. */
 export class DiskCache {
   private readonly entries = new Map<string, number>()
+  private readonly pins = new Map<string, number>()
   private bytes = 0
   private evicting = false
   private readonly dir: string
@@ -15,7 +16,26 @@ export class DiskCache {
   }
 
   get stats() {
-    return { files: this.entries.size, bytes: this.bytes, maxBytes: this.maxBytes }
+    return { files: this.entries.size, bytes: this.bytes, maxBytes: this.maxBytes, pinned: this.pins.size }
+  }
+
+  /** Keeps `key` through eviction until it is unpinned as many times; it needn't exist yet. */
+  pin(key: string) {
+    this.pins.set(key, (this.pins.get(key) ?? 0) + 1)
+  }
+
+  unpin(key: string) {
+    const left = (this.pins.get(key) ?? 1) - 1
+    if (left > 0) this.pins.set(key, left)
+    else this.pins.delete(key)
+  }
+
+  has(key: string): boolean {
+    return this.entries.has(key)
+  }
+
+  sizeOf(key: string): number | undefined {
+    return this.entries.get(key)
   }
 
   /** Indexes what an earlier run left, oldest first, so it is evicted first. */
@@ -25,7 +45,9 @@ export class DiskCache {
     const walk = async (path: string): Promise<void> => {
       for (const entry of await readdir(path, { withFileTypes: true })) {
         const full = join(path, entry.name)
-        if (entry.isDirectory()) await walk(full)
+        if (entry.isDirectory()) {
+          if (!entry.name.startsWith('.')) await walk(full)
+        }
         else if (!entry.name.endsWith('.tmp')) {
           const info = await stat(full)
           found.push({ key: relative(this.dir, full), size: info.size, mtime: info.mtimeMs })
@@ -80,8 +102,9 @@ export class DiskCache {
     this.evicting = true
     try {
       const target = this.maxBytes * 0.9
-      for (const key of this.entries.keys()) {
+      for (const key of [...this.entries.keys()]) {
         if (this.bytes <= target) break
+        if (this.pins.has(key)) continue
         this.forget(key)
         await unlink(join(this.dir, key)).catch(() => {})
       }

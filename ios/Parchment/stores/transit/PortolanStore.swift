@@ -64,17 +64,17 @@ final class PortolanStore: AccountScoped {
     }
 
     /// The curated bullet for a route seen from a point, or nil for the feed's own name and colours.
-    func bullet(routeId: String, at point: Coordinates?, routeType: RouteType.Value? = nil, name: String? = nil) -> PortolanBullet? {
+    func bullet(routeId: String, at point: Coordinates?, routeType: RouteType.Value? = nil, names: [String?] = []) -> PortolanBullet? {
         _ = version
         let feeds = point.map(feeds(at:)) ?? Array(routeIndexes.keys)
-        return PortolanBullets.bullet(routeId: routeId, feeds: feeds, indexes: routeIndexes, routeType: routeType, name: name)
+        return PortolanBullets.bullet(routeId: routeId, feeds: feeds, indexes: routeIndexes, routeType: routeType, names: names)
     }
 
     /// `stopBulletsFor`: each line at a stop, curated as seen from it, in bullet order.
     func stopBullets(_ routes: [TransitRouteDetail.TransferRoute], at point: Coordinates) -> [StopBullet] {
         let resolved = routes.map { route -> StopBullet in
             let type = RouteType.Value(gtfs: route.routeType)
-            let curated = bullet(routeId: route.routeId, at: point, routeType: type, name: route.routeShortName?.nilIfEmpty ?? route.routeLongName)
+            let curated = bullet(routeId: route.routeId, at: point, routeType: type, names: [route.routeShortName, route.routeLongName])
             return StopBullet(route: route,
                               label: curated?.label.nilIfEmpty ?? RouteType.bulletLabel(shortName: route.routeShortName, longName: route.routeLongName, type: type),
                               color: curated?.color ?? route.routeColor, textColor: curated?.color == nil ? route.routeTextColor : nil,
@@ -94,7 +94,7 @@ final class PortolanStore: AccountScoped {
     func curatedColors(_ trips: [TripOption]) async -> [TripOption] {
         let points = trips.flatMap(\.segments).compactMap(PortolanBullets.boardingPoint)
         for point in points { await ensureBullets(at: point) }
-        return trips.map { PortolanBullets.curatedColors($0) { self.bullet(routeId: $0, at: $1, routeType: $2, name: $3) } }
+        return trips.map { PortolanBullets.curatedColors($0) { self.bullet(routeId: $0, at: $1, routeType: $2, names: [$3]) } }
     }
 
     #if DEBUG

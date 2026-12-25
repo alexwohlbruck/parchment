@@ -92,7 +92,7 @@ struct RouteStopTimeline: View {
                 }
                 let radius: CGFloat = terminus ? 5.5 : 4.5
                 let dot = Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
-                context.fill(dot, with: .color(passed ? Color(.tertiarySystemFill) : Color(.systemBackground)))
+                context.fill(dot, with: .color(passed ? Color(.tertiarySystemFill) : Color.knockout))
                 context.stroke(dot.strokedPath(StrokeStyle(lineWidth: 2)), with: .color(passed ? muted : color))
             }
             .accessibilityHidden(true)
@@ -168,7 +168,7 @@ struct RouteVehicleDot: View {
     var body: some View {
         Image(systemName: Self.symbol(RouteType.key(RouteType.Value(gtfs: routeType))))
             .font(.system(size: size * 0.5, weight: .semibold))
-            .foregroundStyle(Color(css: textColor?.nilIfEmpty, fallback: Color(.systemBackground)))
+            .foregroundStyle(Color(css: textColor?.nilIfEmpty, fallback: Color.knockout))
             .frame(width: size, height: size)
             .background(Color(css: color?.nilIfEmpty, fallback: Color(.label)), in: .circle)
             .overlay { Circle().strokeBorder(.white, lineWidth: 2) }

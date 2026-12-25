@@ -5,7 +5,7 @@ import UIKit
 /// `COMMAND_ORDER`. Only commands the app has a feature for are listed; see 24f *as built*.
 enum CommandCatalog {
     static func commands(router: Router = .shared, map: MapSettingsStore = .shared, theme: ThemeStore = .shared,
-                         app: AppStore = .shared, store: CommandStore = .shared) -> [PaletteCommand] {
+                         app: AppStore = .shared, power: PowerStore = .shared, store: CommandStore = .shared) -> [PaletteCommand] {
         [
             PaletteCommand(id: CommandStore.searchId, name: t("palette.commands.search.name"),
                            description: t("palette.commands.search.description"),
@@ -37,6 +37,12 @@ enum CommandCatalog {
             choice("mapProjection", systemImage: "globe", argument: "projection",
                    values: ["globe", "mercator"].map { ($0, t("palette.commands.mapProjection.arguments.projection.values.\($0)")) },
                    selected: { map.projection.rawValue }) { map.projection = MapProjection(rawValue: $0) ?? map.projection },
+            choice("mapStyle", systemImage: "map", argument: "style", values: BasemapStyleService.shared.styleNames().map { ($0.id, $0.name) },
+                   selected: { map.mapStyle }) { map.mapStyle = $0 },
+            PaletteCommand(id: "updateLanguage", name: t("palette.commands.updateLanguage.name"),
+                           description: t("palette.commands.updateLanguage.description"),
+                           keywords: t("palette.commands.updateLanguage.keywords"), systemImage: "character.bubble",
+                           run: { _ in openAppSettings() }),
             toggle("toggle3dBuildings", systemImage: "building.2") { map.buildings3d.toggle() },
             toggle("toggle3dTerrain", systemImage: "mountain.2") { map.terrain3d.toggle() },
             toggle("toggle3dObjects", systemImage: "tree") { map.objects3d.toggle() },
@@ -77,6 +83,9 @@ enum CommandCatalog {
             choice("updateUnitSystem", category: .general, systemImage: "ruler", argument: "units",
                    values: UnitSystem.allCases.map { ($0.rawValue, t("settings.behavior.units.\($0.rawValue)")) },
                    selected: { app.unitSystem.rawValue }) { app.unitSystem = UnitSystem(rawValue: $0) ?? app.unitSystem },
+            choice("batterySaver", category: .general, systemImage: "leaf", argument: "level",
+                   values: PowerSaver.allCases.map { ($0.rawValue, t("settings.behavior.batterySaver.values.\($0.rawValue)")) },
+                   selected: { power.choice.rawValue }) { power.choice = PowerSaver(rawValue: $0) ?? power.choice },
             PaletteCommand(id: "signOut", name: t("palette.commands.signOut.name"), description: t("palette.commands.signOut.description"),
                            keywords: t("palette.commands.signOut.keywords"), systemImage: "rectangle.portrait.and.arrow.right",
                            run: { _ in store.confirmingSignOut = true }),
@@ -109,6 +118,11 @@ enum CommandCatalog {
     ]
 
     private static var layout: LayoutMode { MapStore.shared.layout }
+
+    /// The app's language is chosen in its page in Settings.
+    private static func openAppSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
 
     private static func shownState(_ shown: Bool) -> String {
         t("palette.toggleState.\(shown ? "shown" : "hidden")")

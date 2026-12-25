@@ -1,5 +1,6 @@
 import Foundation
 @testable import Parchment
+import ParchmentKit
 
 /// JSON as the vectors file holds it: objects keep their field order (the web wrote it in that order),
 /// and a string with a lone surrogate, which Swift can't hold, is kept as a marker.

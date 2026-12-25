@@ -16,7 +16,7 @@ struct DepartureLiveActivityWidget: Widget {
             let departure = context.state.departure
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    ActivityBullet(line: context.attributes.line, size: .lg).padding(.leading, 4)
+                    ActivityBullet(line: context.attributes.line, size: .lg).fixedSize().padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 0) {
@@ -40,11 +40,11 @@ struct DepartureLiveActivityWidget: Widget {
                     .padding(.top, 4)
                 }
             } compactLeading: {
-                ActivityBullet(line: context.attributes.line)
+                IslandBullet(line: context.attributes.line)
             } compactTrailing: {
                 DepartureFigure(context: context).font(.caption.bold()).frame(maxWidth: 52)
             } minimal: {
-                CountdownRing(date: departure) { ActivityBullet(line: context.attributes.line).scaleEffect(0.6) }
+                CountdownRing(date: departure) { IslandBullet(line: context.attributes.line).scaleEffect(0.6) }
             }
             .widgetURL(AppLinks.path(context.attributes.path))
             .keylineTint(Color(css: context.attributes.line.color, fallback: .green))
@@ -61,14 +61,14 @@ private struct DepartureCard: View {
     var body: some View {
         if family == .small {
             VStack(spacing: 4) {
-                ActivityBullet(line: context.attributes.line)
+                IslandBullet(line: context.attributes.line, dot: 20)
                 DepartureFigure(context: context).font(.headline)
             }
             .padding(8)
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 12) {
-                    ActivityBullet(line: context.attributes.line, size: .lg)
+                    ActivityBullet(line: context.attributes.line, size: .lg).fixedSize()
                     VStack(alignment: .leading, spacing: 1) {
                         DepartureHeadline(context: context).font(.title3.bold()).lineLimit(1)
                         Text(verbatim: context.attributes.headsign).font(.subheadline).lineLimit(1)

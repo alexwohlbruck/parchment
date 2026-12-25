@@ -23,14 +23,14 @@ struct UnmappedPlaceCard: View {
                         Button { router.push(addRoute(unmapped, at: center)) } label: {
                             Label(unmapped["replaces"] == nil ? "place.unmapped.add" : "place.unmapped.update", systemImage: "mappin.and.ellipse")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .actionButton(.primary)
                         Button {
                             router.push(.noteCreate(NoteCreateQuery(lat: center.lat, lng: center.lng,
                                                                            text: unmapped["noteText"]?.stringValue ?? "", place: place.id)))
                         } label: {
                             Label("place.unmapped.note", systemImage: "text.bubble")
                         }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                     }
                     .controlSize(.small)
                     .padding(.top, 8)
@@ -41,7 +41,7 @@ struct UnmappedPlaceCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))

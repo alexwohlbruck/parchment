@@ -1,5 +1,6 @@
 package app.parchment.components.map.streetview
 
+import app.parchment.components.ui.floatingContainer
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +39,7 @@ fun StreetViewControl(modifier: Modifier = Modifier) {
         onClick = { setCoverage(library, container.layersStore::setGroupVisible, container.layersStore::setLayerVisible, !on) },
         modifier = modifier.semantics { role = Role.Switch; selected = on },
         shape = FloatingActionButtonDefaults.smallShape,
-        containerColor = if (on) scheme.secondaryContainer else scheme.surfaceContainer,
+        containerColor = if (on) scheme.secondaryContainer else scheme.floatingContainer,
         contentColor = if (on) scheme.onSecondaryContainer else scheme.onSurface,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp, pressedElevation = 3.dp),
     ) {

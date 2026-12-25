@@ -1,5 +1,6 @@
 package app.parchment.lib.watch
 
+import app.parchment.lib.widgets.LeaveByDestination
 import kotlinx.serialization.Serializable
 
 const val WATCH_CONTEXT_VERSION = 1
@@ -17,8 +18,15 @@ data class WatchContext(
     val friends: List<WatchFriend> = emptyList(),
     /** Trip memory (23i): the mode last used per place id. */
     val lastModes: Map<String, String> = emptyMap(),
+    /** 23i's saved trips leaving in the next few hours, for Leave by. */
+    val upcomingTrips: List<LeaveByDestination> = emptyList(),
+    /** The phone's offline areas while *Save on my watch too* is on (31l); the watch fetches their packs itself. */
+    val offlineAreas: List<WatchOfflineArea> = emptyList(),
     val sentAt: Long = 0,
 )
+
+@Serializable
+data class WatchOfflineArea(val id: String, val name: String, val west: Double, val south: Double, val east: Double, val north: Double)
 
 @Serializable
 data class WatchAccount(val handle: String, val displayName: String? = null, val avatarKey: String? = null)
@@ -32,6 +40,7 @@ data class WatchSettings(
     val haptics: Boolean = true,
 ) {
     val metric: Boolean get() = units == "metric"
+    val light: Boolean get() = appearance == "light"
 }
 
 /** A frequent when [kind] is set (`home`, `work`, `school`, `custom`), else a favourite. */
@@ -73,4 +82,7 @@ data class WatchFriend(
     val avatarKey: String? = null,
     val place: String? = null,
     val battery: Int? = null,
-)
+) {
+    /** The avatar's image key, as sent on `/parchment/images/<key>`. */
+    val avatarImage: String? get() = avatarKey?.let { "avatar-$handle" }
+}

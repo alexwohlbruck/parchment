@@ -534,6 +534,19 @@ For the Android build to match. Branch `feature/native-ios-keyboard`.
 - **⌘D** runs the open place's *Directions here*, else opens Directions. **⌥⌘S** moves the phone sheet or the card between peek and half.
 - **Pointer:** `.hoverEffect` on the dashboard tiles, recents, bookmarks, frequent tiles, search frequents, the zoom capsule and the compass (lift); `.help` tooltips on every map control and the clear button. Every row with a ⋯ menu already had a `.contextMenu`, so right-click needed no new menus; right-click on the map is 10d's menu.
 - **Map** (`components/map/MapPointerGestures.swift`): MapLibre's pan recognizer ignored scroll events, so it now takes continuous scrolls (trackpad two-finger pan); a second recognizer takes discrete wheel scrolls and zooms ⅓ level per notch about the pointer; ⌥-drag rotates and ⇧-drag tilts with the pointer, cancelling the engine's pan. Trackpad pinch and rotate are MapLibre's own recognizers. No fork change.
+- **Mouse and trackpad** (Settings, synced as `app.map.pointerGestures`): *Like Apple Maps* (`natural`, *Like Google Maps* on Android) or *Like the web* (`classic`). The scheme is `PointerGestures` (`lib/map/PointerGestures.swift`, `lib/map/PointerGestures.kt`, both tested):
+
+  | | Natural | Classic (GL JS's defaults) |
+  |---|---|---|
+  | Two-finger scroll | pans | zooms about the pointer |
+  | Mouse wheel | zooms about the pointer | zooms about the pointer |
+  | Click-drag | pans | pans |
+  | Pinch, trackpad twist | zoom, rotate | zoom, rotate |
+  | Secondary (right or two-finger click) drag | nothing; the click opens the map menu | across turns 0.8°/pt, up tilts 0.5°/pt |
+  | ⌃-drag (Mac), Ctrl-drag (Android) | pans on Mac; turns 0.5°/dp on Android | turns and tilts, as a secondary drag |
+  | ⌥-drag (Mac) / ⇧-drag | turns / tilts 0.5°/pt | the same |
+
+  Dragging right raises the bearing and dragging up tilts further, as GL JS. iOS reads a secondary drag from a `UIPanGestureRecognizer` with `buttonMask = .secondary`; the menu's secondary tap still fires when the pointer doesn't move. Android takes a mouse press with `BUTTON_SECONDARY` in Classic, turns once it passes touch slop, and opens the menu on release if it didn't. Every turn snaps through `snapRotation` when it ends.
 - **Not built:** `.focusSection()` and `.contentShape(.focusEffect, …)` are macOS and tvOS only, so the card and control column rely on iPadOS's automatic focus groups; arrow keys don't pan the map (the map isn't focusable); arrow-key selection inside the Search command's place list.
 
 **24f**
@@ -731,13 +744,13 @@ Every screen below must show the full app with nothing clipped, overlapping or s
 | Tabletop | half-folded, horizontal hinge | Tabletop | Map and guidance banner above the hinge, the sheet's content below it; the sheet can't be dragged across the hinge. |
 | Dual screen | Surface Duo spanned: two screens with an occluding hinge | Wide | Map on one screen, the card's content filling the other; the hinge is a gap, never content. |
 
-**Platform notes.** iOS has no hinge API: a foldable iPhone is handled by its size class and window size alone, and its open state is the wide row. Android reads postures from Jetpack WindowManager (`WindowInfoTracker`), through the same root `LayoutMode` (adding `.cover` and `.tabletop`).
+**Platform notes.** iOS 27.1 reports the hinge's pose (`onHingeChange`) and where it divides the window (`reservedRegions(kind: .division)`), so iPhone Duo gets the book and tabletop rows; see *iPhone Duo* below. Android reads postures from Jetpack WindowManager (`WindowInfoTracker`), through the same root `LayoutMode` (adding `.cover` and `.tabletop`).
 
 **Testing.** Every row is shot in light and dark from these devices: iOS simulators iPhone SE (3rd generation) with Display Zoom on, iPhone 16e in landscape, iPad in Slide Over and one-third Split View; Android emulators Small Phone at the largest display size, a phone in landscape, Galaxy Z Flip (or a resizable emulator at the cover size), 7.6" Fold-in with outer display (folded, open, tabletop), and a 300 dp split-screen window. Layout logic (row selection, minimum widths, hinge avoidance) is pure and unit-tested on both apps.
 
 # Phase 24d · Foldables
 
-Android only: UIKit exposes no hinge or posture API. iOS gets 24b's size-class behaviour, which covers any iPad window shape.
+Both apps. Android reads Jetpack WindowManager; iOS 27.1 reads the hinge APIs that came with iPhone Duo (*iPhone Duo* below).
 
 ## Postures
 
@@ -807,6 +820,105 @@ Branch `feature/native-screens`. Shots in `/tmp/parchment-native/24d/` (`ios-<ro
   - iPhone SE: the map attribution sat on the sheet's top corner at peek; it now clears the floating sheet from the first layout.
   - Narrow iPad window: the search field squeezed below 160 beside the sync and account buttons.
 - **Not emulated:** Display Zoom (the simulator has no Display Zoom setting, so the zoomed row is covered by the narrow window and the unit tests); a foldable iPhone (no such simulator; it falls into the rows by size). The narrow row was shot once: a windowed iPad mini dragged to about 260 pt with Simulator's resize grip, which is narrower than the supported minimum. In windowed mode `simctl launch` and `simctl ui` hang, so only its dashboard peek was shot. Guidance wasn't shot on either app: starting it needs a server-planned route.
+
+## iPhone Duo (iOS, 2026-12-13)
+
+Apple's foldable (iPhone19,4) has a cover screen and a nearly square inner screen with a fold across it. Branch `feature/iphone-duo`.
+
+**What the SDK gives (iOS 27.1):**
+
+| API | What it reports |
+|---|---|
+| `View.onHingeChange` (`DeviceHinge`), `UIHingeInteraction` (`UIHinge`) | The pose, `closed`, `partiallyOpen` or `fullyOpen`, and the angle. No rect |
+| `GeometryProxy.reservedRegions(kind: .division)`, `UIView.reservedRegions(kind:)` | The fold in the view's coordinates, while it divides the window: a 40 pt band, reported only half open |
+| `reservedRegions(kind: .occlusion)` | What the system draws over the app: the cover's camera and status region, also on the inner screen |
+| Safe area | Both screens keep an 84 pt trailing column down their full height for the status region |
+| Bar items | On the cover, a page's bar buttons move into that column below the status region (`UIVerticalBarEdge`, `verticalBarCompressionBehavior`) |
+
+**What each pose reports:**
+
+| Pose | Screen | Size class | Fold |
+|---|---|---|---|
+| Closed | cover, 466 × 678 pt, content 382 wide | compact | none |
+| Open | inner, 951 × 669 pt in landscape (669 × 951 portrait) | regular | none while flat |
+| Partially open, landscape | inner | regular | vertical, x 455.5–495.5: book |
+| Partially open, portrait | inner | regular | horizontal across the middle: tabletop |
+
+**Layout** (`lib/layout/Hinge.swift`, `ControlColumn.swift`; read once at the root by `ReservedRegionsReader`):
+
+- **Closed:** the phone layout. The status column belongs to the system's bar, as in Settings and Safari: content stays out of it, and the map's controls stand in it, centred, below the status region (`ControlColumn`). Close is a toolbar item (`SheetCloseItem`), so the system puts it at the top of the same column, above the page's other buttons (*HIG pass* below). Horizontal strips end at the column's leading edge, like the search field and rows, so no item rests under it (`horizontalStrip`). Held on its side one way, the cover puts the status region at the column's foot (window 594 × 432, region from y 384): the controls then stop above it (`ControlColumn.bottom`).
+- **Open:** 24b's wide layout. The inner screen is short (635 pt of room), so a wide card shorter than 650 pt rises to two thirds at half instead of a strip. Controls stand in the status column too. Flat, the system reports regular width, pose `fullyOpen` and no division, so `Hinge.division(orCreaseIn:)` stands in a 40 pt crease across the middle of the long side; street view's step buttons and credit start past it, as in book.
+- **Book** (half open, vertical fold): the card is the whole leading half up to the fold, less the margins, as on the Pixel Fold. The map's padding, the attribution and the street-imagery peek start past the fold.
+- **Tabletop** (half open, horizontal fold): `LayoutMode.tabletop`. The map takes the top half and the card the bottom, full width and pinned at its full height with no drag; the controls stay above the fold. Guidance keeps its own sheet.
+- **Folding to the cover:** the size class changes about 250 ms before the window, so the layout reads `phone` for a moment between tabletop (or open) and a sideways cover's `landscape`. A sheet presented then is queued until the scene is back in a window and stays up after its binding is false, so the phone sheet follows a layout that has held for 400 ms when it comes from a card layout (`holdsPhoneSheet(after:)`, `phoneSheetSettle`).
+- **Sign-in:** half open, the form keeps to the leading half of a book fold and above a tabletop fold, where the keyboard rises below it (`Hinge.pageRoom`). Flat open it stays centred.
+- **Continuity:** the route, the content stack and the camera live in the router and stores, so folding is a re-layout. A place opened flat stays open through book, tabletop and closed.
+- **Fallback:** older toolchains (`#if compiler(>=6.4)`) and Mac Catalyst read no hinge and no regions, so every other device keeps 24b and 24d unchanged.
+
+**Shared fixes from the Duo pass, on every iPhone and iPad:**
+
+- **Close:** a real `Button(role: .close)` toolbar item after the page's own buttons, in place of the floating overlay and its `SheetCloseRoom` placeholders. Pages with their own toolbar put it last themselves (`declaresSheetClose`). The place card and the dropped pin keep Close in their own header (`CardCloseButton`), as Maps' place card. The Mac card keeps `PaneBar`'s.
+- **Sheets grow before their list scrolls:** on iOS 27 `.presentationContentInteraction(.resizes)` no longer does it, so `sheetDetents` hands the drag to `CardScrollGesture`: lifting a list steps the sheet up one detent (peek, mid, full, as the web's three snap points), a flick goes to the tallest, and pulling down at the top steps one down (`SheetStep`). Covered by `SheetScrollTests` (UI) on seven sheets.
+- **Side card margins:** the wide and landscape card stands an even 12 pt from the bottom edge, as from its side; the home indicator's overlap is room inside it (`bottomRoom`), so its content scrolls under the indicator. The card takes only the map's leading edge (`mapPadding`), so raising or lowering it never moves the map or the camera. The street-imagery peek and the attribution use the same margin. The phone sheet still pads the map from below.
+- **Place Close on the cover:** the loaded place card's Close stands in the status column beside its title (`ColumnCloseButton`), in line with the bar items the system moves there, rather than in a bar of its own.
+- **Settings split view:** both columns stay pinned (`columnVisibility: .constant(.all)`, sidebar toggle removed), and Close is the detail column's last trailing item. It's the only split view in a sheet.
+- **Bar button colour:** plain toolbar buttons (Close, Edit, More, Sort, Share, Cancel) draw in the label colour, as the HIG has it for Liquid Glass bars; the root `.tint(Theme.primary)` no longer reaches them. Every plain item goes through `BarItem` (`components/ui/BarItem.swift`), which tints its content `.primary`. A sheet's single confirming action stays a `.confirmationAction` item, which the system fills with the accent.
+- **Peeks:** a card's measured peek is its whole header (`SheetPeek`); the phone sheet's keeps its cap under half. A page with a fixed peek (125 pt) and a tall bar, such as a collection's actions, large title, subtitle and search field, grows its peek to the bar's height as measured at half (`SheetStore.noteBar`, `SheetPeek.clearingBar`); a phone detent stops above the home indicator, so it needs no allowance for it.
+- **Glass:** the card, the guidance dash and the place, directions and trip sheets use stock `.regular` glass and the system sheet surface (glass at partial heights, opaque at full), not a 70 % background tint or an opaque fill.
+- **Dashboard tiles** share one title size: if any title would be cut, all step down to footnote together.
+
+**Not done:**
+
+- Widgets and Live Activities weren't shot. Guidance and sign-in were, closed, open, book and tabletop (`duo-audit/guidance`, `duo-audit/sign-in`): guidance needed no change; in tabletop its banner and dash stay where they are on any wide window (proposal 2).
+- In tabletop, sign-in's terms line sits just below the fold until the form is scrolled.
+
+**Proposals** (not built):
+
+1. *Open, list beside map.* On the inner screen, search results, a collection and the library could take a full-height leading column, list and map side by side, the way the Pixel Fold's list-detail pane does, instead of the card.
+2. *Tabletop guidance.* Guidance in tabletop: the map and banner above the fold, the summary, lanes and speed panel below it. It needs guidance's sheet to read the fold.
+3. *Lookout's bar.* Move Add friend into the "…" menu, or show the title on its own row, so "Lookout" fits a 320 pt card.
+4. *Settings in tabletop.* Settings is a system page sheet across both halves; in tabletop it could sit below the fold like the card.
+5. *Cover peek.* On the 382 pt cover the dashboard's Home and Work row could drop its add tile into the row's menu, so both places show in full.
+
+**Screenshots:** `~/Documents/parchment-shots/duo-audit/`: `closed`, `open`, `partially-open-book`, `partially-open-tabletop` (every screen); `closed-after`, `after-inner`; `before-*` and `after-*` on iPhone 18 Pro and iPad; `continuity`; `apple-reference` (Settings and Safari on the cover).
+
+**How poses were changed:** there is no command for it (`simctl` has no pose or posture option and `screenConfig power` breaks DeviceHub). DeviceHub's Closed, Partially Open, Open and Rotate buttons appear only while the pointer is over the device, so a script selected the agent's own simulator by name, hovered the device, pressed the button through accessibility, then put the pointer, the selection and focus back.
+
+## iPhone Duo HIG pass (iOS, 2026-12-14)
+
+Branch `design/duo-hig`. It reworks the first Duo pass against Apple's [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo), [Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo) and Tech Talks 111466 (Design for iPhone Duo), 111462 (Raise the bar), 111463 (Adaptive layouts) and 111461 (Prepare your app).
+
+**HIG rules followed:**
+
+| Rule (source) | What the app does |
+|---|---|
+| "Reserve the top of the vertical axis for primary navigation controls, like Back or Close, followed by prominent actions, like Done" (HIG › Vertical controls). Custom Close takes `cancellationAction`, Done `topBarPinnedTrailing` (111462, developer article) | `CloseItem`, `ConfirmItem` and `CancelItem` (`components/ui/BarItem.swift`) read `toolbarVerticalEdge`. Vertical: Close, then the confirm, then the page's groups. Horizontal: Close at the trailing end (`topBarPinnedTrailing`), the confirm just before it. `BarSlot` holds the mapping and `ButtonRulesTests` guards it. Before, Close was the last `topBarTrailing` item, so the system put it at the bottom of the column under the page's actions |
+| "Provide both a title and a symbol for each toolbar item"; "Keep text-based buttons to a minimum" (HIG) | Every bar item has a symbol: Cancel ✕, Save/Done/Add/Send ✓, Edit a pencil (`EditItem` in place of `EditButton`), Now a clock. Titles stay for the overflow menu and VoiceOver |
+| "Use the system overflow menu… Reserve the ellipsis symbol for overflow" (HIG) | Page "More" menus are `ToolbarOverflowMenu` (`OverflowItems`, `pageBar(overflow:)`): collection, route, timeline, Lookout, the canvas editor. Before iOS 27 they fall back to a "More" menu |
+| "Prioritize frequently used toolbar items… keep… items with badges… visible longer" (HIG) | Page actions take `.high` visibility priority (`BarItem(priority:)`); so do Lookout's Add friend and the dashboard's account button with its badge |
+| "Follow the system's vertical layout… don't override the default bar placement" (HIG) | The dashboard's account button is a toolbar item (`dashboardAccountBar`, `axisBehavior(.verticalPreferred)`): on a vertical bar it stands at the top of the side column at every sheet height, and the search field runs to the column. Horizontal bars keep it beside search |
+| "Displaying partial content at the edge of a view indicates that there's more" and "only use a scroll edge effect when a scroll view is behind floating interface elements" (HIG › Scroll views) | `horizontalStrip()` for every strip: no fades or masks (departures' gradient mask removed), bleed to the card's edge but stop at the vertical bar; the open Library tab scrolls into view. See `docs/native/design/strips.md` |
+| "Prefer the automatic scroll edge effect style" (HIG) | `pinnedHeader()` replaces the permanent hard edge (and its hairline) under the place, directions, trip, line, Library and layer selector titles: soft at rest, hard only once rows scroll beneath |
+| "Avoid extreme layout changes as people fold the device" (HIG) | Bars keep one order in every pose; only the axis changes |
+
+**Poses checked** (`~/Documents/parchment-shots/duo-hig/`): closed (cover), open (inner landscape) and book on the Duo; iPhone 18 Pro. In open landscape the card floats at the leading edge, and the system makes bars vertical only along the trailing edge, so its bar stays horizontal with Close last; the dashboard's account button stays beside search there.
+
+**ArrangementView** (`ArrangementView` with `.overlay`, SwiftUI 27.1): evaluated for the map and its card, not adopted.
+
+- It matches the shape of the layout (a primary card over a secondary map, side by side when partly folded). However, it puts the primary on the **trailing** side in book posture and the bottom in tabletop. Our card, Android's and the Pixel Fold's stay on the leading side, so adopting it would move the card across the fold.
+- It lays out both views, so the map would resize as the card changes. 24b keeps the map full-screen under a floating card on purpose, so the camera and tiles never move (`mapPadding`).
+- The card is a sheet on phones and a custom overlay on wide windows, with detents, drag and the Mac pane. `ArrangementView` is a layout container and gives none of those, so `Hinge`, `LayoutMode` and `ControlColumn` would all remain.
+- It should be revisited if the card moves to the trailing side to match Apple's convention. That move is a product decision for the root layout (`AppView`), which this spec lists as a hot shared file.
+
+**Apple Maps reference:** the iOS 27.1 simulator runtime ships no Maps.app. The 27.0 runtime's Maps installs on a 27.1 Duo but exits at launch: `MapsDesign.framework` lacks a symbol it needs. No Maps imagery of the Duo was published in the HIG, the developer article or the Tech Talks. The bar rules come from the HIG's diagrams and Mail, Notes, Clock, Fitness and Podcasts examples (`duo-hig/reference/`).
+
+**Leftovers** (branch `fix/duo-leftovers`, `~/Documents/parchment-shots/duo-leftovers/`):
+
+- **Strips stop at the vertical bar.** On the closed cover, Library's tabs and the dashboard's Home and Work ran under the card's toolbar column at rest. `horizontalStrip()` now keeps the strip inside the side safe area and clips only its sides, so it ends at the column's leading edge, in line with the search field. Its last item still scrolls fully into view.
+- **Lookout's title fits.** Visibility priority alone didn't help: the system truncates the inline title rather than fold an item into the overflow menu, even with a high-priority `.largeTitle` item. Below 360 pt, while sharing gives Lookout an overflow menu, Add friend moves into that menu, leaving Back, "Lookout", the menu and Close. Wider cards, the iPhone and the cover's vertical bar keep Add friend.
+- **Poses shot:** closed (portrait and sideways), open landscape, inner portrait (Open, then Rotate Right) and tabletop (Partially Open in portrait), plus the iPhone 18 Pro with the place card at half, full and scrolled halfway.
+- **How poses were changed:** DeviceHub's pose and rotate buttons take an accessibility press (`AXPress` on the button whose description is Open, Partially Open, Closed or Rotate Right, in the window titled with the simulator's name). That needs no focus, pointer or click, and works where a click on Rotate didn't.
+- **Still open:** the dashboard's "Collections" tile title truncates even at footnote size in the 320 pt card (inner portrait), which is tile density. Guidance and sign-in weren't re-shot.
 
 ## Android as built (24d, 2026-12-10)
 
@@ -1014,7 +1126,7 @@ Branch `feature/native-android-keyboard`. Design pass in `/tmp/parchment-native/
 - **24c · Pointer.** `HoverTooltip` (M3 `TooltipBox` + `PlainTooltip`) names layers, locate, zoom, compass and the keycap on hover, long-press and keyboard focus. Rows keep `clickable`'s hover layer.
   - **Row menus:** `RowMenuState` (`components/ui/RowMenu.kt`) opens a row's existing ⋯ `DropdownMenu` from the button, a long-press on the row, or a secondary click at the pointer, offset from the button. On collection, route, saved trip, canvas, bookmark, layer and layer group rows. Recents have no menu, so get none.
   - **Map:** MapLibre Android already zooms one level per wheel notch about the pointer (`MapGestureDetector.onGenericMotionEvent`, read in the fork's source); nothing added.
-  - **Trackpad scrolling** (Settings → Appearance → Map controls, branch `feature/android-pointer-gestures`): *Moves the map* (`pan`, the default, as macOS and ChromeOS) or *Zooms the map* (`zoom`, as the web's scroll zoom). Stored on the device as `trackpadScroll` in the map settings; the web has no such key, so it doesn't sync. iOS can share the keys `settings.mapSettings.controls.trackpadScroll` and `.trackpadScrollValues.pan` / `.zoom`. Shown when a mouse or trackpad is attached, with a hardware keyboard, on a medium or wider window, or on a laptop. The row is a stock M3 `ListItem` with a two-option `SingleChoiceSegmentedButtonRow`, default colours and metrics, under the Map controls section.
+  - **Trackpad scrolling**, now *Mouse and trackpad* covering the whole scheme (see the iOS 24c table; Classic's secondary and Ctrl drags turn and tilt) (Settings → Appearance → Map controls, branch `feature/android-pointer-gestures`): *Moves the map* (`pan`, the default, as macOS and ChromeOS) or *Zooms the map* (`zoom`, as the web's scroll zoom). Stored on the device as `trackpadScroll` in the map settings; the web has no such key, so it doesn't sync. iOS can share the keys `settings.mapSettings.controls.trackpadScroll` and `.trackpadScrollValues.pan` / `.zoom`. Shown when a mouse or trackpad is attached, with a hardware keyboard, on a medium or wider window, or on a laptop. The row is a stock M3 `ListItem` with a two-option `SingleChoiceSegmentedButtonRow`, default colours and metrics, under the Map controls section.
     - **Mapping** (`lib/map/PointerZoom.kt`, tested): a mouse wheel always zooms; a trackpad's two-finger scroll pans or zooms as set; pinch always zooms (MapLibre's scale gesture); click-and-drag always pans.
     - **Wheel rate:** `MapInputView.onGenericMotionEvent` takes `ACTION_SCROLL` from MapLibre, which zoomed a whole level per notch. It uses GL JS's curve, `log2(2 / (1 + e^(−|d|·rate)))` with a notch as 100 px: rate 1/450 for a wheel (about 0.15 levels a notch, proportional for high-resolution wheels, under a level per event however fast the spin) and 1/100 per dp for a trackpad. Each event moves the camera at once, so nothing queues to overshoot. Checked on a 2560 × 1600 emulator: 0.151 levels a notch, 0.85 for a 10-notch event (MapLibre's own handler zoomed 10), 0.04 for a quarter notch.
     - **Holding the point:** zoom about the centre, then `scrollBy` the coordinate that was under the pointer back to it. `CameraUpdateFactory.zoomBy(levels, Point)` re-centres on the point instead, so it isn't used. 3 notches in and 3 out returned the centre to 7 decimals. Off the globe, or past 85°, it zooms about the centre instead. Pointer zooms and pans count as user gestures, so they stop following your location.
@@ -1147,7 +1259,7 @@ Branch `feature/native-mac-laptops`; engine on the fork's `parchment/maccatalyst
 - **Map window** (`MacMapWindow`, `components/shell/MacWindow.swift`):
   - **Minimum:** 800 × 600, through `sizeRestrictions`.
   - **Toolbar** *(changed in the Mac design pass, see `docs/native/design-pass-ios.md` › Mac)*: only the system sidebar toggle. The map carries the account, map modes, location, zoom and the compass at its top trailing edge, as Maps on Mac.
-  - **Sidebar** *(replaces the card)*: `MacSidebarLayout`, a `NavigationSplitView` with the system sidebar (`MacSidebar`, a `.sidebar` list with search at the top) over a full-window map. Pages push in the sidebar column. Its visibility and width are saved per window; Catalyst draws it at UIKit's 320 pt default whatever width SwiftUI asks.
+  - **Sidebar** *(replaces the card)*: `MacSidebarLayout`, a `NavigationSplitView` with the system sidebar (`MacSidebar`, a `.sidebar` list with search at the top) over a full-window map. Pages push in the sidebar column. Its visibility and width (230 pt, Maps') are saved per window. Pages open in a floating glass pane beside it (`MacPagePane`; see `docs/native/design-pass-ios.md` › Mac: Maps parity).
   - **Restore:** the card's page (`WindowRestore`, tested: content pages only) and its height are saved with `@SceneStorage` and reopened when the window comes back.
 - **Pointer and trackpad:** `MapPointerGestures`: the wheel zooms 0.125 levels per detent about the pointer (`ScrollZoom`, measured: Catalyst animates one detent as about 100 pt of pans), ⌥-drag turns and ⇧-drag tilts. Two-finger scroll pans or zooms per Settings › Behavior › Trackpad scrolling (`PointerGestures`, synced as `app.map.pointerGestures`). Pinch and rotate come from MapLibre's own recognizers.
 - **Services that come for free:** notifications, Handoff (`PageHandoff`), Spotlight and the share extension build for the Mac.

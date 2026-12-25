@@ -251,7 +251,8 @@ class DirectionsStore(
         return serializeDirectionsQuery(
             DirectionsUrlState(
                 waypoints = s.filledStops.map { wp ->
-                    DirectionsUrlWaypoint(wp.point!!.lat, wp.point.lng, wp.place?.let(::getSearchResultName)?.ifEmpty { null }, shareableWaypointId(wp.place?.id))
+                    val point = wp.point!!
+                    DirectionsUrlWaypoint(point.lat, point.lng, wp.place?.let(::getSearchResultName)?.ifEmpty { null }, shareableWaypointId(wp.place?.id))
                 },
                 mode = s.selectedMode,
                 sort = s.sortOverride,

@@ -124,6 +124,20 @@ internal class MarkerRenderer(private val context: Context) {
         return bitmap
     }
 
+    /**
+     * A solid disc in [plate] with the glyph in [ink], [sizePx] across: an `ItemIcon` circle tile as a bitmap, or a badge
+     * when its outer [ringShare] of the radius is drawn in [ring].
+     */
+    fun disc(pack: String, icon: String, plate: Int, ink: Int, sizePx: Int, ring: Int = plate, ringShare: Float = 0f): Bitmap {
+        val (bitmap, canvas) = canvas(sizePx)
+        val c = sizePx / 2f
+        val inner = c * (1 - ringShare)
+        canvas.drawCircle(c, c, c, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ring })
+        canvas.drawCircle(c, c, inner, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = plate })
+        drawGlyph(canvas, pack, icon, c, 2 * inner * MARKER_GLYPH_RATIO, ink, "MapPin")
+        return bitmap
+    }
+
     /** The bare glyph a saved-place dot grows into. */
     fun glyph(pack: String, icon: String, color: String): Bitmap {
         val size = ceil(MARKER_IMAGE_SIZE * density).toInt()

@@ -15,30 +15,28 @@ struct CollectionsView: View {
 
     var body: some View {
         List {
-            if query.isEmpty {
-                FrequentPlacesRow()
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .listRowSeparator(.hidden)
-            }
-            ForEach(rows) { collection in
-                Button { router.push(.collection(id: collection.id)) } label: {
-                    CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions)
+            Group {
+                if query.isEmpty {
+                    FrequentPlacesRow()
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowSeparator(.hidden)
                 }
-                .buttonStyle(.plain)
-                .opensInNewWindow(.collection(id: collection.id))
+                ForEach(rows) { collection in
+                    CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions) {
+                        router.push(.collection(id: collection.id))
+                    }
+                    .opensInNewWindow(.collection(id: collection.id))
+                }
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.collections"))
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if store.hasShared { filterMenu }
-                LibrarySortMenu(sort: $sort)
-                Button("library.actions.newCollection", systemImage: "plus") { actions.create() }
-            }
-            SheetCloseRoom()
+        .pageBar(search: $query, prompt: "library.search.collections") {
+            if store.hasShared { filterMenu }
+            LibrarySortMenu(sort: $sort)
+            Button("library.actions.newCollection", systemImage: "plus") { actions.create() }
         }
         .collectionActions(actions)
         .task { await store.refresh() }

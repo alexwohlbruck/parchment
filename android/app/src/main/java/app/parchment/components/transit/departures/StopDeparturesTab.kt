@@ -10,12 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,7 +79,7 @@ fun StopDeparturesTab(
     val alerts = rememberTransitAlerts(query, now)
     val departures = remember(raw, alerts) { filterSkippedDepartures(raw, alerts.inEffect, listOf(info.stopId, info.parentStation)) }
     val (groups, stations) = rememberStopBoard(info, departures, now, format)
-    val countdowns = rememberDepartureCountdowns(info.name)
+    val countdowns = rememberDepartureCountdowns(info.name, info.at)
     val closedForToday = groups.isNotEmpty() && groups.all { group -> group.directions.all { it.departures.firstOrNull()?.dayLabel != null } }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,7 +107,7 @@ fun StopDeparturesTab(
                 }
             }
             if (info.hasMore == true && later.departures == null) {
-                OutlinedButton(onClick = onLoadLater, enabled = !later.loading, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = onLoadLater, enabled = !later.loading, modifier = Modifier.fillMaxWidth()) {
                     Text(if (later.loading) t("place.transit.loadingMore") else t("place.transit.showLaterDepartures"))
                 }
             }

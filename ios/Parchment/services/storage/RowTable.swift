@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import ParchmentKit
 
 /// A server row as an entity table keeps it: the JSON object as received, plus the indexed copies of its
 /// fields (`archived_at`, `updated_at`, …) the table sorts and filters by.

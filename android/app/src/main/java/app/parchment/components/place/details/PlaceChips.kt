@@ -56,8 +56,6 @@ fun BrandSeeAllChip(brand: PlaceBrand, onClick: () -> Unit, modifier: Modifier =
 fun NearbyCategories(categories: List<NearbyCategory>, onClick: (NearbyCategory) -> Unit, modifier: Modifier = Modifier) {
     if (categories.isEmpty()) return
     val t = rememberTranslate()
-    val palette by LocalAppContainer.current.categoryPaletteStore.palette.collectAsStateWithLifecycle()
-    val dark = LocalDarkTheme.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BlockHeader(t("place.nearby.findNearby", emptyMap()))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -65,18 +63,23 @@ fun NearbyCategories(categories: List<NearbyCategory>, onClick: (NearbyCategory)
                 AssistChip(
                     onClick = { onClick(category) },
                     label = { Text(category.name) },
-                    leadingIcon = {
-                        ItemIcon(
-                            category.icon ?: "MapPin",
-                            iconPack = if ((category.iconPack ?: "maki") == "maki") IconPack.Maki else IconPack.Lucide,
-                            customColor = palette.colorFor(category.iconCategory, dark),
-                            size = ItemIconSize.Xs,
-                            variant = ItemIconVariant.Solid,
-                            shape = ItemIconShape.Circle,
-                        )
-                    },
+                    leadingIcon = { CategoryChipIcon(category.icon, category.iconPack, category.iconCategory) },
                 )
             }
         }
     }
+}
+
+/** A category's icon on a circle in the category colour, as category chips lead with. */
+@Composable
+fun CategoryChipIcon(icon: String?, iconPack: String?, iconCategory: String?) {
+    val palette by LocalAppContainer.current.categoryPaletteStore.palette.collectAsStateWithLifecycle()
+    ItemIcon(
+        icon ?: "MapPin",
+        iconPack = if (icon == null || iconPack == "lucide") IconPack.Lucide else IconPack.Maki,
+        customColor = palette.colorFor(iconCategory, LocalDarkTheme.current),
+        size = ItemIconSize.Xs,
+        variant = ItemIconVariant.Solid,
+        shape = ItemIconShape.Circle,
+    )
 }

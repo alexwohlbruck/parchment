@@ -34,7 +34,7 @@ struct LinkWatchView: View {
 
     private var entry: some View {
         @Bindable var model = model
-        return Form {
+        return GroupedForm {
             Section {
                 TextField("watch.link.codeLabel", text: $model.code)
                     .font(.title3)
@@ -54,7 +54,7 @@ struct LinkWatchView: View {
     }
 
     private func confirmation(_ request: DeviceCodeRequest) -> some View {
-        Form {
+        GroupedForm {
             Section {
                 VStack(spacing: 8) {
                     Image(systemName: request.platform.systemImage)
@@ -88,26 +88,12 @@ struct LinkWatchView: View {
     private var toolbar: some ToolbarContent {
         switch model.phase {
         case .entering:
-            ToolbarItem(placement: .cancellationAction) {
-                Button("general.cancel") { router.home() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                if model.busy {
-                    ProgressView()
-                } else {
-                    Button("general.continue") { Task { await model.lookUp() } }
-                        .disabled(!model.complete)
-                }
-            }
+            CancelItem { router.home() }
+            ConfirmItem("general.continue", disabled: !model.complete, busy: model.busy) { Task { await model.lookUp() } }
         case .confirming:
-            ToolbarItem(placement: .cancellationAction) {
-                Button("general.cancel") { Task { await model.decline() } }
-                    .disabled(model.busy)
-            }
+            CancelItem(disabled: model.busy) { Task { await model.decline() } }
         case .done:
-            ToolbarItem(placement: .confirmationAction) {
-                Button("general.done") { router.home() }
-            }
+            ConfirmItem { router.home() }
         }
     }
 }

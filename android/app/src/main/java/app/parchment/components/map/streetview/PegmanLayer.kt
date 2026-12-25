@@ -38,15 +38,16 @@ internal fun PegmanEffect(state: MapCanvasState, mapView: MapView) {
     LaunchedEffect(marker, state.pegman) { marker.draw(state.pegman) }
 }
 
-private class PegmanMarker(private val map: MapLibreMap, private val parent: ViewGroup) {
+private class PegmanMarker(private val map: MapLibreMap, private val parent: MapView) {
     private val view = PegmanView(parent.context)
     private var pegman: Pegman? = null
     private var cone: List<LatLng> = emptyList()
-    private val follow = MapLibreMap.OnCameraMoveListener { place() }
+    /** Placed after each map frame is drawn rather than on camera moves, which arrive before the map draws them. */
+    private val follow = MapView.OnDidFinishRenderingFrameWithStatsListener { _, _ -> place() }
 
     init {
         parent.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        map.addOnCameraMoveListener(follow)
+        parent.addOnDidFinishRenderingFrameListener(follow)
     }
 
     fun draw(pegman: Pegman?) {
@@ -67,7 +68,7 @@ private class PegmanMarker(private val map: MapLibreMap, private val parent: Vie
     }
 
     fun remove() {
-        map.removeOnCameraMoveListener(follow)
+        parent.removeOnDidFinishRenderingFrameListener(follow)
         parent.removeView(view)
     }
 }

@@ -22,14 +22,10 @@ struct OfflineMapsView: View {
                 list
             }
         }
-        .navigationTitle("offlineMaps.title")
-        .toolbar {
+        .pageBar(title: Text("offlineMaps.title")) {
             if !store.regions.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("offlineMaps.create", systemImage: "plus") { router.push(.offlineMapsNew) }
-                }
+                Button("offlineMaps.create", systemImage: "plus") { router.push(.offlineMapsNew) }
             }
-            SheetCloseRoom()
         }
         .alert("offlineMaps.rename.title", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("offlineMaps.rename.title", text: $name)
@@ -57,18 +53,22 @@ struct OfflineMapsView: View {
 
     private var list: some View {
         List {
-            Section {
-                ForEach(store.regions) { region in
-                    RegionRow(region: region, actions: actions)
-                }
-            } footer: {
-                if store.usedBytes > 0 {
-                    Text(verbatim: t("offlineMaps.storage", ["used": FormatBytes.format(Double(store.usedBytes)),
-                                                            "free": FormatBytes.format(Double(store.freeBytes))]))
+            Group {
+                Section {
+                    ForEach(store.regions) { region in
+                        RegionRow(region: region, actions: actions)
+                    }
+                } footer: {
+                    if store.usedBytes > 0 {
+                        Text(verbatim: t("offlineMaps.storage", ["used": FormatBytes.format(Double(store.usedBytes)),
+                                                                "free": FormatBytes.format(Double(store.freeBytes))]))
+                    }
                 }
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 8, for: .scrollContent)
     }
@@ -80,7 +80,7 @@ struct OfflineMapsView: View {
             Text("offlineMaps.empty.description")
         } actions: {
             Button("offlineMaps.create") { router.push(.offlineMapsNew) }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .buttonBorderShape(.capsule)
         }
     }

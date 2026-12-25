@@ -7,7 +7,7 @@ struct DeveloperPage: View {
     @Bindable private var settings = DeveloperSettings.shared
 
     var body: some View {
-        Form {
+        GroupedForm {
             SettingsSection("settings.developer.gpxSimulator.title", id: "gpx-simulator") {
                 Toggle(isOn: $settings.simulateNavigation) {
                     SettingsItem(title: "settings.developer.gpxSimulator.simulateNavigation",
@@ -21,11 +21,18 @@ struct DeveloperPage: View {
                 .disabled(!settings.simulateNavigation)
             }
 
+            BuildingShadeSection()
+            BatteryRunSection()
+
             SettingsSection("settings.developer.info.title", id: "dev-info") {
                 SettingsItem(title: "settings.developer.info.modeTitle", description: "settings.developer.info.modeDescription",
                              systemImage: "hammer")
-                LabeledContent { Text(verbatim: "\(AppInfo.version) (\(Self.build))") } label: { Text(verbatim: AppInfo.name) }
-                LabeledContent { Text(verbatim: ServerStore.shared.selected.host() ?? "") } label: { Text("auth.signIn.server") }
+                LabeledContent { Text(verbatim: "\(AppInfo.version) (\(Self.build))") } label: {
+                    RowLabel(verbatim: AppInfo.name, icon: RowIcon(systemImage: "number"))
+                }
+                LabeledContent { Text(verbatim: ServerStore.shared.selected.host() ?? "") } label: {
+                    RowLabel("auth.signIn.server", systemImage: "server.rack")
+                }
             } footer: {
                 Text("settings.developer.info.description")
             }

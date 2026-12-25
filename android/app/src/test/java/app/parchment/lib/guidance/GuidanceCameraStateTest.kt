@@ -1,5 +1,6 @@
 package app.parchment.lib.guidance
 
+import app.parchment.lib.power.PowerSaver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

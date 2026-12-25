@@ -1,18 +1,18 @@
 package app.parchment.views.settings.pages
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -99,7 +99,7 @@ fun ConnectionsPage(route: Route.Connections, onNavigate: (Route) -> Unit, onBac
                         supporting = connectorUrl,
                         leading = { SettingsIcon(painterResource(R.drawable.ic_link)) },
                         trailing = {
-                            OutlinedButton(onClick = { copyText(context, connectorUrl, t("settings.connections.assistants.url.copied")) }) {
+                            FilledTonalButton(onClick = { copyText(context, connectorUrl, t("settings.connections.assistants.url.copied")) }) {
                                 Text(t("settings.auth.tokens.dialog.copy"))
                             }
                         },
@@ -115,7 +115,7 @@ fun ConnectionsPage(route: Route.Connections, onNavigate: (Route) -> Unit, onBac
                             supporting = t("settings.connections.assistants.askOff.description"),
                             leading = { SettingsIcon(painterResource(R.drawable.ic_contact_support)) },
                             trailing = {
-                                OutlinedButton(onClick = { onNavigate(Route.AskSettings()) }) { Text(t("settings.connections.assistants.askOff.action")) }
+                                FilledTonalButton(onClick = { onNavigate(Route.AskSettings()) }) { Text(t("settings.connections.assistants.askOff.action")) }
                             },
                         )
                         else -> null

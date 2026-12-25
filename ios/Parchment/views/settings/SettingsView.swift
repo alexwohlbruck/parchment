@@ -24,7 +24,7 @@ struct SettingsView: View {
     private var stack: some View {
         @Bindable var router = router
         return NavigationStack(path: $router.settingsPath) {
-            Form { rootContent }
+            GroupedForm { rootContent }
                 .modifier(RootChrome(query: $query, dismiss: dismiss))
                 .navigationDestination(for: AppRoute.self) { route in
                     SettingsRouteView(route: route)
@@ -32,22 +32,43 @@ struct SettingsView: View {
         }
     }
 
-    /// The root list beside the selected page, as iPadOS Settings; Account is selected on open (24b).
+    /// The root list beside the selected page, as iPadOS Settings and macOS System Settings; Account is selected on
+    /// open (24b). Both columns stay shown, and Close is the detail's last bar item, at the modal's top-trailing corner.
     private var split: some View {
-        NavigationSplitView {
-            List(selection: selection) { rootContent }
-                .listStyle(.insetGrouped)
-                .modifier(RootChrome(query: $query, dismiss: dismiss))
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            sidebar
+                .modifier(RootChrome(query: $query, dismiss: dismiss, closes: false))
+                .toolbar(removing: .sidebarToggle)
+                .navigationSplitViewColumnWidth(min: 200, ideal: Self.sidebarWidth, max: 280)
         } detail: {
             NavigationStack(path: detailPath) {
                 SettingsRouteView(route: selection.wrappedValue ?? .account())
+                    .modifier(DetailChrome())
                     .navigationDestination(for: AppRoute.self) { route in
-                        SettingsRouteView(route: route)
+                        SettingsRouteView(route: route).modifier(DetailChrome())
                     }
             }
             .id(selection.wrappedValue)
         }
         .navigationSplitViewStyle(.balanced)
+    }
+
+    /// System Settings' sidebar width.
+    private static let sidebarWidth: CGFloat = 230
+
+    @ViewBuilder
+    private var sidebar: some View {
+        if AppPlatform.isMac {
+            List(selection: selection) { rootContent }
+                .listStyle(.sidebar)
+                // The system's selection, as Finder and System Settings draw it, rather than the app's accent.
+                .tint(Color.accentColor)
+                .environment(\.defaultMinListRowHeight, 32)
+        } else {
+            List(selection: selection) { rootContent }
+                .listStyle(.insetGrouped)
+                .groupedList()
+        }
     }
 
     @ViewBuilder
@@ -80,8 +101,12 @@ struct SettingsView: View {
             Section {
                 ForEach(group.pages.filter { $0.route != .account() }, id: \.route) { page in
                     NavigationLink(value: page.route) {
-                        SettingsPageRow(title: Text(LocalizedStringKey(page.titleKey)), subtitle: subtitle(of: page),
-                                        systemImage: page.systemImage)
+                        if AppPlatform.isMac {
+                            Label(LocalizedStringKey(page.titleKey), systemImage: page.systemImage)
+                        } else {
+                            SettingsPageRow(title: Text(LocalizedStringKey(page.titleKey)), subtitle: subtitle(of: page),
+                                            systemImage: page.systemImage)
+                        }
                     }
                 }
             } header: {
@@ -107,9 +132,13 @@ struct SettingsView: View {
                         query = ""
                         router.open(entry.path)
                     } label: {
-                        let page = SettingsIndex.page(id: entry.pageId)
-                        SettingsPageRow(title: Text(verbatim: entry.title), subtitle: entry.subtitle,
-                                        systemImage: page?.systemImage ?? "gearshape")
+                        let systemImage = SettingsIndex.page(id: entry.pageId)?.systemImage ?? "gearshape"
+                        if AppPlatform.isMac {
+                            Label { Text(verbatim: entry.title) } icon: { Image(systemName: systemImage) }
+                                .help(Text(verbatim: entry.subtitle))
+                        } else {
+                            SettingsPageRow(title: Text(verbatim: entry.title), subtitle: entry.subtitle, systemImage: systemImage)
+                        }
                     }
                     .tint(.primary)
                 }
@@ -135,18 +164,21 @@ struct SettingsView: View {
     /// Shows a placeholder until the profile loads.
     private var profile: some View {
         let me = auth.me
-        return HStack(spacing: 14) {
-            Avatar(image: auth.picture, initials: me?.initials ?? "", size: 48)
-            VStack(alignment: .leading, spacing: 2) {
+        let compact = AppPlatform.isMac
+        return HStack(spacing: compact ? 8 : 14) {
+            Avatar(image: auth.picture, initials: me?.initials ?? "", size: compact ? 32 : 48)
+            VStack(alignment: .leading, spacing: compact ? 0 : 2) {
                 (me.map { Text(verbatim: $0.name) } ?? Text.skeleton(words: 2))
                     .font(.headline)
+                    .lineLimit(1)
                 (me.map { Text(verbatim: $0.email) } ?? Text.skeleton(words: 2))
-                    .font(.subheadline)
+                    .font(compact ? .caption : .subheadline)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             .redacted(reason: me == nil ? .placeholder : [])
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, compact ? 2 : 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(me.map { Text(verbatim: "\($0.name), \($0.email)") } ?? Text("settings.account.title"))
     }
@@ -156,6 +188,8 @@ struct SettingsView: View {
 private struct RootChrome: ViewModifier {
     @Binding var query: String
     var dismiss: DismissAction
+    /// The split view's sidebar leaves Close to the detail column.
+    var closes = true
 
     func body(content: Content) -> some View {
         content
@@ -164,11 +198,23 @@ private struct RootChrome: ViewModifier {
                         prompt: Text("settings.search.placeholder"))
             .toolbar {
                 // The Mac's Settings window closes from its title bar.
-                if !AppPlatform.isMac {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { dismiss() }
-                    }
+                if closes, !AppPlatform.isMac {
+                    CloseItem { dismiss() }
                 }
             }
+    }
+}
+
+/// A page in the split view's detail. On the Mac it reads as a System Settings pane: the title in the window's
+/// toolbar, and the window's background behind light grey platters.
+private struct DetailChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        if AppPlatform.isMac {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .surface(.glass)
+        } else {
+            content.sheetCloseToolbar()
+        }
     }
 }

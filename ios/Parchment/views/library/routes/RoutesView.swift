@@ -20,28 +20,22 @@ struct RoutesView: View {
     var body: some View {
         List {
             ForEach(rows) { route in
-                Button { router.push(.routeDetail(id: route.id)) } label: {
-                    RouteRow(route: route, actions: actions)
-                }
-                .buttonStyle(.plain)
-                .opensInNewWindow(.routeDetail(id: route.id))
+                RouteRow(route: route, actions: actions) { router.push(.routeDetail(id: route.id)) }
+                    .opensInNewWindow(.routeDetail(id: route.id))
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.routes"))
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                LibrarySortMenu(sort: $sort, fields: [.name, .updatedAt, .distance])
-                Menu {
-                    Button("library.routeImport.draw", systemImage: "pencil.and.scribble") { router.push(.routeBuilder) }
-                    Button("library.routeImport.action", systemImage: "square.and.arrow.down") { picking = true }
-                } label: {
-                    Label("library.actions.newRoute", systemImage: "plus")
-                }
+        .pageBar(search: $query, prompt: "library.search.routes") {
+            LibrarySortMenu(sort: $sort, fields: [.name, .updatedAt, .distance])
+            Menu {
+                Button("library.routeImport.draw", systemImage: "pencil.and.scribble") { router.push(.routeBuilder) }
+                Button("library.routeImport.action", systemImage: "square.and.arrow.down") { picking = true }
+            } label: {
+                Label("library.actions.newRoute", systemImage: "plus")
             }
-            SheetCloseRoom()
         }
         .routeActions(actions)
         .fileImporter(isPresented: $picking, allowedContentTypes: RouteImportSheet.types) { result in
@@ -90,7 +84,9 @@ struct RoutesView: View {
                         Label(String(localized: "library.empty.noRoutes"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                     } actions: {
                         Button("library.routeImport.draw") { router.push(.routeBuilder) }
-                            .buttonStyle(.borderedProminent)
+                            .actionButton(.primary)
+                        Button("library.routeImport.action", systemImage: "square.and.arrow.down") { picking = true }
+                            .buttonStyle(.borderless)
                     }
                 }
             } else if !query.isEmpty {

@@ -1,4 +1,5 @@
 import SwiftUI
+import ParchmentKit
 
 /// `StorageMeter.vue`: a 6 pt bar split by what each part of an area takes, with a wrapping legend.
 struct StorageMeter: View {

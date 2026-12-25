@@ -49,7 +49,7 @@ struct TimelineRangeBar: View {
     }
 }
 
-/// Health's D / W / M control: Today, This week, This month; none selected after a shift.
+/// Health's D / W / M control: Day, Week, Month; none selected after a shift.
 struct TimelinePresetPicker: View {
     let selected: TimelinePreset?
     var onSelect: (TimelinePreset) -> Void

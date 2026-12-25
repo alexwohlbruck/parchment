@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 
 private const val ACTION_END = "app.parchment.guidance.END"
 private const val ACTION_MUTE = "app.parchment.guidance.MUTE"
+private const val ACTION_DISMISSED = "app.parchment.guidance.DISMISSED"
 private const val UPDATE_GAP_MS = 1_000L
 
 /**
@@ -34,6 +35,12 @@ private const val UPDATE_GAP_MS = 1_000L
  */
 class GuidanceService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * The user swiped the notification away. From Android 14 that leaves the service in the foreground, so the session
+     * keeps going without it rather than reposting a Live Update they dismissed.
+     */
+    private var dismissed = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -46,8 +53,14 @@ class GuidanceService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_MUTE -> store.toggleMute()
+            ACTION_DISMISSED -> {
+                dismissed = true
+                if (!store.state.value.isActive) stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            null -> dismissed = false
         }
-        val notifications = GuidanceNotification(this, container.strings, container.appStore.unitSystem.value)
+        val notifications = GuidanceNotification(this, container.strings, container.appStore.unitSystem.value) { container.watchLink.hasWatch }
         try {
             ServiceCompat.startForeground(this, GuidanceNotification.ID, notifications.build(store.state.value, store.isMuted), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } catch (_: Exception) {
@@ -67,7 +80,7 @@ class GuidanceService : Service() {
             combine(store.state, container.navigationPreferencesStore.guidance) { state, _ -> notifications.content(state, store.isMuted) }
                 .distinctUntilChanged()
                 .collect { content ->
-                    if (!store.state.value.isActive) return@collect
+                    if (!store.state.value.isActive || dismissed) return@collect
                     manager.notify(GuidanceNotification.ID, notifications.build(content))
                     delay(UPDATE_GAP_MS)
                 }
@@ -111,5 +124,7 @@ class GuidanceService : Service() {
         fun endIntent(context: Context) = Intent(context, GuidanceService::class.java).setAction(ACTION_END)
 
         fun muteIntent(context: Context) = Intent(context, GuidanceService::class.java).setAction(ACTION_MUTE)
+
+        fun dismissedIntent(context: Context) = Intent(context, GuidanceService::class.java).setAction(ACTION_DISMISSED)
     }
 }

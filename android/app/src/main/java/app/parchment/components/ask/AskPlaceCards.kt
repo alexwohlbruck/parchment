@@ -1,5 +1,6 @@
 package app.parchment.components.ask
 
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +63,7 @@ fun AskDraftCards(drafts: List<Place>) {
 
 @Composable
 private fun PlaceCard(content: @Composable () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+    Surface(color = MaterialTheme.colorScheme.groupedContainer, shape = MaterialTheme.shapes.large) {
         Column { content() }
     }
 }

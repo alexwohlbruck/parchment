@@ -81,7 +81,10 @@ fun PublicRoute(route: Route.RoutePublic) {
                 item { Title(routeModeIcon(shown.mode), name, cssColor(getTravelModeColor(shown.mode))) }
                 item { StatsCard(shown, body) }
                 item {
-                    Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) { GpxButton(name, shown, body) }
+                    Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DirectionsButton(shown, body, t("library.publicRoute.directions"))
+                        GpxButton(name, shown, body)
+                    }
                 }
             }
         }

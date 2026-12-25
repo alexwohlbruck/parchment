@@ -12,6 +12,7 @@ import { attachHazards } from '../../services/directions/route-hazards.service'
 import { attachLanes } from '../../services/directions/route-lanes.service'
 import { estimateModes } from '../../services/directions/mode-estimates.service'
 import { ESTIMATE_MODES } from '../../lib/directions/mode-estimates'
+import { withElevationProfiles } from '../../lib/directions/elevation-profile'
 import { optionalAuth } from '../../middleware/auth.middleware'
 import {
   TripRequest,
@@ -113,6 +114,9 @@ const TripRequestSchema = t.Object({
   })),
   requestId: t.Optional(t.String()),
   timestamp: t.Optional(t.String()),
+  elevation: t.Optional(t.Boolean({
+    description: 'Add `elevationProfile` beside each trip: up to 200 heights along it, with its ascent and descent.',
+  })),
 })
 
 const EstimateModeSchema = t.UnionEnum(ESTIMATE_MODES)
@@ -200,7 +204,8 @@ app.post(
         }
       }
 
-      return await planTripFor(request, user?.id)
+      const plan = await planTripFor(request, user?.id)
+      return body.elevation ? withElevationProfiles(plan) : plan
     } catch (error) {
       logError('Multimodal trip planning error', error)
       throw new Error(
@@ -248,7 +253,11 @@ app.post(
         + 'direction; walking routes ignore it. A trip with transit legs may carry '
         + '`departureProfile`: for each catchable run of its first transit leg, when to leave, '
         + 'when it arrives through the connections on the stop boards, and the tightest '
-        + 'transfer. Runs stop where the boards end; `validUntil` is the last leave time covered.',
+        + 'transfer. Runs stop where the boards end; `validUntil` is the last leave time covered. '
+        + 'With `elevation: true`, each entry of `trips` gains `elevationProfile`: `distances` (metres '
+        + 'along the trip) and `elevations` (metres above sea level), at most 200 of each, and the '
+        + 'trip\'s `ascent` and `descent` in metres, not counting driving. It is absent when the '
+        + 'trip carries no heights, as a drive or transit ride alone does.',
       tags: ['Trip Planning'],
       responses: { 200: jsonResponse(tripPlanResponseSchema, 'Trip options, best first') },
     },

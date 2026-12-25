@@ -361,3 +361,17 @@ struct PlaceServiceTests {
         #expect(place.widgets != nil)
     }
 }
+
+struct WikimediaPhotoSizeTests {
+    @Test func resizesACommonsOriginal() {
+        let original = "https://upload.wikimedia.org/wikipedia/commons/b/b9/Aerial_view.jpg?utm_content=original"
+        #expect(PlaceDetails.sizedWikimediaURL(original) == "https://commons.wikimedia.org/wiki/Special:FilePath/Aerial_view.jpg?width=1280")
+    }
+
+    @Test func leavesThumbnailsAndOtherHostsAlone() {
+        let thumb = "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/A.jpg/960px-A.jpg"
+        let other = "https://images.test/wikipedia/commons/b/b9/A.jpg"
+        #expect(PlaceDetails.sizedWikimediaURL(thumb) == thumb)
+        #expect(PlaceDetails.sizedWikimediaURL(other) == other)
+    }
+}

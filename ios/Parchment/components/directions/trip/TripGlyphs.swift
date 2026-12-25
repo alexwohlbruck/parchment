@@ -69,10 +69,10 @@ struct WaypointNode: View {
                      customColor: CategoryPaletteStore.shared.color(SearchResults.category(place), dark: colorScheme == .dark),
                      shape: .circle)
                 .frame(width: size, height: size)
-                .background(Circle().fill(Color(.systemBackground)).padding(-2))
+                .background(Circle().fill(Color.knockout).padding(-2))
         } else {
             Circle()
-                .fill(Color(.systemBackground))
+                .fill(Color.knockout)
                 .strokeBorder(.primary.opacity(0.6), lineWidth: 2)
                 .frame(width: 16, height: 16)
                 .frame(width: size, height: size)

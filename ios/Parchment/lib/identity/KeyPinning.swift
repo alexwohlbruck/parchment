@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A friend's public keys as first seen (`FriendPin` in `key-pinning.ts`).
 nonisolated struct FriendPin: Equatable, Sendable {

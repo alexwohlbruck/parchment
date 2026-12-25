@@ -86,7 +86,7 @@ struct DuplicateList: View {
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     Button("quickEdit.editThisInstead", systemImage: "pencil") { edit(candidate) }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                         .controlSize(.small)
                 }
             }

@@ -18,15 +18,19 @@ struct AvatarPicker: View {
     var body: some View {
         VStack(spacing: 8) {
             if auth.me?.picture != nil {
+                // Catalyst draws a menu label's image as a template, so the photo stays outside the menu there.
+                if AppPlatform.isMac { avatar }
                 Menu {
                     Button("profilePhoto.change", systemImage: "camera") { picking = true }
                     Button("profilePhoto.remove", systemImage: "trash", role: .destructive, action: remove)
                 } label: {
                     VStack(spacing: 8) {
-                        avatar
+                        if !AppPlatform.isMac { avatar }
                         Text("profilePhoto.edit").font(.footnote)
                     }
                 }
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
             } else {
                 Button { picking = true } label: {
                     VStack(spacing: 8) {
@@ -135,14 +139,10 @@ struct AvatarCropSheet: View {
             .navigationTitle("profilePhoto.cropTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("profilePhoto.save") {
-                        if let jpeg = AvatarImage.jpeg(image, crop: crop, viewport: Self.viewport) { onUse(jpeg) }
-                        dismiss()
-                    }
+                CancelItem { dismiss() }
+                ConfirmItem("profilePhoto.save") {
+                    if let jpeg = AvatarImage.jpeg(image, crop: crop, viewport: Self.viewport) { onUse(jpeg) }
+                    dismiss()
                 }
             }
         }

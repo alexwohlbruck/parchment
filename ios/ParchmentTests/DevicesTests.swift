@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 @testable import Parchment
 @testable import ParchmentKit
 import Testing
@@ -40,6 +41,12 @@ struct DevicesTests {
         #expect(Devices.offer(devices: [this, view("pad", primary: true, seen: 25 * 3600)], sharing: true, now: now) == .quiet(name: "pad"))
         #expect(Devices.offer(devices: [this, view("pad", primary: true)], sharing: true, now: now) == nil)
         #expect(Devices.offer(devices: [view("this", current: true, primary: true)], sharing: true, now: now) == nil)
+    }
+
+    @Test func theFriendListNamesTheDeviceSharingTheLocation() {
+        #expect(Devices.sharedFrom([view("pad", primary: true)], loaded: false) == nil)
+        #expect(Devices.sharedFrom([view("this", current: true), view("pad", primary: true)], loaded: true) == "Shared from pad")
+        #expect(Devices.sharedFrom([view("this", current: true)], loaded: true) == "Your location isn't being shared from any device")
     }
 
     @Test func kindNamesAppleDevicesByProduct() {

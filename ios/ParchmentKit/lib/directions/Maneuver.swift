@@ -38,6 +38,12 @@ public nonisolated struct ManeuverGlyph: Equatable, Sendable {
     /// The way not taken at a fork, drawn faintly behind the arrow.
     public var faint: String?
     public var mirrored: Bool
+    /// Where a roundabout's exit number is centred, in the 24-unit box.
+    public var label = (x: 12.0, y: 10.0)
+
+    public static func == (a: ManeuverGlyph, b: ManeuverGlyph) -> Bool {
+        a.d == b.d && a.faint == b.faint && a.mirrored == b.mirrored && a.label == b.label
+    }
 }
 
 public nonisolated enum ManeuverIcon {
@@ -58,9 +64,43 @@ public nonisolated enum ManeuverIcon {
 
     private static let faint: [String: String] = ["keep-right": "M9 14.5V4"]
 
-    public static func glyph(_ kind: ManeuverKind) -> ManeuverGlyph {
-        let mirrored = kind == .left || kind.rawValue.hasSuffix("-left")
+    /// A roundabout drawn to its shape, else the kind's arrow; U-turns swing the way the traffic does.
+    public static func glyph(_ kind: ManeuverKind, roundabout: RoundaboutShape? = nil, drivingSide: DrivingSide = .right) -> ManeuverGlyph {
+        if kind == .roundabout, let roundabout { return self.roundabout(roundabout) }
+        let mirrored = kind == .left || kind.rawValue.hasSuffix("-left") || (kind == .uturn && drivingSide == .left)
         let key = kind == .left ? "right" : kind.rawValue.replacingOccurrences(of: "-left", with: "-right")
         return ManeuverGlyph(d: paths[key] ?? paths["straight"]!, faint: faint[key], mirrored: mirrored)
+    }
+
+    private static let roundaboutCenter = (x: 12.0, y: 11.0)
+    private static let ringRadius = 4.5
+    private static let armReach = 9.5
+    /// Exits are drawn no closer to the way in than this, so a U-turn's arm stays clear of the entry.
+    private static let widestExit = 150.0
+
+    /// The way in from the bottom, the part of the circle driven, and the exit arm with its head; the rest of the circle
+    /// faint. Right-hand traffic goes round anticlockwise.
+    static func roundabout(_ shape: RoundaboutShape) -> ManeuverGlyph {
+        let (cx, cy) = roundaboutCenter
+        let clockwise = shape.drivingSide == .left
+        var exit = Roundabouts.normalized(shape.exitAngle)
+        if abs(exit) > widestExit { exit = clockwise ? widestExit : -widestExit }
+        let radians = exit * .pi / 180
+        let (dx, dy) = (sin(radians), -cos(radians))
+        let ringExit = (x: cx + ringRadius * dx, y: cy + ringRadius * dy)
+        let tip = (x: cx + armReach * dx, y: cy + armReach * dy)
+        let swept = clockwise ? exit + 180 : 180 - exit
+        let large = swept > 180 ? 1 : 0
+        let sweep = clockwise ? 1 : 0
+        let head = 3.5, spread = 40 * Double.pi / 180
+        let back = atan2(-dy, -dx)
+        let wing = { (side: Double) in (x: tip.x + head * cos(back + side * spread), y: tip.y + head * sin(back + side * spread)) }
+        let (w1, w2) = (wing(1), wing(-1))
+        let f = { (v: Double) in String(format: "%.2f", v) }
+        let entry = cy + ringRadius
+        let d = "M\(f(cx)) 22V\(f(entry))A\(f(ringRadius)) \(f(ringRadius)) 0 \(large) \(sweep) \(f(ringExit.x)) \(f(ringExit.y))"
+            + "L\(f(tip.x)) \(f(tip.y))M\(f(w1.x)) \(f(w1.y))L\(f(tip.x)) \(f(tip.y))L\(f(w2.x)) \(f(w2.y))"
+        let ring = "M\(f(cx - ringRadius)) \(f(cy))a\(f(ringRadius)) \(f(ringRadius)) 0 1 0 \(f(2 * ringRadius)) 0a\(f(ringRadius)) \(f(ringRadius)) 0 1 0 \(f(-2 * ringRadius)) 0"
+        return ManeuverGlyph(d: d, faint: ring, mirrored: false, label: roundaboutCenter)
     }
 }

@@ -12,7 +12,7 @@ struct RolesPage: View {
     private let service = SettingsBackends.admin
 
     var body: some View {
-        List {
+        GroupedList {
             Section {
                 if roles.isEmpty { LoadStateRow(state: loadState, retry: load) }
                 ForEach(roles) { role in
@@ -28,7 +28,7 @@ struct RolesPage: View {
         .navigationTitle("settings.users.roles.title")
         .toolbar {
             if auth.permissions.contains(PermissionId.rolesCreate.rawValue) {
-                ToolbarItem(placement: .primaryAction) {
+                BarItem(placement: .primaryAction) {
                     Button("settings.users.roles.create", systemImage: "plus") { creating = true }
                 }
             }

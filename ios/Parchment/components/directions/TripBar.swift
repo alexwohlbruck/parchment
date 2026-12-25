@@ -11,7 +11,7 @@ struct TripBar: View {
     /// The live marker, in points from this bar's start; bullets keep clear of it and what lies past it is veiled.
     var marker: CGFloat? = nil
     /// What the bar sits on: fills the end rings and the veil.
-    var background = Color(.systemBackground)
+    var background = Color.knockout
 
     static let height: CGFloat = 28
 

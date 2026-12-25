@@ -239,11 +239,12 @@ internal class BoardingWatch(private val guidance: TransitGuidance) {
         if (run != null) retarget(watched, run)
     }
 
-    /** Keeps the ride estimate told where the rider's own run is, for as long as the feed places it. */
+    /** Keeps the ride estimate told where the rider's own run is and when it is due, for as long as the feed has it. */
     private fun followVehicle(watched: Watch) {
         if (watched.done && guidance.now() - watched.fetchedAt > REFRESH_MS && !watched.fetching) refresh(watched)
         val tripId = host.inputs.getOrNull(watched.segmentIndex)?.tripId
-        watched.set?.candidates?.firstOrNull { it.tripId == tripId }?.position?.let { guidance.observeRideVehicle(watched.segmentIndex, it) }
+        val set = watched.set ?: return
+        set.candidates.firstOrNull { it.tripId == tripId }?.let { guidance.observeRideVehicle(watched.segmentIndex, it, set.known) }
     }
 
     /** The rider's own pick of run for ride [segmentIndex], before boarding, with [early] when it lets them off before the planned stop. */

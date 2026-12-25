@@ -4,6 +4,8 @@ import { hslToHex, parseColorToHsl } from '@/lib/color/color-tint'
 import { BUILDINGS_SOURCE, FURNITURE_SOURCE, LANDMARK_SOURCE } from './detail-layers'
 import { GLOBE_RELIEF_SOURCE, GLOBE_SOURCE } from './globe-layers'
 import { INDOOR_SOURCE } from './indoor-layers'
+import { ROADS_ONLY_BACKGROUND, roadsOnlyLayers } from './roads-only'
+import { SOURCE } from './build'
 
 /** The raster map the watches draw (spec 31i): the charlotte look, glyph POIs, standard roads. */
 export const WATCH_VARIANTS = [
@@ -71,6 +73,26 @@ export function watchStyle(style: StyleSpecification, name: string): StyleSpecif
     .filter(l => l.type !== 'fill-extrusion' && l.type !== 'hillshade' && !('source' in l && DROPPED_SOURCES.has(l.source as string)))
     .map(watchLayer)
   return { ...rest, name, sources, layers } as StyleSpecification
+}
+
+/** The vector map Wear OS draws (spec 31i): the Extreme saver's grey roads on black, at the watch's label and road sizes. */
+export const WATCH_MONO = 'watch-mono'
+
+/**
+ * [flat], a dark {@link watchStyle}, as the Extreme battery saver draws it: roads and their labels only. Labels draw
+ * no icons, so the watch never fetches the sprite.
+ */
+export function watchMonoStyle(flat: StyleSpecification, name: string): StyleSpecification {
+  const { sprite: _sprite, ...rest } = flat
+  const layers = roadsOnlyLayers(flat.layers).map(withoutIcon)
+  return { ...rest, name, sources: { [SOURCE]: flat.sources[SOURCE] }, layers: [ROADS_ONLY_BACKGROUND, ...layers] }
+}
+
+function withoutIcon(layer: LayerSpecification): LayerSpecification {
+  if (layer.type !== 'symbol' || !layer.layout) return layer
+  const layout = Object.fromEntries(Object.entries(layer.layout).filter(([key]) => !key.startsWith('icon-')))
+  const paint = layer.paint && Object.fromEntries(Object.entries(layer.paint).filter(([key]) => !key.startsWith('icon-')))
+  return { ...layer, layout, ...(paint ? { paint } : {}) } as LayerSpecification
 }
 
 /** The hex the watch fills a tile with before it loads: the style's background at street zoom. */

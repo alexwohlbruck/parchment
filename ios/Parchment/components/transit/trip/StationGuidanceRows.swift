@@ -42,6 +42,20 @@ struct TransferChip: View {
         .padding(.vertical, 5)
         .background(Color(.tertiarySystemFill), in: .capsule)
         .accessibilityElement(children: .combine)
+        .modifier(EstimateHint(estimated: StationGuidance.isEstimate(transfer)))
+    }
+}
+
+/// `title` on the web: the pointer's tooltip, and spoken after the chip.
+private struct EstimateHint: ViewModifier {
+    let estimated: Bool
+
+    func body(content: Content) -> some View {
+        if estimated {
+            content.help("directions.station.estimated").accessibilityHint("directions.station.estimated")
+        } else {
+            content
+        }
     }
 }
 

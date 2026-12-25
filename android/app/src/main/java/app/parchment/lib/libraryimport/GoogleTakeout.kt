@@ -64,7 +64,7 @@ private fun ImportEntry.withLink(link: String?): ImportEntry {
 
 /** A saved list, `Saved/<list name>.csv` with Title, Note and URL columns. */
 private fun readListCsv(file: TakeoutFile): ImportList? {
-    val rows = parseDelimited(file.text.removePrefix("﻿"))
+    val rows = parseDelimited(file.text.removePrefix("\uFEFF"))
     val header = rows.firstOrNull()?.map { it.trim().lowercase() }.orEmpty()
     val title = header.indexOf("title").takeIf { it >= 0 } ?: return null
     val url = header.indexOf("url").takeIf { it >= 0 } ?: return null

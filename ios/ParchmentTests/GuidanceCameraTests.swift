@@ -1,11 +1,7 @@
 import Foundation
 import Testing
-#if canImport(Parchment)
 @testable import Parchment
 @testable import ParchmentKit
-#else
-@testable import GuidanceCore
-#endif
 
 /// The web's camera-framing, camera-gesture, framing-speed, frame-pacing and power-budget tests, and the route
 /// preview camera.

@@ -6,7 +6,7 @@ import ParchmentKit
 /// What street view asks of the map: move to an image, and draw the view cone.
 protocol StreetViewMap: AnyObject {
     func flyStreetView(to point: Coordinates)
-    func jumpStreetView(to point: Coordinates)
+    func jumpStreetView(to point: Coordinates, opening: Bool)
     func showPegman(_ pegman: Pegman?)
 }
 
@@ -204,7 +204,7 @@ final class StreetViewStore {
             image = next
             panorama = PanoramaImage(id: id, tier: 1, image: decoded, camera: Self.camera(next))
             phase = .shown
-            if let position = next.position { map?.jumpStreetView(to: position) }
+            if let position = next.position { map?.jumpStreetView(to: position, opening: first) }
             updatePegman()
             await loadSurroundings(next)
             if let url = next.thumb2048, url != tier1, let sharper = await Self.decode(try await service.bytes(url)), loadedId == id {

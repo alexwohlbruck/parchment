@@ -1,5 +1,6 @@
 import Testing
 @testable import Parchment
+import ParchmentKit
 
 private func voice(_ id: String, _ language: String, _ quality: VoiceQuality, name: String? = nil, systemDefault: Bool = false) -> DeviceVoice {
     DeviceVoice(id: id, name: name ?? id, language: language, quality: quality, isSystemDefault: systemDefault)

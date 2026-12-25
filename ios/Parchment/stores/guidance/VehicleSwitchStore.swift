@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Works out which run the rider actually boarded, retargets the ride to it, and asks when it can't tell
 /// (`useVehicleSwitch.ts`). Before boarding it says where the booked vehicle is and retimes the wait to it.
@@ -290,12 +291,12 @@ final class VehicleSwitchStore {
         if let candidate { Task { await retarget(watched, candidate) } }
     }
 
-    /// Keeps the ride estimate told where the rider's own run is, for as long as the feed places it.
+    /// Keeps the ride estimate told where the rider's own run is and when it is due, for as long as the feed has it.
     private func followVehicle(_ watched: Watch) {
         if watched.done, nowMs - watched.fetchedAt > Self.refreshMs, !watched.fetching { Task { await refresh(watched) } }
         let tripId = guidance.transitInputs[safe: watched.segmentIndex]?.tripId
-        if let position = watched.set?.candidates.first(where: { $0.tripId == tripId })?.position {
-            guidance.observeRideVehicle(segment: watched.segmentIndex, position: position.position, atMs: position.atMs)
+        if let set = watched.set, let run = set.candidates.first(where: { $0.tripId == tripId }) {
+            guidance.observeRideRun(segment: watched.segmentIndex, run: run, known: Set(set.known))
         }
     }
 }

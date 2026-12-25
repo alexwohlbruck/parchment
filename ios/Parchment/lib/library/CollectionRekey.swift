@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The request bodies that move a private collection to a new key (`collection-rotation.service.ts`) or between
 /// schemes (`collection-scheme-switch.service.ts`). Pure: the caller fetches the rows and sends the body. Every one

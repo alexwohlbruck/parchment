@@ -23,9 +23,59 @@ const val MANEUVER_FAINT_OPACITY = 0.3f
 
 data class ManeuverGlyph(val d: String, val faint: String? = null, val mirrored: Boolean)
 
-/** The path for a maneuver's arrow, any faint branch behind it, and whether it's drawn mirrored. */
-fun maneuverIcon(kind: ManeuverKind): ManeuverGlyph {
-    val mirrored = kind == ManeuverKind.Left || kind.id.endsWith("-left")
+/**
+ * The path for a maneuver's arrow, any faint branch behind it, and whether it's drawn mirrored. A U-turn swings across
+ * the road toward the middle: left where traffic keeps right, right where it keeps left.
+ */
+fun maneuverIcon(kind: ManeuverKind, drivingSide: DrivingSide = DrivingSide.Right): ManeuverGlyph {
+    val mirrored = kind == ManeuverKind.Left || kind.id.endsWith("-left") || (kind == ManeuverKind.UTurn && drivingSide == DrivingSide.Left)
     val key = if (kind == ManeuverKind.Left) "right" else kind.id.replace("-left", "-right")
     return ManeuverGlyph(PATHS[key] ?: PATHS.getValue("straight"), FAINT[key], mirrored)
 }
+
+/** The ring of [roundaboutIcon], where the exit number is written. */
+const val ROUNDABOUT_CENTER_X = 12f
+const val ROUNDABOUT_CENTER_Y = 10f
+private const val RING = 4.5
+private const val ARM = 9.5
+private const val HEAD = 3.2
+private const val HEAD_SPREAD = 40.0
+/** A full lap draws just short of the entry, so the arc stays an arc. */
+private const val MAX_SWEEP = 340.0
+
+/**
+ * A roundabout drawn as driven: in from the bottom, round the ring [exitAngle] degrees (clockwise where traffic keeps
+ * left), out along the exit arm to an arrowhead; the rest of the ring faint behind it.
+ */
+fun roundaboutIcon(exitAngle: Double, clockwise: Boolean): ManeuverGlyph {
+    val sweep = exitAngle.coerceIn(1.0, MAX_SWEEP)
+    val exitAt = if (clockwise) 180 + sweep else 180 - sweep
+    val entry = ringPoint(180.0, RING)
+    val leave = ringPoint(exitAt, RING)
+    val tip = ringPoint(exitAt, ARM)
+    val back = (exitAt + 180) % 360
+    val left = offset(tip, back - HEAD_SPREAD, HEAD)
+    val right = offset(tip, back + HEAD_SPREAD, HEAD)
+    val large = if (sweep > 180) 1 else 0
+    val sweepFlag = if (clockwise) 1 else 0
+    val d = "M12 22V${n(entry.second)}" +
+        "A$RING $RING 0 $large $sweepFlag ${n(leave.first)} ${n(leave.second)}" +
+        "L${n(tip.first)} ${n(tip.second)}" +
+        "M${n(left.first)} ${n(left.second)}L${n(tip.first)} ${n(tip.second)}L${n(right.first)} ${n(right.second)}"
+    val c = ROUNDABOUT_CENTER_Y
+    val ring = "M${n(ROUNDABOUT_CENTER_X - RING)} ${n(c.toDouble())}a$RING $RING 0 1 0 ${n(2 * RING)} 0a$RING $RING 0 1 0 ${n(-2 * RING)} 0"
+    return ManeuverGlyph(d, faint = ring, mirrored = false)
+}
+
+/** A point on a circle round the ring's centre, at compass [bearing] (0 up, 90 right) in the icon's y-down box. */
+private fun ringPoint(bearing: Double, radius: Double): Pair<Double, Double> {
+    val rad = Math.toRadians(bearing)
+    return (ROUNDABOUT_CENTER_X + radius * kotlin.math.sin(rad)) to (ROUNDABOUT_CENTER_Y - radius * kotlin.math.cos(rad))
+}
+
+private fun offset(from: Pair<Double, Double>, bearing: Double, length: Double): Pair<Double, Double> {
+    val rad = Math.toRadians(bearing)
+    return (from.first + length * kotlin.math.sin(rad)) to (from.second - length * kotlin.math.cos(rad))
+}
+
+private fun n(value: Double) = "%.2f".format(java.util.Locale.ROOT, value)

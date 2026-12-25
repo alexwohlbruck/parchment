@@ -33,7 +33,7 @@ Navigation should show where the user went and how to get back. A plain crossfad
 ### iOS implementation
 
 - **Zoom sources** live in `components/sheet/SheetZoom.swift`. A dashboard row (recent, frequent, search suggestion) marks itself with `sheetZoomSource` and sets `SheetZoom.sourceID`; the content sheet zooms out of it. A row inside the content sheet (search result, related place, collection bookmark, any `PlaceRow`) marks itself with `pushZoomSource` and registers the route it opens with `SheetZoom.push(_:from:)`; the pushed page zooms out of it and back into it on pop. With Reduce Motion both fall back to the system transition.
-- **The dashboard collapses after the presentation**, not after a delay: the content sheet reports `viewDidAppear` once it has finished presenting, and only then does the dashboard drop to peek.
+- **The dashboard collapses as the presentation begins**, alongside the zoom: the content sheet reports `viewWillAppear` once the zoom has taken its source's frame, and the dashboard drops to peek then. Waiting for `viewDidAppear` left both sheets on screen for about a second, because UIKit reports it long after the zoom ends.
 - **Photo viewer** zooms from its thumbnail (`zoomTransition`), with the same Reduce Motion fallback.
 - **Numbers** (travel times, durations, counts, library tab counts) use `.contentTransition(.numericText())`; **lists** that change under the user (search results, collections, bookmarks, recents) animate inserts and removals with `.smooth`; **symbols** change with `symbolEffect` (Save fills and bounces, the copy check bounces, Refresh turns, Locate fills).
 - **Disclosures** grow from the top inside their own row (`disclosureReveal`), clipped, with no edge move.

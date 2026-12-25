@@ -230,8 +230,8 @@ struct CarRouteTests {
     }
 
     @Test func viaIsTheLongestNamedRoad() {
-        #expect(CarRoutes.viaStreet(drive("a", seconds: 600, streets: [("Elm", 300), ("I-77", 9_000), ("Elm", 400)])) == "I-77")
-        #expect(CarRoutes.viaStreet(drive("b", seconds: 600, streets: [])) == nil)
+        #expect(RouteVia.street(drive("a", seconds: 600, streets: [("Elm", 300), ("I-77", 9_000), ("Elm", 400)])) == "I-77")
+        #expect(RouteVia.street(drive("b", seconds: 600, streets: [])) == nil)
     }
 
     @Test func choicesAreAtMostThreeDrivesFastestFirst() {
@@ -244,11 +244,189 @@ struct CarRouteTests {
         #expect(choices[0].comparison != choices[1].comparison)
     }
 
-    @Test func aDriveWithAWalkAtTheEndCountsButTransitDoesNot() {
+    @Test func choicesLeaveOutDrivesThatEndOnFoot() {
         let park = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("walking")])
-        let ride = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("transit")])
-        #expect(CarRoutes.isDrive(park))
-        #expect(!CarRoutes.isDrive(ride))
-        #expect(!CarRoutes.isDrive(GuidanceFixtures.trip([GuidanceFixtures.segment("walking")])))
+        #expect(CarRoutes.choices([park], metric: true).isEmpty)
+    }
+}
+
+struct CarTripsTests {
+    private let cafe = Coordinates(lat: 35.22714, lng: -80.84313)
+
+    private func segment(_ mode: String, to end: Coordinates? = nil, label: String? = nil) -> TimelineSegment {
+        var segment = GuidanceFixtures.segment(mode, geometry: [Coordinates(lat: 35.2, lng: -80.8), end ?? cafe])
+        segment.end = label.map { .object(["label": .string($0)]) }
+        return segment
+    }
+
+    @Test func onlyAllDrivingTripsAreCarTrips() {
+        #expect(CarTrips.isCarTrip([segment("driving"), segment("driving")]))
+        #expect(!CarTrips.isCarTrip([segment("driving"), segment("walking")]))
+        #expect(!CarTrips.isCarTrip([segment("walking"), segment("driving")]))
+        #expect(!CarTrips.isCarTrip([segment("transit")]))
+        #expect(!CarTrips.isCarTrip([segment("biking")]))
+        #expect(!CarTrips.isCarTrip([]))
+    }
+
+    @Test func guidanceComesBeforeAPreviewAndAPreviewBeforeDirections() {
+        let walk = [segment("walking")]
+        let drive = [segment("driving")]
+        #expect(CarTrips.phoneTrip(guiding: walk, previewing: drive, planned: drive) == CarTrips.PhoneTrip(source: .guidance, segments: walk))
+        #expect(CarTrips.phoneTrip(guiding: nil, previewing: walk, planned: drive) == CarTrips.PhoneTrip(source: .plan, segments: walk))
+        #expect(CarTrips.phoneTrip(guiding: [], previewing: nil, planned: drive) == CarTrips.PhoneTrip(source: .plan, segments: drive))
+        #expect(CarTrips.phoneTrip(guiding: nil, previewing: nil, planned: nil) == nil)
+    }
+
+    @Test func aNonCarTripOffersDrivingDirectionsToItsDestination() {
+        let trip = CarTrips.PhoneTrip(source: .guidance, segments: [segment("walking"), segment("transit", label: "Joe's Coffee")])
+        let offer = CarTrips.offer(trip, dismissed: [], unnamed: "your destination")
+        #expect(offer?.place.title == "Joe's Coffee")
+        #expect(offer?.place.coordinates == cafe)
+    }
+
+    @Test func aParkAndRideOffersTheWholeTripByCar() {
+        let trip = CarTrips.PhoneTrip(source: .plan, segments: [segment("driving"), segment("walking", label: "Stadium")])
+        #expect(CarTrips.offer(trip, dismissed: [], unnamed: "")?.place.title == "Stadium")
+    }
+
+    @Test func aCarTripOrNoTripOffersNothing() {
+        #expect(CarTrips.offer(CarTrips.PhoneTrip(source: .guidance, segments: [segment("driving")]), dismissed: [], unnamed: "") == nil)
+        #expect(CarTrips.offer(nil, dismissed: [], unnamed: "") == nil)
+    }
+
+    @Test func anUnnamedDestinationTakesTheFallback() {
+        let trip = CarTrips.PhoneTrip(source: .plan, segments: [segment("cycling")])
+        #expect(CarTrips.offer(trip, dismissed: [], unnamed: "your destination")?.place.title == "your destination")
+    }
+
+    @Test func aDismissalSticksForThatDestinationUntilGuidanceStarts() {
+        let planned = CarTrips.PhoneTrip(source: .plan, segments: [segment("walking")])
+        let key = CarTrips.offer(planned, dismissed: [], unnamed: "")!.key
+        #expect(CarTrips.offer(planned, dismissed: [key], unnamed: "") == nil)
+        #expect(CarTrips.offer(CarTrips.PhoneTrip(source: .guidance, segments: planned.segments), dismissed: [key], unnamed: "") != nil)
+        let elsewhere = CarTrips.PhoneTrip(source: .plan, segments: [segment("walking", to: Coordinates(lat: 36, lng: -81))])
+        #expect(CarTrips.offer(elsewhere, dismissed: [key], unnamed: "") != nil)
+    }
+
+    @Test func carRoutingDrivesToTheDoor() {
+        let routing = CarTrips.routing(.object(["useKnownParkingLocations": .bool(true), "avoidTolls": .bool(true)]))
+        #expect(routing["useKnownParkingLocations"] == .bool(false))
+        #expect(routing["useKnownVehicleLocations"] == .bool(false))
+        #expect(routing["avoidTolls"] == .bool(true))
+    }
+}
+
+struct CarCameraTests {
+    @Test func zoomStepsAddUpWithinBoundsAndResetForGuidance() {
+        var camera = CarCamera()
+        camera.zoom(by: 1)
+        camera.zoom(by: 1)
+        #expect(camera.zoomOffset == 2)
+        for _ in 0..<10 { camera.zoom(by: -1) }
+        #expect(camera.zoomOffset == CarCamera.zoomSteps.lowerBound)
+        camera.resetZoom()
+        #expect(camera.zoomOffset == 0)
+    }
+
+    @Test func idleFollowsHeadingUpUntilTheDriverPicksNorthUp() {
+        var camera = CarCamera()
+        #expect(camera.idleMode == .headingUp)
+        camera.toggleIdleView()
+        #expect(camera.idleMode == .northUp)
+        camera.toggleIdleView()
+        #expect(camera.idleMode == .headingUp)
+    }
+
+    @Test func zoomButtonsStayWhileOnlyTheViewButtonBecomesRecenter() {
+        #expect(CarCamera.buttons(following: true) == [.view, .pan, .zoomIn, .zoomOut])
+        #expect(CarCamera.buttons(following: false) == [.recenter, .pan, .zoomIn, .zoomOut])
+    }
+
+    @Test func theArrowsKeepZoomInTheTwoButtonsTheyLeave() {
+        #expect(CarCamera.buttons(following: false, panning: true) == [.zoomIn, .zoomOut])
+    }
+}
+
+struct CarGestureTests {
+    @Test func aDragMovesTheMapByEachChangeAgainstTheFinger() {
+        var drag = CarDrag()
+        drag.begin()
+        #expect(drag.update(CGPoint(x: 10, y: 0), at: 0) == CGVector(dx: -10, dy: 0))
+        #expect(drag.update(CGPoint(x: 30, y: -5), at: 0.016) == CGVector(dx: -20, dy: 5))
+    }
+
+    @Test func aDragWithNoBeginStillMovesFromItsFirstUpdate() {
+        var drag = CarDrag()
+        #expect(drag.update(CGPoint(x: 0, y: 12), at: 5) == CGVector(dx: 0, dy: -12))
+        #expect(drag.update(CGPoint(x: 0, y: 20), at: 5.016) == CGVector(dx: 0, dy: -8))
+    }
+
+    @Test func withNoBeginOrEndANewDragStartsWhenTheTranslationRestarts() {
+        var drag = CarDrag()
+        _ = drag.update(CGPoint(x: 200, y: 0), at: 1)
+        #expect(drag.update(CGPoint(x: 5, y: 0), at: 2) == CGVector(dx: -5, dy: 0))
+    }
+
+    @Test func aFingerHeldStillMidDragDoesNotJump() {
+        var drag = CarDrag()
+        drag.begin()
+        _ = drag.update(CGPoint(x: 200, y: 0), at: 1)
+        #expect(drag.update(CGPoint(x: 205, y: 0), at: 3) == CGVector(dx: -5, dy: 0))
+
+        var unannounced = CarDrag()
+        _ = unannounced.update(CGPoint(x: 200, y: 0), at: 1)
+        #expect(unannounced.update(CGPoint(x: 205, y: 0), at: 3) == CGVector(dx: -5, dy: 0))
+    }
+
+    @Test func aPinchZoomsByTheChangeInItsScale() {
+        var pinch = CarPinch()
+        pinch.begin()
+        #expect(pinch.update(scale: 2, at: 0) == 1)
+        #expect(pinch.update(scale: 4, at: 0.016) == 1)
+        pinch.end()
+        #expect(pinch.update(scale: 0.5, at: 0.05) == -1)
+    }
+
+    @Test func aFlingCoastsTheWayTheFingerWentAndSlowsToAStop() {
+        var fling = CarFling(velocity: CGPoint(x: 1000, y: 0))!
+        let first = fling.step(1.0 / 60)
+        #expect(first.dx < 0 && first.dy == 0)
+        var travelled = -first.dx
+        var frames = 1
+        while fling.isMoving {
+            let step = fling.step(1.0 / 60)
+            #expect(-step.dx < -first.dx)
+            travelled -= step.dx
+            frames += 1
+        }
+        #expect(abs(travelled - (1000 - CarFling.stopSpeed) / -log(CarFling.decay)) < 2)
+        #expect(frames < 200)
+    }
+
+    @Test func aSlowReleaseDoesNotCoastAndAWildOneIsCapped() {
+        #expect(CarFling(velocity: CGPoint(x: 20, y: 20)) == nil)
+        let capped = CarFling(velocity: CGPoint(x: 0, y: 50000))!
+        #expect(abs(capped.velocity.dy - CarFling.maxSpeed) < 0.001)
+    }
+}
+
+struct SpeedReadoutTests {
+    private let driving = ModeProfile.of("driving")
+
+    @Test func showsWhatTheSettingAsksFor() {
+        let both = SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .both, metric: true)
+        #expect(both == SpeedReadout(limit: 80, current: 72))
+        #expect(SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .limit, metric: true) == SpeedReadout(limit: 80, current: nil))
+        #expect(SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .speedometer, metric: true) == SpeedReadout(limit: nil, current: 72))
+        #expect(SpeedReadout.of(limitKmh: 80, speed: 20, profile: driving, display: .none, metric: true) == nil)
+    }
+
+    @Test func withNoLimitKnownOnlyTheSpeedShowsInTheUsersUnits() {
+        #expect(SpeedReadout.of(limitKmh: nil, speed: 13.4, profile: driving, display: .both, metric: false) == SpeedReadout(limit: nil, current: 30))
+    }
+
+    @Test func speedingComparesAgainstTheShownLimit() {
+        #expect(SpeedReadout(limit: 50, current: 56).speeding == .farOver)
+        #expect(SpeedReadout(limit: nil, current: 90).speeding == .under)
     }
 }

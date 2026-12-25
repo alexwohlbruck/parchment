@@ -3,8 +3,6 @@ import SwiftUI
 
 /// Where the account is signed in, each session removable, as the web's `SessionList.vue`.
 struct SessionList: View {
-    private enum LoadState { case loading, loaded, failed }
-
     @State private var sessions: [SessionSummary] = []
     @State private var loadState = LoadState.loading
     @State private var pendingSignOut: SessionSummary?
@@ -14,10 +12,10 @@ struct SessionList: View {
     private let service = AuthService()
 
     var body: some View {
-        List {
+        GroupedList {
             Section {
                 if sessions.isEmpty {
-                    placeholder
+                    LoadStateRow(state: loadState, retry: load)
                 } else {
                     ForEach(sessions) { session in
                         row(for: session)
@@ -52,30 +50,11 @@ struct SessionList: View {
         .alert("settings.auth.sessions.signOutOthersFailed", isPresented: $othersFailed) {}
     }
 
-    @ViewBuilder
-    private var placeholder: some View {
-        switch loadState {
-        case .loading:
-            ProgressView().frame(maxWidth: .infinity)
-        case .failed:
-            HStack {
-                Label("auth.server.status.unreachable", systemImage: "wifi.exclamationmark")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("offline.sync.retryAction") { Task { await load() } }
-            }
-        case .loaded:
-            EmptyView()
-        }
-    }
-
     private func row(for session: SessionSummary) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            label(of: session)
-            details(of: session)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
+        let title = SessionLabel.watchLabel(platform: session.platform, model: session.model).map { Text(verbatim: $0) } ?? label(of: session)
+        let readsPrivate = session.keyScope == "watch-read" ? Text(verbatim: "\n") + Text("settings.auth.sessions.canReadPrivate") : Text(verbatim: "")
+        return RowLabel(title, subtitle: details(of: session) + readsPrivate,
+                        icon: RowIcon(systemImage: SessionLabel.symbol(platform: session.platform, userAgent: session.userAgent)))
         .swipeActions {
             Button(role: .destructive) {
                 pendingSignOut = session
@@ -121,6 +100,7 @@ struct SessionList: View {
     }
 
     private func names(of session: SessionSummary) -> (browser: String, os: String) {
+        if let watch = SessionLabel.watchName(platform: session.platform) { return ("Parchment", watch) }
         let parts = SessionLabel.parse(session.userAgent)
         return (parts.client ?? String(localized: "settings.auth.sessions.thisBrowser"),
                 parts.os ?? String(localized: "settings.auth.sessions.thisDeviceFallback"))

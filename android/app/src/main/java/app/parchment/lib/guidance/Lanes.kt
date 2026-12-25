@@ -45,27 +45,6 @@ private const val SAME_LANE_METERS = 1.6
 private const val ROW_DEPTH_METERS = 6.0
 private const val ROW_HEADING_DEG = 10.0
 
-/**
- * The arrows a maneuver can use, best first: a lane leads on when it has an arrow from the first group any lane has. A
- * bend onto the road ahead uses the through lanes, not the ones turning off.
- */
-fun laneArrowTiers(kind: ManeuverKind): List<List<String>> = when (kind) {
-    ManeuverKind.Left, ManeuverKind.SharpLeft -> listOf(listOf("left"))
-    ManeuverKind.Right, ManeuverKind.SharpRight -> listOf(listOf("right"))
-    ManeuverKind.SlightLeft -> listOf(listOf("slight-left"), listOf("through"), listOf("left"))
-    ManeuverKind.SlightRight -> listOf(listOf("slight-right"), listOf("through"), listOf("right"))
-    ManeuverKind.KeepLeft -> listOf(listOf("slight-left", "left"), listOf("through"))
-    ManeuverKind.KeepRight -> listOf(listOf("slight-right", "right"), listOf("through"))
-    ManeuverKind.UTurn -> listOf(listOf("uturn", "left"))
-    else -> listOf(listOf("through"))
-}
-
-/** The arrows of a lane that the best group it shares with the maneuver names. */
-fun arrowsUsed(arrows: List<String>, kind: ManeuverKind): List<String> {
-    val tier = laneArrowTiers(kind).firstOrNull { t -> arrows.any { it in t } } ?: return emptyList()
-    return arrows.filter { it in tier }
-}
-
 private class Placed(val glyph: RoadGlyph, val arrows: List<String>, val along: Double, val across: Double)
 
 /** Metres along and across the approach heading, right positive. */

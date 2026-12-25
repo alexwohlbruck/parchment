@@ -28,7 +28,7 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
             let window = CGSize(width: proxy.size.width + safe.leading + safe.trailing, height: proxy.size.height + safe.top + safe.bottom)
             let width = GuidanceDash.contentWidth(window: window.width, safeLeading: safe.leading)
             let columnTrailing = GuidanceDash.columnWidth(window: window.width) - safe.leading
-            let roomy = GuidanceDash.isRoomy(height: window.height)
+            let roomy = GuidanceDash.isRoomy(height: window.height) && !AppPlatform.isMac
             ZStack(alignment: .topLeading) {
                 Color.clear
                 banner
@@ -60,14 +60,14 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
     }
 
     private func height(window: CGFloat, safeBottom: CGFloat) -> CGFloat {
-        guard !panels.isPeeking else { return GuidanceSheet.peek }
+        guard !panels.isPeeking else { return panels.dashPeek }
         let mapPanel = panels.path.contains { [.search, .parking, .docks].contains($0) }
         return GuidanceDash.expandedHeight(window: window, ceiling: ceiling, safeBottom: safeBottom, mapPanel: mapPanel)
     }
 
     private func card(width: CGFloat, height: CGFloat) -> some View {
         sheet
-            .frame(width: width, height: max(GuidanceSheet.peek, height - dragOffset), alignment: .top)
+            .frame(width: width, height: max(panels.dashPeek, height - dragOffset), alignment: .top)
             .background { background }
             .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
             .overlay(alignment: .top) { grabber }
@@ -80,10 +80,9 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
     @ViewBuilder
     private var background: some View {
         if reduceTransparency {
-            Color(uiColor: .systemBackground)
+            Surface.opaque.page
         } else {
-            Color.clear.glassEffect(.regular.tint(Color(uiColor: .systemBackground).opacity(0.7)),
-                                    in: .rect(cornerRadius: Self.corner, style: .continuous))
+            Color.clear.glassEffect(.regular, in: .rect(cornerRadius: Self.corner, style: .continuous))
         }
     }
 

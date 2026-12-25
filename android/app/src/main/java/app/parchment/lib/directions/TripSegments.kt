@@ -13,12 +13,6 @@ import kotlinx.serialization.json.put
 
 // A trip's segments as each pure helper reads them, and the trip as the snapshot endpoint stores it.
 
-private val TimelineSegment.isShared get() = sharedMobilityDetails != null
-
-fun TimelineSegment.typeSegment() = TripTypeSegment(mode, duration, waitSeconds, routeType, sharedVehicleType, isShared)
-
-fun TripOption.typeSegments() = segments.map { it.typeSegment() }
-
 fun TripOption.signatureSegments() = segments.map { SignatureSegment(it.mode, it.lineName, it.ownership, it.sharedVehicleType, it.isShared) }
 
 fun TripOption.chipSegments() = segments.map { ChipSegment(it.mode, it.duration, it.waitSeconds, it.routeType, it.lineName, it.lineColor, it.lineTextColor) }

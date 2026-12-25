@@ -32,8 +32,10 @@ final class CanvasMapStore {
     var publicCanvas: CanvasRenderPlan.Canvas?
     /// Set while a public canvas is open: a tap on one of its marks or features; nil leaves the tap to the map.
     @ObservationIgnored var onPublicTap: ((CanvasTap) -> Void)?
-    /// The tool bar's height over the map while it shows, which the map's controls rise above.
-    var toolbarHeight: CGFloat = 0
+    /// The tool bar's height over the map while it shows, which Add point and the attribution rise above.
+    var toolbarHeight: CGFloat = 0 {
+        didSet { if toolbarHeight != oldValue { MapStore.shared.engine?.updateAttribution() } }
+    }
     /// The open editor, whose tools and handles the map's drawing layer serves.
     var editing: CanvasEditorStore?
     /// Set while the editor is open: a tap belongs to the canvas, never a POI.

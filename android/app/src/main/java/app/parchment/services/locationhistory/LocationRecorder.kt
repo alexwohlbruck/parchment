@@ -182,6 +182,7 @@ class LocationRecorder(private val context: Context, private val deviceId: () ->
         if (config.effectiveMode != RecordingMode.Routes) stopRoute()
     }
 
+    @SuppressLint("MissingPermission")
     private fun unregister() {
         stopRoute()
         runCatching { activityClient.removeActivityTransitionUpdates(RecordingReceiver.intent(context, RecordingReceiver.ACTION_TRANSITION)) }

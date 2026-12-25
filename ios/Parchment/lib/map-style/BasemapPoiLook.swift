@@ -1,8 +1,9 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `lib/map/style/basemap-poi-look.ts`: the lettering of the style's first labelled POI badge layer, so a
 /// search result's label matches the basemap POI under it.
-nonisolated struct BasemapPoiLook: Equatable {
+nonisolated struct BasemapPoiLook: Equatable, Sendable {
     var layout: [String: JSONValue]
     var paint: [String: JSONValue]
 
@@ -22,26 +23,28 @@ nonisolated struct BasemapPoiLook: Equatable {
         "text-anchor": .string("top"),
     ]
 
-    static func resolve(layers: [JSONValue]) -> BasemapPoiLook? {
-        for case .object(let layer) in layers {
-            guard case .string("symbol")? = layer["type"], case .string(let id)? = layer["id"],
-                  id != poiDotsLayer, id != buildingLabelsLayer
-            else { continue }
-            let isPoi = layer["source-layer"] == .string("poi") || layer["source"] == .string(raisedPoiSource)
-            guard isPoi, case .object(let layout)? = layer["layout"], layout["text-field"] != nil else { continue }
-            let paint: [String: JSONValue] = if case .object(let paint)? = layer["paint"] { paint } else { [:] }
-            return BasemapPoiLook(layout: layout.filter { !ownKeys.contains($0.key) }, paint: paint.filter { !ownKeys.contains($0.key) })
+    /// A style layer as far as the look needs it: only a labelled POI symbol layer decodes its layout and paint.
+    struct Layer: Decodable, Sendable {
+        var look: BasemapPoiLook?
+
+        private enum Key: String, CodingKey {
+            case id, type, source, sourceLayer = "source-layer", layout, paint
         }
-        return nil
+
+        init(from decoder: Decoder) throws {
+            let layer = try decoder.container(keyedBy: Key.self)
+            guard (try? layer.decode(String.self, forKey: .type)) == "symbol",
+                  let id = try? layer.decode(String.self, forKey: .id), id != poiDotsLayer, id != buildingLabelsLayer,
+                  (try? layer.decode(String.self, forKey: .sourceLayer)) == "poi" || (try? layer.decode(String.self, forKey: .source)) == raisedPoiSource,
+                  let layout = try? layer.decode([String: JSONValue].self, forKey: .layout), layout["text-field"] != nil
+            else { return }
+            let paint = (try? layer.decode([String: JSONValue].self, forKey: .paint)) ?? [:]
+            look = BasemapPoiLook(layout: layout.filter { !ownKeys.contains($0.key) }, paint: paint.filter { !ownKeys.contains($0.key) })
+        }
     }
 
-    /// From a style document's JSON text.
-    static func resolve(styleJSON: String?) -> BasemapPoiLook? {
-        guard let data = styleJSON?.data(using: .utf8),
-              case .object(let style)? = try? JSONDecoder().decode(JSONValue.self, from: data),
-              case .array(let layers)? = style["layers"]
-        else { return nil }
-        return resolve(layers: layers)
+    static func resolve(layers: [Layer]) -> BasemapPoiLook? {
+        layers.lazy.compactMap(\.look).first
     }
 }
 

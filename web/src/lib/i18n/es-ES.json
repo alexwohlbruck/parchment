@@ -43,7 +43,7 @@
     "open": "Abrir",
     "remove": "Quitar",
     "more": "Más",
-    "loading": "Cargando...",
+    "loading": "Cargando…",
     "dateAdded": "Fecha añadida",
     "lastModified": "Última modificación",
     "lastSeen": "Visto por última vez",
@@ -208,9 +208,9 @@
   },
   "palette": {
     "placeholder": {
-      "default": "Buscar cerca...",
-      "command": "Ejecutar comando...",
-      "argument": "Buscar un elemento..."
+      "default": "Buscar cerca…",
+      "command": "Ejecutar comando…",
+      "argument": "Buscar un elemento…"
     },
     "footer": {
       "moveUpDown": "Mover arriba/abajo",
@@ -656,16 +656,22 @@
       "mapInfo": "Información del mapa",
       "swapViews": "Intercambiar vistas",
       "locate": "Mostrar mi ubicación",
+      "showSidebar": "Mostrar barra lateral",
+      "hideSidebar": "Ocultar barra lateral",
       "panNorth": "Mover al norte",
       "panSouth": "Mover al sur",
       "panEast": "Mover al este",
-      "panWest": "Mover al oeste"
+      "panWest": "Mover al oeste",
+      "show3d": "3D",
+      "show2d": "2D",
+      "tilt3d": "Ver en 3D",
+      "flatten": "Ver en 2D"
     },
     "contextMenu": {
       "edit": "Editar mapa",
       "viewIn": "Ver en",
       "copyLocation": "Copiar ubicación",
-      "loadingAddress": "Cargando dirección...",
+      "loadingAddress": "Cargando dirección…",
       "measure": "Medir",
       "dropPin": "Colocar un marcador"
     },
@@ -1103,6 +1109,7 @@
     "planRoute": "Planificar ruta",
     "to": "A",
     "from": "Desde",
+    "fromPlace": "Desde {place}",
     "currentLocation": "Ubicación actual",
     "useCurrentLocation": "Usar tu ubicación actual",
     "addStop": "Añadir parada",
@@ -1181,7 +1188,8 @@
         "avoidHighways": "Evitar autopistas",
         "tolls": "Peajes",
         "avoidTolls": "Evitar peajes",
-        "hov": "Preferir carriles VAO"
+        "hov": "Preferir carriles VAO",
+        "avoidFerries": "Evitar ferris"
       },
       "hints": {
         "safetyVsSpeed": {
@@ -1544,8 +1552,8 @@
     },
     "title": "Biblioteca",
     "search": {
-      "bookmarks": "Buscar marcadores...",
-      "collections": "Buscar colecciones...",
+      "bookmarks": "Buscar marcadores…",
+      "collections": "Buscar colecciones…",
       "routes": "Buscar rutas…",
       "trips": "Buscar viajes…"
     },
@@ -1565,7 +1573,7 @@
     "actions": {
       "addToCollection": "Añadir a colección",
       "createNewCollection": "Crear nueva colección",
-      "searchCollections": "Buscar colecciones...",
+      "searchCollections": "Buscar colecciones…",
       "removeFromCollection": "Eliminar de la colección",
       "removedFromCollectionSuccess": "Eliminado de la colección",
       "addedToCollection": "Añadido a {collection}",
@@ -1687,7 +1695,7 @@
       "custom": "Personalizado"
     },
     "loading": {
-      "collection": "Cargando colección..."
+      "collection": "Cargando colección…"
     },
     "privacy": {
       "label": "Privacidad",
@@ -1933,6 +1941,11 @@
     "today": "Hoy",
     "thisWeek": "Esta semana",
     "thisMonth": "Este mes",
+    "range": {
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes"
+    },
     "noEvents": "No hay historial de ubicación para este rango",
     "loadFailed": "No se pudo cargar la cronología",
     "unnamedStop": "Ubicación sin nombre",
@@ -2237,6 +2250,10 @@
       "notificationGeneric": "Un amigo ha consultado tu ubicación",
       "summary": "{n} amigos han consultado tu ubicación",
       "channel": "Consultas de ubicación"
+    },
+    "arrival": {
+      "onTheWay": "{name} va de camino y llega a las {time}",
+      "arrived": "{name} ha llegado"
     }
   },
   "dashboard": {
@@ -2346,7 +2363,10 @@
           "downloading": "Descargando voces naturales…",
           "failed": "No se pudo descargar. Toca para reintentar"
         }
-      }
+      },
+      "liveUpdates": "Actualizaciones en directo",
+      "liveUpdatesOff": "Desactivadas · el siguiente giro no aparecerá en la barra de estado",
+      "liveUpdatesTurnOn": "Activar"
     },
     "exitShort": "Terminar",
     "banner": {
@@ -2967,16 +2987,6 @@
     "ahead": {
       "title": "En la ruta",
       "placeholder": "Buscar en la ruta",
-      "categories": {
-        "fuel": "Gasolina",
-        "charging": "Carga eléctrica",
-        "coffee": "Café",
-        "food": "Comida",
-        "restrooms": "Baños",
-        "parking": "Estacionamiento",
-        "water": "Agua",
-        "bikeRepair": "Taller de bicis"
-      },
       "detour": "+{duration}",
       "onTheWay": "De camino",
       "ahead": "a {distance}",
@@ -3169,7 +3179,8 @@
       "alertChannel": {
         "name": "Avisos para bajarte",
         "description": "Cuándo bajarte mientras viajas en transporte público"
-      }
+      },
+      "findingRoute": "Buscando ruta…"
     },
     "car": {
       "places": "Lugares",
@@ -3181,6 +3192,10 @@
         "libraryLocked": "Desbloquea tu biblioteca en tu teléfono para ver tus lugares"
       },
       "offlineResults": "Lugares de tus zonas guardadas",
+      "search": {
+        "failed": "No se puede buscar ahora",
+        "offlineEmpty": "Nada coincide en tus zonas guardadas"
+      },
       "preview": {
         "fastest": "La más rápida",
         "offline": "Las indicaciones en coche necesitan conexión"
@@ -3189,18 +3204,18 @@
         "location": "Permite la ubicación en tu teléfono para empezar",
         "precise": "Activa la ubicación precisa en tu teléfono para empezar"
       },
-      "handoff": {
-        "phone": "Sigue en tu teléfono"
-      },
-      "phoneOnly": {
-        "walking": "Las indicaciones a pie están en tu teléfono",
-        "cycling": "Las indicaciones en bici están en tu teléfono",
-        "transit": "Las indicaciones en transporte público están en tu teléfono"
+      "replan": {
+        "title": "Obtén indicaciones en coche a {place}",
+        "unnamed": "tu destino",
+        "accept": "Ir en coche",
+        "dismiss": "Ahora no"
       },
       "offline": {
         "reroute": "No se puede recalcular sin conexión"
       },
-      "stoppedForOther": "Las indicaciones se detuvieron porque otra app empezó a navegar"
+      "stoppedForOther": "Las indicaciones se detuvieron porque otra app empezó a navegar",
+      "routeOptions": "Opciones de ruta",
+      "overview": "Vista general de la ruta"
     },
     "otherWindow": {
       "title": "Ya estás navegando en otra ventana",
@@ -3749,6 +3764,9 @@
       "clear": "Borrar",
       "apply": "Aplicar",
       "notListed": "Horario no indicado"
+    },
+    "categories": {
+      "trails": "Senderos"
     }
   },
   "settings": {
@@ -3805,7 +3823,7 @@
           "title": "Configurar identidad federada",
           "description": "Tus 24 palabras de recuperación son tu último recurso para volver a entrar si pierdes todos los dispositivos. Anótalas o guárdalas en un gestor de contraseñas. En el siguiente paso te ofreceremos configurar una clave de acceso para la recuperación diaria.",
           "importantDescription": "Si pierdes todos tus dispositivos y claves de acceso, estas palabras serán la única forma de restaurar tus datos cifrados.",
-          "generating": "Generando...",
+          "generating": "Generando…",
           "keyCopiedToast": "Palabras de recuperación copiadas. Pégalas en tu gestor de contraseñas.",
           "failedFallback": "Error de configuración",
           "alreadyHasKeys": "Tu cuenta ya tiene claves. Restáuralas con tus palabras de recuperación o una clave de acceso."
@@ -3991,7 +4009,8 @@
         "signOutOthersDescription": "Seguirás con la sesión iniciada aquí. Recomendado si un dispositivo se perdió o fue robado.",
         "signOutOthersSuccess": "Sesión cerrada en otros dispositivos.",
         "signOutOthersFailed": "No se pudo cerrar sesión en otros dispositivos.",
-        "signedIn": "Sesión iniciada el {date}"
+        "signedIn": "Sesión iniciada el {date}",
+        "canReadPrivate": "Puede leer datos privados"
       },
       "scopes": {
         "places:read": {
@@ -4109,7 +4128,7 @@
         "welcomeTier": "¡Bienvenido a {tier}!",
         "welcomePremium": "¡Bienvenido a Premium!",
         "subscriptionActive": "Tu suscripción ya está activa.",
-        "processing": "Procesando tu suscripción...",
+        "processing": "Procesando tu suscripción…",
         "processingDescription": "Puede tardar un momento en activarse. Actualiza para verificar."
       }
     },
@@ -4264,11 +4283,11 @@
       },
       "location": {
         "title": "Ubicación",
-        "startupLocation": "Ubicación al iniciar",
+        "startupLocation": "Abrir el mapa en",
         "startupLocationDescription": "Elige qué ubicación se muestra cuando el mapa se carga por primera vez",
         "startup": {
-          "locateMe": "Mi ubicación actual",
-          "lastVisited": "Última ubicación visitada",
+          "locateMe": "Tu ubicación",
+          "lastVisited": "Donde lo dejaste",
           "urlParams": "Desde la URL"
         },
         "locateFlySpeed": "Velocidad de animación de ubicación",
@@ -4290,9 +4309,10 @@
         "gridSnapModeAll": "Todas las rotaciones de 90°"
       },
       "pointer": {
-        "title": "Desplazamiento con trackpad",
-        "natural": "Mueve el mapa",
-        "classic": "Hace zoom en el mapa"
+        "title": "Ratón y trackpad",
+        "natural": "Como Apple Maps",
+        "naturalGoogle": "Como Google Maps",
+        "classic": "Como la web"
       },
       "style": {
         "title": "Estilo",
@@ -4407,7 +4427,7 @@
       "noConfigured": "No hay integraciones configuradas",
       "noAvailable": "No hay integraciones disponibles",
       "noResults": "Ninguna integración coincide con los filtros",
-      "searchPlaceholder": "Buscar integraciones...",
+      "searchPlaceholder": "Buscar integraciones…",
       "configure": "Configurar {name}",
       "edit": "Editar {name}",
       "success": "Éxito",
@@ -4566,7 +4586,23 @@
         },
         "model": {
           "label": "Modelo",
-          "description": "Cualquier ID de modelo de OpenRouter que admita herramientas"
+          "recommended": "Recomendados",
+          "other": "Otros",
+          "search": "Buscar modelos",
+          "custom": "Usar {id}",
+          "empty": "Ningún modelo coincide",
+          "free": "Gratis",
+          "price": "{price} $/M"
+        },
+        "reasoningEffort": {
+          "label": "Razonamiento",
+          "description": "Con menos razonamiento responde más rápido",
+          "values": {
+            "minimal": "Mínimo",
+            "low": "Bajo",
+            "medium": "Medio",
+            "high": "Alto"
+          }
         },
         "whitelabelUrl": {
           "label": "Sitio de marca blanca",
@@ -4882,7 +4918,7 @@
     "resolve": "Resolver",
     "commentAndResolve": "Comentar y resolver",
     "reopen": "Reactivar",
-    "commentPlaceholder": "Añadir un comentario...",
+    "commentPlaceholder": "Añadir un comentario…",
     "viewOnOsm": "Ver en OpenStreetMap",
     "commentAdded": "Comentario añadido",
     "commentError": "Error al añadir comentario",
@@ -4895,7 +4931,7 @@
     "addNote": "Agregar nota",
     "createNote": "Nueva Nota",
     "createDescription": "Arrastra el marcador para ajustar la ubicación. Describe el problema o sugerencia a continuación.",
-    "createPlaceholder": "Describe lo que necesita atención en esta ubicación...",
+    "createPlaceholder": "Describe lo que necesita atención en esta ubicación…",
     "submitNote": "Enviar Nota",
     "noteCreated": "Nota creada",
     "createError": "Error al crear la nota"
@@ -4975,11 +5011,11 @@
       "resendFailed": "No se pudo reenviar el correo. Inténtalo de nuevo.",
       "submit": "Enviar",
       "cancel": "Cancelar",
-      "verifying": "Verificando...",
+      "verifying": "Verificando…",
       "success": "¡Éxito!"
     },
     "server": {
-      "addCustom": "Añadir servidor personalizado...",
+      "addCustom": "Añadir servidor personalizado…",
       "remove": "Quitar {name}",
       "status": {
         "connected": "Conectado",
@@ -5564,6 +5600,7 @@
     "rawValue": "valor",
     "address": {
       "housenumber": "N.º",
+      "unit": "Unidad",
       "street": "Calle",
       "city": "Ciudad",
       "postcode": "Código postal",
@@ -5847,7 +5884,8 @@
   "recents": {
     "remove": "Quitar de recientes",
     "untitledPlace": "Ubicación",
-    "empty": "Los lugares y búsquedas que abras aparecerán aquí"
+    "empty": "Los lugares y búsquedas que abras aparecerán aquí",
+    "clear": "Borrar recientes"
   },
   "oauthConsent": {
     "title": "{name} quiere usar tu cuenta",
@@ -5952,7 +5990,7 @@
       "count": "{n} punto | {n} puntos",
       "upload": "Subir ahora",
       "delete": "Eliminar",
-      "deleteConfirm": "¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar.",
+      "deleteConfirm": "¿Eliminar {n} punto que aún no se ha guardado? No se podrá recuperar. | ¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar.",
       "dropped": "Tu rastreador no respondió durante demasiado tiempo, así que se eliminaron los puntos más antiguos"
     },
     "status": {
@@ -6007,7 +6045,9 @@
       "in": "En {duration}"
     },
     "chip": {
-      "stops": "{n} parada | {n} paradas"
+      "stops": "{n} parada | {n} paradas",
+      "stopsLeft": "{n} más",
+      "getOff": "Baja"
     },
     "widget": {
       "departures": {
@@ -6133,7 +6173,13 @@
       "expired": "Este código ha caducado",
       "newCode": "Obtener un código nuevo",
       "phoneNotification": "Inicia sesión para usar Parchment en tu reloj",
-      "denied": "Se ha rechazado el inicio de sesión"
+      "denied": "Se ha rechazado el inicio de sesión",
+      "useEmail": "Usar correo",
+      "emailLabel": "Tu correo",
+      "emailSent": "Introduce el código que enviamos a {email}",
+      "codeLabel": "Código",
+      "wrongCode": "Ese código no ha funcionado",
+      "noAccount": "Ninguna cuenta usa ese correo"
     },
     "link": {
       "title": "Iniciar sesión en un reloj",
@@ -6147,36 +6193,93 @@
     },
     "companion": {
       "needed": "Abre Parchment en tu teléfono para ver tus lugares",
-      "update": "Actualiza Parchment en tu teléfono"
+      "update": "Actualiza Parchment en tu teléfono",
+      "friends": "Tus amigos aparecen aquí cuando tienes el teléfono cerca",
+      "private": "Tus lugares privados aparecen aquí cuando tienes el teléfono cerca"
     },
     "home": {
       "noPlaces": "Guarda lugares en tu teléfono para verlos aquí",
-      "saved": "Lugares guardados"
+      "saved": "Lugares guardados",
+      "map": "Mapa",
+      "collections": "Colecciones",
+      "outdoors": "Aire libre"
     },
     "account": {
       "signedInAs": "Sesión iniciada como {handle}"
     },
-    "route": {
-      "startOnPhone": "Empieza en tu teléfono"
-    },
     "guidance": {
       "phoneAway": "Teléfono fuera de alcance",
       "needsPhone": "Abre Parchment en tu teléfono para empezar",
-      "then": "Luego {road}"
+      "then": "Luego {road}",
+      "tookOver": "Guiando en tu reloj",
+      "continueOnPhone": "Seguir aquí",
+      "onWatch": "Guiando en tu reloj",
+      "backToRoute": "Vuelve a la ruta",
+      "lowBattery": "Ahorrando batería: solo toques",
+      "voice": {
+        "all": "Voz y toques",
+        "taps": "Solo toques",
+        "off": "Silencio"
+      },
+      "shareArrival": "Compartir llegada",
+      "sharingArrival": "Compartiendo llegada con {names}",
+      "arrivalQueued": "Se enviará cuando vuelva tu teléfono"
+    },
+    "nearby": {
+      "savedStops": "Paradas guardadas",
+      "walk": "{duration} a pie"
     },
     "departure": {
-      "countDown": "Cuenta atrás"
+      "countDown": "Cuenta atrás",
+      "counting": "Cuenta atrás activada"
     },
     "leaveBy": {
       "notify": "Sal ya hacia {place} · {plan}"
     },
+    "map": {
+      "a11y": {
+        "centredOn": "Mapa, centrado en {place}",
+        "zoom": {
+          "street": "nivel de calle",
+          "neighbourhood": "barrio",
+          "city": "ciudad",
+          "region": "región"
+        }
+      },
+      "recentre": "Mostrar mi ubicación",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "offlineArea": "No guardado sin conexión",
+      "options": "Opciones del mapa",
+      "markLocation": "Marcar ubicación",
+      "marked": "Ubicación marcada",
+      "markedLocations": "Ubicaciones marcadas",
+      "elevation": "Altitud {value}"
+    },
     "offline": {
       "times": "Los tiempos necesitan conexión",
-      "search": "La búsqueda necesita conexión"
+      "search": "La búsqueda necesita conexión",
+      "title": "Mapas sin conexión",
+      "saveArea": "Guardar esta zona",
+      "saved": "Guardada sin conexión",
+      "syncToWatch": "Guardar también en mi reloj",
+      "ready": "Listo",
+      "waitingWifi": "Esperando wifi",
+      "waitingCharge": "Esperando a cargar",
+      "downloading": "Descargando {percent}",
+      "failed": "No se pudo guardar",
+      "storage": "{used} de {total} usados",
+      "none": "Guarda una zona desde el mapa para usarla sin conexión"
     },
     "settings": {
       "haptics": "Tocar mi muñeca antes de girar",
-      "leaveBy": "Recordarme cuándo salir"
+      "leaveBy": "Recordarme cuándo salir",
+      "guideOn": {
+        "title": "Guiar en",
+        "watch": "Este reloj",
+        "phone": "Mi teléfono"
+      },
+      "continueOnWatch": "Seguir en este reloj"
     },
     "sessions": {
       "appleWatch": "Apple Watch",
@@ -6184,6 +6287,44 @@
     },
     "store": {
       "name": "Parchment"
+    },
+    "recents": {
+      "onWatch": "En este reloj"
+    },
+    "place": {
+      "call": "Llamar",
+      "hours": "Horario"
+    },
+    "route": {
+      "choice": "Ruta {n} de {total}",
+      "ascent": "↑ {ascent} ↓ {descent}",
+      "toTop": "{distance} hasta la cima",
+      "profile": "Altitud"
+    },
+    "collections": {
+      "places": "{count} lugar | {count} lugares"
+    },
+    "widget": {
+      "places": {
+        "description": "Tus lugares y cuánto se tarda en llegar"
+      },
+      "guidance": {
+        "title": "Próximo giro",
+        "description": "Tu próximo giro mientras te guía el reloj",
+        "idle": "Ningún viaje ahora"
+      }
+    },
+    "backtrack": {
+      "start": "Grabar mi recorrido",
+      "stop": "Dejar de grabar",
+      "retrace": "Volver por mi recorrido",
+      "title": "Volver al inicio",
+      "recording": "Grabando tu recorrido"
+    },
+    "keys": {
+      "toggle": "Amigos y lugares privados en tu reloj",
+      "detail": "Tu reloj puede mostrarlos sin el teléfono. Si pierdes el reloj, restablece tus claves",
+      "noLock": "Configura un bloqueo de pantalla para usar esto"
     }
   },
   "errors": {
@@ -6218,6 +6359,7 @@
   },
   "legal": {
     "privacy": "Política de privacidad",
-    "terms": "Condiciones del servicio"
+    "terms": "Condiciones del servicio",
+    "draft": "Borrador. Aún no está en vigor"
   }
 }

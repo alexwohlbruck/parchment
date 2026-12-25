@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import UIKit
 @testable import Parchment
+import ParchmentKit
 
 struct RealtimeLibTests {
     @Test func backoffDoublesFromHalfASecondToThirty() {

@@ -1,5 +1,8 @@
 package app.parchment.views.library.routes
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import app.parchment.lib.map.interaction.placementModeFor
 import app.parchment.components.library.routes.RouteClimbList
 import app.parchment.components.library.routes.RouteInsights
@@ -28,7 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,11 +44,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -156,7 +157,7 @@ fun RouteBuilder(route: Route) {
         Shaping()
         Stats()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = {
                     val query = serializeDirectionsQuery(DirectionsUrlState(state.waypoints.map { DirectionsUrlWaypoint(it.lat, it.lng, it.name) }, mode = routeDirectionsMode(state.mode)))
                     navigator.navigate(Route.Directions(query))
@@ -282,7 +283,7 @@ private fun Stats() {
     val state by container.routeBuilderStore.state.collectAsStateWithLifecycle()
     val unitSystem by container.appStore.unitSystem.collectAsStateWithLifecycle()
     val metric = unitSystem == UnitSystem.Metric
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         if (!state.canRoute) {
             Text(t("library.routeBuilder.hint"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))

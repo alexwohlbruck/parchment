@@ -1,5 +1,6 @@
 package app.parchment.components.library.canvas.editor
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,6 @@ import app.parchment.lib.canvas.isTextTool
 import app.parchment.lib.measure.MeasureSystem
 import app.parchment.lib.measure.formatMeasureArea
 import app.parchment.lib.measure.formatMeasureDistance
-import java.util.Locale
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -116,7 +116,7 @@ fun CanvasMarkPage(mark: CanvasAnnotation, system: MeasureSystem, focusName: Boo
         if (metrics.isNotEmpty() || mode != null) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             metrics.forEach { metric ->
-                val value = if (metric.kind == MetricKind.Area) formatMeasureArea(metric.value, system, Locale.getDefault()) else formatMeasureDistance(metric.value, system, Locale.getDefault())
+                val value = if (metric.kind == MetricKind.Area) formatMeasureArea(metric.value, system, LocalConfiguration.current.locales[0]) else formatMeasureDistance(metric.value, system, LocalConfiguration.current.locales[0])
                 ValueRow(t("canvases.annotations.metrics.${metric.key}"), value)
             }
             mode?.let {

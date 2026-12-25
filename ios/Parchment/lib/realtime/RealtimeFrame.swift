@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// An inbound realtime frame, `{ id?, event, timestamp?, payload }`.
 nonisolated struct RealtimeFrame: Equatable, Sendable {

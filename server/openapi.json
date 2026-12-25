@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.31.2"
+    "version": "0.31.3"
   },
   "tags": [
     {
@@ -3900,7 +3900,20 @@
     },
     "/auth/sessions/": {
       "post": {
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Transport",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bearer"
+              ]
+            },
+            "description": "`bearer`: return the token in the body and set no cookie."
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4352,7 +4365,7 @@
         "tags": [
           "Auth"
         ],
-        "description": "Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.",
+        "description": "Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.\n\nSend `X-Session-Transport: bearer` (or any `Authorization` header) to get the token in the body only, with no cookie. A watch signing in on its own also sends `platform`, `model` and `deviceId`: the session shows in Sessions as that watch, and replaces any earlier session for the same `deviceId`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4377,6 +4390,26 @@
                     "type": "string"
                   },
                   "token": {
+                    "type": "string"
+                  },
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
                     "type": "string"
                   }
                 },
@@ -4409,6 +4442,26 @@
                   },
                   "token": {
                     "type": "string"
+                  },
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -4439,6 +4492,26 @@
                     "type": "string"
                   },
                   "token": {
+                    "type": "string"
+                  },
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
                     "type": "string"
                   }
                 },
@@ -4562,6 +4635,19 @@
                       "type": "null"
                     }
                   ]
+                },
+                "keyScope": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "description": "`watch-read` while a watch holds the user's read keys.",
+                      "const": "watch-read",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4572,7 +4658,8 @@
                 "ipv4",
                 "userAgent",
                 "platform",
-                "model"
+                "model",
+                "keyScope"
               ]
             },
             "content": {
@@ -4674,6 +4761,19 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "keyScope": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "description": "`watch-read` while a watch holds the user's read keys.",
+                            "const": "watch-read",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4684,7 +4784,8 @@
                       "ipv4",
                       "userAgent",
                       "platform",
-                      "model"
+                      "model",
+                      "keyScope"
                     ]
                   }
                 }
@@ -4787,6 +4888,19 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "keyScope": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "description": "`watch-read` while a watch holds the user's read keys.",
+                            "const": "watch-read",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4797,7 +4911,8 @@
                       "ipv4",
                       "userAgent",
                       "platform",
-                      "model"
+                      "model",
+                      "keyScope"
                     ]
                   }
                 }
@@ -4900,6 +5015,19 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "keyScope": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "description": "`watch-read` while a watch holds the user's read keys.",
+                            "const": "watch-read",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4910,7 +5038,8 @@
                       "ipv4",
                       "userAgent",
                       "platform",
-                      "model"
+                      "model",
+                      "keyScope"
                     ]
                   }
                 }
@@ -4923,7 +5052,7 @@
           "Auth"
         ],
         "summary": "Get all sessions for current user",
-        "description": "Each `id` is a hash of the session, never the session token itself. A paired watch's session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session."
+        "description": "Each `id` is a hash of the session, never the session token itself. A paired watch's session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session. `keyScope` is `watch-read` while that watch can read private data."
       }
     },
     "/auth/sessions/all": {
@@ -5419,6 +5548,96 @@
                     "roles"
                   ]
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions/current/key-scope": {
+      "put": {
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          }
+        },
+        "operationId": "putAuthSessionsCurrentKey-scope",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Record the keys a watch holds",
+        "description": "Called by a watch after it stores, or wipes, the read keys its phone sent over the paired link (31m): the user's encryption key, personal and metadata keys and collection keys, never the seed or signing key. The keys themselves never reach the server. `GET /auth/sessions` then shows the watch with `keyScope: \"watch-read\"`. Answers 403 for any session that isn't a watch's.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "description": "`watch-read`, or null once the keys are wiped.",
+                        "const": "watch-read",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "scope"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "description": "`watch-read`, or null once the keys are wiped.",
+                        "const": "watch-read",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "scope"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "description": "`watch-read`, or null once the keys are wiped.",
+                        "const": "watch-read",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "scope"
+                ]
               }
             }
           }
@@ -7797,7 +8016,7 @@
           "Devices"
         ],
         "summary": "Register this app install, or refresh it on launch",
-        "description": "Binds the calling session to the device. A device id last seen under another session of the same user signs that session out: one device, one session. Only a newly created device claims primary, and only when the user has none; an existing device never takes over by itself. Only a session signed in on the iOS or Android app is a device; API keys and the web are refused.",
+        "description": "Binds the calling session to the device. A watch (`platform` `watchos` or `wearos`, `formFactor` `watch`) registers only to hold push tokens: it never becomes primary, and it is sent a silent `sessionRevoked` push when its session ends. A device id last seen under another session of the same user signs that session out: one device, one session. Only a newly created device claims primary, and only when the user has none; an existing device never takes over by itself. Only a session signed in on the iOS or Android app is a device; API keys and the web are refused.",
         "responses": {
           "200": {
             "description": "The device and the current primary",
@@ -7817,7 +8036,9 @@
                           "type": "string",
                           "enum": [
                             "ios",
-                            "android"
+                            "android",
+                            "watchos",
+                            "wearos"
                           ]
                         },
                         "formFactor": {
@@ -7825,7 +8046,8 @@
                           "type": "string",
                           "enum": [
                             "phone",
-                            "tablet"
+                            "tablet",
+                            "watch"
                           ]
                         },
                         "appVersion": {
@@ -7973,7 +8195,9 @@
                     "type": "string",
                     "enum": [
                       "ios",
-                      "android"
+                      "android",
+                      "watchos",
+                      "wearos"
                     ]
                   },
                   "formFactor": {
@@ -7981,7 +8205,8 @@
                     "type": "string",
                     "enum": [
                       "phone",
-                      "tablet"
+                      "tablet",
+                      "watch"
                     ]
                   },
                   "appVersion": {
@@ -8045,7 +8270,9 @@
                     "type": "string",
                     "enum": [
                       "ios",
-                      "android"
+                      "android",
+                      "watchos",
+                      "wearos"
                     ]
                   },
                   "formFactor": {
@@ -8053,7 +8280,8 @@
                     "type": "string",
                     "enum": [
                       "phone",
-                      "tablet"
+                      "tablet",
+                      "watch"
                     ]
                   },
                   "appVersion": {
@@ -8117,7 +8345,9 @@
                     "type": "string",
                     "enum": [
                       "ios",
-                      "android"
+                      "android",
+                      "watchos",
+                      "wearos"
                     ]
                   },
                   "formFactor": {
@@ -8125,7 +8355,8 @@
                     "type": "string",
                     "enum": [
                       "phone",
-                      "tablet"
+                      "tablet",
+                      "watch"
                     ]
                   },
                   "appVersion": {
@@ -8204,7 +8435,9 @@
                             "type": "string",
                             "enum": [
                               "ios",
-                              "android"
+                              "android",
+                              "watchos",
+                              "wearos"
                             ]
                           },
                           "formFactor": {
@@ -8212,7 +8445,8 @@
                             "type": "string",
                             "enum": [
                               "phone",
-                              "tablet"
+                              "tablet",
+                              "watch"
                             ]
                           },
                           "appVersion": {
@@ -8367,7 +8601,7 @@
           "Devices"
         ],
         "summary": "Use this device as the user's location",
-        "description": "Makes the calling session's device the only primary. Locations held for friends are dropped without clearing their markers, and the new primary is asked for a fix when a share is on. Offered only from the device itself. Only a session signed in on the iOS or Android app is a device; API keys and the web are refused.",
+        "description": "Makes the calling session's device the only primary. Locations held for friends are dropped without clearing their markers, and the new primary is asked for a fix when a share is on. Offered only from the device itself. A watch can never be primary. Only a session signed in on the iOS or Android app is a device; API keys and the web are refused.",
         "responses": {
           "200": {
             "description": "The new primary",
@@ -8387,7 +8621,9 @@
                           "type": "string",
                           "enum": [
                             "ios",
-                            "android"
+                            "android",
+                            "watchos",
+                            "wearos"
                           ]
                         },
                         "formFactor": {
@@ -8395,7 +8631,8 @@
                           "type": "string",
                           "enum": [
                             "phone",
-                            "tablet"
+                            "tablet",
+                            "watch"
                           ]
                         },
                         "appVersion": {
@@ -8513,6 +8750,9 @@
           },
           "404": {
             "description": "This session is not a registered device"
+          },
+          "409": {
+            "description": "This device is a watch, which never shares its location"
           }
         }
       }
@@ -8572,7 +8812,7 @@
           "Devices"
         ],
         "summary": "Report this device's location to its owner",
-        "description": "Keeps only the latest report. The nonce must be strictly newer than the stored one. Limited to 30 a minute per session.",
+        "description": "Keeps only the latest report. The nonce must be strictly newer than the stored one. Limited to 30 a minute per session. A watch never reports its location.",
         "responses": {
           "204": {
             "description": "Done; no body"
@@ -8581,7 +8821,7 @@
             "description": "This session is not a registered device"
           },
           "409": {
-            "description": "The nonce is not newer than the stored report"
+            "description": "The nonce is not newer than the stored report, or this device is a watch"
           }
         },
         "requestBody": {
@@ -8735,7 +8975,7 @@
           "Devices"
         ],
         "summary": "Store this device's push token",
-        "description": "`apns-location` and `apns` on iOS, `fcm` on Android. Re-sent on every launch and whenever a permission changes; tokens not refreshed in 60 days are deleted. A token seen on another device moves here. `Accept-Language` picks the language of alert fallbacks.",
+        "description": "`apns-location` and `apns` on iOS, `apns` on watchOS, `fcm` on Android and Wear OS. Re-sent on every launch and whenever a permission changes; tokens not refreshed in 60 days are deleted. A token seen on another device moves here. `Accept-Language` picks the language of alert fallbacks.",
         "responses": {
           "204": {
             "description": "Done; no body"
@@ -8942,7 +9182,7 @@
         "parameters": [],
         "operationId": "postDirections",
         "summary": "Plan a multimodal trip",
-        "description": "Generate multiple trip options using different transportation modes and combinations. A request with more than two waypoints returns one whole journey per travel strategy, each carried from stop to stop — a journey that cycles to the first stop still has the bike at the second. Segments carry `legIndex` to say which hop they belong to. To plan a journey one hop at a time instead, send each hop as its own two-waypoint request with `heldVehicle` set from the previous trip's `vehicleInHand`. A transit leg's `routeOptions` lists the other lines running the same stops at that time. Its `shortName` names the line; a line with no GTFS short name reads by its long name, and the train number moves to `trip.shortName`. A walking segment with `streetTransfer` leaves the paid area between stations the agency does not connect, so the next ride is a new fare. Where the station graph knows the station, a transit leg's `transitDetails` carry `transfer` (how the change from the previous ride is made: its class, time and the walk), `entrance` and `exit` (the entrance used for the first ride and the exit after the last, with the walk inside the station) and `boardingPosition` (where to stand on the train). A station walk that is not an `estimate` carries `geometry`, a level per vertex and written `steps`. Street instructions carry `exitNumber` for roundabouts and, where the map signposts the maneuver, `exitRef` (a motorway exit's number) and `destination` (where the signs point). Street segments carry `hazards`: crosswalks, traffic lights, stop and give-way signs, rail and tram crossings, tunnels, fords, steep grades, stairs, sharp curves, low clearances, school zones, where a bike lane ends or starts partway along a road, and the like, placed by distance along the segment. Some depend on conditions: unlit paths after sunset, flood-prone roads when rain is forecast, bridges at 2 °C or below, and speed cameras only where warning of them is lawful. Comfort hazards (rough surfaces, dismount sections, ferries, tolls, traffic calming, movable bridges, speed cameras, bike lanes starting) appear only for users with premium navigation. Driving and cycling segments carry `drivingSide`, and where the routing engine knows the lanes, `laneGeometry`: the route drawn in the lanes it takes (for cycling, the bike lane, or beside the traffic), with `measures` giving the distance along `geometry` each coordinate stands for. Driving segments also carry `lanePlan`: per instruction index, the approach lanes left to right and which lead on. An origin with `heading` starts driving routes, and cycling routes above 4 m/s `speed`, in that direction; walking routes ignore it. A trip with transit legs may carry `departureProfile`: for each catchable run of its first transit leg, when to leave, when it arrives through the connections on the stop boards, and the tightest transfer. Runs stop where the boards end; `validUntil` is the last leave time covered.",
+        "description": "Generate multiple trip options using different transportation modes and combinations. A request with more than two waypoints returns one whole journey per travel strategy, each carried from stop to stop — a journey that cycles to the first stop still has the bike at the second. Segments carry `legIndex` to say which hop they belong to. To plan a journey one hop at a time instead, send each hop as its own two-waypoint request with `heldVehicle` set from the previous trip's `vehicleInHand`. A transit leg's `routeOptions` lists the other lines running the same stops at that time. Its `shortName` names the line; a line with no GTFS short name reads by its long name, and the train number moves to `trip.shortName`. A walking segment with `streetTransfer` leaves the paid area between stations the agency does not connect, so the next ride is a new fare. Where the station graph knows the station, a transit leg's `transitDetails` carry `transfer` (how the change from the previous ride is made: its class, time and the walk), `entrance` and `exit` (the entrance used for the first ride and the exit after the last, with the walk inside the station) and `boardingPosition` (where to stand on the train). A station walk that is not an `estimate` carries `geometry`, a level per vertex and written `steps`. Street instructions carry `exitNumber` for roundabouts and, where the map signposts the maneuver, `exitRef` (a motorway exit's number) and `destination` (where the signs point). Street segments carry `hazards`: crosswalks, traffic lights, stop and give-way signs, rail and tram crossings, tunnels, fords, steep grades, stairs, sharp curves, low clearances, school zones, where a bike lane ends or starts partway along a road, and the like, placed by distance along the segment. Some depend on conditions: unlit paths after sunset, flood-prone roads when rain is forecast, bridges at 2 °C or below, and speed cameras only where warning of them is lawful. Comfort hazards (rough surfaces, dismount sections, ferries, tolls, traffic calming, movable bridges, speed cameras, bike lanes starting) appear only for users with premium navigation. Driving and cycling segments carry `drivingSide`, and where the routing engine knows the lanes, `laneGeometry`: the route drawn in the lanes it takes (for cycling, the bike lane, or beside the traffic), with `measures` giving the distance along `geometry` each coordinate stands for. Driving segments also carry `lanePlan`: per instruction index, the approach lanes left to right and which lead on. An origin with `heading` starts driving routes, and cycling routes above 4 m/s `speed`, in that direction; walking routes ignore it. A trip with transit legs may carry `departureProfile`: for each catchable run of its first transit leg, when to leave, when it arrives through the connections on the stop boards, and the tightest transfer. Runs stop where the boards end; `validUntil` is the last leave time covered. With `elevation: true`, each entry of `trips` gains `elevationProfile`: `distances` (metres along the trip) and `elevations` (metres above sea level), at most 200 of each, and the trip's `ascent` and `descent` in metres, not counting driving. It is absent when the trip carries no heights, as a drive or transit ride alone does.",
         "tags": [
           "Trip Planning"
         ],
@@ -9658,6 +9898,40 @@
                           },
                           "rank": {
                             "type": "number"
+                          },
+                          "elevationProfile": {
+                            "description": "Only with `elevation: true`, and only when the trip carries heights.",
+                            "type": "object",
+                            "properties": {
+                              "distances": {
+                                "description": "Metres along the trip, at most 200.",
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "elevations": {
+                                "description": "Metres above sea level at each distance.",
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              },
+                              "ascent": {
+                                "description": "Metres climbed, not counting driving.",
+                                "type": "number"
+                              },
+                              "descent": {
+                                "description": "Metres descended, not counting driving.",
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "distances",
+                              "elevations",
+                              "ascent",
+                              "descent"
+                            ]
                           }
                         },
                         "required": [
@@ -10193,6 +10467,10 @@
                   },
                   "timestamp": {
                     "type": "string"
+                  },
+                  "elevation": {
+                    "description": "Add `elevationProfile` beside each trip: up to 200 heights along it, with its ascent and descent.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -10689,6 +10967,10 @@
                   },
                   "timestamp": {
                     "type": "string"
+                  },
+                  "elevation": {
+                    "description": "Add `elevationProfile` beside each trip: up to 200 heights along it, with its ascent and descent.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -11185,6 +11467,10 @@
                   },
                   "timestamp": {
                     "type": "string"
+                  },
+                  "elevation": {
+                    "description": "Add `elevationProfile` beside each trip: up to 200 heights along it, with its ascent and descent.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -43020,11 +43306,30 @@
             "required": false
           },
           {
+            "description": "Coordinate lookups: return a named place only when the coordinate lies inside its area, as for where the user stands. A point place nearby, such as a statue, gives the address instead.",
+            "schema": {
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "inside",
+            "required": false
+          },
+          {
             "schema": {
               "type": "string"
             },
             "in": "query",
             "name": "lang",
+            "required": false
+          },
+          {
+            "description": "`watch`: the subset a watch place page shows, in the same shape: name, type, icon, the geometry's centre, address, phone, opening hours, rating, time zone and the caller's bookmark. Photos, reviews, amenities, tags, widgets and related places are left out, keeping the response under 20 KB.",
+            "schema": {
+              "type": "string",
+              "const": "watch"
+            },
+            "in": "query",
+            "name": "fields",
             "required": false
           }
         ],
@@ -48355,6 +48660,1024 @@
         }
       }
     },
+    "/tiles/raster/packs/": {
+      "post": {
+        "parameters": [],
+        "operationId": "postTilesRasterPacks",
+        "tags": [
+          "Tiles"
+        ],
+        "summary": "Make an offline map pack",
+        "description": "Queues a PMTiles archive of the watch map's raster tiles for an area (`bounds`) or along a route (`corridor`), never both. The server renders it at low priority behind live map requests; poll `GET /tiles/raster/packs/{packId}` every 10 s until `ready`, then download the file. At most 60,000 tiles and 1.5 GB a pack, and 20 new packs a day per user. Identical requests share one pack, so asking again for a pack already made costs nothing to render but still counts. Requires a session; scoped API tokens get 403.",
+        "responses": {
+          "202": {
+            "description": "Queued, or already made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "packId": {
+                      "type": "string"
+                    },
+                    "tileCount": {
+                      "anyOf": [
+                        {
+                          "format": "integer",
+                          "default": 0,
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
+                    },
+                    "estimatedBytes": {
+                      "description": "A slight overestimate of the archive's size.",
+                      "anyOf": [
+                        {
+                          "format": "integer",
+                          "default": 0,
+                          "type": "string"
+                        },
+                        {
+                          "description": "A slight overestimate of the archive's size.",
+                          "type": "integer"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "packId",
+                    "tileCount",
+                    "estimatedBytes"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither or both of `bounds` and `corridor`, a bad area or route, an unknown variant or scale, or a bad zoom range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A scoped API token; packs need a full session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Over the tile or size cap; the counts say by how much",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "tileCount": {
+                      "anyOf": [
+                        {
+                          "format": "integer",
+                          "default": 0,
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
+                    },
+                    "estimatedBytes": {
+                      "anyOf": [
+                        {
+                          "format": "integer",
+                          "default": 0,
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the limit; retry after `Retry-After` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The renderer is busy, full or down; retry after `Retry-After` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bounds": {
+                    "description": "The area in degrees. Snapped out to whole z12 tiles so nearby areas share a pack.",
+                    "type": "object",
+                    "properties": {
+                      "west": {
+                        "type": "number"
+                      },
+                      "south": {
+                        "type": "number"
+                      },
+                      "east": {
+                        "type": "number"
+                      },
+                      "north": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "west",
+                      "south",
+                      "east",
+                      "north"
+                    ]
+                  },
+                  "corridor": {
+                    "type": "object",
+                    "properties": {
+                      "polyline": {
+                        "minItems": 2,
+                        "maxItems": 10000,
+                        "description": "The route as `[lng, lat]` points.",
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "additionalItems": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "bufferMetres": {
+                        "minimum": 10,
+                        "maximum": 5000,
+                        "description": "Metres either side of the route.",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "polyline",
+                      "bufferMetres"
+                    ]
+                  },
+                  "variant": {
+                    "description": "A manifest variant, such as `watch-light` or `outdoors-light-ft`.",
+                    "type": "string"
+                  },
+                  "scale": {
+                    "description": "1 or 2 (default 2).",
+                    "type": "number"
+                  },
+                  "format": {
+                    "description": "Tile format inside the archive (default `webp`; the Apple Watch reads `png`).",
+                    "anyOf": [
+                      {
+                        "const": "webp",
+                        "type": "string"
+                      },
+                      {
+                        "const": "png",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "minZoom": {
+                    "minimum": 0,
+                    "maximum": 18,
+                    "description": "Default 10 for an area, 12 for a corridor.",
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 0,
+                        "maximum": 18,
+                        "description": "Default 10 for an area, 12 for a corridor.",
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "maxZoom": {
+                    "minimum": 0,
+                    "maximum": 18,
+                    "description": "Default 16; 17 for an area under 4 km².",
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 0,
+                        "maximum": 18,
+                        "description": "Default 16; 17 for an area under 4 km².",
+                        "type": "integer"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "variant"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bounds": {
+                    "description": "The area in degrees. Snapped out to whole z12 tiles so nearby areas share a pack.",
+                    "type": "object",
+                    "properties": {
+                      "west": {
+                        "type": "number"
+                      },
+                      "south": {
+                        "type": "number"
+                      },
+                      "east": {
+                        "type": "number"
+                      },
+                      "north": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "west",
+                      "south",
+                      "east",
+                      "north"
+                    ]
+                  },
+                  "corridor": {
+                    "type": "object",
+                    "properties": {
+                      "polyline": {
+                        "minItems": 2,
+                        "maxItems": 10000,
+                        "description": "The route as `[lng, lat]` points.",
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "additionalItems": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "bufferMetres": {
+                        "minimum": 10,
+                        "maximum": 5000,
+                        "description": "Metres either side of the route.",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "polyline",
+                      "bufferMetres"
+                    ]
+                  },
+                  "variant": {
+                    "description": "A manifest variant, such as `watch-light` or `outdoors-light-ft`.",
+                    "type": "string"
+                  },
+                  "scale": {
+                    "description": "1 or 2 (default 2).",
+                    "type": "number"
+                  },
+                  "format": {
+                    "description": "Tile format inside the archive (default `webp`; the Apple Watch reads `png`).",
+                    "anyOf": [
+                      {
+                        "const": "webp",
+                        "type": "string"
+                      },
+                      {
+                        "const": "png",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "minZoom": {
+                    "minimum": 0,
+                    "maximum": 18,
+                    "description": "Default 10 for an area, 12 for a corridor.",
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 0,
+                        "maximum": 18,
+                        "description": "Default 10 for an area, 12 for a corridor.",
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "maxZoom": {
+                    "minimum": 0,
+                    "maximum": 18,
+                    "description": "Default 16; 17 for an area under 4 km².",
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 0,
+                        "maximum": 18,
+                        "description": "Default 16; 17 for an area under 4 km².",
+                        "type": "integer"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "variant"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bounds": {
+                    "description": "The area in degrees. Snapped out to whole z12 tiles so nearby areas share a pack.",
+                    "type": "object",
+                    "properties": {
+                      "west": {
+                        "type": "number"
+                      },
+                      "south": {
+                        "type": "number"
+                      },
+                      "east": {
+                        "type": "number"
+                      },
+                      "north": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "west",
+                      "south",
+                      "east",
+                      "north"
+                    ]
+                  },
+                  "corridor": {
+                    "type": "object",
+                    "properties": {
+                      "polyline": {
+                        "minItems": 2,
+                        "maxItems": 10000,
+                        "description": "The route as `[lng, lat]` points.",
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "additionalItems": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "bufferMetres": {
+                        "minimum": 10,
+                        "maximum": 5000,
+                        "description": "Metres either side of the route.",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "polyline",
+                      "bufferMetres"
+                    ]
+                  },
+                  "variant": {
+                    "description": "A manifest variant, such as `watch-light` or `outdoors-light-ft`.",
+                    "type": "string"
+                  },
+                  "scale": {
+                    "description": "1 or 2 (default 2).",
+                    "type": "number"
+                  },
+                  "format": {
+                    "description": "Tile format inside the archive (default `webp`; the Apple Watch reads `png`).",
+                    "anyOf": [
+                      {
+                        "const": "webp",
+                        "type": "string"
+                      },
+                      {
+                        "const": "png",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "minZoom": {
+                    "minimum": 0,
+                    "maximum": 18,
+                    "description": "Default 10 for an area, 12 for a corridor.",
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 0,
+                        "maximum": 18,
+                        "description": "Default 10 for an area, 12 for a corridor.",
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "maxZoom": {
+                    "minimum": 0,
+                    "maximum": 18,
+                    "description": "Default 16; 17 for an area under 4 km².",
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 0,
+                        "maximum": 18,
+                        "description": "Default 16; 17 for an area under 4 km².",
+                        "type": "integer"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "variant"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tiles/raster/packs/{packId}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "packId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pack",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "anyOf": [
+                        {
+                          "const": "queued",
+                          "type": "string"
+                        },
+                        {
+                          "const": "rendering",
+                          "type": "string"
+                        },
+                        {
+                          "const": "ready",
+                          "type": "string"
+                        },
+                        {
+                          "const": "failed",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "progress": {
+                      "description": "0–1, tiles rendered of the pack's total.",
+                      "type": "number"
+                    },
+                    "bytes": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "description": "The archive's size once ready.",
+                          "anyOf": [
+                            {
+                              "format": "integer",
+                              "default": 0,
+                              "type": "string"
+                            },
+                            {
+                              "description": "The archive's size once ready.",
+                              "type": "integer"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "description": "The manifest version its tiles were drawn from.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "progress",
+                    "bytes",
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A scoped API token; packs need a full session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such pack, or it expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the limit; retry after `Retry-After` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The renderer is busy, full or down; retry after `Retry-After` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getTilesRasterPacksByPackId",
+        "tags": [
+          "Tiles"
+        ],
+        "summary": "Offline map pack status",
+        "description": "How far a pack has rendered. Poll every 10 s while `queued` or `rendering`. A `failed` pack can be asked for again with the same request. Packs are kept 30 days after they were last made or downloaded. Limited to 600 requests in 10 minutes per session."
+      }
+    },
+    "/tiles/raster/packs/{packId}/file": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "packId",
+            "required": true
+          }
+        ],
+        "operationId": "getTilesRasterPacksByPackIdFile",
+        "tags": [
+          "Tiles"
+        ],
+        "summary": "Download an offline map pack",
+        "description": "The ready pack as one PMTiles v3 archive: uncompressed directories, tiles in the format asked for, clustered. Supports `Range` (and `If-Range` with the `ETag`) so an interrupted download resumes; `Content-Length` is always sent. At most 2 downloads at once and 120 requests in 10 minutes per session.",
+        "responses": {
+          "200": {
+            "description": "The whole archive",
+            "content": {
+              "application/vnd.pmtiles": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The bytes `Range` asked for, with `Content-Range`"
+          },
+          "401": {
+            "description": "No session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A scoped API token; packs need a full session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such pack, or not ready yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "A range past the end; `Content-Range` holds the size"
+          },
+          "429": {
+            "description": "Over the limit; retry after `Retry-After` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The renderer is busy, full or down; retry after `Retry-After` seconds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tiles/raster/manifest": {
       "get": {
         "responses": {
@@ -48370,7 +49693,7 @@
                       "type": "string"
                     },
                     "variants": {
-                      "description": "`watch-light` and `watch-dark`.",
+                      "description": "The standard map, `watch-light` and `watch-dark`, and the topographic map, `outdoors-light` and `outdoors-dark`, with `-ft` copies labelling heights in feet.",
                       "type": "array",
                       "items": {
                         "type": "string"
@@ -48407,7 +49730,15 @@
                       }
                     },
                     "attribution": {
+                      "description": "The OpenStreetMap credit alone, for older watch apps.",
                       "type": "string"
+                    },
+                    "credits": {
+                      "description": "Every credit the tiles need, one entry each.",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -48419,7 +49750,8 @@
                     "maxZoom",
                     "template",
                     "background",
-                    "attribution"
+                    "attribution",
+                    "credits"
                   ]
                 }
               }
@@ -48528,7 +49860,7 @@
             "required": true
           },
           {
-            "description": "`watch-light` or `watch-dark`.",
+            "description": "A manifest variant, such as `watch-light` or `outdoors-dark-ft`.",
             "schema": {
               "type": "string"
             },
@@ -50729,7 +52061,7 @@
           "Search"
         ],
         "summary": "Search ahead on the route being navigated",
-        "description": "Finds places within a corridor around the route still ahead (250 m walking, 500 m cycling, 2 km driving), ordered by distance along it. Each result carries `alongDistance` in metres and `detourSeconds`: the extra time stopping there adds over staying on the route, or null when the detour could not be routed. Send the remaining route from the current position, simplified to at most 500 points.",
+        "description": "Finds places within a corridor around the route still ahead (250 m walking, 500 m cycling, 2 km driving), ordered by distance along it. Each result carries `alongDistance` in metres and `detourSeconds`: the extra time stopping there adds over staying on the route, or null when the detour could not be routed. Send the remaining route from the current position, simplified to at most 500 points. `categories` takes any category id, groups included (see `/search/along-route/categories`).",
         "responses": {
           "200": {
             "description": "Places ahead, ordered by distance along the route",
@@ -51951,6 +53283,356 @@
         }
       }
     },
+    "/search/along-route/categories": {
+      "get": {
+        "operationId": "getSearchAlong-routeCategories",
+        "tags": [
+          "Search"
+        ],
+        "summary": "Get the categories to search ahead on a route",
+        "description": "The categories a traveller is offered while navigating, in display order for each way of travelling. Each is a regular category from `/search/categories` (a preset or a group such as `group/food`), named in the request language; send its `id` as `categories` to `/search/along-route`. `shortName` is the label to show on a chip; `name` stays the regular category name.",
+        "responses": {
+          "200": {
+            "description": "Categories by travel mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "driving": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "category",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "iconName": {
+                            "type": "string"
+                          },
+                          "iconPack": {
+                            "anyOf": [
+                              {
+                                "const": "lucide",
+                                "type": "string"
+                              },
+                              {
+                                "const": "maki",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "iconCategory": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "tags": {
+                            "type": "object",
+                            "patternProperties": {
+                              "^(.*)$": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "tagSets": {
+                            "description": "Browsed instead of `tags` when present.",
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "addTags": {
+                            "type": "object",
+                            "patternProperties": {
+                              "^(.*)$": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "geometry": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "searchable": {
+                            "type": "boolean"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "shortName": {
+                            "description": "A few words that fit a chip, in sentence case, such as \"Gas\".",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "name",
+                          "tags",
+                          "geometry",
+                          "searchable",
+                          "shortName"
+                        ]
+                      }
+                    },
+                    "cycling": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "category",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "iconName": {
+                            "type": "string"
+                          },
+                          "iconPack": {
+                            "anyOf": [
+                              {
+                                "const": "lucide",
+                                "type": "string"
+                              },
+                              {
+                                "const": "maki",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "iconCategory": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "tags": {
+                            "type": "object",
+                            "patternProperties": {
+                              "^(.*)$": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "tagSets": {
+                            "description": "Browsed instead of `tags` when present.",
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "addTags": {
+                            "type": "object",
+                            "patternProperties": {
+                              "^(.*)$": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "geometry": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "searchable": {
+                            "type": "boolean"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "shortName": {
+                            "description": "A few words that fit a chip, in sentence case, such as \"Gas\".",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "name",
+                          "tags",
+                          "geometry",
+                          "searchable",
+                          "shortName"
+                        ]
+                      }
+                    },
+                    "walking": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "category",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "iconName": {
+                            "type": "string"
+                          },
+                          "iconPack": {
+                            "anyOf": [
+                              {
+                                "const": "lucide",
+                                "type": "string"
+                              },
+                              {
+                                "const": "maki",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "iconCategory": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "tags": {
+                            "type": "object",
+                            "patternProperties": {
+                              "^(.*)$": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "tagSets": {
+                            "description": "Browsed instead of `tags` when present.",
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "patternProperties": {
+                                "^(.*)$": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "addTags": {
+                            "type": "object",
+                            "patternProperties": {
+                              "^(.*)$": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "geometry": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "searchable": {
+                            "type": "boolean"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "shortName": {
+                            "description": "A few words that fit a chip, in sentence case, such as \"Gas\".",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "name",
+                          "tags",
+                          "geometry",
+                          "searchable",
+                          "shortName"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "driving",
+                    "cycling",
+                    "walking"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/search/category": {
       "post": {
         "parameters": [],
@@ -51959,7 +53641,7 @@
           "Search"
         ],
         "summary": "Search by category/preset",
-        "description": "Browses places nearest-first for a preset id from `/search/categories`. Besides kinds of place, presets cover attributes a place has (`outdoor_seating/yes`, `wheelchair/yes`, `takeaway/yes`, …): those match any kind of place whose OSM tags fit one of the preset's `tagSets`, and leave out roads, transit platforms and unnamed features. Group ids (`group/seating`, `group/restrooms`, …) browse several kinds of place at once, merged nearest-first.",
+        "description": "Browses places nearest-first for a preset id from `/search/categories`. Besides kinds of place, presets cover attributes a place has (`outdoor_seating/yes`, `wheelchair/yes`, `takeaway/yes`, …): those match any kind of place whose OSM tags fit one of the preset's `tagSets`, and leave out roads, transit platforms and unnamed features. Group ids (`group/seating`, `group/restrooms`, …) browse several kinds of place at once, merged nearest-first. `group/trails` browses trailheads and hiking routes; a route carries `trail { value: { length, ascent } }` in metres, from its mapped line or its `distance` tag, with `ascent` null when the route doesn't say.",
         "responses": {
           "200": {
             "description": "A page of places, nearest first",
@@ -51974,7 +53656,6 @@
                     "results": {
                       "type": "array",
                       "items": {
-                        "additionalProperties": true,
                         "type": "object",
                         "properties": {
                           "id": {
@@ -52941,6 +54622,39 @@
                           },
                           "createdAt": {
                             "type": "string"
+                          },
+                          "trail": {
+                            "description": "On `group/trails` results that are trails.",
+                            "type": "object",
+                            "properties": {
+                              "value": {
+                                "type": "object",
+                                "properties": {
+                                  "length": {
+                                    "description": "Metres.",
+                                    "type": "number"
+                                  },
+                                  "ascent": {
+                                    "description": "Metres climbed, or null when the route does not say.",
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "length",
+                                  "ascent"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "value"
+                            ]
                           }
                         },
                         "required": [

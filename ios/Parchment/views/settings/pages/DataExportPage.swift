@@ -8,7 +8,7 @@ struct DataExportPage: View {
     @State private var askingForKey = false
 
     var body: some View {
-        Form {
+        GroupedForm {
             Section {
                 ForEach(ExportFormat.Module.allCases, id: \.self) { module in
                     Toggle(isOn: binding(module)) { row(module) }
@@ -21,12 +21,12 @@ struct DataExportPage: View {
         .navigationTitle("dataExport.title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing) {
                 Button(model.allSelected ? "dataExport.selectNone" : "dataExport.selectAll") { model.toggleAll() }
                     .disabled(model.exporting)
             }
         }
-        .safeAreaInset(edge: .bottom) { actions }
+        .bottomActions { actions }
         .task { await model.loadPrivateCounts() }
         .sheet(isPresented: $askingForKey, onDismiss: download) { RecoveryWordsSheet(mode: .restore) }
         .sheet(item: $model.file, onDismiss: DataExportModel.removeFiles) { file in
@@ -60,7 +60,7 @@ struct DataExportPage: View {
                     .foregroundStyle(.secondary)
             }
         } icon: {
-            SettingsIcon(systemImage: Self.symbol(module))
+            RowIcon(systemImage: Self.symbol(module))
         }
     }
 
@@ -78,32 +78,25 @@ struct DataExportPage: View {
         }
     }
 
+    @ViewBuilder
     private var actions: some View {
-        VStack(spacing: 8) {
-            if model.needsKey {
-                Text("dataExport.privateLocked")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            Button {
-                if model.needsKey { askingForKey = true } else { download() }
-            } label: {
-                Label("dataExport.download", systemImage: "square.and.arrow.down")
-                    .frame(maxWidth: .infinity)
-                    .opacity(model.exporting ? 0 : 1)
-                    .overlay { if model.exporting { ProgressView() } }
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(model.selected.isEmpty || model.exporting)
+        if model.needsKey {
+            Text("dataExport.privateLocked")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
+        Button {
+            if model.needsKey { askingForKey = true } else { download() }
+        } label: {
+            Label("dataExport.download", systemImage: "square.and.arrow.down")
+                .frame(maxWidth: .infinity)
+                .opacity(model.exporting ? 0 : 1)
+                .overlay { if model.exporting { ProgressView() } }
+        }
+        .actionButton(.primary)
+        .controlSize(.large)
+        .disabled(model.selected.isEmpty || model.exporting)
     }
 
     private func download() {

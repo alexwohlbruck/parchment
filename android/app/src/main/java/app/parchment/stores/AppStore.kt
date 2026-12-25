@@ -1,6 +1,7 @@
 package app.parchment.stores
 
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parchment.lib.place.FloorNumbering
 import app.parchment.lib.units.deviceUsesMetric
 import kotlinx.coroutines.flow.StateFlow
 
@@ -37,9 +38,17 @@ class AppStore(storage: PreferenceStorage) {
         sheetStart.value = start
     }
 
+    private val floors = storage.persisted(FLOOR_NUMBERING, read = { FloorNumbering.from(it) ?: FloorNumbering.ZeroBased }, write = { it.id })
+    val floorNumbering: StateFlow<FloorNumbering> = floors.flow
+
+    fun setFloorNumbering(numbering: FloorNumbering) {
+        floors.value = numbering
+    }
+
     private companion object {
         val UNIT_SYSTEM = stringPreferencesKey("unit-system")
         val HOME_SHEET_START = stringPreferencesKey("home-sheet-start")
+        val FLOOR_NUMBERING = stringPreferencesKey("floor-numbering")
 
         fun deviceUnits() = if (deviceUsesMetric()) UnitSystem.Metric else UnitSystem.Imperial
     }

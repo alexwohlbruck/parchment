@@ -1,33 +1,40 @@
 import SwiftUI
+import ParchmentKit
 
-/// The posted limit and the speedometer, bottom left of the map (`SpeedPanel.vue`): a white LIMIT sign where speeds
-/// are in mph, a red-ringed disc in km/h.
+/// The posted limit and the speedometer, bottom left of the map (`SpeedPanel.vue`), from guidance's summary and puck.
 struct SpeedPanel: View {
     let store: GuidanceStore
     /// The dash's larger sizes, for a roomy window.
     var dash = false
 
+    var body: some View {
+        if let readout = Self.readout(store) { SpeedSigns(readout: readout, dash: dash) }
+    }
+
+    /// The limit on the road guidance follows and the puck's speed.
+    static func readout(_ store: GuidanceStore) -> SpeedReadout? {
+        guard let summary = store.summary, let puck = store.puck, let route = store.followed else { return nil }
+        return SpeedReadout.of(limitKmh: summary.speedLimitKmh, speed: puck.speed, profile: ModeProfile.of(GuidanceDisplay.travelMode(route, puck.s)),
+                               display: GuidanceSettingsStore.shared.guidance.speedDisplay, metric: AppStore.shared.unitSystem == .metric)
+    }
+}
+
+/// A white LIMIT sign where speeds are in mph, a red-ringed disc in km/h, over the speedometer, on glass.
+struct SpeedSigns: View {
+    let readout: SpeedReadout
+    var dash = false
+
     private let app = AppStore.shared
-    private let settings = GuidanceSettingsStore.shared
     private var metric: Bool { app.unitSystem == .metric }
 
     var body: some View {
-        if let summary = store.summary, let puck = store.puck, let route = store.followed {
-            let profile = ModeProfile.of(GuidanceDisplay.travelMode(route, puck.s))
-            let display = settings.guidance.speedDisplay
-            let limit = summary.speedLimitKmh.flatMap { profile.speedLimit && display.showsLimit ? GuidanceDisplay.postedLimit(kmh: $0, metric: metric) : nil }
-            let current = SpeedDisplay.displaySpeed(puck.speed, metric: metric)
-            let speedometer = profile.speedometer && display.showsSpeedometer
-            if limit != nil || speedometer {
-                VStack(spacing: 6) {
-                    if let limit { sign(limit) }
-                    if speedometer { gauge(current, level: Speeding(current: Double(current), limit: limit.map(Double.init))) }
-                }
-                .padding(6)
-                .frame(width: dash ? 84 : 68)
-                .glassEffect(.regular, in: .rect(cornerRadius: 22))
-            }
+        VStack(spacing: 6) {
+            if let limit = readout.limit { sign(limit) }
+            if let current = readout.current { gauge(current, level: readout.speeding) }
         }
+        .padding(6)
+        .frame(width: dash ? 84 : 68)
+        .glassEffect(.regular, in: .rect(cornerRadius: 22))
     }
 
     @ViewBuilder

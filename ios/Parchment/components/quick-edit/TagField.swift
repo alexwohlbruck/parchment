@@ -8,6 +8,7 @@ typealias TagWriter = (_ key: String, _ value: String?) -> Void
 struct TagField: View {
     let field: FieldDefinition
     let tags: [String: String]
+    var point: Coordinates?
     let set: TagWriter
 
     private var widget: FieldWidget { FieldWidget(field) }
@@ -24,10 +25,7 @@ struct TagField: View {
                 for (key, value) in FieldWidget.prefixWrites(field, tags: tags, values: values) { set(key, value) }
             }
         case .address:
-            ForEach(FieldWidget.addressKeys, id: \.self) { key in
-                TagTextRow(label: t("quickEdit.\(key.replacingOccurrences(of: "addr:", with: "address."))"), placeholder: nil,
-                           value: tags[key] ?? "", keyboard: key == "addr:postcode" ? .numbersAndPunctuation : .default) { set(key, $0) }
-            }
+            AddressField(tags: tags, point: point, set: set)
         case .textarea:
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: field.label).font(.footnote).foregroundStyle(.secondary)

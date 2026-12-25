@@ -21,7 +21,6 @@ final class CarGuidance {
     private var shownTrip: CarEstimates.Shown?
     private var shownStep: CarEstimates.Shown?
     private var maneuver: CPManeuver?
-    private var phoneOnlyAlert: CPNavigationAlert?
     private var offerAlert: (offer: AlternativeRoutesStore.Offer, alert: CPNavigationAlert)?
     private var continueAlert: CPNavigationAlert?
 
@@ -41,13 +40,12 @@ final class CarGuidance {
     static let lanesWithin = 800.0
 
     func update() {
-        updatePhoneOnly()
-        guard let session = store.session, Self.drives(session) else { return end() }
+        guard let session = store.session, CarTrips.isCarTrip(session.segments) else { return end() }
         if sessionStart != session.startedAt { begin(session) }
         guard let navigation else { return }
         map.setGuiding(session.route, travelled: store.puck?.s ?? 0)
         navigation.currentRoadNameVariants = roadNames(session)
-        if let status = status(session) {
+        if let status = status() {
             if shownStatus != status.key {
                 shownStatus = status.key
                 shownManeuvers = nil
@@ -62,10 +60,6 @@ final class CarGuidance {
     }
 
     // MARK: Starting and ending
-
-    private static func drives(_ session: GuidanceStore.Session) -> Bool {
-        session.segments.contains { TravelMode.canonical($0.mode) == "driving" }
-    }
 
     private func begin(_ session: GuidanceStore.Session) {
         navigation?.finishTrip()
@@ -124,12 +118,9 @@ final class CarGuidance {
     }
 
     /// What replaces the maneuver, as the phone banner's headline (`ManeuverBanner.headline`).
-    private func status(_ session: GuidanceStore.Session) -> Status? {
+    private func status() -> Status? {
         if store.isLocationOff { return Status(key: "locationOff", reason: .locating, text: t("guidance.background.locationOff")) }
         if store.isWaitingForLocation { return Status(key: "waiting", reason: .locating, text: t("guidance.waitingForLocation")) }
-        if let puck = store.puck, TravelMode.canonical(session.route.segment(at: puck.s)?.mode ?? "driving") != "driving" {
-            return Status(key: "handoff", reason: .proceedToRoute, text: t("guidance.car.handoff.phone"))
-        }
         switch store.status {
         case .arrived: return Status(key: "arrived", reason: .arrived, text: t("guidance.banner.arrived"))
         case .away: return Status(key: "away", reason: .proceedToRoute, text: t("guidance.banner.awayHint"))
@@ -166,7 +157,9 @@ final class CarGuidance {
             if let cue = store.turnAround {
                 upcoming.append(turnAroundManeuver(cue))
             } else if let next {
-                upcoming.append(maneuver(next, session))
+                let turn = maneuver(next, session)
+                if let lanes { turn.linkedLaneGuidance = lanes.guidance }
+                upcoming.append(turn)
                 if let lanes { upcoming.append(lanes.card) } else if let then { upcoming.append(maneuver(then, session)) }
             }
             maneuver = upcoming.first
@@ -188,7 +181,9 @@ final class CarGuidance {
         let named = rich != nil || instruction.kind == .arrive || CarManeuvers.namesRoad(session.route, step, s: s)
         let action = t("guidance.voice.maneuvers.\(instruction.kind.rawValue)")
         let variants = CarManeuvers.instructionVariants(road: road, named: named, action: action)
-        let symbol = CarGlyphs.maneuver(instruction.kind, exit: instruction.exitNumber)
+        let roundabout = Roundabouts.shape(session.route, step)
+        let symbol = CarGlyphs.maneuver(instruction.kind, exit: instruction.exitNumber, roundabout: roundabout,
+                                        drivingSide: session.route.drivingSide)
         maneuver.instructionVariants = variants
         maneuver.symbolImage = symbol
         maneuver.dashboardInstructionVariants = variants
@@ -196,7 +191,7 @@ final class CarGuidance {
         maneuver.maneuverType = CarManeuvers.type(instruction)
         maneuver.trafficSide = CarManeuvers.trafficSide(session.route.drivingSide)
         maneuver.junctionType = instruction.kind == .roundabout ? .roundabout : .intersection
-        if let exit = CarManeuvers.exitAngle(session.route, at: step.startDistance) {
+        if let exit = roundabout?.exitAngle ?? CarManeuvers.exitAngle(session.route, at: step.startDistance) {
             maneuver.junctionExitAngle = Measurement(value: exit, unit: .degrees)
             maneuver.junctionElementAngles = [Measurement(value: CarManeuvers.entryAngle, unit: .degrees)]
         }
@@ -212,7 +207,7 @@ final class CarGuidance {
     private func turnAroundManeuver(_ cue: TurnAroundCue) -> CPManeuver {
         let maneuver = CPManeuver()
         maneuver.instructionVariants = [t("guidance.banner.turnAround")]
-        maneuver.symbolImage = CarGlyphs.maneuver(.uturn)
+        maneuver.symbolImage = CarGlyphs.maneuver(.uturn, drivingSide: store.followed?.drivingSide ?? .right)
         maneuver.dashboardInstructionVariants = maneuver.instructionVariants
         maneuver.dashboardSymbolImage = maneuver.symbolImage
         maneuver.maneuverType = .uTurnWhenPossible
@@ -230,6 +225,7 @@ final class CarGuidance {
         card.cardBackgroundColor = Self.cardColor
         let guidance = CPLaneGuidance()
         guidance.lanes = CarManeuvers.lanes(plan, kind: next.instruction.kind).map(Self.lane)
+        guidance.instructionVariants = [t("guidance.voice.maneuvers.\(next.instruction.kind.rawValue)")]
         card.linkedLaneGuidance = guidance
         return (card, guidance)
     }
@@ -310,7 +306,6 @@ final class CarGuidance {
             if byUser, offers.offer != nil { offers.dismiss() }
         }
         if alert === continueAlert { continueAlert = nil }
-        if alert === phoneOnlyAlert { phoneOnlyAlert = nil }
     }
 
     /// At a stop with a leg after it: one Continue.
@@ -329,24 +324,6 @@ final class CarGuidance {
             primaryAction: CPAlertAction(title: t("guidance.arrival.continue"), style: .default) { [store] _ in store.continueToNextLeg() },
             secondaryAction: nil, duration: 0)
         continueAlert = alert
-        template.present(navigationAlert: alert, animated: true)
-    }
-
-    /// Walking, cycling and transit stay on the phone: one line that stays until dismissed.
-    private func updatePhoneOnly() {
-        let mode = store.session.flatMap { Self.drives($0) ? nil : TravelMode.canonical($0.mode) }
-            ?? store.roam.flatMap { $0.mode.rawValue == "driving" ? nil : TravelMode.canonical($0.mode.rawValue) }
-        guard let mode, ["walking", "cycling", "transit"].contains(mode) else {
-            if phoneOnlyAlert != nil { template.dismissNavigationAlert(animated: true) { _ in } }
-            phoneOnlyAlert = nil
-            return
-        }
-        guard phoneOnlyAlert == nil else { return }
-        let alert = CPNavigationAlert(
-            titleVariants: [t("guidance.car.phoneOnly.\(mode)")], subtitleVariants: [], image: nil,
-            primaryAction: CPAlertAction(title: t("guidance.arrival.done"), style: .default) { _ in },
-            secondaryAction: nil, duration: 0)
-        phoneOnlyAlert = alert
         template.present(navigationAlert: alert, animated: true)
     }
 

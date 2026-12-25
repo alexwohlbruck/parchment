@@ -24,8 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.parchment.components.guidance.panels.GuidancePanelHeader
 import app.parchment.lib.guidance.AlternativeCandidate
-import app.parchment.lib.guidance.routeChoiceDelta
-import app.parchment.lib.guidance.RouteChoiceDelta
+import app.parchment.lib.guidance.routeChoiceHeadline
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.time.formatDurationCompact
 import kotlin.math.roundToInt
@@ -44,7 +43,7 @@ fun RoutesPanel(routes: AlternativeRoutes, onBack: () -> Unit) {
     }
     val choices = routes.choices
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        GuidancePanelHeader(t("guidance.menu.routes"), onBack)
+        GuidancePanelHeader(t("guidance.alternatives.title"), onBack)
         when {
             routes.loading && choices == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -62,11 +61,7 @@ fun RoutesPanel(routes: AlternativeRoutes, onBack: () -> Unit) {
                     val isCurrent = candidate === choices.current
                     RouteChoiceRow(
                         candidate,
-                        headline = if (isCurrent) t("guidance.alternatives.current") else when (val delta = routeChoiceDelta(candidate.metrics.duration, baseline)) {
-                            RouteChoiceDelta.Same -> t("guidance.alternatives.sameTime")
-                            is RouteChoiceDelta.Faster -> t("guidance.alternatives.faster", mapOf("duration" to formatDurationCompact(delta.seconds)))
-                            is RouteChoiceDelta.Slower -> t("guidance.alternatives.slower", mapOf("duration" to formatDurationCompact(delta.seconds)))
-                        },
+                        headline = routeChoiceHeadline(candidate.metrics.duration, baseline, isCurrent, t),
                         onPress = { pressed -> routes.preview(if (pressed && !isCurrent) candidate.route else null) },
                         onTake = { routes.takeChoice(candidate); onBack() },
                     )

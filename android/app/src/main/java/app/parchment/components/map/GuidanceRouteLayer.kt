@@ -1,5 +1,6 @@
 package app.parchment.components.map
 
+import android.annotation.SuppressLint
 import android.content.Context
 import org.maplibre.android.location.engine.LocationEngineDefault
 import androidx.compose.runtime.Composable
@@ -7,8 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import app.parchment.components.map.markers.NavigationMarker
 import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.platform.LocalContext
-import app.parchment.lib.directions.getSegmentCaseColor
-import app.parchment.lib.directions.getSegmentColor
+import app.parchment.lib.directions.segmentColors
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.RouteSpan
 import app.parchment.types.Coordinates
@@ -68,6 +68,7 @@ internal fun GuidanceRouteEffect(state: MapCanvasState, mapView: MapView) {
         }
         map.locationComponent.takeIf { it.isLocationComponentActivated }?.apply {
             locationEngine = null
+            @SuppressLint("MissingPermission") // Activated only once location is allowed.
             isLocationComponentEnabled = false
         }
         val marker = NavigationMarker(map, mapView)
@@ -79,13 +80,15 @@ internal fun GuidanceRouteEffect(state: MapCanvasState, mapView: MapView) {
             marker.remove()
             map.locationComponent.takeIf { it.isLocationComponentActivated && state.guidance == null }?.apply {
                 locationEngine = LocationEngineDefault.getDefaultLocationEngine(context)
+                @SuppressLint("MissingPermission")
                 isLocationComponentEnabled = true
             }
         }
     }
 }
 
-private fun Style.addGuidanceRoute(route: NavRoute) {
+/** [widthScale] widens the line for a screen seen from further away, as the car's. */
+internal fun Style.addGuidanceRoute(route: NavRoute, widthScale: Double = 1.0) {
     val line = drawnLine(route)
     val geometry = LineString.fromLngLats(line.points.map { Point.fromLngLat(it.lng, it.lat) })
     removeLayer(LINE_LAYER)
@@ -96,8 +99,8 @@ private fun Style.addGuidanceRoute(route: NavRoute) {
         val stops = laneOffset(metres, route.points.firstOrNull()?.lat ?: 0.0)
         Expression.interpolate(Expression.exponential(2f), Expression.zoom(), *stops.map { Expression.stop(it.zoom, it.value) }.toTypedArray())
     }
-    addInSlot(guidanceLine(CASE_LAYER, widths(12.0 to 6.0, 18.0 to 22.0), offset), "middle")
-    addInSlot(guidanceLine(LINE_LAYER, widths(12.0 to 4.0, 18.0 to 16.0), offset), "middle")
+    addInSlot(guidanceLine(CASE_LAYER, widths(12.0 to 6.0 * widthScale, 18.0 to 22.0 * widthScale), offset), "middle")
+    addInSlot(guidanceLine(LINE_LAYER, widths(12.0 to 4.0 * widthScale, 18.0 to 16.0 * widthScale), offset), "middle")
 }
 
 private fun widths(vararg stops: Pair<Double, Double>) =
@@ -114,11 +117,11 @@ private fun guidanceLine(id: String, width: Expression, offset: Expression?) = L
     *listOfNotNull(offset?.let(PropertyFactory::lineOffset)).toTypedArray(),
 )
 
-private fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>) {
+internal fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>, accent: String? = null) {
     val route = drawing.route
     val progress = route.laneLine?.let(::drawnProgress)
-    val main = routeGradient(route, drawing.travelled, { getSegmentColor(it.mode, it.lineColor) }, TRAVELLED_COLOR, progress, hidden)
-    val case = routeGradient(route, drawing.travelled, { getSegmentCaseColor(it.mode, it.lineColor) }, TRAVELLED_CASE_COLOR, progress, hidden)
+    val main = routeGradient(route, drawing.travelled, { segmentColors(it.mode, it.lineColor, accent).main }, TRAVELLED_COLOR, progress, hidden)
+    val case = routeGradient(route, drawing.travelled, { segmentColors(it.mode, it.lineColor, accent).case }, TRAVELLED_CASE_COLOR, progress, hidden)
     getLayer(LINE_LAYER)?.setProperties(PropertyFactory.lineGradient(step(main)))
     getLayer(CASE_LAYER)?.setProperties(PropertyFactory.lineGradient(step(case)))
 }
@@ -139,7 +142,7 @@ private fun Style.drawAlternative(line: List<Coordinates>?) {
     addSource(GeoJsonSource(ALTERNATIVE_SOURCE, LineString.fromLngLats(line.map { Point.fromLngLat(it.lng, it.lat) })))
     val layer = LineLayer(ALTERNATIVE_SOURCE, ALTERNATIVE_SOURCE).withProperties(
         PropertyFactory.lineColor(ALTERNATIVE_COLOR),
-        PropertyFactory.lineOpacity(0.55f),
+        PropertyFactory.lineOpacity(ALTERNATIVE_OPACITY),
         PropertyFactory.lineWidth(widths(12.0 to 4.0, 18.0 to 14.0)),
         PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
@@ -147,9 +150,10 @@ private fun Style.drawAlternative(line: List<Coordinates>?) {
     if (getLayer(CASE_LAYER) != null) addLayerBelow(layer, CASE_LAYER) else addInSlot(layer, "middle")
 }
 
-private const val ALTERNATIVE_COLOR = "#6b7280"
+internal const val ALTERNATIVE_COLOR = "#6b7280"
+internal const val ALTERNATIVE_OPACITY = 0.55f
 
-private fun Style.clearGuidanceRoute() {
+internal fun Style.clearGuidanceRoute() {
     removeLayer(LINE_LAYER)
     removeLayer(CASE_LAYER)
     removeSource(SOURCE)

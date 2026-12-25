@@ -1,5 +1,7 @@
 package app.parchment.views.library.canvas
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,19 +12,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +33,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.library.canvas.editor.CanvasPlacement
+import app.parchment.components.shell.LocalLayoutMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.library.canvas.CanvasDialog
@@ -66,7 +66,6 @@ import app.parchment.lib.geofile.GeoImportResult
 import app.parchment.lib.geofile.baseName
 import kotlinx.serialization.json.JsonArray
 import app.parchment.lib.canvas.groupOptions
-import app.parchment.lib.canvas.TOOL_STYLE_OPTIONS
 import app.parchment.lib.isochrone.contourDurations
 import app.parchment.views.map.LocalSheetLower
 import androidx.compose.foundation.rememberScrollState
@@ -76,12 +75,10 @@ import app.parchment.components.library.canvas.editor.CanvasToolbar
 import app.parchment.components.library.canvas.editor.CanvasTools
 import app.parchment.lib.canvas.adoptStyle
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import app.parchment.components.library.canvas.editor.CanvasEditorModel
 import app.parchment.components.library.canvas.editor.CanvasLegendCard
+import app.parchment.components.library.canvas.editor.EditorHistory
 import app.parchment.components.library.canvas.editor.EditorMenuActions
 import app.parchment.components.library.canvas.editor.FeatureCallout
 import app.parchment.components.library.canvas.editor.StackActions
@@ -104,7 +101,6 @@ import app.parchment.lib.canvas.CanvasLayer
 import app.parchment.lib.canvas.INSPECTABLE_KINDS
 import app.parchment.lib.canvas.InspectedFeature
 import app.parchment.lib.canvas.MetricKind
-import app.parchment.lib.canvas.StackGroup
 import app.parchment.lib.canvas.ancestorGroups
 import app.parchment.lib.canvas.annotationBounds
 import app.parchment.lib.canvas.annotationMeasurement
@@ -113,7 +109,6 @@ import app.parchment.lib.canvas.canvasContentBounds
 import app.parchment.lib.canvas.canvasLayerForMapLayer
 import app.parchment.lib.canvas.canvasStack
 import app.parchment.lib.canvas.datastyle.dataLegend
-import app.parchment.lib.canvas.datastyle.needsLegend
 import app.parchment.lib.canvas.datastyle.visibleDataLayers
 import app.parchment.lib.canvas.dissolveGroup
 import app.parchment.lib.canvas.inspectFeature
@@ -133,10 +128,8 @@ import app.parchment.lib.canvas.setMapSettings
 import app.parchment.lib.canvas.stackRows
 import app.parchment.lib.canvas.addGroup
 import app.parchment.lib.canvas.newGroup
-import app.parchment.lib.geofile.GeoFormat
 import app.parchment.lib.geofile.geoFilename
 import app.parchment.lib.geofile.writeGeoFile
-import app.parchment.lib.library.routeBody
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.measure.MeasureSystem
 import app.parchment.lib.measure.formatMeasureArea
@@ -222,7 +215,8 @@ private fun Editor(id: String) {
             error = { container.historyStore.error(strings.t(it)) },
         )) { view }
     }
-    var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, true)) }
+    val compact = !LocalLayoutMode.current.wide
+    var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, compact)) }
     LaunchedEffect(Unit) { runCatching { container.routingEnginesStore.refresh() } }
     tools.canRoute = engines.isNotEmpty()
 
@@ -233,7 +227,7 @@ private fun Editor(id: String) {
             map.setGestures(scroll = true, doubleTap = true)
             map.touchObserver = null
             map.onCanvasLongPress = null
-            map.controlsLift = 0.dp
+            map.controlsAtTop = false
             store.setEditing(null)
             map.drawCanvases(CanvasRenderKey.EDITOR, emptyList())
         }
@@ -362,7 +356,7 @@ private fun Editor(id: String) {
         }
     }
 
-    val legends = visibleDataLayers(body).filter(::needsLegend).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
+    val legends = visibleDataLayers(body).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
     DisposableEffect(id) {
         onDispose { map.mapOverlay = null }
     }
@@ -382,8 +376,7 @@ private fun Editor(id: String) {
             val shown = sheetTop() > height * 0.35f
             val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
             CanvasPlacement(tools, model, map, { statusTop }, { sheetTop() - if (shown) toolbarHeight else 0f }, height)
-            val withOptions = model.drawing.tool?.let { TOOL_STYLE_OPTIONS[it].orEmpty().isNotEmpty() } == true
-            androidx.compose.runtime.SideEffect { map.controlsLift = if (!shown) 0.dp else if (withOptions) 140.dp else 76.dp }
+            androidx.compose.runtime.SideEffect { map.controlsAtTop = shown }
             androidx.compose.animation.AnimatedVisibility(
                 visible = shown,
                 enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
@@ -473,6 +466,7 @@ private fun Editor(id: String) {
         }
     }
     androidx.activity.compose.BackHandler(enabled = page == EditorPage.Stack && model.selectedId != null) { model.selectedId = null }
+    model.historyVersion
     PanelSwitch(page, EditorPage::depth, onBack = { back(); Unit }.takeIf { page != EditorPage.Stack }) { shown ->
         when {
             shown is EditorPage.Mark -> body.annotations.firstOrNull { it.id == shown.id }?.let { mark ->
@@ -531,7 +525,12 @@ private fun Editor(id: String) {
                     connector = { container.historyStore.show(strings.t("canvases.sources.connectorSoon")) },
                 ))
             }
-            else -> StackPage(canvas, store.displayName(canvas), model, entries, destination, actions, ::choose, EditorMenuActions(
+            else -> StackPage(canvas, store.displayName(canvas), model, entries, destination, actions, ::choose, EditorHistory(
+                canUndo = model.history.canUndo,
+                canRedo = model.history.canRedo,
+                undo = tools::undo,
+                redo = tools::redo,
+            ), EditorMenuActions(
                 mapSettings = mapSettings,
                 currentSettings = { container.mapStore.canvasSettings(CANVAS_MAP_SETTING_KEYS) },
                 setMapSettings = { model.edit(setMapSettings(model.body, it)) },
@@ -588,6 +587,7 @@ private fun StackPage(
     destination: String?,
     actions: StackActions,
     choose: (String) -> Unit,
+    history: EditorHistory,
     menu: EditorMenuActions,
 ) {
     val strings = LocalAppContainer.current.strings
@@ -595,14 +595,11 @@ private fun StackPage(
     val drag = remember { StackDrag(listState) }
     val rows = drag.rows ?: stackRows(entries)
     LazyColumn(Modifier.fillMaxWidth(), state = listState) {
-        item(key = "header") { CanvasEditorHeader(canvas, name, model.status, menu) }
+        item(key = "header") { CanvasEditorHeader(canvas, name, model.status, history, menu) }
         item(key = "stack-title") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("canvases.stack.title"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }) {
-                    LucideIcon("FolderPlus", 20.dp, Modifier.semantics { contentDescription = strings.t("canvases.groups.add") }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                AddLayerButton(choose)
+                AddLayerButton(choose) { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }
             }
         }
         if (rows.isEmpty()) item(key = "empty") {
@@ -611,7 +608,7 @@ private fun StackPage(
                 Text(t("canvases.stack.emptyHint"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 var adding by remember { mutableStateOf(false) }
                 Box(Modifier.padding(top = 12.dp)) {
-                    androidx.compose.material3.OutlinedButton(onClick = { adding = true }) {
+                    androidx.compose.material3.FilledTonalButton(onClick = { adding = true }) {
                         LucideIcon("Plus", 18.dp, tint = LocalContentColor.current)
                         Text(t("canvases.add.trigger"), modifier = Modifier.padding(start = 8.dp))
                     }

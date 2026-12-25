@@ -16,7 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.serialization.Serializable
 
 @Serializable
-private data class ReverseGeocodeResponse(val results: List<Place> = emptyList())
+private data class GeocodeResponse(val results: List<Place> = emptyList())
 
 /** Place details through [cache], like the web's `place.service`: a request already in flight is joined, not repeated. */
 class PlaceService(private val api: ApiClient, private val scope: CoroutineScope, val cache: PlaceCache = PlaceCache()) : AccountScoped {
@@ -43,11 +43,17 @@ class PlaceService(private val api: ApiClient, private val scope: CoroutineScope
 
     /** `GET /places/widgets/<type>`: an async widget's data, or a further page of related places. */
     suspend fun widget(type: String, params: Map<String, String>): WidgetResponse =
-        api.get("/places/widgets/${URLEncoder.encode(type, Charsets.UTF_8)}?" + queryString(params))
+        api.get("/places/widgets/${URLEncoder.encode(type, Charsets.UTF_8.name())}?" + queryString(params))
 
     /** The place at a point (`GET /geocoding/reverse`), for a dropped pin or a dragged stop. */
     suspend fun reverseGeocode(point: Coordinates): Place? =
-        api.get<ReverseGeocodeResponse>("/geocoding/reverse?lat=${point.lat.plain()}&lng=${point.lng.plain()}&limit=1").results.firstOrNull()
+        api.get<GeocodeResponse>("/geocoding/reverse?lat=${point.lat.plain()}&lng=${point.lng.plain()}&limit=1").results.firstOrNull()
+
+    /** Addresses matching [query], nearest [near] first (`forwardGeocode`). */
+    suspend fun forwardGeocode(query: String, near: Coordinates?, limit: Int): List<Place> {
+        val params = listOfNotNull("query" to query, "limit" to limit.toString(), near?.let { "lat" to it.lat.plain() }, near?.let { "lng" to it.lng.plain() })
+        return api.get<GeocodeResponse>("/geocoding/forward?" + queryString(params)).results
+    }
 
     suspend fun categoryPalette(server: String): List<CategoryPaletteEntry> = api.get("/search/categories/palette", server)
 

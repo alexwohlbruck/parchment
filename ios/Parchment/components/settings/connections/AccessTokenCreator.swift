@@ -27,7 +27,7 @@ struct AccessTokenCreator: View {
     }
 
     private var form: some View {
-        Form {
+        GroupedForm {
             Section {
                 TextField("settings.auth.tokens.dialog.namePlaceholder", text: $name)
                     .onChange(of: name) { if name.count > 60 { name = String(name.prefix(60)) } }
@@ -58,22 +58,13 @@ struct AccessTokenCreator: View {
         .disabled(submitting)
         .navigationTitle("settings.auth.tokens.dialog.title")
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("general.cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                if submitting {
-                    ProgressView()
-                } else {
-                    Button("settings.auth.tokens.dialog.submit") { Task { await submit() } }
-                        .disabled(!AccessTokenFormat.canSubmit(name: name, scopes: scopes))
-                }
-            }
+            CancelItem { dismiss() }
+            ConfirmItem("settings.auth.tokens.dialog.submit", disabled: !AccessTokenFormat.canSubmit(name: name, scopes: scopes), busy: submitting) { Task { await submit() } }
         }
     }
 
     private func result(_ secret: String) -> some View {
-        Form {
+        GroupedForm {
             Section {
                 Text(verbatim: secret)
                     .font(.body.monospaced())
@@ -88,9 +79,7 @@ struct AccessTokenCreator: View {
         }
         .navigationTitle("settings.auth.tokens.dialog.createdTitle")
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("general.done") { dismiss() }
-            }
+            ConfirmItem { dismiss() }
         }
     }
 

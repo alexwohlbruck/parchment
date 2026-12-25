@@ -1,11 +1,7 @@
 import Foundation
 import Testing
-#if canImport(Parchment)
 @testable import Parchment
 @testable import ParchmentKit
-#else
-@testable import GuidanceCore
-#endif
 
 // The web's rich-instruction, rich-announcement, blocks and dismount tests.
 
@@ -222,7 +218,7 @@ struct RichOnFootTests {
     }
 
     @Test func crossingsAlongATurn() {
-        let onto = walk(edges: [NavEdge(startDistance: 612, endDistance: 625, roadClass: "footway", crossing: "traffic_signals")])
+        let onto = walk(edges: [NavEdge(startDistance: 612, endDistance: 625, roadClass: "footway", crossing: "marked")])
         #expect(voice(step(onto)) == "Turn right onto Trade Street")
         #expect(cue(step(onto)) == nil)
         let path = walk(edges: [NavEdge(startDistance: 612, endDistance: 625, roadClass: "footway", crossing: "traffic_signals", crossingName: "Church Street")],
@@ -234,25 +230,45 @@ struct RichOnFootTests {
         #expect(voice(step(ride)) == "Turn right onto Trade Street")
     }
 
+    @Test func turningAtALightWithoutCrossingFirstIsBeforeIt() {
+        let route = walk(edges: [NavEdge(startDistance: 612, endDistance: 625, roadClass: "footway", crossing: "traffic_signals")])
+        #expect(voice(step(route)) == "Turn right before the light onto Trade Street")
+        #expect(voice(step(route), es) == "Gira a la derecha antes del semáforo hacia Trade Street")
+        #expect(cue(step(route)) == "Before the light")
+        #expect(voice(step(city(hazards: [("traffic_signals", 598)], mode: "walking"))) == "Turn right before the light onto Trade Street")
+    }
+
     /// North on Tryon, across Trade at the corner, then right onto Trade.
-    private func acrossFirst(hazards: [(String, Double)] = []) -> NavRoute {
+    private func acrossFirst(hazards: [(String, Double)] = [], crossing: String = "traffic_signals", island: Bool? = nil) -> NavRoute {
         let line = F.polyline([(0, 600), (0, 15), (90, 400)])
         return NavRoute([NavSegmentInput(mode: "walking", geometry: line, instructions: [
             F.instruction("start", line[0], distance: 600, duration: 430, streetName: "Tryon Street"),
             F.instruction("continue", line[60], modifier: "straight", distance: 15, duration: 10),
             F.instruction("turn", line[62], modifier: "right", distance: 400, duration: 290, streetName: "Trade Street"),
             F.instruction("destination", line[line.count - 1]),
-        ], edgeSegments: [NavEdge(startDistance: 600, endDistance: 615, roadClass: "footway", crossing: "traffic_signals", crossingName: "Trade Street")],
+        ], edgeSegments: [NavEdge(startDistance: 600, endDistance: 615, roadClass: "footway", crossing: crossing, crossingName: "Trade Street",
+                                  crossingIsland: island)],
         hazards: hazards.map { hazard($0.0, $0.1) })])
     }
 
     @Test func crossingTheStreetTurnedOntoFirst() {
-        let route = acrossFirst()
+        let route = acrossFirst(crossing: "marked")
         #expect(voice(step(route)) == "Cross Trade Street, then turn right onto it")
         #expect(voice(step(route), es) == "Cruza Trade Street y luego gira a la derecha por esa calle")
+    }
+
+    @Test func crossingAtTheLightFirstThenTurningIsAfterIt() {
+        let route = acrossFirst(hazards: [("traffic_signals", 605)])
+        #expect(voice(step(route)) == "Turn right after the light onto Trade Street")
+        #expect(voice(step(route), es) == "Gira a la derecha después del semáforo hacia Trade Street")
         #expect(title(step(route)) == "Trade Street")
-        let lit = step(acrossFirst(hazards: [("traffic_signals", 605)]))
-        #expect(lit.crossing != nil && lit.anchor == nil)
+        #expect(cue(step(route)) == "After the light")
+    }
+
+    @Test func aSignalledCrossingWithItsOwnInstructionsKeepsThem() {
+        let route = acrossFirst(island: true)
+        #expect(voice(step(route)) == "Cross Trade Street to the median, then wait for the next light, then turn right onto it")
+        #expect(step(route).anchor == nil)
     }
 
     @Test func parksAndPlazas() {

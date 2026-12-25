@@ -1,5 +1,6 @@
 package app.parchment.components.settings
 
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -51,8 +52,8 @@ enum class SettingsRowStyle(val minHeight: Dp) {
     /** A search result: title over subtitle. */
     Result(56.dp),
 
-    /** A page on the Settings root, beside its 40 dp tile. */
-    Root(60.dp),
+    /** A page on the Settings root: its name over what it holds. */
+    Root(56.dp),
 }
 
 class SettingsRow(
@@ -135,7 +136,7 @@ fun SettingsIcon(painter: Painter) {
 @Composable
 internal fun SettingsRowItem(row: SettingsRow, shape: Shape, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val container = ListItemDefaults.segmentedColors().containerColor
+    val container = colors.groupedContainer
     val content = @Composable {
         val described = row.loading || row.supporting != null
         Column {
@@ -148,7 +149,7 @@ internal fun SettingsRowItem(row: SettingsRow, shape: Shape, modifier: Modifier 
             ) {
                 row.leading?.let { leading ->
                     Box(Modifier.padding(end = 12.dp), contentAlignment = Alignment.Center) {
-                        CompositionLocalProvider(LocalContentColor provides colors.onSurface) { leading() }
+                        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { leading() }
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (row.style == SettingsRowStyle.Page) 0.dp else 2.dp)) {

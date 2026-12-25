@@ -4,8 +4,7 @@ import SwiftUI
 /// Street view's controls, as Look Around places them: Close and Swap on the inset's corners, and over large imagery
 /// the credit and a glass toolbar to step along the sequence around a compass dial.
 struct StreetViewChrome: View {
-    var inset: CGRect
-    var safeBottom: CGFloat
+    var frames: StreetViewFrames
 
     @State private var browser: BrowserPage?
     @Environment(\.locale) private var locale
@@ -15,8 +14,8 @@ struct StreetViewChrome: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             insetButtons
-                .frame(width: inset.width - 16)
-                .offset(x: inset.minX + 8, y: inset.minY + 8)
+                .frame(width: max(0, frames.inset.width - 16))
+                .offset(x: frames.inset.minX + 8, y: frames.inset.minY + 8)
                 .environment(\.colorScheme, store.mapLarge ? .dark : colorScheme)
             if !store.mapLarge, store.image != nil {
                 VStack(alignment: .leading, spacing: 10) {
@@ -25,7 +24,9 @@ struct StreetViewChrome: View {
                     toolbar.frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, max(safeBottom, 12) + 8)
+                .padding(.bottom, frames.controls.maxY < frames.size.height - 12 ? 8 : 20)
+                .frame(width: frames.controls.width, height: frames.controls.height)
+                .offset(x: frames.controls.minX, y: frames.controls.minY)
                 .environment(\.colorScheme, .dark)
             }
         }
@@ -40,14 +41,10 @@ struct StreetViewChrome: View {
             } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 20, height: 20)
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .glassCircleButton()
             .accessibilityLabel(t("map.controls.swapViews"))
             Spacer()
-            Button(role: .close) { store.close() } label: { Image(systemName: "xmark").frame(width: 20, height: 20) }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel(t("general.close"))
+            CloseButton { store.close() }
         }
     }
 
@@ -65,6 +62,8 @@ struct StreetViewChrome: View {
                     .shadow(color: .black.opacity(0.6), radius: 2)
                     .frame(minHeight: 44)
             }
+            .buttonStyle(.borderless)
+            .tint(.white)
         }
     }
 
@@ -86,6 +85,7 @@ struct StreetViewChrome: View {
                     .disabled(!store.canStepForward)
                     .accessibilityLabel(t("streetView.stepForward"))
             }
+            .buttonStyle(.borderless)
             .font(.body.weight(.semibold))
             .tint(.white)
             .padding(.horizontal, 6)

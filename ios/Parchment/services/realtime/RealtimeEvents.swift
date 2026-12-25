@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import ParchmentKit
 
 /// Port of `realtime-events.ts`: owner → event → handler. Handlers live beside the store they update,
 /// and run in registration order, on the main actor, in frame order.

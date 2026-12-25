@@ -88,7 +88,7 @@ export enum StartupLocation {
   URL_PARAMS = 'urlParams',
 }
 
-/** What a trackpad's two-finger scroll does over the map; a mouse wheel zooms either way. */
+/** The native apps' mouse and trackpad scheme: Natural is Apple and Google Maps', Classic is MapLibre GL JS's. */
 export enum PointerGestures {
   NATURAL = 'natural',
   CLASSIC = 'classic',
@@ -267,6 +267,8 @@ export type MapEvents = {
   indoor: IndoorFocus
   /** Credits the 3D imagery on screen requires, or null while none is drawn. */
   'imagery:credits': string | null
+  /** Google refused the 3D imagery, so it is left out for the rest of the session. */
+  'imagery:refused': void
 }
 
 export enum SourceType {

@@ -91,7 +91,7 @@ class PersonalBlobService(private val api: ApiClient, private val identity: Iden
         return current.kmVersion.also { kmVersion = it }
     }
 
-    private fun path(blobType: String) = "users/me/blobs/${URLEncoder.encode(blobType, Charsets.UTF_8)}"
+    private fun path(blobType: String) = "users/me/blobs/${URLEncoder.encode(blobType, Charsets.UTF_8.name())}"
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true }

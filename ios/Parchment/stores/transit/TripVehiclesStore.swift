@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Your vehicles on a transit trip (`trip-focus.store.ts`): each leg's lines polled by feed while the trip page or
 /// guidance shows, and only the run each leg rides drawn, in its leg's colour.
@@ -22,8 +23,7 @@ final class TripVehiclesStore {
             }
             guard !Task.isCancelled else { return }
             drawing = Self.drawing(answers.values.flatMap { $0 }, legs: legs, segments: segments)
-            let slowdown = ProcessInfo.processInfo.isLowPowerModeEnabled ? 3.0 : 1
-            try? await Task.sleep(for: .seconds(TransitVehiclesService.pollSeconds * slowdown))
+            try? await Task.sleep(for: .seconds(PowerStore.shared.saver.pollInterval(TransitVehiclesService.pollSeconds)))
         }
     }
 

@@ -159,13 +159,16 @@ private fun sessionRows(sessions: List<SessionSummary>?, onDelete: (SessionSumma
     val unknown = stringResource(R.string.settings__auth__sessions__unknownDevice)
     val signedIn = stringResource(R.string.settings__auth__sessions__columns__signedIn)
     val thisDevice = stringResource(R.string.settings__auth__sessions__thisDevice)
+    val canReadPrivate = stringResource(R.string.settings__auth__sessions__canReadPrivate)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     return sessions.map { session ->
         val device: SessionDevice = sessionDevice(session.userAgent)
         SettingsRow(
             headline = device.label ?: unknown,
-            supporting = listOfNotNull(thisDevice.takeIf { session.current }, mediumDate(session.createdAt)?.let { "$signedIn $it" })
-                .joinToString(" · "),
+            supporting = listOfNotNull(
+                thisDevice.takeIf { session.current }, mediumDate(session.createdAt)?.let { "$signedIn $it" },
+                canReadPrivate.takeIf { session.keyScope == "watch-read" },
+            ).joinToString(" · "),
             trailing = {
                 IconButton(onClick = { onDelete(session) }) {
                     Icon(

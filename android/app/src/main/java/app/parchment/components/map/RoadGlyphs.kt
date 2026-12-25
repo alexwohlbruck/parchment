@@ -3,6 +3,7 @@ package app.parchment.components.map
 import app.parchment.lib.guidance.RoadGlyph
 import app.parchment.types.Coordinates
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.Style
 import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
@@ -18,8 +19,11 @@ private const val SEARCH_LNG = 0.00225
  * Reads the painted turn arrows near [at] from the detail tiles already loaded, between frames on the render thread,
  * and calls [onRead] on the main thread; with none before the style or tiles are in.
  */
-fun MapCanvasState.readRoadGlyphs(at: Coordinates, onRead: (List<RoadGlyph>) -> Unit) {
-    val source = loadedStyle?.style?.getSourceAs<VectorSource>(DETAIL_SOURCE) ?: return onRead(emptyList())
+fun MapCanvasState.readRoadGlyphs(at: Coordinates, onRead: (List<RoadGlyph>) -> Unit) = loadedStyle?.style.readRoadGlyphs(at, onRead)
+
+/** The same read on any map's [Style], such as the car's. */
+fun Style?.readRoadGlyphs(at: Coordinates, onRead: (List<RoadGlyph>) -> Unit) {
+    val source = this?.getSourceAs<VectorSource>(DETAIL_SOURCE) ?: return onRead(emptyList())
     val bounds = LatLngBounds.from(at.lat + SEARCH_LAT, at.lng + SEARCH_LNG, at.lat - SEARCH_LAT, at.lng - SEARCH_LNG)
     source.querySourceFeaturesAsync(arrayOf(ROAD_GLYPH_TILES), bounds, null) { features -> onRead(roadGlyphs(features)) }
 }

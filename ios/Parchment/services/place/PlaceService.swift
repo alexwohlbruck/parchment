@@ -32,10 +32,21 @@ final class PlaceService {
 
     /// The place at a point (`reverseGeocode`): a dropped pin's or a dragged stop's.
     func reverseGeocode(_ point: Coordinates) async throws -> Place? {
-        let response: ReverseGeocodeResponse = try await api.get("/geocoding/reverse", query: [
+        let response: GeocodeResponse = try await api.get("/geocoding/reverse", query: [
             "lat": String(format: "%.6f", point.lat), "lng": String(format: "%.6f", point.lng), "limit": "1",
         ])
         return response.results.first
+    }
+
+    /// Addresses matching `query`, nearest `near` first (`forwardGeocode`).
+    func forwardGeocode(_ query: String, near: Coordinates?, limit: Int) async throws -> [Place] {
+        var params = ["query": query, "limit": String(limit)]
+        if let near {
+            params["lat"] = String(format: "%.6f", near.lat)
+            params["lng"] = String(format: "%.6f", near.lng)
+        }
+        let response: GeocodeResponse = try await api.get("/geocoding/forward", query: params)
+        return response.results
     }
 
     /// A tap on a basemap POI: show what the tile knows, then open its route. Tapping the open place does nothing.
@@ -251,6 +262,12 @@ final class PlaceService {
         return try await request(PlaceCache.key(params), params)
     }
 
+    /// Where the user stands: the place whose area holds [position], else its address, never a statue beside it.
+    func details(inside position: Coordinates) async throws -> Place {
+        let params = ["lat": String(position.lat), "lng": String(position.lng), "inside": "true"]
+        return try await request(PlaceCache.key(params), params)
+    }
+
     private func request(_ key: String, _ params: [String: String]) async throws -> Place {
         if let pending = inFlight[key] { return try await withTaskCancellationHandler {
             try await pending.value
@@ -277,7 +294,8 @@ final class PlaceService {
 
     private func show(_ place: Place, owner: AppRoute) {
         guard let geometry = place.geometry?.value else { return }
-        map.selectedPlace = SelectedPlace(owner: owner, center: geometry.center, outline: PlaceGeometryGeoJSON.feature(place))
+        map.selectedPlace = SelectedPlace(owner: owner, center: geometry.center, outline: PlaceGeometryGeoJSON.feature(place),
+                                          icon: place.icon)
         map.frame(PlaceCamera.framing(geometry))
     }
 }
@@ -291,6 +309,6 @@ extension PlaceService: AccountScoped {
     }
 }
 
-private nonisolated struct ReverseGeocodeResponse: Decodable {
+private nonisolated struct GeocodeResponse: Decodable {
     var results: [Place] = []
 }

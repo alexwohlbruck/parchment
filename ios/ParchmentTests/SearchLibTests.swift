@@ -110,6 +110,7 @@ struct SearchMatchTests {
             categoryId: "amenity/cafe", categoryName: "Cafe", categoryIconCategory: "food_and_drink"
         )))
         #expect(destination?.seed == nil)
+        #expect(destination?.replacesResults == true)
     }
 
     @Test func browsesAFilteredCategoryAheadOfAnyMatch() {
@@ -130,6 +131,7 @@ struct SearchMatchTests {
         let destination = SearchMatch.destination(results: [result("osm/node/1", .place)], match: "osm/node/1", intent: nil)
         #expect(destination?.route == .place(type: "node", id: "1"))
         #expect(destination?.seed?.id == "osm/node/1")
+        #expect(destination?.replacesResults == false)
     }
 
     @Test func opensAGtfsOnlyStopAtItsCoordinates() {
@@ -215,10 +217,10 @@ struct MapBoundsMathTests {
 struct CommonCategoriesTests {
     @Test func listsTheWebsShortcutsInOrder() {
         #expect(CommonCategories.all.count == 71)
-        #expect(CommonCategories.all.prefix(2).map(\.id) == ["amenity/restaurant", "amenity/cafe"])
+        #expect(CommonCategories.all.prefix(2).map(\.id) == ["amenity/restaurant", "group/coffee_shop"])
         #expect(Set(CommonCategories.all.map(\.id)).count == 71)
-        #expect(CommonCategories.category(id: "amenity/cafe")
-            == CommonCategory("amenity/cafe", "coffee", icon: "Coffee", category: "food_and_drink"))
+        #expect(CommonCategories.category(id: "group/coffee_shop")
+            == CommonCategory("group/coffee_shop", "coffee", icon: "Coffee", category: "food_and_drink"))
         #expect(CommonCategories.all.last?.labelKey == "palette.commands.search.commonCategories.beaches")
     }
 }

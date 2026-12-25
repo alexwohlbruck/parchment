@@ -18,9 +18,9 @@ import kotlin.math.roundToLong
 data class TimelineRange(val start: Instant, val end: Instant)
 
 enum class TimelinePreset(val titleKey: String) {
-    Today("timeline.today"),
-    Week("timeline.thisWeek"),
-    Month("timeline.thisMonth"),
+    Today("timeline.range.day"),
+    Week("timeline.range.week"),
+    Month("timeline.range.month"),
 }
 
 object TimelineRanges {

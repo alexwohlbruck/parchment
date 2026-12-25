@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import Observation
 import ParchmentKit
 import SwiftUI
 
@@ -32,6 +33,10 @@ struct MapCanvas: UIViewRepresentable {
     /// The window this map is in.
     var scope: WindowScope
 
+    /// Faster than a cyclist, so only a phone in a car locks to the street.
+    static let snapSpeed = 9.0
+    /// Shorter than the car's: the phone may be on a train, which no street follows.
+    static let coastSec = 20.0
     /// Above the phone's peek, clear of the floating sheet on Home-button phones too, where it sits higher off the bottom edge.
     @MainActor static var phoneAttributionMargins: CGPoint { CGPoint(x: 16, y: MobileNavigation.peekHeight + 24) }
 
@@ -44,6 +49,9 @@ struct MapCanvas: UIViewRepresentable {
         MapRequestAuth.shared.install()
         let view = CanvasMapView(frame: .zero)
         view.delegate = context.coordinator
+        let locations = FilteredLocationManager(snapSpeed: MapCanvas.snapSpeed, coastSec: MapCanvas.coastSec)
+        locations.roads = { [weak view] in view?.roads(near: $0) ?? [] }
+        view.locationManager = locations
         view.onResize = { [weak coordinator = context.coordinator] in coordinator?.viewDidResize() }
         view.compassView.compassVisibility = .hidden
         view.logoView.isHidden = true
@@ -52,6 +60,8 @@ struct MapCanvas: UIViewRepresentable {
         view.attributionButtonMargins = MapCanvas.phoneAttributionMargins
         view.attributionButton.removeTarget(nil, action: nil, for: .allEvents)
         view.attributionButton.addAction(UIAction { _ in AboutStore.shared.isOpen = true }, for: .primaryActionTriggered)
+        // The Mac shows it as one of the map's controls instead (`MapControls`).
+        view.attributionButton.isHidden = AppPlatform.isMac
         view.maximumPitch = MapCamera.maxPitch
         // Rotation snapping is the settings' to decide (`RotationSnap`).
         view.toleranceForSnappingToNorth = 0
@@ -100,6 +110,7 @@ struct MapCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: CanvasMapView, context: Context) {
         context.coordinator.selectedPlace.setAccent(accent)
+        context.coordinator.setPowerSaving(PowerStore.shared.saver)
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects, seasons: seasons)
         context.coordinator.load(basemap)
@@ -125,7 +136,7 @@ struct MapCanvas: UIViewRepresentable {
         let settings: MapSettingsStore
         weak var mapView: MLNMapView?
         private var basemap: BasemapSelection?
-        private var styleJSON: String?
+        private var styleFacts = BasemapStyleFacts.none
         private var defaultFieldOfView: CGFloat?
         private var roofEdgeOpacity: Double?
         private var nearFarZ: MLNNearFarZ?
@@ -226,16 +237,14 @@ struct MapCanvas: UIViewRepresentable {
             basemap = selection
             styleHasDecks = decks
             isStyleLoaded = false
-            styleJSON = style
+            styleFacts = BasemapStyleFacts(styleJSON: style)
             mapView.styleJSON = style
         }
 
         func jump(to camera: MapCamera) {
             guard let mapView else { return }
             let center = CLLocationCoordinate2D(latitude: camera.latitude, longitude: camera.longitude)
-            // The engine leaves the heading unchanged for a negative direction.
-            let direction = (camera.bearing.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-            mapView.setCenter(center, zoomLevel: camera.zoom, direction: direction, animated: false)
+            mapView.setCenter(center, zoomLevel: camera.zoom, direction: MapCamera.engineHeading(camera.bearing), animated: false)
             if camera.pitch != 0 { mapView.camera = mapView.camera.pitched(to: camera.pitch) }
         }
 
@@ -244,6 +253,7 @@ struct MapCanvas: UIViewRepresentable {
             if !hasPlacedCamera, let mapView, mapView.bounds.height > 0 {
                 hasPlacedCamera = true
                 jump(to: store.initialCamera)
+                store.hasCamera = true
                 #if DEBUG
                 if LaunchOptions.pitchCycle { cyclePitch() }
                 if LaunchOptions.terrain == "cycle" { cycleTerrain() }
@@ -335,23 +345,33 @@ struct MapCanvas: UIViewRepresentable {
             let style = mapView.style
             let wanted = Landmarks.options(controls: styles.landmarkControls(), hasSource: { style?.source(withIdentifier: $0) != nil },
                                            objects: objects, mapStyle: basemap.variant.mapStyle,
-                                           reducesMotion: UIAccessibility.isReduceMotionEnabled)
+                                           reducesMotion: UIAccessibility.isReduceMotionEnabled || PowerStore.shared.reducesMotion)
             guard wanted != landmarksApplied || (wanted == nil) != (mapView.landmarks == nil) else { return }
             landmarksApplied = wanted
             mapView.landmarks = wanted.map(MLNLandmarkOptions.init(landmarks:))
         }
 
-        @objc func reduceMotionDidChange() {
-            applyObjects()
+        // System notifications can arrive off the main thread; an isolated @objc target traps before its body runs.
+        @objc nonisolated func reduceMotionDidChange() {
+            DispatchQueue.main.async { [weak self] in self?.applyObjects() }
         }
 
-        @objc func powerStateDidChange() {
+        @objc nonisolated func powerStateDidChange() {
             DispatchQueue.main.async { [weak self] in self?.applyFrameCap() }
+        }
+
+        private var powerSaver = PowerStore.shared.saver
+
+        func setPowerSaving(_ saver: PowerSaver) {
+            guard saver != powerSaver else { return }
+            powerSaver = saver
+            applyFrameCap()
+            applyObjects()
         }
 
         func applyFrameCap() {
             guard let mapView else { return }
-            let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            let lowPower = PowerStore.shared.saving
             let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
             let memory = ProcessInfo.processInfo.physicalMemory
             let lowEnd = RenderTier.isOlderDevice(memory: memory, model: Self.deviceModel)
@@ -367,6 +387,12 @@ struct MapCanvas: UIViewRepresentable {
             case .battery: .battery
             }
             if mapView.renderQuality != quality { mapView.renderQuality = quality }
+            #if DEBUG
+            let samples = LaunchOptions.antialias ?? tier.antialiasingSamples
+            #else
+            let samples = tier.antialiasingSamples
+            #endif
+            if mapView.antialiasingSampleCount != samples { mapView.antialiasingSampleCount = samples }
             let loadMode: MLNTerrainLoadMode = quality == .battery ? .performance : .balanced
             if mapView.terrainLoadMode != loadMode { mapView.terrainLoadMode = loadMode }
             let placementInterval = FrameCap.placementInterval(quality: tier, thermal: thermal)
@@ -438,7 +464,7 @@ struct MapCanvas: UIViewRepresentable {
             liftCenter(frame.lift, at: frame.center)
             let camera = camera(at: frame.center, zoom: frame.zoom)
             camera.pitch = frame.pitch
-            camera.heading = frame.bearing
+            camera.heading = MapCamera.engineHeading(frame.bearing)
             if duration > 0 {
                 mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
             } else {
@@ -468,7 +494,7 @@ struct MapCanvas: UIViewRepresentable {
             let padding = UIEdgeInsets(top: top + 24, left: store.guidanceLeadingInset + 40, bottom: bottom + 24, right: 40)
             let camera = mapView.cameraThatFitsCoordinateBounds(box, edgePadding: padding)
             camera.pitch = pitch
-            camera.heading = bearing
+            camera.heading = MapCamera.engineHeading(bearing)
             mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
         }
 
@@ -493,20 +519,8 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func roadGlyphs(near at: Coordinates) -> [RoadGlyph] {
-            guard isStyleLoaded, let source = mapView?.style?.source(withIdentifier: "detail") as? MLNVectorTileSource else { return [] }
-            let s = 0.0015
-            let area = MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: at.lat - s, longitude: at.lng - s * 1.5),
-                                           ne: CLLocationCoordinate2D(latitude: at.lat + s, longitude: at.lng + s * 1.5))
-            var seen = Set<String>()
-            return source.features(sourceLayerIdentifiers: ["road_glyphs"], in: area, predicate: nil).compactMap { feature in
-                guard let point = feature as? MLNPointFeature, let glyph = feature.attribute(forKey: "glyph") as? String,
-                      glyph.hasPrefix("road-arrow"),
-                      seen.insert(String(format: "%.6f,%.6f", point.coordinate.latitude, point.coordinate.longitude)).inserted
-                else { return nil }
-                let direction = (feature.attribute(forKey: "direction") as? NSNumber)?.doubleValue ?? 0
-                return RoadGlyph(glyph: glyph, direction: direction,
-                                 position: Coordinates(lat: point.coordinate.latitude, lng: point.coordinate.longitude))
-            }
+            guard isStyleLoaded, let mapView else { return [] }
+            return mapView.roadGlyphs(near: at)
         }
 
         func venueLevelNames(at point: Coordinates) -> [Double: String] {
@@ -612,6 +626,13 @@ struct MapCanvas: UIViewRepresentable {
             mapView.setCamera(camera, withDuration: MapMotion.duration(0.4), animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
         }
 
+        func tilt(to pitch: Double) {
+            guard let mapView else { return }
+            let camera = mapView.camera.copy() as! MLNMapCamera
+            camera.pitch = min(max(pitch, 0), MapCamera.maxPitch)
+            mapView.setCamera(camera, withDuration: MapMotion.duration(0.4), animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+        }
+
         func zoom(by levels: Double) {
             guard let mapView else { return }
             let zoom = min(max(mapView.zoomLevel.rounded() + levels, mapView.minimumZoomLevel), mapView.maximumZoomLevel)
@@ -629,7 +650,7 @@ struct MapCanvas: UIViewRepresentable {
         func orient(bearing: Double, pitch: Double) {
             guard let mapView else { return }
             let camera = mapView.camera.copy() as! MLNMapCamera
-            camera.heading = bearing
+            camera.heading = MapCamera.engineHeading(bearing)
             camera.pitch = min(max(pitch, 0), MapCamera.maxPitch)
             mapView.setCamera(camera, animated: false)
         }
@@ -697,7 +718,8 @@ struct MapCanvas: UIViewRepresentable {
             let inset = mapView.contentInset
             // MapLibre places ornaments inside the content inset, so take it back out to sit beside the card.
             mapView.attributionButtonMargins = trailing > 0
-                ? CGPoint(x: trailing + 8 - inset.left, y: FloatingSheetMetrics.margin - inset.bottom)
+                ? CGPoint(x: trailing + 8 - inset.left, y: FloatingSheetMetrics.margin - mapView.safeAreaInsets.bottom - inset.bottom)
+                : CanvasMapStore.shared.toolbarHeight > 0 ? CGPoint(x: 16, y: CanvasMapStore.shared.toolbarHeight + 4)
                 : MapCanvas.phoneAttributionMargins
         }
 
@@ -974,7 +996,7 @@ struct MapCanvas: UIViewRepresentable {
             groupVisibility = [:]
             buildingsRaised = nil
             saved2dBuilding = nil
-            mapView.terrainHazeColor = styleJSON.flatMap(SkyFog.color(style:)).map(UIColor.init(css:))
+            mapView.terrainHazeColor = styleFacts.fogColor.map(UIColor.init(css:))
             applyTerrain()
             applyDecks()
             updateCameraProjection()
@@ -989,24 +1011,24 @@ struct MapCanvas: UIViewRepresentable {
                 if settings.startupLocation.locatesAtLaunch && store.launchCamera == nil { locate() }
             }
             dayNight.attach(to: style, globe: isGlobe)
-            selectedPlace.attach(to: style, styleJSON: styleJSON)
+            selectedPlace.attach(to: style, styleFacts: styleFacts)
             contextPin.attach(to: style)
             selectedPlace.show(store.selectedPlace)
-            searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            savedPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            recentPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            trips.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            routeLine.attach(to: style, styleJSON: styleJSON)
-            timeline.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
-            guidanceRoute.attach(to: style, styleJSON: styleJSON)
-            transitRoute.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
+            searchResults.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            savedPlaces.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            recentPlaces.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            trips.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            routeLine.attach(to: style, styleFacts: styleFacts)
+            timeline.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
+            guidanceRoute.attach(to: style, styleFacts: styleFacts)
+            transitRoute.attach(to: style, styleFacts: styleFacts, dark: basemap?.variant.flavor == .dark)
             transitNetwork.attach(to: style, layers: basemap.flatMap { styles.portolanLayers(variant: $0.variant.key) }) { [weak mapView] in
                 mapView.map { let b = $0.visibleCoordinateBounds; return .init(w: b.sw.longitude, s: b.sw.latitude, e: b.ne.longitude, n: b.ne.latitude) }
             }
             transitVehicles.attach(to: style)
-            mapTools.attach(to: style, styleJSON: styleJSON)
-            routeBuilder.attach(to: style, styleJSON: styleJSON)
-            layerPreview.attach(to: style, styleJSON: styleJSON)
+            mapTools.attach(to: style, styleFacts: styleFacts)
+            routeBuilder.attach(to: style, styleFacts: styleFacts)
+            layerPreview.attach(to: style, styleFacts: styleFacts)
             routeInsights.attach(to: style)
             streetView.attach(to: mapView)
             friendMarkers.attach(to: mapView)
@@ -1053,14 +1075,32 @@ struct MapCanvas: UIViewRepresentable {
                 return
             }
             let center = mapView.centerCoordinate
-            let shadow = BuildingShade.castShadow(Self.now, lat: center.latitude, lng: center.longitude)
             let flavor = basemap.variant.flavor
+            var overrides: [String: JSONValue] = [:]
+            var heldSun: (azimuth: Double, altitude: Double)?
+            var tunedIntensity: Double?
+            #if DEBUG
+            let tuner = withObservationTracking {
+                (ShadeTuner.shared.overrides, ShadeTuner.shared.heldSun, ShadeTuner.shared.intensityOverride)
+            } onChange: { [weak self] in
+                Task { @MainActor in self?.applyShading() }
+            }
+            (overrides, heldSun, tunedIntensity) = tuner
+            #endif
+            let shadow = BuildingShade.castShadow(Self.now, lat: center.latitude, lng: center.longitude, sun: heldSun)
             let minZoom = (style.layer(withIdentifier: buildings.layer) as? MLNFillExtrusionStyleLayer).map { Double($0.minimumZoomLevel) }
             guard let options = controls.options(flavor: flavor, mapStyle: basemap.variant.mapStyle, minZoom: minZoom,
                                                  scale: Double(mapView.traitCollection.displayScale), opacity: 1,
-                                                 mode: layers.shadows, shadow: shadow),
-                  let intensity = controls.styleLightIntensity(flavor)
+                                                 mode: layers.shadows, shadow: shadow, overrides: overrides),
+                  let styleIntensity = controls.styleLightIntensity(flavor)
             else { return }
+            let intensity = tunedIntensity ?? styleIntensity
+            #if DEBUG
+            if let tuning = controls.tuning(flavor: flavor, mapStyle: basemap.variant.mapStyle) {
+                let sun = SunPosition.position(Self.now, lat: center.latitude, lng: center.longitude)
+                ShadeTuner.shared.record(tuning: tuning, intensity: styleIntensity, sun: (sun.azimuth, sun.altitude))
+            }
+            #endif
             mapView.shading = MLNShadingOptions(json: options)
             let light = BuildingShade.shadeLight(offset: shadow.offset, altitude: shadow.altitude, intensity: intensity)
             let styleLight = MLNLight()

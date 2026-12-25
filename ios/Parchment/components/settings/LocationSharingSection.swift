@@ -35,7 +35,7 @@ struct NotifyOnLookToggle: View {
                     }
                 }
             } icon: {
-                if settingsIcon { SettingsIcon(systemImage: "eye") } else { Image(systemName: "eye") }
+                if settingsIcon { RowIcon(systemImage: "eye") } else { Image(systemName: "eye") }
             }
         }
     }

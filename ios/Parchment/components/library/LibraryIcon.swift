@@ -3,9 +3,9 @@ import SwiftUI
 extension ItemIcon {
     /// A stored look: a theme colour name, or a hex colour on older rows.
     init(look: IconLook, size: Size = .md, variant: Variant = .solid, shape: Shape = .square) {
-        let theme = ThemeColor(rawValue: look.color)
-        self.init(look.icon ?? LucideIcon.fallback, iconPack: look.iconPack, color: theme ?? .cobalt, size: size, variant: variant,
-                  customColor: theme == nil ? look.color : nil, shape: shape)
+        let color = ThemeColor.resolve(look.color)
+        self.init(look.icon ?? LucideIcon.fallback, iconPack: look.iconPack, color: color.theme, size: size, variant: variant,
+                  customColor: color.literal, shape: shape)
     }
 }
 
@@ -32,7 +32,7 @@ struct IconBadges: View {
         HStack(spacing: -6) {
             ForEach(Array(looks.prefix(3).enumerated()), id: \.offset) { _, look in
                 ItemIcon(look: look, size: .xxs, shape: .circle)
-                    .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(Color.knockout, lineWidth: 1.5))
             }
         }
     }

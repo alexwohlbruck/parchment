@@ -25,12 +25,12 @@ struct NotFoundView: View {
                         .foregroundStyle(.secondary)
                 }
                 Button("notFound.action", systemImage: "arrow.left") { router.home() }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground))
+        .surfaceBackground()
         .onAppear { afloat = true }
     }
 }

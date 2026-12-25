@@ -2,14 +2,18 @@ import ParchmentKit
 import SwiftUI
 
 /// `QuickEditForm.vue`: the preset's fields in sections (Details open, the rest collapsed with what they hold), every
-/// tag, a change note and the button. Sections only; the caller's list holds them.
+/// tag, a change note and the button. Sections only; the caller's list
+/// holds them and runs `upgrades.check` as the tags change.
 struct QuickEditForm: View {
     let preset: EditablePreset?
     let tags: [String: String]
+    let point: Coordinates?
+    let upgrades: TagUpgradeCheck
     let sandbox: String?
     let submitTitle: LocalizedStringKey
     let submitting: Bool
     let set: TagWriter
+    var brandApplied: (NsiBrand) -> Void = { _ in }
     let submit: (String) -> Void
 
     @State private var comment = ""
@@ -30,6 +34,9 @@ struct QuickEditForm: View {
 
     var body: some View {
         let sections = FieldGroups.group(preset?.fields ?? [], tags: tags)
+        if let shown = upgrades.shown {
+            TagUpgradeCard(upgrade: shown, apply: { apply(shown) }, decline: { decline(shown) }, ignore: upgrades.ignore)
+        }
         if let basics = sections.first(where: { $0.id == .basics }) {
             Section {
                 ForEach(basics.fields, id: \.id) { TagField(field: $0, tags: tags, set: set) }
@@ -41,7 +48,7 @@ struct QuickEditForm: View {
                     if section.id == .features {
                         FeatureChips(fields: section.fields, tags: tags, set: set)
                     } else {
-                        ForEach(section.fields, id: \.id) { TagField(field: $0, tags: tags, set: set) }
+                        ForEach(section.fields, id: \.id) { TagField(field: $0, tags: tags, point: point, set: set) }
                     }
                 } label: {
                     SectionLabel(title: t(section.id.titleKey), symbol: Self.symbols[section.id] ?? "list.bullet",
@@ -57,6 +64,16 @@ struct QuickEditForm: View {
         }
         QuickEditSubmit(comment: $comment, sandbox: sandbox, title: submitTitle, symbol: "paperplane", submitting: submitting,
                         enabled: !tags.isEmpty) { submit(comment) }
+    }
+
+    private func apply(_ upgrade: TagUpgrade) {
+        for change in upgrade.changes { set(change.key, change.to) }
+        if let brand = upgrade.brand { brandApplied(brand) }
+    }
+
+    private func decline(_ upgrade: TagUpgrade) {
+        guard let wikidata = upgrade.brand?.wikidata else { return }
+        set("not:brand:wikidata", TagUpgrades.declining(wikidata, tags: tags))
     }
 
     private func expanded(_ id: String) -> Binding<Bool> {
@@ -109,7 +126,7 @@ struct QuickEditSubmit: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .controlSize(.large)
             .disabled(!enabled || submitting)
             .listRowBackground(Color.clear)

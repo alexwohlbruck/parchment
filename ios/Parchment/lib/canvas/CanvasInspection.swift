@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `feature-inspection.ts`: a tapped feature's properties as a titled list of readable rows.
 nonisolated enum CanvasInspection {

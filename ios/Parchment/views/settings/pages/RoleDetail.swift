@@ -22,7 +22,7 @@ struct RoleDetail: View {
     private var canDelete: Bool { summary.map { AdminAccess.canDelete($0, granted: auth.permissions) } ?? false }
 
     var body: some View {
-        List {
+        GroupedList {
             if let role { content(role) } else if notFound {
                 ContentUnavailableView("settings.users.roles.notFound", systemImage: "questionmark.circle").listRowBackground(Color.clear)
             } else {
@@ -32,7 +32,7 @@ struct RoleDetail: View {
         .navigationTitle(role.map { Text(verbatim: $0.name) } ?? Text("settings.role-detail.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if canEdit { ToolbarItem(placement: .primaryAction) { Button("general.edit") { editing = true } } }
+            if canEdit { BarItem(placement: .primaryAction) { Button("general.edit", systemImage: "pencil") { editing = true } } }
         }
         .task(id: id) { await load() }
         .refreshable { await load() }

@@ -13,19 +13,15 @@ struct CanvasesView: View {
     var body: some View {
         List {
             ForEach(rows) { canvas in
-                Button { router.push(.canvasEditor(id: canvas.id)) } label: { CanvasRow(canvas: canvas, actions: actions) }
-                    .buttonStyle(.plain)
+                CanvasRow(canvas: canvas, actions: actions) { router.push(.canvasEditor(id: canvas.id)) }
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("canvases.search.placeholder"))
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("canvases.actions.new", systemImage: "plus") { actions.create() }
-            }
-            SheetCloseRoom()
+        .pageBar(search: $query, prompt: "canvases.search.placeholder") {
+            Button("canvases.actions.new", systemImage: "plus") { actions.create() }
         }
         .canvasActions(actions)
         .task { await store.refresh() }
@@ -52,7 +48,7 @@ struct CanvasesView: View {
                 } else if store.isOffline {
                     OfflineListState(retry: { Task { await store.refresh() } }) {
                         Button("canvases.actions.new", systemImage: "plus") { actions.create() }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 } else {
                     ContentUnavailableView {
@@ -61,7 +57,7 @@ struct CanvasesView: View {
                         Text("canvases.empty.description")
                     } actions: {
                         Button("canvases.actions.new", systemImage: "plus") { actions.create() }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 }
             } else if !query.isEmpty {

@@ -1,8 +1,11 @@
 import { fork, type ChildProcess } from 'node:child_process'
 import type { EncodedTile, FromWorker, RenderJob, ToWorker } from './messages.ts'
 
+export type Priority = 'interactive' | 'background'
+
 interface Pending extends RenderJob {
   id: number
+  priority: Priority
   resolve: (tiles: EncodedTile[]) => void
   reject: (err: Error) => void
 }
@@ -20,10 +23,14 @@ interface Worker {
 
 export class QueueFullError extends Error {}
 
-/** One render process per CPU. A process is replaced when it dies or when the styles change, never otherwise. */
+/**
+ * One render process per CPU. A process is replaced when it dies or when the styles change, never otherwise.
+ * Background jobs (packs) wait for the interactive queue to empty and always leave one worker free for it.
+ */
 export class RenderPool {
   private readonly workers: Worker[] = []
   private readonly queue: Pending[] = []
+  private readonly background: Pending[] = []
   private nextId = 1
   private styles: Record<string, object> = {}
   private readonly script: string
@@ -46,6 +53,7 @@ export class RenderPool {
       ready: this.workers.filter((w) => w.ready).length,
       busy: this.workers.filter((w) => w.job).length,
       queued: this.queue.length,
+      background: this.background.length,
       rendered: this.rendered,
       failed: this.failed,
     }
@@ -63,10 +71,11 @@ export class RenderPool {
     }
   }
 
-  render(job: RenderJob): Promise<EncodedTile[]> {
-    if (this.queue.length >= this.queueMax) return Promise.reject(new QueueFullError('render queue full'))
+  render(job: RenderJob, priority: Priority = 'interactive'): Promise<EncodedTile[]> {
+    const queue = priority === 'interactive' ? this.queue : this.background
+    if (queue.length >= this.queueMax) return Promise.reject(new QueueFullError('render queue full'))
     return new Promise((resolve, reject) => {
-      this.queue.push({ ...job, id: this.nextId++, resolve, reject })
+      queue.push({ ...job, id: this.nextId++, priority, resolve, reject })
       this.dispatch()
     })
   }
@@ -127,16 +136,24 @@ export class RenderPool {
     }, 1000)
   }
 
+  private next(): Pending | undefined {
+    if (this.queue.length) return this.queue.shift()
+    const backgroundBusy = this.workers.filter((w) => w.job?.priority === 'background').length
+    if (this.background.length && backgroundBusy < Math.max(1, this.workers.length - 1)) return this.background.shift()
+    return undefined
+  }
+
   private dispatch() {
-    while (this.queue.length) {
+    while (this.queue.length || this.background.length) {
       const idle = this.workers.filter((w) => w.ready && !w.job && !w.stale)
       if (!idle.length) return
-      const job = this.queue.shift()!
+      const job = this.next()
+      if (!job) return
       const worker = idle.find((w) => w.variant === job.variant) ?? idle[0]
       worker.job = job
       worker.variant = job.variant
       worker.timer = setTimeout(() => worker.process.kill('SIGKILL'), this.timeoutMs)
-      const { resolve: _resolve, reject: _reject, ...message } = job
+      const { resolve: _resolve, reject: _reject, priority: _priority, ...message } = job
       worker.process.send({ type: 'render', ...message } satisfies ToWorker)
     }
   }

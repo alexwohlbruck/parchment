@@ -97,6 +97,8 @@ struct ResselCanvas: UIViewRepresentable {
             let camera = store.initialCamera
             view.whenOpen { [weak self] map in
                 map.jump(lon: camera.longitude, lat: camera.latitude, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch)
+                // Turning snaps by the settings, in `snapRotation`, not to north in any case.
+                map.setGestures(what: #"{"snapNorth":0}"#)
                 map.setLanguage(languages: Locale.preferredLanguages.prefix(2).joined(separator: ","))
                 self?.showOwnPlace()
             }

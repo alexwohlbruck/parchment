@@ -13,6 +13,7 @@ import app.parchment.lib.directions.gtfsVehicleIcon
 import app.parchment.lib.time.parseIsoMillis
 import app.parchment.lib.transit.VehicleTrackSet
 import app.parchment.lib.transit.routeHex
+import app.parchment.services.transit.TransitVehiclesService
 import app.parchment.types.Coordinates
 import app.parchment.types.TransitVehiclePosition
 import kotlinx.coroutines.CancellationException
@@ -71,33 +72,47 @@ internal fun TransitVehiclesEffect(state: MapCanvasState) {
         style.removeLayer(BADGE_LAYER)
         style.removeLayer(HEADING_LAYER)
         style.ensureVehicleLayers()
-        drawing.vehicles.mapNotNull { v -> v.routeId?.let { id -> drawing.shapes[id]?.let { Triple(v.feedId, id, it) } } }
-            .forEach { (feed, route, shape) -> if (!tracks.hasShape(feed, route)) tracks.addShape(feed, route, shape) }
-        val missing = tracks.update(drawing.vehicles, System.currentTimeMillis())
         val byId = drawing.vehicles.associateBy { it.vehicleId }
-        var last: Map<String, Coordinates> = emptyMap()
-        fun render(now: Long) {
-            val positions = if (reduced) byId.mapValues { it.value.position } else tracks.positions(now)
-            if (positions == last) return
-            last = positions
+        tracks.glide(drawing, shapes, reduced, FRAME_MS) { positions, now ->
             style.setGeoJson(SOURCE, FeatureCollection.fromFeatures(positions.mapNotNull { (id, at) -> byId[id]?.feature(at, drawing, now) }).toJson())
         }
-        render(System.currentTimeMillis())
-        missing.forEach { (feed, route) ->
-            val shape = try {
-                shapes.shape(feed, route)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            tracks.addShape(feed, route, shape)
+    }
+}
+
+/** Hands [render] where each vehicle is, by id, now and every [stepMs] until all have settled. */
+internal suspend fun VehicleTrackSet.glide(
+    drawing: VehicleDrawing,
+    service: TransitVehiclesService,
+    reduced: Boolean,
+    stepMs: Long,
+    render: (Map<String, Coordinates>, now: Long) -> Unit,
+) {
+    drawing.vehicles.mapNotNull { v -> v.routeId?.let { id -> drawing.shapes[id]?.let { Triple(v.feedId, id, it) } } }
+        .forEach { (feed, route, shape) -> if (!hasShape(feed, route)) addShape(feed, route, shape) }
+    val missing = update(drawing.vehicles, System.currentTimeMillis())
+    val latest = drawing.vehicles.associate { it.vehicleId to it.position }
+    var last: Map<String, Coordinates> = emptyMap()
+    fun step(now: Long) {
+        val positions = if (reduced) latest else positions(now)
+        if (positions == last) return
+        last = positions
+        render(positions, now)
+    }
+    step(System.currentTimeMillis())
+    missing.forEach { (feed, route) ->
+        val shape = try {
+            service.shape(feed, route)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
         }
-        if (reduced) return@LaunchedEffect
-        while (tracks.isMoving(System.currentTimeMillis())) {
-            delay(FRAME_MS)
-            withFrameMillis { render(System.currentTimeMillis()) }
-        }
+        addShape(feed, route, shape)
+    }
+    if (reduced) return
+    while (isMoving(System.currentTimeMillis())) {
+        delay(stepMs)
+        withFrameMillis { step(System.currentTimeMillis()) }
     }
 }
 
@@ -108,23 +123,31 @@ internal fun MapLibreMap.transitVehicleAt(tap: PointF, density: Float): String? 
     return if (feature.hasNonNullValueForProperty("id")) feature.getStringProperty("id") else null
 }
 
-private fun TransitVehiclePosition.hex() = routeColor?.ifEmpty { null }?.let(::routeHex) ?: DEFAULT_COLOR
+internal fun TransitVehiclePosition.hex() = routeColor?.ifEmpty { null }?.let(::routeHex) ?: DEFAULT_COLOR
 
-private fun TransitVehiclePosition.badgeImage() = "veh-${hex().removePrefix("#")}-${gtfsVehicleIcon(routeType)}"
+internal fun TransitVehiclePosition.badgeImage() = "veh-${hex().removePrefix("#")}-${gtfsVehicleIcon(routeType)}"
 
-private fun TransitVehiclePosition.headingImage() = "veh-heading-${hex().removePrefix("#")}"
+internal fun TransitVehiclePosition.headingImage() = "veh-heading-${hex().removePrefix("#")}"
 
-private fun TransitVehiclePosition.feature(at: Coordinates, drawing: VehicleDrawing, now: Long): Feature {
+/** The [heading] to point to, or null for none, and how strong and large a vehicle is drawn. */
+internal data class VehicleLook(val heading: Double?, val opacity: Double, val size: Double)
+
+internal fun TransitVehiclePosition.look(drawing: VehicleDrawing, now: Long): VehicleLook {
     val stale = parseIsoMillis(timestamp)?.let { now - it > STALE_MS } ?: true
     val dimmed = drawing.emphasized.isNotEmpty() && vehicleId !in drawing.emphasized
+    return VehicleLook(bearing.takeUnless { stale }, if (stale) 0.4 else if (dimmed) 0.35 else 1.0, if (vehicleId == drawing.selected) 1.3 else 1.0)
+}
+
+private fun TransitVehiclePosition.feature(at: Coordinates, drawing: VehicleDrawing, now: Long): Feature {
+    val look = look(drawing, now)
     return Feature.fromGeometry(Point.fromLngLat(at.lng, at.lat)).apply {
         addStringProperty("id", vehicleId)
         addStringProperty("badge", badgeImage())
         addStringProperty("heading", headingImage())
-        addBooleanProperty("showHeading", bearing != null && !stale)
-        addNumberProperty("bearing", bearing ?: 0.0)
-        addNumberProperty("opacity", if (stale) 0.4 else if (dimmed) 0.35 else 1.0)
-        addNumberProperty("size", if (vehicleId == drawing.selected) 1.3 else 1.0)
+        addBooleanProperty("showHeading", look.heading != null)
+        addNumberProperty("bearing", look.heading ?: 0.0)
+        addNumberProperty("opacity", look.opacity)
+        addNumberProperty("size", look.size)
     }
 }
 

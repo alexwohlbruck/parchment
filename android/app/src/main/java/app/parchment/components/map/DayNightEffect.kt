@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 import org.maplibre.android.style.sources.ImageSource
 
 /** Coalesces a dragged time slider into one redraw per pause. */
-private const val TIME_CHANGE_DEBOUNCE_MS = 80L
+internal const val TIME_CHANGE_DEBOUNCE_MS = 80L
 
 /** The day/night overlay: whether it shows, and the moment it draws. */
 data class DayNightState(val visible: Boolean, val epochMillis: Long, val images: DayNightImages)

@@ -8,6 +8,7 @@ import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.PointerGestures
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LabelSettings
@@ -26,6 +27,8 @@ import kotlinx.serialization.json.jsonObject
 /** The map settings, stored under the web's `map-settings` names and defaults. */
 @Serializable
 data class MapSettings(
+    /** The map engine chosen, for this device only: it depends on what the device can draw. */
+    val engine: String = MapEngineId.MapLibre.id,
     val projection: String = MapProjection.Globe.id,
     val basemap: String = Basemap.Standard.id,
     val mapStyle: String = "charlotte",
@@ -60,6 +63,8 @@ data class MapSettings(
     /** The device-only setting [pointerGestures] replaced, read once by [migrated]. */
     @SerialName("trackpadScroll") val legacyTrackpadScroll: String? = null,
 ) {
+    val mapEngine get() = MapEngineId.from(engine)
+
     val pointerGesture get() = PointerGestures.from(pointerGestures)
 
     /** Carries a setting chosen before it synced into [pointerGestures]. */

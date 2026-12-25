@@ -5,7 +5,10 @@ import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -57,7 +60,7 @@ private const val HIT_BOX_DP = 44f
 private val CONTRAST = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
 
 /** `markerGlyphSizeForRadius`: the glyph image's scale for a circle of [radius]. */
-private fun glyphSize(radius: Float) = ((radius * 2 * MARKER_GLYPH_RATIO / MARKER_IMAGE_SIZE) * 1000).roundToInt() / 1000f
+internal fun glyphSize(radius: Float) = ((radius * 2 * MARKER_GLYPH_RATIO / MARKER_IMAGE_SIZE) * 1000).roundToInt() / 1000f
 
 /** A theme colour id as its 500 shade, or the CSS colour an older row stored (`themeColorToHex`). */
 fun themeColorHex(color: String): String {
@@ -68,8 +71,19 @@ fun themeColorHex(color: String): String {
 /** Every saved place switched on in the layers sheet, as dots that grow into glyph markers. */
 @Composable
 internal fun SavedPlacesEffect(state: MapCanvasState) {
-    val container = LocalAppContainer.current
     val context = LocalContext.current
+    val places = rememberSavedPlaces(state)
+    LaunchedEffect(state.loadedStyle, places) {
+        val loaded = state.loadedStyle ?: return@LaunchedEffect
+        loaded.style.drawSavedPlaces(places ?: return@LaunchedEffect, MarkerRenderer(context), loaded.source.flavor)
+    }
+}
+
+/** The saved places to draw, null until they are first worked out. Loads the points of private collections that are missing. */
+@Composable
+internal fun rememberSavedPlaces(state: MapCanvasState): List<SavedPlace>? {
+    val container = LocalAppContainer.current
+    var places by remember { mutableStateOf<List<SavedPlace>?>(null) }
     val collections by container.collectionsStore.collections.collectAsStateWithLifecycle()
     val bookmarks by container.bookmarksStore.bookmarks.collectAsStateWithLifecycle()
     val points by container.privatePointsStore.points.collectAsStateWithLifecycle()
@@ -78,15 +92,15 @@ internal fun SavedPlacesEffect(state: MapCanvasState) {
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
     val strings = container.strings
 
-    LaunchedEffect(state.loadedStyle, collections, bookmarks, points, layerOverrides, groupOverrides, signedIn, state.quietBasemap) {
-        val loaded = state.loadedStyle ?: return@LaunchedEffect
+    LaunchedEffect(collections, bookmarks, points, layerOverrides, groupOverrides, signedIn, state.quietBasemap) {
         val visibility = savedPlacesVisibility(strings, collections, bookmarks, layerOverrides, groupOverrides, signedIn && !state.quietBasemap)
         val byId = collections.associateBy { it.id }
         visibility.collectionIds.mapNotNull { byId[it] }.filter { it.isPrivate && !it.locked && it.id !in points }.forEach { container.privatePointsStore.load(it) }
         state.savedPlaceLookup = bookmarks.associateBy { it.id } +
             points.values.flatten().associate { point -> point.id to pointAsBookmark(point, byId[point.collectionId]?.userId.orEmpty()) }
-        loaded.style.drawSavedPlaces(savedPlaces(collections, bookmarks, points, visibility), MarkerRenderer(context), loaded.source.flavor)
+        places = savedPlaces(collections, bookmarks, points, visibility)
     }
+    return places
 }
 
 /** Which saved places the layers sheet has switched on; none when [shown] is false. */

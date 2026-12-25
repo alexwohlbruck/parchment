@@ -516,6 +516,14 @@ class AppContainer(context: Context) {
             identityStore.autoUnlockAfterSignIn(activity, prf)
         },
     )
+    val mapEngineStore = app.parchment.stores.map.MapEngineStore(
+        scope, mapStore, authStore.permissions, built = app.parchment.components.map.engine.resselEngine != null,
+        onFailed = {
+            app.parchment.components.shell.LaunchSplash.whenReleased {
+                historyStore.error(strings.t("palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed"))
+            }
+        },
+    )
     private val layersService = LayersService(api)
     val integrationsStore = IntegrationsStore(identityStore::seedForReading)
     /** Feedback's last board, kept for the session as the web's shared composable keeps it. */

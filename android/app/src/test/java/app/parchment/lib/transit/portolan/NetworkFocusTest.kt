@@ -91,4 +91,22 @@ class NetworkFocusTest {
         val base = j("""["interpolate",["linear"],["zoom"],11,0.38,14,1]""")
         assertEquals(j("""["interpolate",["linear"],["zoom"],11,["*",0.38,2.0],14,["*",1,2.0]]"""), narrowedMarkerSize(base))
     }
+
+    private val ends = listOf(DrawnStop("A", 1.0, 2.0, emptyList()), DrawnStop("B", 3.0, 4.0, emptyList()))
+    private fun route(id: String) = FocusRoute(listOf(id), DrawnRoute("112233", null, ends))
+    private val along = listOf(1.0 to 2.0, 3.0 to 4.0)
+
+    @Test fun `isolates an open line by its token, and draws it only once the search has settled`() {
+        assertEquals(NetworkPlan(isolated = "f3:7", stops = along), planLine(route("7"), settled = true) { id, probes -> "f3:$id".takeIf { probes == along } })
+        assertEquals(NetworkPlan(), planLine(route("7"), settled = false) { _, _ -> null })
+        assertEquals(NetworkPlan(drawn = listOf(route("7").drawn)), planLine(route("7"), settled = true) { _, _ -> null })
+    }
+
+    @Test fun `keeps a trip's legs the network has, and draws the others once settled`() {
+        val token = { id: String, _: List<LngLat> -> "f3:7".takeIf { id == "7" } }
+        val found = listOf(TripLeg(listOf("f3:7"), along))
+        assertEquals(NetworkPlan(legs = found), planTrip(listOf(route("7"), route("x")), settled = false, token))
+        assertEquals(NetworkPlan(legs = found, drawn = listOf(route("x").drawn)), planTrip(listOf(route("7"), route("x")), settled = true, token))
+        assertEquals(NetworkPlan(), planTrip(emptyList(), settled = true, token))
+    }
 }

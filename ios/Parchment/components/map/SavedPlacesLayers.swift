@@ -15,7 +15,7 @@ final class SavedPlacesLayers {
     static let labelsId = "collection-labels-internal"
 
     /// `DOT` in `core-layers.ts`.
-    private enum Dot {
+    enum Dot {
         static let zoom = (hidden: 10.0, min: 10.5, collapsed: 13.5, marker: 14.0, full: 15.0)
         static let radius = (min: 1.0, collapsed: 2.5, marker: 6.0, full: plateSize / 2)
     }

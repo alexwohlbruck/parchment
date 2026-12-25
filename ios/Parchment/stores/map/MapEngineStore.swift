@@ -16,7 +16,10 @@ final class MapEngineStore {
     init(settings: MapSettingsStore = .shared, built: Bool = ResselEngine.factory != nil,
          permitted: @escaping () -> Bool = { AuthStore.shared.hasPermission(.only(.mapResselEngine)) },
          report: @escaping () -> Void = {
-             BannerStore.shared.error(String(localized: "palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed"))
+             // At launch it would be over before the app can be seen.
+             LaunchCover.whenLifted {
+                 BannerStore.shared.error(String(localized: "palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed"))
+             }
          }) {
         self.settings = settings
         self.built = built

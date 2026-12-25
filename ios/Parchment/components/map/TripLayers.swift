@@ -316,7 +316,7 @@ final class TripLayers {
     }
 
     /// A 16-point circle in the background colour with a 1.5-point border at 60 % and a soft shadow.
-    private static func ring(dark: Bool) -> UIImage {
+    static func ring(dark: Bool) -> UIImage {
         let size = CGSize(width: 22, height: 22)
         return UIGraphicsImageRenderer(size: size).image { context in
             let rect = CGRect(x: 3, y: 3, width: 16, height: 16)

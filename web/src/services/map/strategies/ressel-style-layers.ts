@@ -3,7 +3,8 @@ import type { ResselMap, ResselStyleChange } from '@/types/ressel.types'
 type Spec = Record<string, any> & { id: string }
 type Painter = Required<Pick<ResselMap, 'addStyleLayers' | 'changeStyleLayers' | 'removeStyleLayers' | 'setStyleData'>>
 
-const NAME = 'parchment'
+/** What the engine calls these layers together. */
+export const STYLE_LAYERS = 'parchment'
 
 export const drawsStyleLayers = (engine: ResselMap): engine is ResselMap & Painter =>
   !!(engine.addStyleLayers && engine.changeStyleLayers && engine.removeStyleLayers && engine.setStyleData)
@@ -36,7 +37,7 @@ export class ResselStyleLayers {
       setData: (data: unknown) => {
         source.spec.data = data
         if (this.drawnSources.get(id) !== source.spec) return
-        this.queue(() => this.drawnSources.get(id) === source.spec && this.engine.setStyleData(NAME, id, data as object | string))
+        this.queue(() => this.drawnSources.get(id) === source.spec && this.engine.setStyleData(STYLE_LAYERS, id, data as object | string))
       },
     }
     this.sources.set(id, source)
@@ -111,9 +112,9 @@ export class ResselStyleLayers {
 
     const gone = [...this.drawn.keys()].filter(id => !kept.some(spec => spec.id === id))
     if (gone.length) {
-      if (kept.length) await this.engine.changeStyleLayers(NAME, { layers: Object.fromEntries(gone.map(id => [id, null])) })
+      if (kept.length) await this.engine.changeStyleLayers(STYLE_LAYERS, { layers: Object.fromEntries(gone.map(id => [id, null])) })
       else {
-        this.engine.removeStyleLayers(NAME)
+        this.engine.removeStyleLayers(STYLE_LAYERS)
         this.drawnSources.clear()
       }
       for (const id of gone) this.drawn.delete(id)
@@ -147,8 +148,8 @@ export class ResselStyleLayers {
     for (const [id, spec] of Object.entries(sources)) this.drawnSources.set(id, spec)
     try {
       const notes = this.drawn.size
-        ? await this.engine.changeStyleLayers(NAME, change)
-        : await this.engine.addStyleLayers(NAME, { sources, layers }, { slot: 'road' })
+        ? await this.engine.changeStyleLayers(STYLE_LAYERS, change)
+        : await this.engine.addStyleLayers(STYLE_LAYERS, { sources, layers }, { slot: 'road' })
       if (notes.length) console.warn('[ressel] own layers', notes)
     } catch (error) {
       for (const id of Object.keys(sources)) this.drawnSources.delete(id)

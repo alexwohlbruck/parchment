@@ -34,6 +34,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packModels } from '../src/lib/map-objects/model-pack.mjs'
+import { PLAY_COLOR, playSeating } from './play-seating-models.mjs'
 import { FLIGHT_MIDDLE, FLIGHT_MODEL_HEIGHT } from '../src/lib/indoor/indoor-sizes.mjs'
 import { CROSSBUCK_POST, CROSSING_POLE, FIXTURE_HEIGHTS, GATE_PIVOT, LANE_WIDTH, SIGNAL_ARM, SIGNAL_POLE, gateArm } from '../src/lib/map-objects/kinds/fixture-sizes.mjs'
 
@@ -100,6 +101,7 @@ const ROLE_COLOR = {
   'stair-edge': [0.66, 0.66, 0.68, 1],
   balustrade: [0.94, 0.95, 0.97, 1],
   handrail: [0.24, 0.27, 0.32, 1],
+  ...PLAY_COLOR,
 }
 
 /** Roles that make up a crown: smoothed, measured as the crown, and fitted with a lozenge. */
@@ -2289,6 +2291,7 @@ async function main() {
     if (build.bare) await emit(`${name}${BARE_SUFFIX}`, build.bare(), build.bareFar(), fit, true)
   }
   for (const [name, build] of Object.entries(FURNITURE)) await emit(name, build(), build.far?.(), build.fit)
+  for (const [name, build] of Object.entries(playSeating({ mesh, face, quad, lathe, extrude, earClip }))) await emit(name, build(), build.far(), undefined, false, build.soft)
   for (const [name, build] of Object.entries(SPORTS)) await emit(name, build(), build.far?.())
   for (const [name, build] of Object.entries(FIXTURES)) await emit(name, build(), build.far?.(), build.fit, false, build.soft)
   for (const [name, build] of Object.entries(LINES)) await emit(name, build(), build.far?.(), build.fit, build.open)

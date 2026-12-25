@@ -57,7 +57,7 @@ import {
   zoomChanged,
 } from '@/lib/map/camera/map-camera'
 import { leadTrip } from '@/lib/directions/mode-estimates'
-import { rotationSnapBearing } from '@/lib/map/camera/rotation-snap'
+import { rotationSnapBearing, rotationSnapTargets } from '@/lib/map/camera/rotation-snap'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
 import type { TripsResponse } from '@/types/directions.types'
@@ -233,6 +233,12 @@ function mapService() {
           settings: options,
           tileRoot: `${api.defaults.baseURL}/proxy/barrelman`,
           language: languageCode,
+          snapBearings: center =>
+            rotationSnapTargets({
+              center,
+              northUpSnap: mapStore.settings.northUpSnap,
+              gridSnapMode: mapStore.settings.gridSnapMode,
+            }),
           onFailure: () => {
             resselFailedToStart()
             setMapEngine(MapEngine.MAPLIBRE)

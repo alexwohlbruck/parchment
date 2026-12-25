@@ -36,7 +36,7 @@ async function start({ hasTransit = true } = {}) {
   }
   const strategy = new ResselStrategy(document.createElement('div'), {
     module: { Ressel: { open: async () => map } } as unknown as ResselModule,
-    settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', onFailure: vi.fn(),
+    settings: { ...settings }, tileRoot: 'https://api.test/proxy/barrelman', snapBearings: () => [], onFailure: vi.fn(),
   })
   await vi.waitFor(() => expect(strategy.mapInstance.engine).toBeTruthy())
   const service = usePortolanTransitService()

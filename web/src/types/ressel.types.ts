@@ -274,6 +274,15 @@ export interface ResselOptions {
   camera: ResselCameraState
   look: ResselLook
   language: string[]
+  gestures?: ResselGestures
+}
+
+/** What is left out keeps the engine's default. */
+export interface ResselGestures {
+  /** Degrees within which a turn goes to north, 0 for never. */
+  snapNorth?: number
+  /** Further bearings a turn goes to, asked for the map's centre when a hand leaves the map. */
+  snapBearings?(center: ResselPosition): number[]
 }
 
 export interface ResselModule {

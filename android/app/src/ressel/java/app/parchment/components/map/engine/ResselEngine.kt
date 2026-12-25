@@ -5,7 +5,9 @@ import android.content.Context
 import android.graphics.PointF
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.MotionEvent
+import android.view.SurfaceHolder
 import android.widget.FrameLayout
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -23,8 +25,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.location.rememberLiveLocation
 import app.parchment.components.map.MapCanvasState
@@ -44,11 +49,16 @@ import kotlinx.coroutines.delay
 
 val resselEngine: OptionalMapEngine? = Ressel
 
+private const val TAG = "Ressel"
+
 /** Without a complete picture by then, the map shows what it has. */
 private const val SETTLE_WAIT_MS = 10_000L
 
-/** An engine that has not opened by then has not started. */
+/** An engine that has not opened this long after it got its surface has not started. */
 private const val OPEN_WAIT_MS = 20_000L
+
+/** Nor has one that Android gives no surface; the map before stays meanwhile. */
+private const val SURFACE_WAIT_MS = 60_000L
 
 /** Ressel behind [MapEngine], for builds that carry its library. */
 private object Ressel : OptionalMapEngine {
@@ -83,14 +93,22 @@ private object Ressel : OptionalMapEngine {
         }
 
         LaunchedEffect(broken) { if (broken) failed() }
-        LaunchedEffect(host) {
-            delay(OPEN_WAIT_MS)
-            if (host.view.map == null) broken = true
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(host, host.hasSurface) {
+            // Off the screen there is no surface, so that time doesn't count.
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                delay(if (host.hasSurface) OPEN_WAIT_MS else SURFACE_WAIT_MS)
+                if (!host.opened) {
+                    Log.w(TAG, "did not open in time: ${host.about()}")
+                    broken = true
+                }
+            }
         }
         LaunchedEffect(host, host.opened, settled) {
             if (!host.opened || host.engine.isReady) return@LaunchedEffect
             if (!settled) delay(SETTLE_WAIT_MS)
             if (broken) return@LaunchedEffect
+            Log.i(TAG, if (settled) "taking over" else "taking over unsettled")
             host.engine.isReady = true
             ready(host.engine)
         }
@@ -185,10 +203,10 @@ private class ResselNews(private val network: ResselNetwork, private val onSettl
             "events" -> main.post { host.happened(about) }
             "settled" -> main.post { onSettled() }
             "failed" -> {
-                android.util.Log.w("Ressel", "failed: $about")
+                Log.w(TAG, "failed: $about")
                 main.post { onFailed() }
             }
-            "mistake", "refused" -> android.util.Log.w("Ressel", "$name: $about")
+            "mistake", "refused" -> Log.w(TAG, "$name: $about")
         }
     }
 }
@@ -204,12 +222,32 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
     var map: ResselMap? by mutableStateOf(null)
         private set
     val opened get() = map != null
+    /** Whether the engine has something to draw on; it opens only then. */
+    var hasSurface by mutableStateOf(false)
+        private set
     private var turnedFrom = start.bearing
+
+    /** What an engine that does not open waits for. */
+    fun about() = "surface ${view.holder.surface.isValid}, attached ${view.isAttachedToWindow}, " +
+        "size ${view.width}x${view.height} in ${width}x$height, window ${view.windowVisibility}, shown ${view.isShown}"
 
     init {
         news.host = this
+        Log.i(TAG, "chosen, waiting for a surface")
+        postDelayed({ if (!hasSurface) Log.w(TAG, "still no surface: ${about()}") }, 10_000)
+        view.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                Log.i(TAG, "surface ready")
+                hasSurface = true
+            }
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
+                hasSurface = false
+            }
+        })
         addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         view.whenOpen {
+            Log.i(TAG, "open")
             it.setGestures(NO_SNAPPING)
             it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
             map = it

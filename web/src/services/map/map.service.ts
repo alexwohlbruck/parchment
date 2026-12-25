@@ -659,12 +659,6 @@ function mapService() {
   }
 
   /** What an engine without a style can show of the app's own: markers, lines and areas. */
-  function showBasemapGroups() {
-    for (const { basemapGroup, visible } of layersStore.allLayerGroups) {
-      if (basemapGroup) mapStrategy.setBasemapGroup(basemapGroup, visible)
-    }
-  }
-
   function onOverlaysReady() {
     initStep('settings', setConfigProperties)
     initStep('place polygons', () => {
@@ -688,6 +682,23 @@ function mapService() {
     initStep('trips', showQueuedTrips)
     if (mapStore.settings.startupLocation === StartupLocation.LOCATE_ME) locateUser()
   }
+
+  function showBasemapGroups() {
+    for (const { basemapGroup, visible } of layersStore.allLayerGroups) {
+      if (basemapGroup) mapStrategy.setBasemapGroup(basemapGroup, visible)
+    }
+  }
+
+  // Without a cache the layers can arrive after the map was set up without them.
+  watch(() => layersStore.isLoadingLayers, loading => {
+    if (loading || !mapStrategy || !(isMapReady.value || styleParsed())) return
+    initStep('layers', () => layersService.initializeLayers(layers.value, mapStrategy))
+    useLayerAppearanceStore()
+      .applyAll(mapStrategy)
+      .catch(error => console.error('[map] layer appearances failed to apply', error))
+    initStep('basemap groups', showBasemapGroups)
+    initStep('environment', () => environmentDataService.initializeEnvironmentData(mapStrategy))
+  })
 
   function onStyleLoad() {
     const initializeAfterStyleLoad = () => {

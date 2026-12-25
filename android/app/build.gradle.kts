@@ -10,6 +10,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+/** Ressel, the private 3D engine: a local `.aar` some debug and profile builds carry, never one for Play. */
+val resselLibrary = providers.gradleProperty("parchment.ressel").orNull?.let(::file)
+val RESSEL_BUILD_TYPES = listOf("debug", "profile")
+
 android {
     namespace = "app.parchment"
     compileSdk {
@@ -20,8 +24,8 @@ android {
         applicationId = "app.parchment"
         minSdk = 31
         targetSdk = 36
-        versionCode = 10031040
-        versionName = "0.31.4"
+        versionCode = 10031050
+        versionName = "0.31.5"
         buildConfigField("boolean", "LAUNCH_OPTIONS", "false")
         firebaseFields().forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -73,6 +77,13 @@ android {
         res.srcDir("src/debug/res")
         assets.srcDir("src/debug/assets")
     }
+
+    // The code that draws with Ressel, or its stand-in; a release build always takes the stand-in.
+    listOf("debug", "profile", "release", "car").forEach { type ->
+        val carried = resselLibrary != null && type in RESSEL_BUILD_TYPES
+        sourceSets.getByName(type).kotlin.srcDir(if (carried) "src/ressel/java" else "src/withoutRessel/java")
+    }
+    if (resselLibrary != null) sourceSets.getByName("testDebug").kotlin.srcDir("src/testRessel/java")
 
     buildFeatures {
         compose = true
@@ -146,6 +157,8 @@ dependencies {
     "carImplementation"(libs.androidx.car.app.automotive)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
+
+    resselLibrary?.let { library -> RESSEL_BUILD_TYPES.forEach { add("${it}Implementation", files(library)) } }
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

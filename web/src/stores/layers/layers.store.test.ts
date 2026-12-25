@@ -263,3 +263,17 @@ describe('layers store integration availability', () => {
     expect(ids).not.toContain('default:photos')
   })
 })
+
+describe('first load without a cache', () => {
+  test('says when the layers are there', async () => {
+    const store = useLayersStore()
+    let deliver!: (templates: unknown) => void
+    crud.getDefaultTemplates.mockReturnValue(new Promise(resolve => { deliver = resolve }))
+    const loading = store.loadLayers()
+    expect(store.isLoadingLayers).toBe(true)
+    deliver({ layers: [{ ...template, visible: true }], groups: [] })
+    await loading
+    expect(store.isLoadingLayers).toBe(false)
+    expect(store.layers.map(l => l.id)).toContain('default:roads')
+  })
+})

@@ -118,6 +118,7 @@
 
 ### Fixed
 
+* On a new device or browser, layers such as Cycling and Street View now show the first time you turn them on. Before, some only appeared after a reload.
 * Android Auto, CarPlay and iPhone: your car stays on the street you're driving on, stray GPS readings no longer throw it off, and it keeps pace through tunnels.
 * iPhone and Android: on the subway, stops count down more reliably underground. A wait at a signal no longer counts as a station, and live delays keep your arrival time right.
 * Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.
@@ -140,6 +141,12 @@
 * Wear OS: spoken prompts like "Keep right" are read properly instead of as code.
 * Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.
 * iPhone: opening a place from the home sheet lowers the home sheet straight away instead of leaving it behind the place for a second.
+
+## [0.31.5] - 2026-12-25
+
+### Changed
+
+* Internal improvements to the map code. Nothing changes in how you use the app.
 
 ## [0.31.4] - 2026-12-25
 

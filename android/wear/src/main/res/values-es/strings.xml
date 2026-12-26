@@ -2054,6 +2054,7 @@
     <string name="layers__selector__canvasItemCount">{count} elementos</string>
     <string name="layers__selector__emptyCollections__description">Las colecciones con lugares guardados aparecerán aquí.</string>
     <string name="layers__selector__emptyCollections__title">Aún no hay lugares guardados</string>
+    <string name="layers__selector__hillshade">Sombreado del relieve</string>
     <string name="layers__selector__labels">Etiquetas</string>
     <string name="layers__selector__overlays">Superposiciones</string>
     <string name="layers__selector__placeCount">{count} lugares</string>

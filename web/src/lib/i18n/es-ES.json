@@ -753,6 +753,7 @@
       "overlays": "Superposiciones",
       "pois": "Puntos de interés",
       "labels": "Etiquetas",
+      "hillshade": "Sombreado del relieve",
       "recentPlaces": "Lugares recientes",
       "savedPlaces": "Mostrar lugares guardados",
       "showCanvases": "Mostrar lienzos",

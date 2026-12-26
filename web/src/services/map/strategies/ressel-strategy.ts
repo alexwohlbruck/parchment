@@ -252,6 +252,10 @@ export class ResselStrategy extends MapStrategy {
     this.show({ shadows: mode !== ShadowMode.OFF })
   }
 
+  override setHillshade(value: boolean) {
+    this.show({ shading: value })
+  }
+
   setMap3dTerrain(value: boolean) {
     this.terrain = value
     void this.applyLook()

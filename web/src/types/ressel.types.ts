@@ -66,7 +66,7 @@ export type ResselNameGroup =
 export interface ResselLook {
   theme: string
   dark: boolean
-  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shadows', boolean>> & {
+  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shading' | 'shadows', boolean>> & {
     names?: Partial<Record<ResselNameGroup, boolean>>
   }
   terrain?: boolean

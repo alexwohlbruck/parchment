@@ -34919,6 +34919,23 @@
         }
       }
     },
+    "layers.selector.hillshade": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hillshade"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sombreado del relieve"
+          }
+        }
+      }
+    },
     "layers.selector.labels": {
       "extractionState": "manual",
       "localizations": {

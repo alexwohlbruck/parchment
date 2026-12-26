@@ -123,11 +123,18 @@ internal class ResselMapEngine(private val view: ResselView, private val state: 
         if (move == CameraMove.Jump || durationMs <= 0) jump(camera) else go(durationMs / 1000.0) { camera }
     }
 
-    /** The library has no switch for its gestures yet; what needs one is drawn with MapLibre. */
-    override fun setGestures(scroll: Boolean, doubleTap: Boolean) = Unit
+    override fun setGestures(scroll: Boolean, doubleTap: Boolean) {
+        map?.setGestures(gesturesJson(scroll, doubleTap))
+    }
 
     override fun screenPoint(of: Coordinates, behindGlobe: Boolean): PointF? =
         readResselPair(map?.screenPoint(of.lng, of.lat))?.let { (x, y) -> PointF((x * density).toFloat(), (y * density).toFloat()) }
+
+    override fun screenPoints(of: List<Coordinates>): List<PointF?> {
+        if (of.isEmpty()) return emptyList()
+        val found = readResselPairs(map?.screenPoints(of.flatMap { listOf(it.lng, it.lat) }.toDoubleArray()))
+        return of.indices.map { i -> found.getOrNull(i)?.let { (x, y) -> PointF((x * density).toFloat(), (y * density).toFloat()) } }
+    }
 
     override fun coordinates(at: PointF): Coordinates? = readResselPosition(map?.groundAt(at.x.dp, at.y.dp))
 

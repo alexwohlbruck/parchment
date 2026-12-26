@@ -518,6 +518,7 @@ class AppContainer(context: Context) {
     )
     val mapEngineStore = app.parchment.stores.map.MapEngineStore(
         scope, mapStore, authStore.permissions, built = app.parchment.components.map.engine.resselEngine != null,
+        onGuidance = { historyStore.show(strings.t("palette.commands.chooseMapEngine.arguments.engine.values.ressel.guidance")) },
         onFailed = {
             app.parchment.components.shell.LaunchSplash.whenReleased {
                 historyStore.error(strings.t("palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed"))

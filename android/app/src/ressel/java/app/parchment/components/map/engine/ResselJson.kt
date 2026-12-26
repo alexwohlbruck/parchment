@@ -66,6 +66,9 @@ private fun pair(value: JsonElement?): Pair<Double, Double>? {
 
 internal fun readResselPair(text: String?): Pair<Double, Double>? = pair(parse(text))
 
+/** One for each place asked about, null where the map can't show it. */
+internal fun readResselPairs(text: String?): List<Pair<Double, Double>?> = (parse(text) as? JsonArray).orEmpty().map(::pair)
+
 internal fun readResselOutline(text: String?): List<Coordinates> =
     (parse(text) as? JsonArray).orEmpty().mapNotNull { corner -> pair(corner)?.let { (lon, lat) -> Coordinates(lat, lon) } }
 
@@ -160,11 +163,12 @@ private val ROAD_NAMES = listOf("roads", "routes")
 private val POI_NAMES = listOf("food", "shops", "culture", "health", "outdoors", "education", "lodging", "civic", "other")
 
 /** What of the map shows, in the groups the web's `ressel-strategy.ts` switches. */
-internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boolean, network: Boolean): String = buildJsonObject {
+internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boolean, roads: Boolean, network: Boolean): String = buildJsonObject {
     put("buildings", buildings)
     put("facades", buildings)
     put("landmarks", buildings)
     put("trees", objects)
+    put("roads", roads)
     putJsonObject("names") {
         PLACE_NAMES.forEach { put(it, labels.placeLabels) }
         ROAD_NAMES.forEach { put(it, labels.roadLabels) }
@@ -172,4 +176,14 @@ internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boole
         put("airports", labels.transit)
         put("transport", labels.transit && !network)
     }
+}.toString()
+
+/** The app turns the map to north or the street grid itself, by the settings. */
+internal const val NO_SNAPPING = """{"snapNorth":0}"""
+
+/** What fingers may do while the app draws on the map. */
+internal fun gesturesJson(scroll: Boolean, doubleTap: Boolean): String = buildJsonObject {
+    put("pan", scroll)
+    put("doubleTapZoom", doubleTap)
+    put("doubleTapDrag", doubleTap)
 }.toString()

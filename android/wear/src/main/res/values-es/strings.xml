@@ -2652,6 +2652,7 @@
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__maplibre__name">MapLibre GL</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__description">Mapa 3D experimental; todavía faltan algunas funciones de Parchment</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__failed">Ressel no pudo iniciarse; el mapa vuelve a usar MapLibre</string>
+    <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__guidance">Por ahora la navegación sigue usando MapLibre</string>
     <string name="palette__commands__chooseMapEngine__arguments__engine__values__ressel__name">Ressel</string>
     <string name="palette__commands__chooseMapEngine__description">Cambiar el motor de JavaScript utilizado para renderizar el mapa</string>
     <string name="palette__commands__chooseMapEngine__name">Elegir motor de mapas</string>

@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
@@ -30,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import app.parchment.AppContainer
 import app.parchment.LocalAppContainer
 import app.parchment.components.location.rememberLiveLocation
 import app.parchment.components.map.MapCanvasState
@@ -40,6 +42,7 @@ import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.interaction.placementModeFor
 import app.parchment.services.transit.PortolanService
+import dev.ressel.ResselAhead
 import dev.ressel.ResselApp
 import dev.ressel.ResselMap
 import dev.ressel.ResselSetup
@@ -47,7 +50,11 @@ import dev.ressel.ResselView
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 
 val resselEngine: OptionalMapEngine? = Ressel
 
@@ -63,6 +70,12 @@ private const val OPEN_WAIT_MS = 20_000L
 /** Nor has one that Android gives no surface; the map before stays meanwhile. */
 private const val SURFACE_WAIT_MS = 60_000L
 
+/** A map opened ahead that no screen has taken by then is closed. */
+private const val AHEAD_WAIT_MS = 15_000L
+
+/** The view is kept for the next start once it has rested this long. */
+private const val KEEP_VIEW_MS = 1_000L
+
 /** Ressel behind [MapEngine], for builds that carry its library. */
 private object Ressel : OptionalMapEngine {
     override fun prepare() {
@@ -73,6 +86,29 @@ private object Ressel : OptionalMapEngine {
         }
     }
 
+    // The main thread alone.
+    private var early: EarlyMap? = null
+
+    override fun openAhead(context: Context, container: AppContainer) {
+        if (early != null) return
+        val opened = EarlyMap(context, container, LastView.read(context) ?: return)
+        early = opened
+        Handler(Looper.getMainLooper()).postDelayed({ if (early === opened) dropAhead() }, AHEAD_WAIT_MS)
+    }
+
+    override fun dropAhead() {
+        early?.close()
+        early = null
+    }
+
+    /** The map opened ahead, if it is the one [setup] asks for. */
+    private fun takeEarly(setup: ResselSetup): EarlyMap? {
+        val opened = early?.takeIf { it.setup == setup && !it.news.broken }
+        if (opened == null) dropAhead()
+        early = null
+        return opened
+    }
+
     @Composable
     override fun Canvas(state: MapCanvasState, scene: MapScene, onReady: (MapEngine) -> Unit, onShown: (MapEngine) -> Unit, onFailed: () -> Unit, modifier: Modifier) {
         val context = LocalContext.current
@@ -81,59 +117,66 @@ private object Ressel : OptionalMapEngine {
         val ready by rememberUpdatedState(onReady)
         val shown by rememberUpdatedState(onShown)
         val failed by rememberUpdatedState(onFailed)
-        var drew by remember { mutableStateOf(Drew.Nothing) }
-        var broken by remember { mutableStateOf(false) }
 
         val look by rememberUpdatedState(scene.look(LocalConfiguration.current.locales[0].language, network = state.transitNetwork != null))
-        val network = remember { ResselNetwork(container.mapHttpClient) }
         val host = remember(server) {
-            drew = Drew.Nothing
-            val news = ResselNews(network, onDrew = { if (it > drew) drew = it }, onFailed = { broken = true })
-            val root = "${server.trimEnd('/')}/proxy/barrelman"
-            val setup = ResselSetup(tiles = root, terrain = TERRAIN_ROOT, cache = File(context.cacheDir, "ressel").path)
-            ResselHost(context, state, setup, news) { look }
+            val setup = resselSetup(context, "${server.trimEnd('/')}/proxy/barrelman")
+            val opened = takeEarly(setup)
+            val news = opened?.news ?: ResselNews(ResselNetwork(container.mapHttpClient))
+            val view = if (opened != null) ResselView(context, opened.ahead) else ResselView(context, setup, news)
+            ResselHost(context, state, setup.tiles, view, news, opened?.last) { look }
         }
+        val broken = host.news.broken
+        val drew = host.news.drew
         DisposableEffect(host) {
             onDispose {
                 if (state.engine === host.engine) state.engine = null
+                host.news.network.close()
                 host.view.close()
             }
         }
-        DisposableEffect(network) { onDispose { network.close() } }
         LifecycleStartEffect(host) {
             host.view.whenOpen { it.show(true) }
             onStopOrDispose { host.view.map?.show(false) }
         }
 
-        LaunchedEffect(broken) { if (broken) failed() }
+        LaunchedEffect(host, broken) { if (broken) failed() }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(host, host.hasSurface) {
             // Off the screen there is no surface, so that time doesn't count.
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 delay(if (host.hasSurface) OPEN_WAIT_MS else SURFACE_WAIT_MS)
-                if (!host.opened) {
+                if (!host.isOpen) {
                     Log.w(TAG, "did not open in time: ${host.about()}")
-                    broken = true
+                    host.news.broken = true
                 }
             }
         }
-        LaunchedEffect(host, host.opened) {
-            if (!host.opened) return@LaunchedEffect
+        LaunchedEffect(host, host.isOpen) {
+            if (!host.isOpen) return@LaunchedEffect
             host.engine.isReady = true
             ready(host.engine)
         }
-        LaunchedEffect(host, host.opened, drew) {
-            if (!host.opened || host.tookOver) return@LaunchedEffect
+        // A map opened ahead may be ready before it has anything to draw on.
+        LaunchedEffect(host, host.isOpen, host.hasSurface, drew) {
+            if (!host.isOpen || !host.hasSurface || host.tookOver) return@LaunchedEffect
             when (drew) {
                 Drew.Nothing -> delay(GROUND_WAIT_MS)
                 Drew.Frame -> delay(FRAME_WAIT_MS)
                 Drew.Ground -> Unit
             }
-            if (broken) return@LaunchedEffect
+            if (host.news.broken) return@LaunchedEffect
             Log.i(TAG, "taking over, drew $drew")
             LaunchTiming.mark("map shows")
             host.tookOver = true
             shown(host.engine)
+        }
+
+        LaunchedEffect(host) {
+            snapshotFlow { listOf(host.tookOver, look, state.cameraIdles) }.collectLatest {
+                delay(KEEP_VIEW_MS)
+                host.lastView(context, look)?.let { withContext(Dispatchers.IO) { it.write(context) } }
+            }
         }
 
         SideEffect { host.engine.imagery = scene.imagery }
@@ -160,13 +203,50 @@ private object Ressel : OptionalMapEngine {
 
 private const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
 
+private fun resselSetup(context: Context, tiles: String) =
+    ResselSetup(tiles = tiles, terrain = TERRAIN_ROOT, cache = File(context.cacheDir, "ressel").path)
+
 private val MapScene.dark get() = variant?.flavor == "dark"
 
 /** Everything the settings decide about the drawn map. [parts] leaves the stops to the transit network while that draws. */
-private data class Look(val language: String, val ground: String, val theme: String?, val dark: Boolean, val terrain: Boolean, val shadows: Boolean, val parts: String)
+@Serializable
+internal data class Look(val language: String, val ground: String, val theme: String?, val dark: Boolean, val terrain: Boolean, val shadows: Boolean, val parts: String)
 
 private fun MapScene.look(language: String, network: Boolean) =
     Look("$language,local", groundJson(imagery), variant?.mapStyle, dark, terrain3d, shadows != ShadowMode.Off, partsJson(labels, buildings3d, objects3d, hdRoads, network))
+
+/** Gives the map what [look] has other than [before]. */
+private fun ResselMap.dress(look: Look, before: Look?) {
+    if (look.language != before?.language) setLanguage(look.language)
+    if (look.ground != before?.ground) setGround(look.ground)
+    // A new ground needs the theme again.
+    val themed = before != null && look.ground == before.ground && look.theme == before.theme && look.dark == before.dark
+    if (!themed) look.theme?.let { setTheme(it, look.dark) }
+    if (look.terrain != before?.terrain) setTerrain(look.terrain)
+    if (look.shadows != before?.shadows) setShadows(look.shadows)
+    if (look.parts != before?.parts) showParts(look.parts)
+}
+
+/** The map as [last] showed it, opened before there is a view for it. */
+private class EarlyMap(context: Context, container: AppContainer, val last: LastView) {
+    val setup = resselSetup(context, last.tiles)
+    val news = ResselNews(ResselNetwork(container.mapHttpClient))
+    private val sameScreen = last.fits(context)
+
+    /** The block runs on a thread of the library's, and again for a map it has to open anew. */
+    val ahead = ResselAhead(context, setup, news) { map ->
+        LaunchTiming.mark("engine open ahead")
+        map.dress(last.look, before = null)
+        map.jump(last.lng, last.lat, last.zoom, last.bearing, last.pitch)
+        // Loading starts with the size; a wrong one would load twice.
+        if (sameScreen) map.resize(last.width / last.density, last.height / last.density, last.density)
+    }
+
+    fun close() {
+        news.network.close()
+        ahead.close()
+    }
+}
 
 /** The user's own position, once Locate has turned it on. */
 @Composable
@@ -199,71 +279,72 @@ private fun ResselPlaceEffect(map: ResselMap, state: MapCanvasState) {
 private enum class Drew { Nothing, Frame, Ground }
 
 /** The library's news, passed on to the main thread. */
-private class ResselNews(private val network: ResselNetwork, private val onDrew: (Drew) -> Unit, private val onFailed: () -> Unit) : ResselApp {
+private class ResselNews(val network: ResselNetwork) : ResselApp {
     private val main = Handler(Looper.getMainLooper())
     private val cameraWaiting = AtomicBoolean()
-    lateinit var host: ResselHost
+
+    /** The view that shows the map; none yet for one opened ahead. */
+    @Volatile var host: ResselHost? = null
+
+    // Written on the main thread.
+    var drew by mutableStateOf(Drew.Nothing)
+        private set
+    var broken by mutableStateOf(false)
 
     override fun fetch(map: ResselMap, id: Long, own: Boolean, url: String) = network.fetch(map, id, url)
     override fun cancel(id: Long) = network.cancel(id)
-
-    private var framed = false
-    private var grounded = false
 
     override fun event(name: String, about: String) {
         when (name) {
             "start" -> readResselStart(about)?.let { (step, ms) ->
                 LaunchTiming.mark("engine $step (own clock $ms)")
-                if (step == "ground") ground()
+                if (step == "frame") drew(Drew.Frame)
+                if (step == "ground") drew(Drew.Ground)
             }
             // Several a frame may come; one look at the camera then does for all.
-            "camera" -> {
-                // The first one follows the first frame.
-                if (!framed) {
-                    framed = true
-                    LaunchTiming.mark("first map frame")
-                    main.post { onDrew(Drew.Frame) }
-                }
-                if (cameraWaiting.compareAndSet(false, true)) main.post {
-                    cameraWaiting.set(false)
-                    host.moved()
-                }
+            "camera" -> if (cameraWaiting.compareAndSet(false, true)) main.post {
+                cameraWaiting.set(false)
+                host?.moved()
             }
-            "events" -> main.post { host.happened(about) }
+            "events" -> main.post { host?.happened(about) }
             "settled" -> {
                 LaunchTiming.mark("settled")
-                ground()
+                drew(Drew.Ground)
             }
             "failed" -> {
                 Log.w(TAG, "failed: $about")
-                main.post { onFailed() }
+                main.post { broken = true }
             }
             "mistake", "refused" -> Log.w(TAG, "$name: $about")
         }
     }
 
-    private fun ground() {
-        if (grounded) return
-        grounded = true
-        main.post { onDrew(Drew.Ground) }
-    }
+    private fun drew(what: Drew) = main.post { if (what > drew) drew = what }
 }
 
 /** The library's view with the touches the app watches, and its events turned into the state's. */
 @SuppressLint("ViewConstructor")
-private class ResselHost(context: Context, private val state: MapCanvasState, setup: ResselSetup, news: ResselNews, look: () -> Look) : FrameLayout(context) {
-    val view = ResselView(context, setup, news)
+private class ResselHost(
+    context: Context,
+    private val state: MapCanvasState,
+    private val tiles: String,
+    val view: ResselView,
+    val news: ResselNews,
+    /** What the map was opened with, if that was before this view. */
+    private val opened: LastView?,
+    look: () -> Look,
+) : FrameLayout(context) {
     val engine = ResselMapEngine(view, state, resources.displayMetrics.density)
     private val start: MapCamera = state.currentCamera() ?: state.initialCamera()
     private val density = resources.displayMetrics.density
 
     var map: ResselMap? by mutableStateOf(null)
         private set
-    val opened get() = map != null
-    /** Whether the engine has something to draw on; it opens only then. */
+    val isOpen get() = map != null
+    /** Whether the engine has something to draw on. */
     var hasSurface by mutableStateOf(false)
         private set
-    var tookOver = false
+    var tookOver by mutableStateOf(false)
     /** Whether no other map lies underneath to take the touches while this one opens. */
     private val alone = state.engine == null && state.map == null
     private var dressed: Look? = null
@@ -294,8 +375,10 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
             LaunchTiming.mark("engine open")
             it.setGestures(NO_SNAPPING)
             // Before its size, which starts the first frame: that one is in the right colours then.
+            // A map opened anew has what it was opened with again, no more.
+            dressed = opened?.look
             dress(it, look())
-            it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
+            if (opened?.isAt(start) != true) it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
             map = it
         }
         state.density = density
@@ -303,16 +386,14 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
 
     /** Gives [map] what changed since the last time. */
     fun dress(map: ResselMap, look: Look) {
-        val before = dressed
+        map.dress(look, dressed)
         dressed = look
-        if (look.language != before?.language) map.setLanguage(look.language)
-        if (look.ground != before?.ground) map.setGround(look.ground)
-        // A new ground needs the theme again.
-        val themed = before != null && look.ground == before.ground && look.theme == before.theme && look.dark == before.dark
-        if (!themed) look.theme?.let { map.setTheme(it, look.dark) }
-        if (look.terrain != before?.terrain) map.setTerrain(look.terrain)
-        if (look.shadows != before?.shadows) map.setShadows(look.shadows)
-        if (look.parts != before?.parts) map.showParts(look.parts)
+    }
+
+    /** What the next start opens with, once this map shows. */
+    fun lastView(context: Context, look: Look): LastView? {
+        val at = engine.camera?.takeIf { tookOver && view.width > 0 && view.height > 0 } ?: return null
+        return LastView.of(context, tiles, at, look, view.width, view.height)
     }
 
     /** Whether the app still listens to this map: not before it takes over, nor after. */

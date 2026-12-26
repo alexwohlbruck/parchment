@@ -11,6 +11,7 @@ import app.parchment.stores.weather.WeatherStore
 import android.content.Context
 import kotlinx.coroutines.CompletableDeferred
 import app.parchment.stores.map.LastMapEngine
+import app.parchment.components.map.engine.resselEngine
 import app.parchment.lib.map.MapEngineId
 import app.parchment.components.shell.LaunchTiming
 import app.parchment.components.shell.LaunchSplash
@@ -532,7 +533,7 @@ class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = 
         beforeBootstrap = ::awaitQuickStart,
     )
     val mapEngineStore = app.parchment.stores.map.MapEngineStore(
-        scope, mapStore, authStore.permissions, built = app.parchment.components.map.engine.resselEngine != null,
+        scope, mapStore, authStore.permissions, built = resselEngine != null,
         onGuidance = { historyStore.show(strings.t("palette.commands.chooseMapEngine.arguments.engine.values.ressel.guidance")) },
         onFailed = {
             app.parchment.components.shell.LaunchSplash.whenReleased {
@@ -550,8 +551,16 @@ class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = 
             }
             LaunchTiming.mark("settings and session known")
             known.value = true
-            mapEngineStore.engine.collect(lastMapEngine::save)
+            mapEngineStore.engine.collect {
+                lastMapEngine.save(it)
+                if (it == MapEngineId.MapLibre) resselEngine?.dropAhead()
+            }
         }
+    }
+
+    /** For a new screen, when the last one had the engine that opens before everything else. */
+    fun openMapAhead() {
+        if (lastMapEngine.engine == MapEngineId.Ressel) resselEngine?.openAhead(devicesContext, this)
     }
 
     /** Runs [work] now, or once the map shows when this start is with the engine that opens before everything else. */

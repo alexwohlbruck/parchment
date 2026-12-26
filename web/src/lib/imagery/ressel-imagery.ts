@@ -21,7 +21,8 @@ export function resselImagery(stack: readonly ImagerySource[]): ResselImagery[] 
     if (entry.kind !== 'raster' || !entry.source.tiles?.length) return []
     const { tiles, tileSize = 512, minzoom, maxzoom, bounds, scheme, attribution } = entry.source
     return [{
-      tiles,
+      // The engine clones what it is given, which a reactive list refuses.
+      tiles: [...tiles],
       tileSize,
       minZoom: minzoom,
       maxZoom: maxzoom,

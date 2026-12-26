@@ -1,8 +1,8 @@
 package app.parchment.components.settings
 
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,7 +23,7 @@ fun LaunchTimesSection() {
         rows = listOf(
             SettingsRow(
                 t("settings.developer.launchTimes.last"),
-                trailing = { OutlinedButton(onClick = { copyText(context, starts, t("settings.developer.launchTimes.copied")) }, enabled = starts.isNotEmpty()) { Text(t("general.copy")) } },
+                trailing = { FilledTonalButton(onClick = { copyText(context, starts, t("settings.developer.launchTimes.copied")) }, enabled = starts.isNotEmpty()) { Text(t("general.copy")) } },
                 below = { SelectionContainer { Text(starts.ifEmpty { t("settings.developer.launchTimes.none") }, style = MaterialTheme.typography.bodySmall) } },
             ),
         ),

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.requiredSize
@@ -50,6 +51,7 @@ import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.geo.GriddedCity
 import app.parchment.lib.guidance.withGuidanceFixtures
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.map.map3d
 import app.parchment.lib.map.camera.rotationSnapBearing
 import app.parchment.stores.MapSettings
@@ -238,6 +240,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
             hdRoads = settings.hdRoadsOn,
             variant = settings.variant(dark, basemap),
         )
+        if (!rememberAfterMap()) return@Box
         StreetViewImagery(streetView)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
@@ -246,6 +249,21 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
         AppRouterView(mapCanvasState, launch, source?.portolan, deckView, onLeavePublic)
     }
     }
+}
+
+/**
+ * Whether the rest of the screen may be built. An engine that opens beside the app's own start gets its window in the
+ * first frame, with nothing else in it, and what lies over the map follows in the next, still under the splash.
+ */
+@Composable
+private fun rememberAfterMap(): Boolean {
+    val engines = LocalAppContainer.current.mapEngineStore
+    var after by remember { mutableStateOf(engines.engine.value == MapEngineId.MapLibre) }
+    if (!after) LaunchedEffect(Unit) {
+        withFrameNanos {}
+        after = true
+    }
+    return after
 }
 
 /** Wires the Behavior settings into the map: the camera kept at rest, rotation snapping and the locate speed. */

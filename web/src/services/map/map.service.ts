@@ -236,6 +236,7 @@ function mapService() {
         return new ressel!.Strategy(container as HTMLElement, {
           module: ressel!.module,
           settings: options,
+          imagery: imageryStack.value,
           tileRoot: `${api.defaults.baseURL}/proxy/barrelman`,
           language: languageCode,
           snapBearings: center =>

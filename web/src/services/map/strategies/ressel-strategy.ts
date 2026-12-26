@@ -15,9 +15,12 @@ import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import type { ResselHit, ResselLook, ResselModule, ResselNameGroup, ResselOptions, ResselRequest, ScreenPoint } from '@/types/ressel.types'
+import { resselImagery } from '@/lib/imagery/ressel-imagery'
+import type { ImagerySource } from '@/lib/imagery/imagery-stack'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
 import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
 import {
+  type Basemap,
   type Layer,
   LayerType,
   type LngLat,
@@ -33,6 +36,8 @@ import {
 interface ResselStrategyOptions {
   module: ResselModule
   settings: MapSettings
+  /** What satellite and hybrid draw, top first. */
+  imagery: readonly ImagerySource[]
   /** Where the map's data is served, without a trailing slash. */
   tileRoot: string
   language?: string
@@ -46,6 +51,12 @@ const lookOf = ({ mapStyle, theme, projection }: MapSettings): ResselLook => ({
   dark: theme === MapTheme.DARK,
   shape: projection === MapProjection.GLOBE ? 'auto' : 'flat',
 })
+
+/** Without a photo to draw, the engine keeps its own map. */
+function basemapOf(basemap: Basemap, stack: readonly ImagerySource[]): Pick<ResselLook, 'basemap' | 'imagery'> {
+  const imagery = basemap === 'standard' ? [] : resselImagery(stack)
+  return imagery.length ? { basemap, imagery } : { basemap: 'standard' }
+}
 
 const PLACE_NAMES: ResselNameGroup[] = ['places', 'nature']
 const ROAD_NAMES: ResselNameGroup[] = ['roads', 'routes']
@@ -101,6 +112,7 @@ export class ResselStrategy extends MapStrategy {
   private ownLayers = new Map<string, Layer>()
   private shown: NonNullable<ResselLook['show']> = {}
   private terrain?: boolean
+  private imagery: readonly ImagerySource[]
   private transitNames = true
   /** Off while the transit network draws its own stops. */
   private basemapStops = true
@@ -109,10 +121,13 @@ export class ResselStrategy extends MapStrategy {
   private guided: ResselGuidanceRoute | null = null
   private applying: Promise<void> | null = null
 
-  constructor(container: HTMLElement, { module, settings, tileRoot, language, snapBearings, onFailure }: ResselStrategyOptions) {
+  constructor(container: HTMLElement, { module, settings, imagery, tileRoot, language, snapBearings, onFailure }: ResselStrategyOptions) {
     super(container, settings)
+    this.imagery = imagery
+    const options = resselOptions(settings, tileRoot, language)
     this.mapInstance = new ResselMapFacade(container, module, {
-      ...resselOptions(settings, tileRoot, language),
+      ...options,
+      look: { ...options.look, ...basemapOf(settings.basemap, imagery) },
       // North is one of the app's bearings, so that its setting counts at once.
       gestures: { snapNorth: 0, snapBearings: ({ lon, lat }) => snapBearings({ lng: lon, lat }) },
     })
@@ -169,6 +184,7 @@ export class ResselStrategy extends MapStrategy {
       this.applying = null
       return this.mapInstance.engine?.setLook({
         ...lookOf(this.options),
+        ...basemapOf(this.options.basemap, this.imagery),
         show: this.guiding ? { ...this.shown, names: { ...this.shown.names, ...GUIDING_NAMES } } : this.shown,
         ...(this.terrain !== undefined && { terrain: this.terrain }),
       })
@@ -253,6 +269,17 @@ export class ResselStrategy extends MapStrategy {
   setMapStyle(mapStyle: MapStyleId) {
     this.options.mapStyle = mapStyle
     void this.applyLook()
+  }
+
+  setBasemap(basemap: Basemap) {
+    this.options.basemap = basemap
+    void this.applyLook()
+  }
+
+  setSatelliteImagery(stack: readonly ImagerySource[]) {
+    if (JSON.stringify(stack) === JSON.stringify(this.imagery)) return
+    this.imagery = stack
+    if (this.options.basemap !== 'standard') void this.applyLook()
   }
 
   setMapProjection(projection: MapProjection) {

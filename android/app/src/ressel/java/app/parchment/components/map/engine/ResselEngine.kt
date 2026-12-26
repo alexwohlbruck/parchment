@@ -84,13 +84,14 @@ private object Ressel : OptionalMapEngine {
         var drew by remember { mutableStateOf(Drew.Nothing) }
         var broken by remember { mutableStateOf(false) }
 
+        val look by rememberUpdatedState(scene.look(LocalConfiguration.current.locales[0].language, network = state.transitNetwork != null))
         val network = remember { ResselNetwork(container.mapHttpClient) }
         val host = remember(server) {
             drew = Drew.Nothing
             val news = ResselNews(network, onDrew = { if (it > drew) drew = it }, onFailed = { broken = true })
             val root = "${server.trimEnd('/')}/proxy/barrelman"
             val setup = ResselSetup(tiles = root, terrain = TERRAIN_ROOT, cache = File(context.cacheDir, "ressel").path)
-            ResselHost(context, state, setup, news)
+            ResselHost(context, state, setup, news) { look }
         }
         DisposableEffect(host) {
             onDispose {
@@ -137,8 +138,7 @@ private object Ressel : OptionalMapEngine {
 
         SideEffect { host.engine.imagery = scene.imagery }
         host.map?.let { map ->
-            ResselSceneEffect(map, scene)
-            ResselPartsEffect(map, scene, network = state.transitNetwork != null)
+            LaunchedEffect(map, look) { host.dress(map, look) }
             ResselDrawingEffects(map, state)
             ResselDayNightEffect(map, state, scene.dayNight)
             ResselTransitEffects(map, state, PortolanService(container.api).proxyBase, dark = scene.dark)
@@ -162,22 +162,11 @@ private const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
 
 private val MapScene.dark get() = variant?.flavor == "dark"
 
-@Composable
-private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
-    val language = LocalConfiguration.current.locales[0].language
-    LaunchedEffect(map, language) { map.setLanguage("$language,local") }
-    LaunchedEffect(map, scene.imagery) { map.setGround(groundJson(scene.imagery)) }
-    LaunchedEffect(map, scene.variant?.mapStyle, scene.dark, scene.imagery) { scene.variant?.let { map.setTheme(it.mapStyle, scene.dark) } }
-    LaunchedEffect(map, scene.terrain3d) { map.setTerrain(scene.terrain3d) }
-    LaunchedEffect(map, scene.shadows) { map.setShadows(scene.shadows != ShadowMode.Off) }
-}
+/** Everything the settings decide about the drawn map. [parts] leaves the stops to the transit network while that draws. */
+private data class Look(val language: String, val ground: String, val theme: String?, val dark: Boolean, val terrain: Boolean, val shadows: Boolean, val parts: String)
 
-/** The parts of the map the settings switch; while the transit [network] draws the stops, the map's own stand down. */
-@Composable
-private fun ResselPartsEffect(map: ResselMap, scene: MapScene, network: Boolean) {
-    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, scene.hdRoads, network)
-    LaunchedEffect(map, parts) { map.showParts(parts) }
-}
+private fun MapScene.look(language: String, network: Boolean) =
+    Look("$language,local", groundJson(imagery), variant?.mapStyle, dark, terrain3d, shadows != ShadowMode.Off, partsJson(labels, buildings3d, objects3d, hdRoads, network))
 
 /** The user's own position, once Locate has turned it on. */
 @Composable
@@ -262,7 +251,7 @@ private class ResselNews(private val network: ResselNetwork, private val onDrew:
 
 /** The library's view with the touches the app watches, and its events turned into the state's. */
 @SuppressLint("ViewConstructor")
-private class ResselHost(context: Context, private val state: MapCanvasState, setup: ResselSetup, news: ResselNews) : FrameLayout(context) {
+private class ResselHost(context: Context, private val state: MapCanvasState, setup: ResselSetup, news: ResselNews, look: () -> Look) : FrameLayout(context) {
     val view = ResselView(context, setup, news)
     val engine = ResselMapEngine(view, state, resources.displayMetrics.density)
     private val start: MapCamera = state.currentCamera() ?: state.initialCamera()
@@ -275,6 +264,9 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
     var hasSurface by mutableStateOf(false)
         private set
     var isShown = false
+    /** Whether no other map lies underneath to take the touches while this one opens. */
+    private val alone = state.engine == null && state.map == null
+    private var dressed: Look? = null
     private var turnedFrom = start.bearing
 
     /** What an engine that does not open waits for. */
@@ -301,19 +293,36 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
             Log.i(TAG, "open")
             LaunchTiming.mark("engine open")
             it.setGestures(NO_SNAPPING)
+            // Before its size, which starts the first frame: that one is in the right colours then.
+            dress(it, look())
             it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
             map = it
         }
         state.density = density
     }
 
+    /** Gives [map] what changed since the last time. */
+    fun dress(map: ResselMap, look: Look) {
+        val before = dressed
+        dressed = look
+        if (look.language != before?.language) map.setLanguage(look.language)
+        if (look.ground != before?.ground) map.setGround(look.ground)
+        // A new ground needs the theme again.
+        val themed = before != null && look.ground == before.ground && look.theme == before.theme && look.dark == before.dark
+        if (!themed) look.theme?.let { map.setTheme(it, look.dark) }
+        if (look.terrain != before?.terrain) map.setTerrain(look.terrain)
+        if (look.shadows != before?.shadows) map.setShadows(look.shadows)
+        if (look.parts != before?.parts) map.showParts(look.parts)
+    }
+
     /** Whether the app still listens to this map: not before it takes over, nor after. */
     private val drawing get() = state.engine === engine
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (!drawing) return false
+        if (event.actionMasked == MotionEvent.ACTION_DOWN && (drawing || alone)) LaunchTiming.mark("first touch")
+        // The library keeps touches that come before it is open.
+        if (!drawing) return alone && !isShown && super.dispatchTouchEvent(event)
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            LaunchTiming.mark("first touch")
             val mouse = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
             state.placement = placementModeFor(mouse)
             state.onGestureStart?.invoke(mouse)
@@ -331,13 +340,14 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
     }
 
     fun happened(json: String) {
+        val events = readResselEvents(json)
+        if (events.any { it is ResselEvent.CameraStart && it.byPerson }) LaunchTiming.mark("first touch answered")
         if (!drawing) return
-        for (event in readResselEvents(json)) when (event) {
+        for (event in events) when (event) {
             is ResselEvent.CameraStart -> {
                 turnedFrom = engine.camera?.bearing ?: turnedFrom
                 state.isMoving = true
                 if (event.byPerson) {
-                    LaunchTiming.mark("first touch answered")
                     state.gestureSinceIdle = true
                     state.isFollowingUser = false
                     state.onUserGesture?.invoke()

@@ -118,6 +118,7 @@
 
 ### Fixed
 
+* Web: the map no longer skips a frame while 3D buildings load.
 * Android Auto, CarPlay and iPhone: your car stays on the street you're driving on, stray GPS readings no longer throw it off, and it keeps pace through tunnels.
 * iPhone and Android: on the subway, stops count down more reliably underground. A wait at a signal no longer counts as a station, and live delays keep your arrival time right.
 * Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.

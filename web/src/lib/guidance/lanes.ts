@@ -86,8 +86,9 @@ function frame(origin: LngLat, bearing: number, p: LngLat): { along: number; acr
 }
 
 /**
- * The lanes on the approach to a maneuver at `at`, reached heading `bearing`,
- * or null where fewer than two lanes are painted with arrows.
+ * The lanes on the approach to a maneuver at `at`, reached heading `bearing`.
+ * Never a guess: null where fewer than two lanes are painted with arrows, or
+ * none of the arrows leads the maneuver's way, and then no lanes are shown.
  */
 export function lanePlan(glyphs: RoadGlyph[], at: LngLat, bearing: number, kind: ManeuverKind): LanePlan | null {
   const near = glyphs

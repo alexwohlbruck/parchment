@@ -43,6 +43,7 @@ const defaultSettings: MapSettings = {
   plantDay: null,
   seasons: true,
   hillshade: true,
+  sunByTime: true,
   poiLabels: true,
   roadLabels: true,
   transitLabels: true,
@@ -138,6 +139,7 @@ export const useMapStore = defineStore('map', () => {
   settings.value.plantDay ??= null
   settings.value.seasons ??= true
   settings.value.hillshade ??= true
+  settings.value.sunByTime ??= true
   settings.value.satelliteImagery ??= [...DEFAULT_IMAGERY_STACK]
   settings.value.basemap ??= 'standard'
   // A retired style id, such as the one Charlotte had while it was called Parchment.

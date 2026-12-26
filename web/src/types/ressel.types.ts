@@ -70,6 +70,8 @@ export interface ResselLook {
     names?: Partial<Record<ResselNameGroup, boolean>>
   }
   terrain?: boolean
+  /** `time` is the sun of the map's time, null one fixed light. */
+  light?: 'time' | null
   /** `satellite` is photos alone, `hybrid` photos and names. Both need `imagery`. */
   basemap?: Basemap
   /** The photos, top first: each fills the gaps of those above. */
@@ -335,6 +337,8 @@ export interface ResselMap {
   addImage?(name: string, options: ResselPictureOptions): ResselPicture
   /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
+  /** The one time of the map; null is the present. Absent in modules from before it. */
+  readonly time?: { set(to: Date | null, options?: { seconds?: number }): Promise<boolean> }
   /** Floors of terminals, stations and malls. Absent in older modules. */
   readonly indoor?: ResselIndoor
   /** The layer for riding, off at first. Absent in older modules. */

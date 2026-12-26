@@ -4294,6 +4294,7 @@
         "season": {
           "toggle": "Seasonal colors"
         },
+        "sunByTime": "Sun follows the time",
         "hdRoads": "Lanes and crosswalks",
         "indoorMaps": "Indoor maps",
         "indoorMapsDescription": "Show floor plans for airports, malls and stadiums, with a floor selector. Requires the standard basemap.",

@@ -4112,6 +4112,7 @@
     <string name="settings__mapSettings__configuration__shadows__values__always">Always</string>
     <string name="settings__mapSettings__configuration__shadows__values__off">Off</string>
     <string name="settings__mapSettings__configuration__shadows__values__tilted">In 3D view</string>
+    <string name="settings__mapSettings__configuration__sunByTime">Sun follows the time</string>
     <string name="settings__mapSettings__configuration__title">Map configuration</string>
     <string name="settings__mapSettings__configuration__transitLabels">Transit labels</string>
     <string name="settings__mapSettings__controls__camera">Camera position</string>

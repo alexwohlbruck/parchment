@@ -69905,6 +69905,23 @@
         }
       }
     },
+    "settings.mapSettings.configuration.sunByTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sun follows the time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sol sigue la hora"
+          }
+        }
+      }
+    },
     "settings.mapSettings.configuration.title": {
       "extractionState": "manual",
       "localizations": {

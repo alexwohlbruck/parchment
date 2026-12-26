@@ -139,6 +139,8 @@ export interface MapSettings {
   seasons: boolean
   /** Shade the slopes of hills. Ressel only. */
   hillshade: boolean
+  /** Light the map by the sun of the map's time; off, by one fixed light. Ressel only. */
+  sunByTime: boolean
   poiLabels: boolean
   roadLabels: boolean
   transitLabels: boolean

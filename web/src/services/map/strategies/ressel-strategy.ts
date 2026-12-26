@@ -18,6 +18,7 @@ import type { ResselHit, ResselLook, ResselModule, ResselNameGroup, ResselOption
 import { resselImagery } from '@/lib/imagery/ressel-imagery'
 import type { ImagerySource } from '@/lib/imagery/imagery-stack'
 import type { StyleLayer } from '@/lib/map/ressel/overlay-look'
+import { isMapTimeLive, mapHasTime, mapTime, onMapTimeChange } from '@/services/map/map-time.service'
 import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
 import {
   type Basemap,
@@ -32,6 +33,9 @@ import {
   type Pegman,
   ShadowMode,
 } from '@/types/map.types'
+
+/** Seconds from one step of the time slider to the next. */
+const SLIDER_GLIDE = 0.2
 
 interface ResselStrategyOptions {
   module: ResselModule
@@ -112,11 +116,13 @@ export class ResselStrategy extends MapStrategy {
   private ownLayers = new Map<string, Layer>()
   private shown: NonNullable<ResselLook['show']> = {}
   private terrain?: boolean
+  private sunByTime: boolean
   private imagery: readonly ImagerySource[]
   private transitNames = true
   /** Off while the transit network draws its own stops. */
   private basemapStops = true
   private stopViewSettled: () => void
+  private stopTime: (() => void) | null = null
   private guiding = false
   private guided: ResselGuidanceRoute | null = null
   private applying: Promise<void> | null = null
@@ -124,10 +130,11 @@ export class ResselStrategy extends MapStrategy {
   constructor(container: HTMLElement, { module, settings, imagery, tileRoot, language, snapBearings, onFailure }: ResselStrategyOptions) {
     super(container, settings)
     this.imagery = imagery
+    this.sunByTime = settings.sunByTime ?? true
     const options = resselOptions(settings, tileRoot, language)
     this.mapInstance = new ResselMapFacade(container, module, {
       ...options,
-      look: { ...options.look, ...basemapOf(settings.basemap, imagery) },
+      look: { ...options.look, ...basemapOf(settings.basemap, imagery), ...(!this.sunByTime && { light: null }) },
       // North is one of the app's bearings, so that its setting counts at once.
       gestures: { snapNorth: 0, snapBearings: ({ lon, lat }) => snapBearings({ lng: lon, lat }) },
     })
@@ -137,6 +144,7 @@ export class ResselStrategy extends MapStrategy {
     if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance as any
 
     this.mapInstance.on('load', () => {
+      this.followTime()
       void this.applyLook()
       const { bicycles, indoor } = this.mapInstance.engine!
       if (bicycles) this.bicycles = new ResselBicycleLayers(bicycles)
@@ -187,6 +195,7 @@ export class ResselStrategy extends MapStrategy {
         ...basemapOf(this.options.basemap, this.imagery),
         show: this.guiding ? { ...this.shown, names: { ...this.shown.names, ...GUIDING_NAMES } } : this.shown,
         ...(this.terrain !== undefined && { terrain: this.terrain }),
+        ...(this.mapInstance.engine.time && { light: this.sunByTime ? 'time' : null }),
       })
     })
   }
@@ -203,6 +212,15 @@ export class ResselStrategy extends MapStrategy {
     this.guiding = muted
     void this.applyLook()
     return true
+  }
+
+  /** The app's time is the only one set, so the engine is never listened to. */
+  private followTime() {
+    const { time } = this.mapInstance.engine!
+    if (!time) return
+    mapHasTime.value = true
+    if (!isMapTimeLive()) void time.set(mapTime())
+    this.stopTime = onMapTimeChange(chosen => void (chosen ? time.set(chosen, { seconds: SLIDER_GLIDE }) : time.set(null)))
   }
 
   private show(change: NonNullable<ResselLook['show']>) {
@@ -250,6 +268,12 @@ export class ResselStrategy extends MapStrategy {
 
   setShadowMode(mode: ShadowMode) {
     this.show({ shadows: mode !== ShadowMode.OFF })
+  }
+
+  override setSunByTime(value: boolean) {
+    if (value === this.sunByTime) return
+    this.sunByTime = value
+    void this.applyLook()
   }
 
   override setHillshade(value: boolean) {
@@ -401,6 +425,10 @@ export class ResselStrategy extends MapStrategy {
 
   destroy() {
     this.stopViewSettled()
+    if (this.stopTime) {
+      this.stopTime()
+      mapHasTime.value = false
+    }
     for (const id of [...this.markers.keys()]) this.removeMarker(id)
     this.mapInstance.remove()
   }

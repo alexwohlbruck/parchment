@@ -42,6 +42,13 @@ describe('lanePlan', () => {
   test('nothing without at least two painted lanes', () => {
     expect(lanePlan([glyph('road-arrow-left', 20, -1.5)], at, 0, 'left')).toBeNull()
     expect(lanePlan(approach, at, 90, 'left')).toBeNull()
+    expect(lanePlan([], at, 0, 'left')).toBeNull()
+  })
+
+  test('nothing where no arrow leads the way of the turn', () => {
+    const ahead = [glyph('road-arrow-through', 20, -1.5), glyph('road-arrow-through', 20, 1.5)]
+    expect(lanePlan(ahead, at, 0, 'left')).toBeNull()
+    expect(lanePlan(ahead, at, 0, 'uturn')).toBeNull()
   })
 })
 

@@ -195,7 +195,7 @@ export class ResselStrategy extends MapStrategy {
         ...basemapOf(this.options.basemap, this.imagery),
         show: this.guiding ? { ...this.shown, names: { ...this.shown.names, ...GUIDING_NAMES } } : this.shown,
         ...(this.terrain !== undefined && { terrain: this.terrain }),
-        ...(this.mapInstance.engine.time && { light: this.sunByTime ? 'time' : null }),
+        ...(this.mapInstance.engine.time && { light: this.sunByTime ? 'time' : null, seasons: false }),
       })
     })
   }

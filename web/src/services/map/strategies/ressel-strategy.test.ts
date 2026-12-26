@@ -279,7 +279,7 @@ describe('ResselStrategy', () => {
     await vi.advanceTimersByTimeAsync(0)
     const last = () => (engine.map.setLook.mock.calls as any[]).at(-1)[0]
     expect(time.set.mock.calls).toEqual([[chosen]])
-    expect(last().light).toBe('time')
+    expect(last()).toMatchObject({ light: 'time', seasons: false })
     expect(mapHasTime.value).toBe(true)
 
     setMapTime(null)

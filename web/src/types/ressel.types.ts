@@ -72,6 +72,8 @@ export interface ResselLook {
   terrain?: boolean
   /** `time` is the sun of the map's time, null one fixed light. */
   light?: 'time' | null
+  /** False is summer all year. */
+  seasons?: false
   /** `satellite` is photos alone, `hybrid` photos and names. Both need `imagery`. */
   basemap?: Basemap
   /** The photos, top first: each fills the gaps of those above. */
@@ -254,10 +256,10 @@ export interface ResselTransitView {
   visible?: boolean
   /** The modes that are on. */
   modes?: string[] | null
-  /** Shows only what runs then. */
-  at?: ResselTransitHour | null
+  /** Shows only what runs then; `time` is the map's own, by the clock where each network runs. */
+  at?: ResselTransitHour | 'time' | null
   /** The hour it is: bullets of lines that rest are faint. */
-  now?: ResselTransitHour | null
+  now?: ResselTransitHour | 'time' | null
   network?: 'full' | 'faint' | 'hidden' | null
   /** Only the stops of these rides, by the tokens of their routes. */
   legs?: { routes: string[]; stops: Pair[] }[] | null

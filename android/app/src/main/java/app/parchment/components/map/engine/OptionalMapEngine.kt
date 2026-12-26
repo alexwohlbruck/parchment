@@ -1,7 +1,9 @@
 package app.parchment.components.map.engine
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.parchment.AppContainer
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvasStyle
@@ -33,6 +35,12 @@ data class MapScene(
 interface OptionalMapEngine {
     /** Loads what the engine needs before there is a window; returns at once. */
     fun prepare() {}
+
+    /** Opens the map as it was last seen while the first screen is still being built; [Canvas] then shows that one. */
+    fun openAhead(context: Context, container: AppContainer) {}
+
+    /** Lets go of a map opened ahead that nothing will show. */
+    fun dropAhead() {}
 
     /**
      * Draws [state] over the map before it, if there is one. [onReady] hands over the running engine, whose camera and

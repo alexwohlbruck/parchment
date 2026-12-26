@@ -11,6 +11,7 @@ import app.parchment.stores.weather.WeatherStore
 import android.content.Context
 import kotlinx.coroutines.CompletableDeferred
 import app.parchment.stores.map.LastMapEngine
+import app.parchment.components.map.engine.resselEngine
 import app.parchment.lib.map.MapEngineId
 import app.parchment.components.shell.LaunchTiming
 import app.parchment.components.shell.LaunchSplash
@@ -25,6 +26,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.work.WorkManager
 import app.parchment.components.ui.errorMessage
 import app.parchment.components.widgets.GlanceWidgetSurfaces
 import app.parchment.lib.AppInfo
@@ -274,6 +276,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -530,7 +533,7 @@ class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = 
         beforeBootstrap = ::awaitQuickStart,
     )
     val mapEngineStore = app.parchment.stores.map.MapEngineStore(
-        scope, mapStore, authStore.permissions, built = app.parchment.components.map.engine.resselEngine != null,
+        scope, mapStore, authStore.permissions, built = resselEngine != null,
         onGuidance = { historyStore.show(strings.t("palette.commands.chooseMapEngine.arguments.engine.values.ressel.guidance")) },
         onFailed = {
             app.parchment.components.shell.LaunchSplash.whenReleased {
@@ -548,8 +551,16 @@ class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = 
             }
             LaunchTiming.mark("settings and session known")
             known.value = true
-            mapEngineStore.engine.collect(lastMapEngine::save)
+            mapEngineStore.engine.collect {
+                lastMapEngine.save(it)
+                if (it == MapEngineId.MapLibre) resselEngine?.dropAhead()
+            }
         }
+    }
+
+    /** For a new screen, when the last one had the engine that opens before everything else. */
+    fun openMapAhead() {
+        if (lastMapEngine.engine == MapEngineId.Ressel) resselEngine?.openAhead(devicesContext, this)
     }
 
     /** Runs [work] now, or once the map shows when this start is with the engine that opens before everything else. */
@@ -789,12 +800,11 @@ class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = 
     )
     val appPreferences = AppPreferences(
         scope, preferencesService, authStore, themeStore, mapStore, appStore, layerAppearanceStore, identityStore,
-        DeviceOnlyStore(storage), basemapStyleService.styleNames.keys,
+        DeviceOnlyStore(storage), { basemapStyleService.styleNames.keys },
     ) { askPreferencesStore.adopt(it["ask"]) }
 
     init {
-        app.parchment.lib.layers.StyleCatalogue.shared = app.parchment.lib.layers.StyleCatalogue.load(
-            context.assets.open("style-spec-catalogue.json").bufferedReader().readText())
+        app.parchment.lib.layers.StyleCatalogue.read = { context.assets.open("style-spec-catalogue.json").bufferedReader().use { it.readText() } }
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
@@ -874,7 +884,12 @@ class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = 
         authBootstrap.onForeground { scope.launch { if (widgetSurfaces.any()) WidgetRefreshWorker.refreshNow(context) } }
         authBootstrap.onBackground(locationSharingStore::backgrounded)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
-        watchLink.start()
+        scope.launch {
+            awaitQuickStart()
+            watchLink.start()
+            // Opened here, off the main thread, so it re-plans work the system dropped even when nothing asks for it.
+            withContext(Dispatchers.IO) { WorkManager.getInstance(context) }
+        }
     }
 
     /** 20h: the primary gates sharing, requests are answered, and every launch registers this device and its push token. */

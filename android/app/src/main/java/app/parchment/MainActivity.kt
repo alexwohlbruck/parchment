@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as ParchmentApp).container
+        if (savedInstanceState == null) container.openMapAhead()
         val launch = LaunchOptions.from(intent)
         container.allowSecureScreenshots = launch.allowScreenshots
         with(launch.dataLayer) {

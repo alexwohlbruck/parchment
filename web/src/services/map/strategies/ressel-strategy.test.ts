@@ -251,6 +251,7 @@ describe('ResselStrategy', () => {
     strategy.setPoiLabels(false)
     strategy.setRoadLabels(true)
     strategy.setMap3dObjects(false)
+    strategy.setHillshade(false)
     strategy.setShadowMode(ShadowMode.OFF)
     strategy.setMap3dTerrain(false)
     strategy.setMapProjection(MapProjection.MERCATOR)
@@ -262,7 +263,7 @@ describe('ResselStrategy', () => {
       dark: false,
       terrain: false,
       shape: 'flat',
-      show: { trees: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
+      show: { trees: false, shading: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
     }))
   })
 

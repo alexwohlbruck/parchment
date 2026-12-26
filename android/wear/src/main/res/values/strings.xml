@@ -2054,6 +2054,7 @@
     <string name="layers__selector__canvasItemCount">{count} items</string>
     <string name="layers__selector__emptyCollections__description">Collections with saved places will appear here.</string>
     <string name="layers__selector__emptyCollections__title">No saved places yet</string>
+    <string name="layers__selector__hillshade">Hillshade</string>
     <string name="layers__selector__labels">Labels</string>
     <string name="layers__selector__overlays">Overlays</string>
     <string name="layers__selector__placeCount">{count} places</string>

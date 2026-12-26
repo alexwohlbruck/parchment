@@ -4,6 +4,8 @@
  * read the same files. Coordinates are WGS 84, rounded to 6 decimals.
  */
 
+import type { RouteStructure } from './unified-routing.types'
+
 export type PackageBounds = [west: number, south: number, east: number, north: number]
 
 export const OFFLINE_PACKAGE_VERSION = 1
@@ -164,6 +166,8 @@ export const ROAD_CLASS_DEFAULT_SPEED_KMH = [30, 105, 85, 65, 55, 45, 40, 30, 10
 
 export const STREET_RESTRICTION_KIND = { NO: 0, ONLY: 1 } as const
 
+export type EdgeStructure = RouteStructure & { edge: number }
+
 /**
  * A walk and bike street graph, or with `profile: 'driving'` a driving one.
  * Integers are coordinates × 1e6.
@@ -186,6 +190,13 @@ export interface StreetsPackage extends PackageHeader {
   names: string[]
   profile?: 'driving'
   restrictions?: number[]
+  /**
+   * The edges on a bridge, in a tunnel or under a roof, by edge index, with
+   * distances in metres from the edge's `from` node. An edge travelled the other
+   * way has them back to front. An edge not listed is on the ground; a package
+   * without the list, built before there was one, says nothing about its edges.
+   */
+  structures?: EdgeStructure[]
 }
 
 export const STREET_EDGE_STRIDE = 6

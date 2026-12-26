@@ -41,6 +41,15 @@ describe('requestReroute', () => {
     expect(segment).toEqual({ ...offlineSegment, mode: 'biking' })
   })
 
+  test('keeps the bridges the saved area knows, and says nothing where it knows none', async () => {
+    post.mockRejectedValue(networkError(NetworkErrorKind.Offline))
+    const reroute = () => requestReroute({ position: from, heading: null, destination: to, mode: 'walking' })
+    expect('structures' in (await reroute())!).toBe(false)
+    const structures = [{ startDistance: 0, endDistance: 9, kind: 'bridge', ways: [7] }]
+    planOffline.mockResolvedValue({ trips: [{ trip: { segments: [{ ...offlineSegment, structures }] } }] })
+    expect((await reroute())!.structures).toEqual(structures)
+  })
+
   test('hands the worker plain coordinates, since a reactive route cannot be cloned', async () => {
     post.mockRejectedValue(networkError(NetworkErrorKind.Offline))
     await requestReroute({ position: reactive({ ...from }), heading: null, destination: reactive({ ...to }), mode: 'walking' })

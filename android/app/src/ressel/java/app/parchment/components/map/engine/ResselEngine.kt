@@ -35,6 +35,7 @@ import app.parchment.components.location.rememberLiveLocation
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.accessibility.rememberMapSemantics
 import app.parchment.components.map.markers.LiveFamily
+import app.parchment.components.shell.LaunchTiming
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.interaction.placementModeFor
@@ -45,14 +46,16 @@ import dev.ressel.ResselSetup
 import dev.ressel.ResselView
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 import kotlinx.coroutines.delay
 
 val resselEngine: OptionalMapEngine? = Ressel
 
 private const val TAG = "Ressel"
 
-/** Without a complete picture by then, the map shows what it has. */
-private const val SETTLE_WAIT_MS = 10_000L
+/** Without word of drawn ground, the map shows this long after its first frame, or this long after it opened. */
+private const val FRAME_WAIT_MS = 300L
+private const val GROUND_WAIT_MS = 1_500L
 
 /** An engine that has not opened this long after it got its surface has not started. */
 private const val OPEN_WAIT_MS = 20_000L
@@ -62,20 +65,29 @@ private const val SURFACE_WAIT_MS = 60_000L
 
 /** Ressel behind [MapEngine], for builds that carry its library. */
 private object Ressel : OptionalMapEngine {
+    override fun prepare() {
+        thread(name = "ressel-load") {
+            // Its library loads with the class. A failure comes again, and is told, when the map opens.
+            runCatching { Class.forName("dev.ressel.Native") }
+            LaunchTiming.mark("engine loaded")
+        }
+    }
+
     @Composable
-    override fun Canvas(state: MapCanvasState, scene: MapScene, onReady: (MapEngine) -> Unit, onFailed: () -> Unit, modifier: Modifier) {
+    override fun Canvas(state: MapCanvasState, scene: MapScene, onReady: (MapEngine) -> Unit, onShown: (MapEngine) -> Unit, onFailed: () -> Unit, modifier: Modifier) {
         val context = LocalContext.current
         val container = LocalAppContainer.current
         val server by container.serverStore.selected.collectAsStateWithLifecycle()
         val ready by rememberUpdatedState(onReady)
+        val shown by rememberUpdatedState(onShown)
         val failed by rememberUpdatedState(onFailed)
-        var settled by remember { mutableStateOf(false) }
+        var drew by remember { mutableStateOf(Drew.Nothing) }
         var broken by remember { mutableStateOf(false) }
 
         val network = remember { ResselNetwork(container.mapHttpClient) }
         val host = remember(server) {
-            settled = false
-            val news = ResselNews(network, onSettled = { settled = true }, onFailed = { broken = true })
+            drew = Drew.Nothing
+            val news = ResselNews(network, onDrew = { if (it > drew) drew = it }, onFailed = { broken = true })
             val root = "${server.trimEnd('/')}/proxy/barrelman"
             val setup = ResselSetup(tiles = root, terrain = TERRAIN_ROOT, cache = File(context.cacheDir, "ressel").path)
             ResselHost(context, state, setup, news)
@@ -104,13 +116,23 @@ private object Ressel : OptionalMapEngine {
                 }
             }
         }
-        LaunchedEffect(host, host.opened, settled) {
-            if (!host.opened || host.engine.isReady) return@LaunchedEffect
-            if (!settled) delay(SETTLE_WAIT_MS)
-            if (broken) return@LaunchedEffect
-            Log.i(TAG, if (settled) "taking over" else "taking over unsettled")
+        LaunchedEffect(host, host.opened) {
+            if (!host.opened) return@LaunchedEffect
             host.engine.isReady = true
             ready(host.engine)
+        }
+        LaunchedEffect(host, host.opened, drew) {
+            if (!host.opened || host.isShown) return@LaunchedEffect
+            when (drew) {
+                Drew.Nothing -> delay(GROUND_WAIT_MS)
+                Drew.Frame -> delay(FRAME_WAIT_MS)
+                Drew.Ground -> Unit
+            }
+            if (broken) return@LaunchedEffect
+            Log.i(TAG, "taking over, drew $drew")
+            LaunchTiming.mark("map shows")
+            host.isShown = true
+            shown(host.engine)
         }
 
         SideEffect { host.engine.imagery = scene.imagery }
@@ -138,14 +160,14 @@ private object Ressel : OptionalMapEngine {
 
 private const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
 
-private val MapScene.dark get() = style?.flavor == "dark"
+private val MapScene.dark get() = variant?.flavor == "dark"
 
 @Composable
 private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
     val language = LocalConfiguration.current.locales[0].language
     LaunchedEffect(map, language) { map.setLanguage("$language,local") }
     LaunchedEffect(map, scene.imagery) { map.setGround(groundJson(scene.imagery)) }
-    LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.setTheme(it.mapStyle, scene.dark) } }
+    LaunchedEffect(map, scene.variant?.mapStyle, scene.dark, scene.imagery) { scene.variant?.let { map.setTheme(it.mapStyle, scene.dark) } }
     LaunchedEffect(map, scene.terrain3d) { map.setTerrain(scene.terrain3d) }
     LaunchedEffect(map, scene.shadows) { map.setShadows(scene.shadows != ShadowMode.Off) }
 }
@@ -184,8 +206,11 @@ private fun ResselPlaceEffect(map: ResselMap, state: MapCanvasState) {
     LaunchedEffect(map, reading.heading) { map.placeHeading(reading.heading ?: Double.NaN, reading.accuracy ?: Double.NaN) }
 }
 
+/** What of the map is on the screen. */
+private enum class Drew { Nothing, Frame, Ground }
+
 /** The library's news, passed on to the main thread. */
-private class ResselNews(private val network: ResselNetwork, private val onSettled: () -> Unit, private val onFailed: () -> Unit) : ResselApp {
+private class ResselNews(private val network: ResselNetwork, private val onDrew: (Drew) -> Unit, private val onFailed: () -> Unit) : ResselApp {
     private val main = Handler(Looper.getMainLooper())
     private val cameraWaiting = AtomicBoolean()
     lateinit var host: ResselHost
@@ -193,21 +218,45 @@ private class ResselNews(private val network: ResselNetwork, private val onSettl
     override fun fetch(map: ResselMap, id: Long, own: Boolean, url: String) = network.fetch(map, id, url)
     override fun cancel(id: Long) = network.cancel(id)
 
+    private var framed = false
+    private var grounded = false
+
     override fun event(name: String, about: String) {
         when (name) {
+            "start" -> readResselStart(about)?.let { (step, ms) ->
+                LaunchTiming.mark("engine $step (own clock $ms)")
+                if (step == "ground") ground()
+            }
             // Several a frame may come; one look at the camera then does for all.
-            "camera" -> if (cameraWaiting.compareAndSet(false, true)) main.post {
-                cameraWaiting.set(false)
-                host.moved()
+            "camera" -> {
+                // The first one follows the first frame.
+                if (!framed) {
+                    framed = true
+                    LaunchTiming.mark("first map frame")
+                    main.post { onDrew(Drew.Frame) }
+                }
+                if (cameraWaiting.compareAndSet(false, true)) main.post {
+                    cameraWaiting.set(false)
+                    host.moved()
+                }
             }
             "events" -> main.post { host.happened(about) }
-            "settled" -> main.post { onSettled() }
+            "settled" -> {
+                LaunchTiming.mark("settled")
+                ground()
+            }
             "failed" -> {
                 Log.w(TAG, "failed: $about")
                 main.post { onFailed() }
             }
             "mistake", "refused" -> Log.w(TAG, "$name: $about")
         }
+    }
+
+    private fun ground() {
+        if (grounded) return
+        grounded = true
+        main.post { onDrew(Drew.Ground) }
     }
 }
 
@@ -225,6 +274,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
     /** Whether the engine has something to draw on; it opens only then. */
     var hasSurface by mutableStateOf(false)
         private set
+    var isShown = false
     private var turnedFrom = start.bearing
 
     /** What an engine that does not open waits for. */
@@ -238,6 +288,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
         view.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 Log.i(TAG, "surface ready")
+                LaunchTiming.mark("surface")
                 hasSurface = true
             }
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
@@ -248,6 +299,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
         addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         view.whenOpen {
             Log.i(TAG, "open")
+            LaunchTiming.mark("engine open")
             it.setGestures(NO_SNAPPING)
             it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
             map = it
@@ -261,6 +313,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (!drawing) return false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            LaunchTiming.mark("first touch")
             val mouse = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
             state.placement = placementModeFor(mouse)
             state.onGestureStart?.invoke(mouse)
@@ -284,6 +337,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
                 turnedFrom = engine.camera?.bearing ?: turnedFrom
                 state.isMoving = true
                 if (event.byPerson) {
+                    LaunchTiming.mark("first touch answered")
                     state.gestureSinceIdle = true
                     state.isFollowingUser = false
                     state.onUserGesture?.invoke()

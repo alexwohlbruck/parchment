@@ -177,6 +177,12 @@ class MapStore(storage: PreferenceStorage) {
 
     val settings: StateFlow<MapSettings> = stored.flow
 
+    /** Returns once the settings and the camera are the stored ones. */
+    suspend fun awaitLoaded() {
+        stored.awaitLoaded()
+        camera.awaitLoaded()
+    }
+
     fun update(change: (MapSettings) -> MapSettings) = stored.update(change)
 
     fun setBasemap(basemap: Basemap) = update { it.copy(basemap = basemap.id) }

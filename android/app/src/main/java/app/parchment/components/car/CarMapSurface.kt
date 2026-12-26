@@ -122,6 +122,7 @@ import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
+import app.parchment.services.map.MapLibreStart
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -287,6 +288,7 @@ class CarMapSurface(
         displaySize = size
         val shown = Presentation(carContext, virtual.display)
         val surface = container.themeStore.accent.value.carPalette(carContext).surface.at(dark)
+        MapLibreStart.ensure(carContext)
         val options = MapLibreMapOptions.createFromAttributes(shown.context).textureMode(true).foregroundLoadColor(surface)
             .antialiasingSampleCount(currentQuality().antialiasingSamples)
         val view = MapView(shown.context, options)

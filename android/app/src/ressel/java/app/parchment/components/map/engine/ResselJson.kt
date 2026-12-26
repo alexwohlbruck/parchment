@@ -126,6 +126,12 @@ private fun transitProperties(hit: JsonObject): Map<String, String> {
     return listOf("route" to "token", "mode" to "mode", "_feed" to "feed").mapNotNull { (to, from) -> about?.text(from)?.let { to to it } }.toMap()
 }
 
+/** A step of the engine's start, `STEP MS`, and its milliseconds since the map was opened; null for anything else. */
+internal fun readResselStart(about: String): Pair<String, Long>? {
+    val (step, ms) = about.split(' ').takeIf { it.size == 2 } ?: return null
+    return ms.toLongOrNull()?.takeIf { step.isNotEmpty() }?.let { step to it }
+}
+
 /** An ARGB colour as the library's `0xRRGGBBAA`. */
 internal fun Int.rgba(): Long = (this.toLong() and 0xFFFFFF shl 8) or (this ushr 24).toLong()
 

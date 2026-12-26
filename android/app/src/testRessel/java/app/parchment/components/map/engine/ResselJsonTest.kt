@@ -171,4 +171,10 @@ class ResselJsonTest {
         assertEquals("""{"pan":false,"doubleTapZoom":false,"doubleTapDrag":false}""", gesturesJson(scroll = false, doubleTap = false))
         assertEquals("""{"pan":true,"doubleTapZoom":true,"doubleTapDrag":true}""", gesturesJson(scroll = true, doubleTap = true))
     }
+
+    @Test
+    fun `reads a step of the start and nothing else`() {
+        assertEquals("ground" to 180L, readResselStart("ground 180"))
+        for (about in listOf("", "ground", "ground soon", "ground 1 2", " 5")) assertEquals(null, readResselStart(about))
+    }
 }

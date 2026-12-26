@@ -3816,6 +3816,11 @@
     <string name="settings__developer__info__modeDescription">Development-only tooling lives here. None of it ships to production.</string>
     <string name="settings__developer__info__modeTitle">Development build</string>
     <string name="settings__developer__info__title">About this page</string>
+    <string name="settings__developer__launchTimes__copied">Copied</string>
+    <string name="settings__developer__launchTimes__description">Milliseconds from the start of the app to each step. The list names no place and no account.</string>
+    <string name="settings__developer__launchTimes__last">Last ten starts</string>
+    <string name="settings__developer__launchTimes__none">No start recorded yet</string>
+    <string name="settings__developer__launchTimes__title">Start times</string>
     <string name="settings__developer__title">Developer</string>
     <string name="settings__groups__admin">Administration</string>
     <string name="settings__groups__personal">Personal</string>

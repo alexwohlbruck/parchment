@@ -64873,6 +64873,91 @@
         }
       }
     },
+    "settings.developer.launchTimes.copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
+          }
+        }
+      }
+    },
+    "settings.developer.launchTimes.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milliseconds from the start of the app to each step. The list names no place and no account."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milisegundos desde el inicio de la app hasta cada paso. La lista no incluye lugares ni cuentas."
+          }
+        }
+      }
+    },
+    "settings.developer.launchTimes.last": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last ten starts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos diez inicios"
+          }
+        }
+      }
+    },
+    "settings.developer.launchTimes.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No start recorded yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay inicios registrados"
+          }
+        }
+      }
+    },
+    "settings.developer.launchTimes.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start times"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempos de inicio"
+          }
+        }
+      }
+    },
     "settings.developer.title": {
       "extractionState": "manual",
       "localizations": {

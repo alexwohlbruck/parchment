@@ -85,6 +85,9 @@ import app.parchment.components.shell.rememberDarkTheme
 @Composable
 fun App(launch: LaunchOptions) {
     val container = LocalAppContainer.current
+    // Before that the sign-in screen, or the wrong map engine, would be built only to be thrown away.
+    val known by container.isKnown.collectAsStateWithLifecycle()
+    if (!known) return
     val accent by container.themeStore.accent.collectAsStateWithLifecycle()
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
     val needsOnboarding by container.authStore.needsOnboarding.collectAsStateWithLifecycle()
@@ -233,6 +236,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
             imagery = if (basemap == Basemap.Standard) emptyList() else imagery,
             labels = shown.labels,
             hdRoads = settings.hdRoadsOn,
+            variant = settings.variant(dark, basemap),
         )
         StreetViewImagery(streetView)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }

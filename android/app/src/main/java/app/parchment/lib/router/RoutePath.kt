@@ -16,7 +16,7 @@ import java.net.URLEncoder
  */
 object RoutePath {
     /** [includeDeveloper] is false in release builds, where `/settings/developer` doesn't exist. */
-    fun parse(url: String, includeDeveloper: Boolean = BuildConfig.DEBUG): Route {
+    fun parse(url: String, includeDeveloper: Boolean = BuildConfig.LAUNCH_OPTIONS): Route {
         val hash = url.substringAfter('#', "").ifEmpty { null }
         val beforeHash = url.substringBefore('#')
         val lists = parseQueryLists(beforeHash.substringAfter('?', ""))

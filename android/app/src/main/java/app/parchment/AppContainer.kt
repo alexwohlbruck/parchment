@@ -9,6 +9,11 @@ import app.parchment.services.weather.WeatherService
 import app.parchment.services.map.OfflineAreaNamer
 import app.parchment.stores.weather.WeatherStore
 import android.content.Context
+import kotlinx.coroutines.CompletableDeferred
+import app.parchment.stores.map.LastMapEngine
+import app.parchment.lib.map.MapEngineId
+import app.parchment.components.shell.LaunchTiming
+import app.parchment.components.shell.LaunchSplash
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -282,13 +287,18 @@ private const val GUIDANCE_RESUME_MS = 30 * 60_000L
 private const val SCENARIO_ITINERARY_DELAY_MS = 6_000L
 private const val SHARE_TARGETS_DEBOUNCE_MS = 5_000L
 
+/** The first frame waits no longer than this for the device's own settings. */
+private const val KNOWN_WAIT_MS = 1_500L
+/** What can wait for the map waits no longer than this. */
+private const val QUICK_START_WAIT_MS = 3_000L
+
 /** OkHttp allows 5 calls per host, which queues a screenful of tiles; MapLibre's own client allows 20. */
 private const val MAP_REQUESTS_PER_HOST = 20
 
 private val FREE_ROAM_MODE = stringPreferencesKey("free-roam-mode")
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
-class AppContainer(context: Context) {
+class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = LastMapEngine(context)) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** Work that has to outlive the screen that started it, such as a canvas's last save on the way out. */
@@ -515,6 +525,7 @@ class AppContainer(context: Context) {
             accountScope.current.first { it != null }
             identityStore.autoUnlockAfterSignIn(activity, prf)
         },
+        beforeBootstrap = ::awaitQuickStart,
     )
     val mapEngineStore = app.parchment.stores.map.MapEngineStore(
         scope, mapStore, authStore.permissions, built = app.parchment.components.map.engine.resselEngine != null,
@@ -525,6 +536,31 @@ class AppContainer(context: Context) {
             }
         },
     )
+    /** Whether the stored settings and the last known session are in place, all without the network: the first frame waits for it. */
+    val isKnown: StateFlow<Boolean> = MutableStateFlow(false).also { known ->
+        scope.launch {
+            withTimeoutOrNull(KNOWN_WAIT_MS) {
+                storage.awaitLoaded()
+                authStore.restored.first { it == serverStore.stored }
+                mapEngineStore.awaitKnown()
+            }
+            LaunchTiming.mark("settings and session known")
+            known.value = true
+            mapEngineStore.engine.collect(lastMapEngine::save)
+        }
+    }
+
+    /** Runs [work] now, or once the map shows when this start is with the engine that opens before everything else. */
+    fun afterQuickStart(work: () -> Unit) {
+        if (lastMapEngine.engine == MapEngineId.MapLibre) work() else LaunchSplash.whenReleased(work)
+    }
+
+    private suspend fun awaitQuickStart() {
+        val shown = CompletableDeferred<Unit>()
+        afterQuickStart { shown.complete(Unit) }
+        withTimeoutOrNull(QUICK_START_WAIT_MS) { shown.await() }
+    }
+
     private val layersService = LayersService(api)
     val integrationsStore = IntegrationsStore(identityStore::seedForReading)
     /** Feedback's last board, kept for the session as the web's shared composable keeps it. */

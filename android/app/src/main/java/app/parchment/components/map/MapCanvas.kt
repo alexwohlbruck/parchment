@@ -95,6 +95,8 @@ import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.imagery.ImagerySource
+import app.parchment.services.map.MapLibreStart
+import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.map.MapOrientation
@@ -739,6 +741,8 @@ fun MapCanvas(
     labels: LabelSettings = LabelSettings(),
     /** Roads drawn in detail, which MapLibre reads from [style]. */
     hdRoads: Boolean = true,
+    /** The look the settings ask for, for an engine that needs no loaded [style]. */
+    variant: MapStyleVariant? = null,
 ) {
     val engines = LocalAppContainer.current.mapEngineStore
     val chosen by engines.engine.collectAsStateWithLifecycle()
@@ -765,6 +769,13 @@ fun MapCanvas(
         state.engine?.setPadding(Padding(0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble(), if (state.isRtl) 0.0 else start))
     }
 
+    fun take(engine: MapEngine) {
+        if (state.engine === engine) return
+        state.currentCamera()?.let { engine.jump(it) }
+        state.engine = engine
+        drawn = MapEngineId.Ressel
+    }
+
     Box(modifier) {
         if (wanted == MapEngineId.MapLibre || drawn == MapEngineId.MapLibre) {
             MapLibreCanvas(
@@ -774,12 +785,12 @@ fun MapCanvas(
         }
         if (wanted == MapEngineId.Ressel || drawn == MapEngineId.Ressel) {
             resselEngine?.Canvas(
-                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows, imagery, dayNight, labels, hdRoads),
-                onReady = { engine ->
-                    state.currentCamera()?.let { engine.jump(it) }
-                    state.engine = engine
-                    drawn = MapEngineId.Ressel
-                    LaunchSplash.mapDrew(fullyRendered = true)
+                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows, imagery, dayNight, labels, hdRoads, variant),
+                // With no map underneath, the engine takes touches before it has drawn anything.
+                onReady = { engine -> if (drawn == MapEngineId.Ressel) take(engine) },
+                onShown = { engine ->
+                    take(engine)
+                    LaunchSplash.mapAnswers()
                 },
                 onFailed = engines::resselFailed,
                 Modifier.fillMaxSize(),
@@ -821,6 +832,7 @@ private fun MapLibreCanvas(
     val thermal = rememberThermalTier()
     val lowEnd = remember { context.isLowEndDevice() }
     val mapView = remember {
+        MapLibreStart.ensure(context)
         // `--es antialias <samples>` overrides the tier in debug builds, for side-by-side captures.
         val asked = if (BuildConfig.DEBUG) (context as? Activity)?.intent?.getStringExtra("antialias")?.toIntOrNull() else null
         val samples = asked ?: mapRenderQuality(powerSave, lowEnd, thermal).antialiasingSamples

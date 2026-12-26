@@ -1,13 +1,16 @@
 package app.parchment
 
 import android.app.Application
+import app.parchment.components.map.engine.resselEngine
+import app.parchment.components.shell.LaunchTiming
+import app.parchment.lib.map.MapEngineId
+import app.parchment.services.map.MapLibreStart
+import app.parchment.stores.map.LastMapEngine
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.svg.SvgDecoder
-import org.maplibre.android.MapLibre
-import org.maplibre.android.module.http.HttpRequestUtil
 
 class ParchmentApp : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
@@ -15,11 +18,13 @@ class ParchmentApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        MapLibre.getInstance(this)
-        // Offline, the engine would stop asking its HTTP client at all, so bundled and saved files would go unanswered.
-        MapLibre.setConnected(true)
-        container = AppContainer(this)
-        HttpRequestUtil.setOkHttpClient(container.mapHttpClient)
+        LaunchTiming.begin(this)
+        val last = LastMapEngine(this)
+        val other = resselEngine?.takeIf { last.engine == MapEngineId.Ressel }
+        other?.prepare()
+        container = AppContainer(this, last)
+        if (other == null) MapLibreStart.ensure(this)
+        LaunchTiming.mark("stores ready")
     }
 
     /** Remote images share the app's HTTP client, which names the app: Wikimedia refuses anonymous clients. */

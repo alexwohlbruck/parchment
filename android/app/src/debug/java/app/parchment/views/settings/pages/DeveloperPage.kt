@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.settings.LaunchTimesSection
 import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.developer.BatteryRunSection
 import app.parchment.components.settings.developer.BuildingShadeSection
@@ -63,6 +64,7 @@ fun DeveloperPage(onBack: () -> Unit) {
                 ),
             )
         }
+        item { LaunchTimesSection() }
         item { BuildingShadeSection() }
         item { BatteryRunSection() }
         item {

@@ -47,6 +47,8 @@ class AuthStore(
     api: ApiClient,
     /** Restores the identity after a passkey sign-in, with the sign-in's PRF output when it has one. */
     private val afterPasskeySignIn: suspend (Activity, PrfOutput?) -> Unit = { _, _ -> },
+    /** Waited for before the bootstrap's requests, so a start can give the map the first moment. */
+    private val beforeBootstrap: suspend () -> Unit = {},
 ) {
     private val _signedIn = MutableStateFlow(false)
     val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
@@ -63,6 +65,10 @@ class AuthStore(
     private val _needsOnboarding = MutableStateFlow(false)
     val needsOnboarding: StateFlow<Boolean> = _needsOnboarding.asStateFlow()
 
+    /** The server whose last known session is in place; null until then. */
+    private val _restored = MutableStateFlow<String?>(null)
+    val restored: StateFlow<String?> = _restored.asStateFlow()
+
     private var adopted: String? = null
     private var sessionJob: Job? = null
 
@@ -73,7 +79,13 @@ class AuthStore(
         api.onUnauthorized = { server -> storage.scope.launch { unauthorized(server) } }
         storage.scope.launch {
             storage.awaitLoaded()
-            servers.selected.collect(::adopt)
+            servers.selected.collect { server ->
+                try {
+                    adopt(server)
+                } finally {
+                    _restored.value = server
+                }
+            }
         }
     }
 
@@ -188,14 +200,14 @@ class AuthStore(
         clearState()
         if (fixture != null) return applyFixture()
         if (sessions.token(server) == null) return
-        _signedIn.value = true
         val cached = sessionCache.user(server)
+        if (cached != null) {
+            _me.value = cached
+            _permissions.value = sessionCache.permissions(server).orEmpty()
+        }
+        _signedIn.value = true
         sessionJob = storage.scope.launch {
-            if (cached != null) {
-                _me.value = cached
-                _permissions.value = sessionCache.permissions(server).orEmpty()
-                openAccount(server, cached)
-            }
+            if (cached != null) openAccount(server, cached)
             checkSession(server)
         }
     }
@@ -210,6 +222,7 @@ class AuthStore(
             Log.e(TAG, "Couldn't open the account database", e)
             null
         } ?: return
+        beforeBootstrap()
         if (session.server == adopted) bootstrap.run(_permissions.value)
     }
 

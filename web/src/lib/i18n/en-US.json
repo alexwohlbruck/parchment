@@ -4173,6 +4173,13 @@
       "batteryRun": {
         "title": "Battery run",
         "description": "Record battery drain through a navigation run, such as a 20 minute simulated drive, and copy the result."
+      },
+      "launchTimes": {
+        "title": "Start times",
+        "description": "Milliseconds from the start of the app to each step. The list names no place and no account.",
+        "last": "Last ten starts",
+        "none": "No start recorded yet",
+        "copied": "Copied"
       }
     },
     "behavior": {

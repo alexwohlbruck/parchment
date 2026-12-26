@@ -6,6 +6,7 @@
 
 ### Fixed
 
+* Web: the map no longer skips a frame while 3D buildings load.
 ## [0.31.6] - 2026-12-26
 
 ### Fixed

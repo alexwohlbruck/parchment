@@ -185,7 +185,7 @@ export function mapCommands(context: CommandContext): Command[] {
       description: t('palette.commands.mapStyle.description'),
       keywords: t('palette.commands.mapStyle.keywords'),
       icon: MapIcon,
-      engine: [MapEngine.MAPLIBRE],
+      engine: [MapEngine.MAPLIBRE, MapEngine.RESSEL],
       action: (style: MapStyleId) => mapStore.setMapStyle(style),
       arguments: [
         {
@@ -227,7 +227,7 @@ export function mapCommands(context: CommandContext): Command[] {
       CommandName.TOGGLE_3D_OBJECTS,
       TreePineIcon,
       () => mapService.toggle3dObjects(),
-      [MapEngine.MAPLIBRE],
+      [MapEngine.MAPLIBRE, MapEngine.RESSEL],
     ),
     {
       id: CommandName.MAP_SHADOWS,
@@ -236,7 +236,7 @@ export function mapCommands(context: CommandContext): Command[] {
       description: t('palette.commands.mapShadows.description'),
       keywords: t('palette.commands.mapShadows.keywords'),
       icon: SunIcon,
-      engine: [MapEngine.MAPLIBRE],
+      engine: [MapEngine.MAPLIBRE, MapEngine.RESSEL],
       action: (mode: ShadowMode) => {
         settings.value.shadows = mode
       },

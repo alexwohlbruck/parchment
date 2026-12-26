@@ -13,6 +13,12 @@ describe('isOverlayLayer', () => {
     expect(isOverlayLayer({ type: LayerType.CUSTOM, engine: [MapEngine.MAPBOX] }, MapEngine.MAPLIBRE)).toBe(false)
   })
 
+  test('draws on Ressel what is made for MapLibre', () => {
+    expect(isOverlayLayer({ type: LayerType.CUSTOM, engine: [MapEngine.MAPLIBRE] }, MapEngine.RESSEL)).toBe(true)
+    expect(isOverlayLayer({ type: LayerType.CUSTOM, engine: [MapEngine.MAPBOX] }, MapEngine.RESSEL)).toBe(false)
+    expect(isOverlayLayer({ type: LayerType.NOTES, engine: [MapEngine.MAPLIBRE] }, MapEngine.RESSEL)).toBe(false)
+  })
+
   test('leaves out layers drawn by their own services', () => {
     expect(isOverlayLayer({ type: LayerType.FRIENDS, engine: [] }, MapEngine.MAPLIBRE)).toBe(false)
     expect(isOverlayLayer({ type: LayerType.IMAGERY, engine: [MapEngine.MAPLIBRE] }, MapEngine.MAPLIBRE)).toBe(false)

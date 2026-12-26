@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.31.6] - 2026-12-26
+
+### Fixed
+
+* On a new device or browser, layers such as Cycling and Street View now show the first time you turn them on. Before, some only appeared after a reload.
+
 ## [0.31.5] - 2026-12-25
 
 ### Changed

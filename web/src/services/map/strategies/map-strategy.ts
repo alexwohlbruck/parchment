@@ -228,7 +228,7 @@ export class MapStrategy {
   setMapTheme(theme: MapTheme) {}
   setMapColorTheme(theme: MapColorTheme) {}
   setBasemap(basemap: Basemap) {}
-  /** The sources satellite and hybrid draw, top first. MapLibre only. */
+  /** The sources satellite and hybrid draw, top first. Not on Mapbox. */
   setSatelliteImagery(stack: readonly ImagerySource[]) {}
   setMapStyle(styleId: MapStyleId) {}
   setHdRoads(value: boolean) {}
@@ -237,9 +237,9 @@ export class MapStrategy {
   /** Battery saver's cap on pixel density and frame rate. MapLibre only. */
   setRenderBudget(budget: MapRenderBudget) {}
   setIndoorMaps(value: boolean) {}
-  /** Show another floor of the venue in focus. MapLibre only; Mapbox brings its own picker. */
+  /** Show another floor of the venue in focus. MapLibre and Ressel only; Mapbox brings its own picker. */
   setIndoorLevel(level: number | null) {}
-  /** Show a guided step's floor until the rider picks another. MapLibre only. */
+  /** Show a guided step's floor until the rider picks another. MapLibre and Ressel only. */
   requestIndoorLevel(request: FloorRequest | null) {}
   setMapLanguage(locale: string): boolean {
     return false // Default: no reinitialization needed

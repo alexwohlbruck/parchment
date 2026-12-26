@@ -10,6 +10,8 @@ import { BASEMAP_OPTION_ID, buildLayerOptions, type StyleSourceSpec } from '@/li
 import { resselSources } from '@/lib/offline/ressel-area'
 import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine } from '@/types/map.types'
+import type { ResselMapFacade } from '@/services/map/strategies/ressel-map-facade'
+import type { ResselSource } from '@/types/ressel.types'
 import type { StyleSpecification } from 'maplibre-gl'
 import type { PortolanIndexEntry } from '@/types/portolan.types'
 
@@ -32,6 +34,15 @@ function fontstacks(layers: any[]): string[] {
 function basemapStyle(terrain: boolean): StyleSpecification {
   const style = buildMapStyle({ tileServerUrl: tileRoot(), theme: 'light' })
   return terrain ? { ...style, sources: { ...style.sources, [TERRAIN_SOURCE_ID]: terrainSource() } } : style
+}
+
+/** What the running engine draws from; nothing while it has no graphics to ask. */
+function drawnFrom({ engine }: Partial<ResselMapFacade>): ResselSource[] {
+  try {
+    return engine?.sources?.() ?? []
+  } catch {
+    return []
+  }
 }
 
 const tileRoot = () => `${api.defaults.baseURL}/proxy/barrelman`
@@ -78,7 +89,7 @@ export function useOfflineLayerOptions(savedForRessel = false) {
       portolan: { base: proxyBase(), feeds: feeds.value, merged: merged.value, tileQuery: withElevationFormat },
     })
     if (!forRessel.value) return offered
-    const own = resselSources(tileRoot())
+    const own = resselSources(tileRoot(), onRessel.value ? drawnFrom(map as unknown as Partial<ResselMapFacade>) : [])
     return offered.map(option => (option.id === BASEMAP_OPTION_ID ? { ...option, sources: [...option.sources, ...own] } : option))
   })
 

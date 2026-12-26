@@ -24,7 +24,7 @@ private val rasterRow = json("""
 class LayerEditorTest {
     companion object {
         @BeforeClass @JvmStatic fun catalogue() {
-            StyleCatalogue.shared = StyleCatalogue.load(File("src/main/assets/style-spec-catalogue.json").readText())
+            StyleCatalogue.read = { File("src/main/assets/style-spec-catalogue.json").readText() }
         }
     }
 

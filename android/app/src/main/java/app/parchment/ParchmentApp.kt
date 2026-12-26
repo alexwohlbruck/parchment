@@ -1,6 +1,7 @@
 package app.parchment
 
 import android.app.Application
+import androidx.work.Configuration
 import app.parchment.components.map.engine.resselEngine
 import app.parchment.components.shell.LaunchTiming
 import app.parchment.lib.map.MapEngineId
@@ -12,9 +13,12 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.svg.SvgDecoder
 
-class ParchmentApp : Application(), SingletonImageLoader.Factory {
+class ParchmentApp : Application(), SingletonImageLoader.Factory, Configuration.Provider {
     lateinit var container: AppContainer
         private set
+
+    /** WorkManager opens at its first use instead of before the app's first line. */
+    override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
 
     override fun onCreate() {
         super.onCreate()

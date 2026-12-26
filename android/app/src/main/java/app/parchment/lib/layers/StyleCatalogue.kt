@@ -57,9 +57,19 @@ class StyleCatalogue(json: JsonObject) {
     companion object {
         private fun strings(value: JsonElement?) = (value as? JsonArray).orEmpty().mapNotNull { it.text() }
 
-        /** Set once from the app's assets; tests load the exported file. */
         @Volatile
-        var shared: StyleCatalogue = StyleCatalogue(JsonObject(emptyMap()))
+        private var loaded: StyleCatalogue? = null
+
+        /** Reads the exported catalogue: the app's asset, or the file in tests. */
+        @Volatile
+        var read: () -> String = { "{}" }
+            set(value) {
+                field = value
+                loaded = null
+            }
+
+        /** Parsed at its first use, which is the layer editor's: not every start needs it. */
+        val shared: StyleCatalogue get() = loaded ?: load(read()).also { loaded = it }
 
         fun load(text: String) = StyleCatalogue(Json.parseToJsonElement(text) as JsonObject)
     }

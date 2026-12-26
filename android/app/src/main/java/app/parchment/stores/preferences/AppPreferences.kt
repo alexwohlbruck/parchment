@@ -105,11 +105,12 @@ class AppPreferences(
     private val layerAppearances: LayerAppearanceStore,
     private val identity: IdentityStore,
     val deviceOnly: DeviceOnlyStore,
-    styleIds: Collection<String>,
+    /** The map styles on offer; asked for at the first sync, since it reads the style manifest. */
+    styleIds: () -> Collection<String>,
     /** Sections kept outside the synced ones, such as Ask's, which save themselves. */
     private val onAdopted: (JsonObject) -> Unit = {},
 ) {
-    private val mapValidators = mapFields(styleIds)
+    private val mapValidators by lazy { mapFields(styleIds()) }
     private var saveJob: Job? = null
 
     val sync = AccountSync(

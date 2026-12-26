@@ -16,6 +16,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.maplibre.android.geometry.LatLngBounds
+import app.parchment.services.map.MapLibreStart
 import org.maplibre.android.offline.OfflineManager
 import org.maplibre.android.offline.OfflineRegion
 import org.maplibre.android.offline.OfflineRegionError
@@ -43,7 +44,10 @@ class OfflinePackService(
     /** Called with an area whose packs moved. */
     var onChange: ((String) -> Unit)? = null
 
-    private val manager by lazy { OfflineManager.getInstance(context) }
+    private val manager by lazy {
+        MapLibreStart.ensure(context)
+        OfflineManager.getInstance(context)
+    }
     private val packs = mutableListOf<Pack>()
     private val loaded = CompletableDeferred<Unit>()
     private val lastError = HashMap<String, Long>()

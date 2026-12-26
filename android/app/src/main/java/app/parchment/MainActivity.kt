@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
     @SuppressLint("ThreadConstraint") // The debug widget fixture only sets sample data in memory.
     override fun onCreate(savedInstanceState: Bundle?) {
+        LaunchTiming.mark("activity")
         LaunchSplash.install(this, fresh = savedInstanceState == null)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -82,7 +83,7 @@ class MainActivity : ComponentActivity() {
         if (launch.fillDock) container.fillWatchedDock()
         container.offlineStore.fixture = launch.offlineFixtureAreas
         if (launch.offlineClearAmbient) container.offlinePacks.clearAmbientCache()
-        container.offlineStore.start()
+        container.afterQuickStart(container.offlineStore::start)
         launch.server?.let(container.serverStore::select)
         launch.mapillaryGraph?.let { container.mapillaryGraph.graphUrl = it }
         launch.accent?.let(container.themeStore::setAccent)
@@ -94,7 +95,7 @@ class MainActivity : ComponentActivity() {
         container.onboardingStore.preview = launch.onboarding
         openFrom(intent)
         watchPictureInPicture(container)
-        holdFirstFrameUntil { container.storage.isLoaded }
+        holdFirstFrameUntil { container.isKnown.value }
         LaunchTiming.mark("activity created")
         setContent {
             ProvideAppContainer(container) {
@@ -204,13 +205,14 @@ class MainActivity : ComponentActivity() {
         (application as ParchmentApp).container.guidanceOpenRequests.update { it + 1 }
     }
 
-    // Keeps the splash up until preferences load, so a dark-mode user never sees a light frame.
+    // Keeps the splash up until preferences and the last session load, so nobody sees a light frame or the sign-in screen first.
     private fun holdFirstFrameUntil(ready: () -> Boolean) {
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 if (!ready()) return false
                 content.viewTreeObserver.removeOnPreDrawListener(this)
+                LaunchTiming.mark("first app frame")
                 return true
             }
         })

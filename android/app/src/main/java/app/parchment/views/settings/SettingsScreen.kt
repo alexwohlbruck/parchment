@@ -84,7 +84,7 @@ private val settingsPages = listOfNotNull(
         "reports", R.string.settings__reports__title, R.drawable.ic_flag, ThemeColor.Coral, Route.Reports, admin = true,
         permissions = PermissionRule(all = listOf(PermissionId.MODERATION_MANAGE)),
     ),
-    if (BuildConfig.DEBUG) SettingsEntry("developer", R.string.settings__developer__title, R.drawable.ic_code, ThemeColor.Iris, Route.Developer, admin = true) else null,
+    if (BuildConfig.LAUNCH_OPTIONS) SettingsEntry("developer", R.string.settings__developer__title, R.drawable.ic_code, ThemeColor.Iris, Route.Developer, admin = true) else null,
 )
 
 /** The Settings root: search, then the pages the user may open, with admin pages under their own heading. */

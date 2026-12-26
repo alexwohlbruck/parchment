@@ -226,7 +226,7 @@ data class LaunchOptions(
             val routeName = intent.getStringExtra("route")
             val path = intent.getStringExtra("url") ?: ROUTE_SHORTHANDS[routeName]
             return LaunchOptions(
-                route = path?.let { RoutePath.parse(it, includeDeveloper = BuildConfig.DEBUG) },
+                route = path?.let { RoutePath.parse(it) },
                 sheet = sheet,
                 signin = when (routeName) {
                     "signin-code" -> SigninPreview.Code

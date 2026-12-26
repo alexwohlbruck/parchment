@@ -72,6 +72,13 @@ class PersistedState<T> internal constructor(initial: T, loaded: Boolean, privat
     private val state = MutableStateFlow(initial)
     val flow: StateFlow<T> = state.asStateFlow()
 
+    private val settled = MutableStateFlow(loaded)
+
+    /** Returns once the stored value is in [flow], or was replaced. */
+    suspend fun awaitLoaded() {
+        settled.first { it }
+    }
+
     private var replaced = false
 
     /** Changes made before the stored value loaded, replayed onto it so they don't reset what they didn't touch. */
@@ -98,6 +105,7 @@ class PersistedState<T> internal constructor(initial: T, loaded: Boolean, privat
             changes.isEmpty() -> state.value = stored
             else -> write(changes.fold(stored) { value, change -> change(value) })
         }
+        settled.value = true
     }
 
     private fun write(value: T) {

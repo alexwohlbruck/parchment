@@ -22,17 +22,19 @@ object LaunchSplash {
     private val releaseNow = Runnable { release() }
     private var held = false
     private var waitingForTiles = false
-    private var afterwards: (() -> Unit)? = null
+    private val afterwards = mutableListOf<() -> Unit>()
+    private var fades = true
 
     /** Runs [action] once the app can be seen: now, or when the splash lets go. */
     fun whenReleased(action: () -> Unit) {
-        if (held) afterwards = action else action()
+        if (held) afterwards += action else action()
     }
 
     /** Call before `super.onCreate`. A recreated activity shows no splash, so nothing is held then. */
     fun install(activity: ComponentActivity, fresh: Boolean) {
         val splash = activity.installSplashScreen()
         held = fresh
+        fades = true
         waitingForTiles = false
         main.removeCallbacks(releaseNow)
         if (!fresh) return
@@ -50,17 +52,24 @@ object LaunchSplash {
         main.postDelayed(releaseNow, TILE_WAIT_MS)
     }
 
+    /** The map takes touches already, so the splash goes at once instead of fading over it. */
+    fun mapAnswers() {
+        fades = false
+        release()
+    }
+
     fun release() {
         if (!held) return
         held = false
         main.removeCallbacks(releaseNow)
         LaunchTiming.mark("splash released")
-        afterwards?.let { main.postDelayed(it, EXIT_MS) }
-        afterwards = null
+        val waiting = afterwards.toList()
+        afterwards.clear()
+        waiting.forEach { main.postDelayed(it, EXIT_MS) }
     }
 
     private fun exit(provider: SplashScreenViewProvider) {
-        if (!ValueAnimator.areAnimatorsEnabled()) return provider.remove()
+        if (!fades || !ValueAnimator.areAnimatorsEnabled()) return provider.remove()
         provider.iconView.animate().scaleX(EXIT_SCALE).scaleY(EXIT_SCALE)
             .setDuration(EXIT_MS).setInterpolator(emphasizedDecelerate).start()
         provider.view.animate().alpha(0f)

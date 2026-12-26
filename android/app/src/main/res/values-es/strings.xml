@@ -3816,6 +3816,11 @@
     <string name="settings__developer__info__modeDescription">Aquí están las herramientas solo para desarrollo. Nada de esto llega a producción.</string>
     <string name="settings__developer__info__modeTitle">Versión de desarrollo</string>
     <string name="settings__developer__info__title">Sobre esta página</string>
+    <string name="settings__developer__launchTimes__copied">Copiado</string>
+    <string name="settings__developer__launchTimes__description">Milisegundos desde el inicio de la app hasta cada paso. La lista no incluye lugares ni cuentas.</string>
+    <string name="settings__developer__launchTimes__last">Últimos diez inicios</string>
+    <string name="settings__developer__launchTimes__none">Aún no hay inicios registrados</string>
+    <string name="settings__developer__launchTimes__title">Tiempos de inicio</string>
     <string name="settings__developer__title">Desarrollador</string>
     <string name="settings__groups__admin">Administración</string>
     <string name="settings__groups__personal">Personal</string>

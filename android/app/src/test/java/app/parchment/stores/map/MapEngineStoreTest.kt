@@ -8,6 +8,7 @@ import app.parchment.types.PermissionId
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -65,6 +66,18 @@ class MapEngineStoreTest {
         assertEquals("ressel", f.saved)
         assertFalse(f.store.offered.value)
         assertEquals(MapEngineId.MapLibre, f.store.engine.value)
+    }
+
+    @Test
+    fun `is known only once the engine follows from the stored choice and the last permissions`() = runTest {
+        val file = File.createTempFile("map", ".preferences_pb").apply { delete() }
+        val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        MapStore(PreferenceStorage(data, backgroundScope)).update { it.copy(engine = "ressel") }
+        data.data.first { it.asMap().isNotEmpty() }
+
+        val store = MapEngineStore(backgroundScope, MapStore(PreferenceStorage(data, backgroundScope)), MutableStateFlow(RESSEL), built = true) {}
+        store.awaitKnown()
+        assertEquals(MapEngineId.Ressel, store.engine.value)
     }
 
     @Test

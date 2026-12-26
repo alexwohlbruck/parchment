@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,8 +23,8 @@ import kotlinx.coroutines.launch
 class MapEngineStore(
     scope: CoroutineScope,
     private val mapStore: MapStore,
-    permissions: StateFlow<Set<String>>,
-    built: Boolean,
+    private val permissions: StateFlow<Set<String>>,
+    private val built: Boolean,
     private val onGuidance: () -> Unit = {},
     private val onFailed: () -> Unit,
 ) {
@@ -37,6 +38,14 @@ class MapEngineStore(
     val engine: StateFlow<MapEngineId> = combine(mapStore.settings, offered, failed) { settings, offered, failed ->
         resolveMapEngine(settings.mapEngine, offered, failed)
     }.stateIn(scope, SharingStarted.Eagerly, MapEngineId.MapLibre)
+
+    /** Returns once [engine] follows from the stored settings and the last known permissions. */
+    suspend fun awaitKnown() {
+        mapStore.awaitLoaded()
+        engine.first {
+            it == resolveMapEngine(mapStore.settings.value.mapEngine, built && PermissionId.MAP_RESSEL_ENGINE.id in permissions.value, failed.value)
+        }
+    }
 
     init {
         // Permissions load after launch, so only losing the engine resets the choice, not starting without it.

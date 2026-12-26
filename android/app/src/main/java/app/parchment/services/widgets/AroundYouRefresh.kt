@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.Style
+import app.parchment.services.map.MapLibreStart
 import org.maplibre.android.snapshotter.MapSnapshotter
 
 /**
@@ -62,6 +63,7 @@ object AroundYouRefresh {
     }
 
     private suspend fun snapshot(context: Context, json: String, frame: MapFrame, ratio: Float): Bitmap? = withContext(Dispatchers.Main) {
+        MapLibreStart.ensure(context)
         val options = MapSnapshotter.Options(frame.width.toInt(), frame.height.toInt())
             .withStyleBuilder(Style.Builder().fromJson(json))
             .withCameraPosition(CameraPosition.Builder().target(LatLng(frame.lat, frame.lng)).zoom(frame.zoom).build())

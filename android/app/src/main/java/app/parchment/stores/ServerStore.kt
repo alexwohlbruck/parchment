@@ -17,6 +17,9 @@ class ServerStore(
 ) {
     val selected: StateFlow<String> = storage.state(SELECTED) { it ?: defaultServer }
 
+    /** The stored server, which [selected] may be a moment behind. */
+    val stored: String get() = storage.read(SELECTED) ?: defaultServer
+
     /** The picker's servers: the build's presets, then any the user added. */
     val saved: StateFlow<List<String>> = storage.state(SAVED) { stored ->
         val servers = stored?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }

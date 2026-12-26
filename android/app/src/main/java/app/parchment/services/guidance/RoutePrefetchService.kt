@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import app.parchment.services.map.MapLibreStart
 import org.maplibre.android.offline.OfflineManager
 
 private const val CONCURRENT = 6
@@ -37,7 +38,10 @@ class RoutePrefetchService(
     private val loadSources: suspend () -> List<OfflineSource>,
 ) {
     private val network = context.getSystemService(ConnectivityManager::class.java)
-    private val cache by lazy { OfflineManager.getInstance(context) }
+    private val cache by lazy {
+        MapLibreStart.ensure(context)
+        OfflineManager.getInstance(context)
+    }
     private val bursts = RouteTileBursts()
     private val permits = Semaphore(CONCURRENT)
     private var fetches = SupervisorJob()

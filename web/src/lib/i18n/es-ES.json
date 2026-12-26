@@ -4876,6 +4876,13 @@
       "batteryRun": {
         "title": "Prueba de batería",
         "description": "Mide el consumo de batería durante una navegación, como un trayecto simulado de 20 minutos, y copia el resultado."
+      },
+      "launchTimes": {
+        "title": "Tiempos de inicio",
+        "description": "Milisegundos desde el inicio de la app hasta cada paso. La lista no incluye lugares ni cuentas.",
+        "last": "Últimos diez inicios",
+        "none": "Aún no hay inicios registrados",
+        "copied": "Copiado"
       }
     },
     "user-detail": {

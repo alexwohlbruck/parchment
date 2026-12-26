@@ -1,8 +1,14 @@
 package app.parchment.views.settings.pages
 
 import androidx.compose.runtime.Composable
+import app.parchment.BuildConfig
+import app.parchment.components.settings.LaunchTimesSection
+import app.parchment.components.settings.SettingsPage
+import app.parchment.lib.i18n.rememberTranslate
 
-/** Release and profile builds have no Developer page; `/settings/developer` never parses to it there. */
+/** Profile builds show their start times; release builds have no Developer page, and nothing there leads to it. */
 @Composable
-@Suppress("UNUSED_PARAMETER")
-fun DeveloperPage(onBack: () -> Unit) = Unit
+fun DeveloperPage(onBack: () -> Unit) {
+    if (!BuildConfig.LAUNCH_OPTIONS) return
+    SettingsPage(rememberTranslate()("settings.developer.title"), onBack) { item { LaunchTimesSection() } }
+}

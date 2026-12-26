@@ -52,6 +52,15 @@ class DeviceStoreTest {
         assertFalse(storage.values.containsKey("session:$PRODUCTION"))
     }
 
+    @Test
+    fun `an opened token needs the Keystore only once`() {
+        store.setToken(PRODUCTION, "prod-token")
+        val later = DeviceStore(SecureStore(storage, ReversingCipher()))
+        assertEquals("prod-token", later.token(PRODUCTION))
+        storage.values["session:$PRODUCTION"] = "garbage"
+        assertEquals("prod-token", later.token(PRODUCTION))
+    }
+
     private class MapStorage : SecureStorage {
         val values = mutableMapOf<String, String>()
         override fun read(key: String) = values[key]

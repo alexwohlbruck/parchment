@@ -8,11 +8,26 @@ import app.parchment.services.storage.SecureStore
  * to another.
  */
 class DeviceStore(private val store: SecureStore) {
-    fun token(server: String): String? = store.read(keyFor(server))
+    /** Opened tokens: the Keystore is slow to open one, and every request asks. */
+    private val opened = HashMap<String, String>()
 
-    fun setToken(server: String, token: String) = store.write(keyFor(server), token)
+    @Synchronized
+    fun token(server: String): String? {
+        val key = keyFor(server)
+        return opened[key] ?: store.read(key)?.also { opened[key] = it }
+    }
 
-    fun clearToken(server: String) = store.remove(keyFor(server))
+    @Synchronized
+    fun setToken(server: String, token: String) {
+        store.write(keyFor(server), token)
+        opened[keyFor(server)] = token
+    }
+
+    @Synchronized
+    fun clearToken(server: String) {
+        opened.remove(keyFor(server))
+        store.remove(keyFor(server))
+    }
 
     private fun keyFor(server: String) = "session:" + server.trim().trimEnd('/').lowercase()
 }

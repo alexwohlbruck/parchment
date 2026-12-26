@@ -306,6 +306,8 @@ class AppContainer(context: Context, private val lastMapEngine: LastMapEngine = 
 
     val storage = PreferenceStorage(context.preferences, scope)
     private val deviceStore = DeviceStore(SecureStore.sessions(context))
+        // Opened ahead on another thread, so the main one finds the session's token ready. Another server's opens when asked.
+        .also { store -> scope.launch(Dispatchers.IO) { store.token(AppInfo.defaultServer.url) } }
     val secrets = SecureStore.secrets(context)
     val api = ApiClient(AppInfo.defaultServer.url, AppInfo.userAgent, deviceStore::token)
     val healthService = HealthService(api)

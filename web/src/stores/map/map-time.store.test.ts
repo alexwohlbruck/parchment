@@ -13,7 +13,7 @@ vi.mock('@/stores/layers/layer-appearance.store', () => ({
 }))
 
 const { useMapTimeStore } = await import('./map-time.store')
-const { isMapTimeLive, mapTime, setMapTime } = await import('@/services/map/map-time.service')
+const { isMapTimeLive, mapHasTime, mapTime, setMapTime } = await import('@/services/map/map-time.service')
 
 describe('useMapTimeStore', () => {
   beforeEach(() => {
@@ -25,6 +25,7 @@ describe('useMapTimeStore', () => {
 
   afterEach(() => {
     setMapTime(null)
+    mapHasTime.value = false
     vi.useRealTimers()
   })
 
@@ -48,6 +49,16 @@ describe('useMapTimeStore', () => {
     store.goLive()
     await nextTick()
     expect(isMapTimeLive()).toBe(true)
+  })
+
+  test('a time chosen for the map itself stays in sight until it is live again', () => {
+    const store = useMapTimeStore()
+    store.setFixedTime(5, 22 * 60)
+    expect(store.shown).toBe(false)
+    mapHasTime.value = true
+    expect(store.shown).toBe(true)
+    store.goLive()
+    expect(store.shown).toBe(false)
   })
 
   test('follows the clock each minute while live and a temporal layer is on', async () => {

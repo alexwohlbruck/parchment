@@ -70,6 +70,10 @@ export interface ResselLook {
     names?: Partial<Record<ResselNameGroup, boolean>>
   }
   terrain?: boolean
+  /** `time` is the sun of the map's time, null one fixed light. */
+  light?: 'time' | null
+  /** False is summer all year. */
+  seasons?: false
   /** `satellite` is photos alone, `hybrid` photos and names. Both need `imagery`. */
   basemap?: Basemap
   /** The photos, top first: each fills the gaps of those above. */
@@ -252,10 +256,10 @@ export interface ResselTransitView {
   visible?: boolean
   /** The modes that are on. */
   modes?: string[] | null
-  /** Shows only what runs then. */
-  at?: ResselTransitHour | null
+  /** Shows only what runs then; `time` is the map's own, by the clock where each network runs. */
+  at?: ResselTransitHour | 'time' | null
   /** The hour it is: bullets of lines that rest are faint. */
-  now?: ResselTransitHour | null
+  now?: ResselTransitHour | 'time' | null
   network?: 'full' | 'faint' | 'hidden' | null
   /** Only the stops of these rides, by the tokens of their routes. */
   legs?: { routes: string[]; stops: Pair[] }[] | null
@@ -335,6 +339,8 @@ export interface ResselMap {
   addImage?(name: string, options: ResselPictureOptions): ResselPicture
   /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
+  /** The one time of the map; null is the present. Absent in modules from before it. */
+  readonly time?: { set(to: Date | null, options?: { seconds?: number }): Promise<boolean> }
   /** Floors of terminals, stations and malls. Absent in older modules. */
   readonly indoor?: ResselIndoor
   /** The layer for riding, off at first. Absent in older modules. */

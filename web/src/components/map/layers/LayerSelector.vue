@@ -402,7 +402,7 @@ const canvasItemCount = computed(() =>
             </div>
           </section>
 
-          <section v-if="mapTimeStore.active" class="space-y-2">
+          <section v-if="mapTimeStore.shown" class="space-y-2">
             <p class="px-0.5 text-xs font-medium text-muted-foreground">
               {{ t('layers.time.title') }}
             </p>

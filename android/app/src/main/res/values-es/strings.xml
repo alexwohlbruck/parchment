@@ -4112,6 +4112,7 @@
     <string name="settings__mapSettings__configuration__shadows__values__always">Siempre</string>
     <string name="settings__mapSettings__configuration__shadows__values__off">Desactivadas</string>
     <string name="settings__mapSettings__configuration__shadows__values__tilted">Con inclinación</string>
+    <string name="settings__mapSettings__configuration__sunByTime">El sol sigue la hora</string>
     <string name="settings__mapSettings__configuration__title">Configuración del mapa</string>
     <string name="settings__mapSettings__configuration__transitLabels">Etiquetas de tránsito</string>
     <string name="settings__mapSettings__controls__camera">Posición de la cámara</string>

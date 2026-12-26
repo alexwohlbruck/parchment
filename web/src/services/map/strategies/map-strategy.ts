@@ -227,6 +227,8 @@ export class MapStrategy {
   setSeasons(value: boolean) {}
   /** Whether the slopes of hills are shaded. Ressel only. */
   setHillshade(value: boolean) {}
+  /** Whether the light follows the map's time. Ressel only. */
+  setSunByTime(value: boolean) {}
   setMapTheme(theme: MapTheme) {}
   setMapColorTheme(theme: MapColorTheme) {}
   setBasemap(basemap: Basemap) {}

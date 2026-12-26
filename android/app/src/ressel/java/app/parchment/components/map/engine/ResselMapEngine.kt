@@ -130,6 +130,12 @@ internal class ResselMapEngine(private val view: ResselView, private val state: 
     override fun screenPoint(of: Coordinates, behindGlobe: Boolean): PointF? =
         readResselPair(map?.screenPoint(of.lng, of.lat))?.let { (x, y) -> PointF((x * density).toFloat(), (y * density).toFloat()) }
 
+    override fun screenPoints(of: List<Coordinates>): List<PointF?> {
+        if (of.isEmpty()) return emptyList()
+        val found = readResselPairs(map?.screenPoints(of.flatMap { listOf(it.lng, it.lat) }.toDoubleArray()))
+        return of.indices.map { i -> found.getOrNull(i)?.let { (x, y) -> PointF((x * density).toFloat(), (y * density).toFloat()) } }
+    }
+
     override fun coordinates(at: PointF): Coordinates? = readResselPosition(map?.groundAt(at.x.dp, at.y.dp))
 
     override fun metersPerPixel(lat: Double): Double? =

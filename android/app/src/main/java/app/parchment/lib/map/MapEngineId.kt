@@ -28,5 +28,5 @@ fun MapEngineId.follows(switch: MapSwitch): Boolean = this == MapEngineId.MapLib
 /** The same for the layer sheet's own rows. */
 fun MapEngineId.draws(layerId: String): Boolean = this == MapEngineId.MapLibre || layerId in RESSEL_LAYERS
 
-private val RESSEL_SWITCHES = setOf(MapSwitch.Buildings3d, MapSwitch.Objects3d, MapSwitch.Labels)
+private val RESSEL_SWITCHES = setOf(MapSwitch.Buildings3d, MapSwitch.Objects3d, MapSwitch.HdRoads, MapSwitch.Labels)
 private val RESSEL_LAYERS = setOf("basemap-pois", "basemap-labels", FRIENDS_LAYER, TRACKERS_LAYER, NOTES_LAYER, TRANSIT_GROUP_ID, DAYNIGHT_TEMPLATE_ID)

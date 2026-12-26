@@ -72,6 +72,9 @@ interface MapEngine {
     /** Where [of] is on the view; null behind the globe, unless [behindGlobe] asks for it anyway. */
     fun screenPoint(of: Coordinates, behindGlobe: Boolean = false): PointF?
 
+    /** [screenPoint] of each, in one question where the engine draws on a thread of its own. */
+    fun screenPoints(of: List<Coordinates>): List<PointF?> = of.map { screenPoint(it) }
+
     fun coordinates(at: PointF): Coordinates?
 
     fun metersPerPixel(lat: Double): Double?

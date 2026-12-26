@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import app.parchment.components.map.accessibility.rememberMapSemantics
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -141,6 +142,7 @@ import kotlinx.coroutines.flow.first
 private const val USER_DOT_HIT_DP = 30f
 private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
+private const val SURFACE_NUDGE_MS = 250L
 
 /**
  * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
@@ -314,6 +316,10 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Where [point] is on the map view, in pixels; null while it's behind the globe. */
     fun screenLocation(point: Coordinates): Pair<Float, Float>? = engine?.screenPoint(point)?.let { it.x to it.y }
+
+    /** [screenLocation] of each. Asking one by one would hold the main thread every time. */
+    fun screenLocations(points: List<Coordinates>): List<Pair<Float, Float>?> =
+        engine?.screenPoints(points)?.map { at -> at?.let { it.x to it.y } } ?: points.map { null }
 
     /** Metres one screen point spans at [lat], or null before the map is up. */
     fun metersPerPixel(lat: Double): Double? = engine?.metersPerPixel(lat)
@@ -731,6 +737,8 @@ fun MapCanvas(
     imagery: List<ImagerySource> = emptyList(),
     /** The names that show, which MapLibre reads from [layerVisibility]. */
     labels: LabelSettings = LabelSettings(),
+    /** Roads drawn in detail, which MapLibre reads from [style]. */
+    hdRoads: Boolean = true,
 ) {
     val engines = LocalAppContainer.current.mapEngineStore
     val chosen by engines.engine.collectAsStateWithLifecycle()
@@ -738,6 +746,17 @@ fun MapCanvas(
     var drawn by remember { mutableStateOf(wanted) }
     LaunchedEffect(wanted, state.loadedStyle != null) {
         if (wanted == MapEngineId.MapLibre && state.loadedStyle != null) drawn = MapEngineId.MapLibre
+    }
+    val guiding = state.guidance != null
+    LaunchedEffect(guiding) { if (guiding) engines.guidanceStarted() }
+    // Android gives a new map its surface only when the window draws, which it doesn't by itself under the settings.
+    val window = LocalView.current
+    val starting = wanted != drawn || (wanted == MapEngineId.Ressel && state.engine == null)
+    LaunchedEffect(window, starting) {
+        while (starting) {
+            window.invalidate()
+            delay(SURFACE_NUDGE_MS)
+        }
     }
 
     state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -755,7 +774,7 @@ fun MapCanvas(
         }
         if (wanted == MapEngineId.Ressel || drawn == MapEngineId.Ressel) {
             resselEngine?.Canvas(
-                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows, imagery, dayNight, labels),
+                state, MapScene(style, terrain3d, objects3d, buildings3d, shadows, imagery, dayNight, labels, hdRoads),
                 onReady = { engine ->
                     state.currentCamera()?.let { engine.jump(it) }
                     state.engine = engine

@@ -24,6 +24,7 @@ class MapEngineStore(
     private val mapStore: MapStore,
     permissions: StateFlow<Set<String>>,
     built: Boolean,
+    private val onGuidance: () -> Unit = {},
     private val onFailed: () -> Unit,
 ) {
     private val failed = MutableStateFlow(false)
@@ -58,6 +59,11 @@ class MapEngineStore(
         failed.value = true
         save(MapEngineId.MapLibre)
         onFailed()
+    }
+
+    /** Guidance opened, which Ressel can't draw yet: the user is told why the map changes. */
+    fun guidanceStarted() {
+        if (engine.value == MapEngineId.Ressel) onGuidance()
     }
 
     private fun save(engine: MapEngineId) = mapStore.update { it.copy(engine = engine.id) }

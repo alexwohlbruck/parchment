@@ -93,10 +93,7 @@ fun MapAccessibilityLayer(state: MapCanvasState, modifier: Modifier = Modifier) 
     val inset = with(LocalDensity.current) { (TARGET / 2).toPx() }
     val spots = remember(idles, selection, stops, results, vehicles, t, state.startPadding, state.bottomPadding) {
         val (width, height) = state.size ?: return@remember emptyList()
-        fun spot(kind: MapFeatureKind, at: Coordinates?, feature: () -> MapFeature): MapFeatureSpot<() -> MapFeature>? {
-            val (x, y) = at?.let(state::screenLocation) ?: return null
-            return MapFeatureSpot(kind, x, y, feature)
-        }
+        fun spot(kind: MapFeatureKind, at: Coordinates?, feature: () -> MapFeature) = at?.let { Triple(kind, it, feature) }
         val candidates = buildList {
             selection?.let { s -> spot(MapFeatureKind.Selected, s.center) { MapFeature(s.label.orEmpty(), selected = true, onActivate = state.returnToSelection) }?.let(::add) }
             stops?.forEachIndexed { i, mark ->
@@ -130,6 +127,9 @@ fun MapAccessibilityLayer(state: MapCanvasState, modifier: Modifier = Modifier) 
                 }?.let(::add)
             }
         }
+        val spotted = candidates.zip(state.screenLocations(candidates.map { it.second })) { (kind, _, feature), at ->
+            at?.let { (x, y) -> MapFeatureSpot(kind, x, y, feature) }
+        }.filterNotNull()
         // Whole targets only, clear of the sheets and the side panel.
         val start = state.startPadding.toFloat()
         val rtl = layoutDirection == LayoutDirection.Rtl
@@ -139,7 +139,7 @@ fun MapAccessibilityLayer(state: MapCanvasState, modifier: Modifier = Modifier) 
             right = width.toFloat() - (if (rtl) start else 0f) - inset,
             bottom = height.toFloat() - state.bottomPadding - inset,
         )
-        orderMapFeatures(candidates, area)
+        orderMapFeatures(spotted, area)
     }
     val half = with(LocalDensity.current) { (TARGET / 2).roundToPx() }
     // After the sheets and panel, so reading order runs search, content, then the map.

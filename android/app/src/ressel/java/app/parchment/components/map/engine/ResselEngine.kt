@@ -153,7 +153,7 @@ private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
 /** The parts of the map the settings switch; while the transit [network] draws the stops, the map's own stand down. */
 @Composable
 private fun ResselPartsEffect(map: ResselMap, scene: MapScene, network: Boolean) {
-    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, network)
+    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, scene.hdRoads, network)
     LaunchedEffect(map, parts) { map.showParts(parts) }
 }
 

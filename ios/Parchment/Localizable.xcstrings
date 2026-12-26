@@ -45068,6 +45068,23 @@
         }
       }
     },
+    "palette.commands.chooseMapEngine.arguments.engine.values.ressel.guidance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation still uses MapLibre for now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por ahora la navegación sigue usando MapLibre"
+          }
+        }
+      }
+    },
     "palette.commands.chooseMapEngine.arguments.engine.values.ressel.name": {
       "extractionState": "manual",
       "localizations": {

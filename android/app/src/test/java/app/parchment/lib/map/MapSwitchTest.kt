@@ -17,6 +17,7 @@ class MapSwitchTest {
     @Test
     fun `Ressel shows only what it can follow and draw`() {
         assertTrue(MapEngineId.Ressel.follows(MapSwitch.Labels))
+        assertTrue(MapEngineId.Ressel.follows(MapSwitch.HdRoads))
         assertFalse(MapEngineId.Ressel.follows(MapSwitch.Seasons))
         assertTrue(MapEngineId.Ressel.draws(NOTES_LAYER))
         assertTrue(MapEngineId.Ressel.draws(TRANSIT_GROUP_ID))

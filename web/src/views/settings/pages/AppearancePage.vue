@@ -409,7 +409,7 @@ const handleColorChange = (value: unknown) => {
         </Select>
       </SettingsItem>
 
-      <ImageryStackSettings v-if="isMaplibre" />
+      <ImageryStackSettings v-if="hasSceneSwitches" />
     </SettingsSection>
 
     <!-- Layers configuration -->

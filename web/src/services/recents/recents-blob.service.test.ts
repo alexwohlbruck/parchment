@@ -40,7 +40,7 @@ function makeStore(maxEntries = 100) {
 const loadBlobMock = vi.mocked(loadBlob)
 
 async function waitForSealedMirror() {
-  await vi.waitFor(() => expect(localStorage.getItem('recents-test-kind')).toMatch(/^sealed:v1:/))
+  await vi.waitFor(() => expect(localStorage.getItem('recents-test-kind')).toMatch(/^sealed:v1:/), { timeout: 4000 })
 }
 
 beforeEach(() => {

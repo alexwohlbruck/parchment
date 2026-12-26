@@ -24,7 +24,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useMapService } from '@/services/map/map.service'
 import { basemaps } from '@/components/map/layers/basemap-options'
-import { Basemap } from '@/types/map.types'
+import { Basemap, MapEngine } from '@/types/map.types'
 import type { Layer, LayerGroup } from '@/types/map.types'
 import {
   isVirtualLayerId,
@@ -194,6 +194,18 @@ function labelsNode(): SelectorNode {
   }
 }
 
+function hillshadeNode(): SelectorNode {
+  return {
+    id: 'basemap-hillshade',
+    name: t('layers.selector.hillshade'),
+    icon: 'MountainSnow',
+    visible: mapStore.settings.hillshade,
+    onToggle: (visible: boolean) => {
+      mapStore.settings.hillshade = visible
+    },
+  }
+}
+
 // Recents are per user and encrypted, so there is nothing to show signed out.
 function recentPlacesNode(): SelectorNode {
   return {
@@ -264,6 +276,7 @@ function builtInLayerNode(node: GroupTreeNode): SelectorNode {
  */
 const mapLayerNodes = computed<SelectorNode[]>(() => {
   const result: SelectorNode[] = [poiNode(), labelsNode()]
+  if (mapStore.settings.engine === MapEngine.RESSEL) result.push(hillshadeNode())
   if (authStore.me) result.push(recentPlacesNode())
 
   for (const item of mainReorderableItems.value) {

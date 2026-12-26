@@ -137,6 +137,8 @@ export interface MapSettings {
   plantDay: number | null
   /** Plants, grass and woods change through the year; off, they stay in high summer. MapLibre only. */
   seasons: boolean
+  /** Shade the slopes of hills. Ressel only. */
+  hillshade: boolean
   poiLabels: boolean
   roadLabels: boolean
   transitLabels: boolean

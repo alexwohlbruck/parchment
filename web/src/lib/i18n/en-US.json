@@ -753,6 +753,7 @@
       "overlays": "Overlays",
       "pois": "Points of interest",
       "labels": "Labels",
+      "hillshade": "Hillshade",
       "recentPlaces": "Recent places",
       "savedPlaces": "Show saved places",
       "showCanvases": "Show canvases",

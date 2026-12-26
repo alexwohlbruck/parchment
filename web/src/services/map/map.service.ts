@@ -845,6 +845,7 @@ function mapService() {
     mapStrategy?.setShadowMode(shadows.value)
     mapStrategy?.setPlantDay(plantDay.value)
     mapStrategy?.setSeasons(mapStore.settings.seasons ?? true)
+    mapStrategy?.setHillshade(mapStore.settings.hillshade ?? true)
     mapStrategy?.setHdRoads(mapStore.hdRoads)
     mapStrategy?.setIndoorMaps(mapStore.settings.indoorMaps)
   }
@@ -1216,6 +1217,7 @@ function mapService() {
   watch(shadows, mode => mapStrategy?.setShadowMode(mode))
   watch(plantDay, day => mapStrategy?.setPlantDay(day))
   watch(() => mapStore.settings.seasons, value => mapStrategy?.setSeasons(value ?? true))
+  watch(() => mapStore.settings.hillshade, value => mapStrategy?.setHillshade(value ?? true))
   watch(
     () => powerStore.saver === 'extreme',
     value => mapStrategy?.setRoadsOnly(value),

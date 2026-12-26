@@ -123,7 +123,7 @@ private object Ressel : OptionalMapEngine {
             ready(host.engine)
         }
         LaunchedEffect(host, host.opened, drew) {
-            if (!host.opened || host.isShown) return@LaunchedEffect
+            if (!host.opened || host.tookOver) return@LaunchedEffect
             when (drew) {
                 Drew.Nothing -> delay(GROUND_WAIT_MS)
                 Drew.Frame -> delay(FRAME_WAIT_MS)
@@ -132,7 +132,7 @@ private object Ressel : OptionalMapEngine {
             if (broken) return@LaunchedEffect
             Log.i(TAG, "taking over, drew $drew")
             LaunchTiming.mark("map shows")
-            host.isShown = true
+            host.tookOver = true
             shown(host.engine)
         }
 
@@ -263,7 +263,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
     /** Whether the engine has something to draw on; it opens only then. */
     var hasSurface by mutableStateOf(false)
         private set
-    var isShown = false
+    var tookOver = false
     /** Whether no other map lies underneath to take the touches while this one opens. */
     private val alone = state.engine == null && state.map == null
     private var dressed: Look? = null
@@ -321,7 +321,7 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN && (drawing || alone)) LaunchTiming.mark("first touch")
         // The library keeps touches that come before it is open.
-        if (!drawing) return alone && !isShown && super.dispatchTouchEvent(event)
+        if (!drawing) return alone && !tookOver && super.dispatchTouchEvent(event)
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             val mouse = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
             state.placement = placementModeFor(mouse)

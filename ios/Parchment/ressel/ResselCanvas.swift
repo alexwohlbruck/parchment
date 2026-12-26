@@ -271,7 +271,7 @@ struct ResselCanvas: UIViewRepresentable {
             let look = Look(theme: canvas.basemap.variant.mapStyle, dark: canvas.basemap.variant.flavor == .dark,
                             terrain: canvas.terrain, shadows: canvas.layers.shadows != .off)
             let ground = ResselDrawing.ground(canvas.basemap, buildings: canvas.layers.buildings3d)
-            let parts = ResselDrawing.parts(canvas.layers, objects: MapObjects.shown(objects3d: canvas.objects, basemap: canvas.basemap.variant.basemap), network: canvas.transitNetwork.enabled)
+            let parts = ResselDrawing.parts(canvas.layers, objects: MapObjects.shown(objects3d: canvas.objects, basemap: canvas.basemap.variant.basemap), roads: canvas.basemap.variant.hdRoads, network: canvas.transitNetwork.enabled)
             let transit = canvas.transitNetwork
             view.whenOpen { [weak self] map in
                 self?.show(parts: parts, on: map)

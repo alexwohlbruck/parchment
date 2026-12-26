@@ -78,7 +78,7 @@ nonisolated enum ResselDrawing {
     }
 
     /// Which names, buildings and trees show (`ressel-strategy.ts`).
-    static func parts(_ layers: MapLayerState, objects: Bool, network: Bool) -> String {
+    static func parts(_ layers: MapLayerState, objects: Bool, roads: Bool, network: Bool) -> String {
         func isOn(_ group: String) -> Bool { layers.labels[group] ?? true }
         var names: [String: Bool] = [:]
         for name in ["places", "nature"] { names[name] = isOn("placeLabels") }
@@ -87,7 +87,7 @@ nonisolated enum ResselDrawing {
         names["airports"] = isOn("transit")
         // The network draws its own stops.
         names["transport"] = isOn("transit") && !network
-        return json(["buildings": layers.buildings3d, "facades": layers.buildings3d, "landmarks": layers.buildings3d, "trees": objects,
+        return json(["roads": roads, "buildings": layers.buildings3d, "facades": layers.buildings3d, "landmarks": layers.buildings3d, "trees": objects,
                      "names": names] as [String: Any])
     }
 

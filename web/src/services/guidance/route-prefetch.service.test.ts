@@ -16,20 +16,29 @@ afterEach(() => vi.unstubAllGlobals())
 describe('tiles ahead on Ressel', () => {
   const setUp = () => {
     const fetchTiles = vi.fn((..._: any[]) => Promise.resolve())
-    const map = { engine: { fetchTiles }, getZoom: () => 16.7 } as unknown as ResselMapFacade
-    return { fetchTiles, map, prefetch: createResselRoutePrefetch(map) }
+    // As many tiles as a wide strip needs: 1000 m is too many.
+    const tilesFor = vi.fn(({ area }: any) => ({ total: area.metres / 4 }))
+    const map = { engine: { fetchTiles, tilesFor }, getZoom: () => 16.7 } as unknown as ResselMapFacade
+    return { fetchTiles, tilesFor, map, prefetch: createResselRoutePrefetch(map) }
   }
   const northOf = (call: any[]) => call[0].area.along.map((p: { lat: number }) => Math.round((p.lat - 35) * 111.32 * 10) / 10)
 
-  it('asks for the road ahead at a whole zoom, and for more halfway', () => {
+  it('asks for the road ahead at the zooms it draws from, and for more halfway', () => {
     const { fetchTiles, prefetch } = setUp()
     prefetch.update(route, 500, 'driving')
     prefetch.update(route, 2400, 'driving')
     expect(fetchTiles).toHaveBeenCalledTimes(1)
-    expect(fetchTiles.mock.calls[0][0]).toMatchObject({ zooms: [16, 16], area: { metres: 250 } })
+    expect(fetchTiles.mock.calls[0][0]).toMatchObject({ zooms: [16, 17], limit: 200, area: { metres: 750 } })
     expect(northOf(fetchTiles.mock.calls[0])).toEqual([0.5, 1, 2, 3, 4, 4.5])
     prefetch.update(route, 2600, 'driving')
     expect(northOf(fetchTiles.mock.calls[1])).toEqual([4.5, 5, 6, 6.6])
+  })
+
+  it('asks for the narrowest strip where every one is too many', () => {
+    const { fetchTiles, tilesFor, prefetch } = setUp()
+    tilesFor.mockReturnValue({ total: 900 })
+    prefetch.update(route, 0, 'driving')
+    expect(fetchTiles.mock.calls[0][0]).toMatchObject({ limit: 200, area: { metres: 250 } })
   })
 
   it('stops at the end of the route', () => {

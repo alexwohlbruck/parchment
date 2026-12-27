@@ -10,9 +10,11 @@ const AHEAD_METERS: Record<string, number> = { driving: 8000, cycling: 3000, wal
 const REACH_METERS = 500
 const MAX_TILES_PER_BURST = 150
 const CONCURRENT = 6
-/** Ressel fetches at most 200 tiles at a time, and keeps 300 on a phone. */
+/** Ressel keeps 300 tiles on a phone; more at a time would push out the nearest. */
+const RESSEL_MAX_TILES = 200
 const RESSEL_AHEAD_METERS: Record<string, number> = { ...AHEAD_METERS, driving: 4000 }
-const RESSEL_REACH_METERS = 250
+/** The tilted view shows far to the sides, so the widest strip that stays within the limit. */
+const RESSEL_REACH_METERS = [1000, 750, 500, 250]
 
 interface TileSource {
   template: string
@@ -130,16 +132,19 @@ export function createResselRoutePrefetch(map: Pick<ResselMapFacade, 'engine' | 
   let abort = new AbortController()
   return keepAhead(RESSEL_AHEAD_METERS, {
     fetch(route, from, to) {
-      if (!map.engine) return false
-      if (from >= route.length) return true
-      // A whole zoom: a fraction brings every tile of the next one as well.
+      const { engine } = map
+      if (!engine) return false
+      if (from >= route.length || !engine.fetchTiles || !engine.tilesFor) return true
+      const along = pathBetween(route, from, to)
+      // Between two whole zooms it draws from the tiles of both.
       const zoom = Math.floor(map.getZoom())
-      map.engine
-        .fetchTiles?.(
-          { area: { along: pathBetween(route, from, to), metres: RESSEL_REACH_METERS }, zooms: [zoom, zoom] },
-          { signal: abort.signal },
-        )
-        .catch(() => {})
+      const strips = RESSEL_REACH_METERS.map(metres => ({
+        area: { along, metres },
+        zooms: [zoom, zoom + 1] as [number, number],
+        limit: RESSEL_MAX_TILES,
+      }))
+      const strip = strips.find(options => engine.tilesFor!(options).total <= RESSEL_MAX_TILES) ?? strips.at(-1)!
+      engine.fetchTiles(strip, { signal: abort.signal }).catch(() => {})
       return true
     },
     stop() {

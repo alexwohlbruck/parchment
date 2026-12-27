@@ -8,6 +8,8 @@ const AHEAD_METERS: Record<string, number> = { driving: 8000, cycling: 3000, wal
 const REACH_METERS = 500
 const MAX_TILES_PER_BURST = 150
 const CONCURRENT = 6
+/** A camera still flying in to the traveller changes its zoom by more between two positions. */
+const SETTLED_ZOOM_CHANGE = 0.05
 
 interface TileSource {
   template: string
@@ -45,6 +47,7 @@ export function createRoutePrefetch(map: MaplibreMap) {
   let running = 0
   let coveredTo = -Infinity
   let coveredRoute: MeasuredLine | null = null
+  let lastZoom = NaN
   let abort = new AbortController()
 
   function pump() {
@@ -61,16 +64,20 @@ export function createRoutePrefetch(map: MaplibreMap) {
   }
 
   return {
-    /** Tops the fetched stretch up once the traveller is halfway through it. */
+    /** Tops the fetched stretch up once the traveller is halfway through it and the camera has found its zoom. */
     update(route: MeasuredLine, s: number, mode: string) {
       const ahead = AHEAD_METERS[mode] ?? AHEAD_METERS.driving
       if (route !== coveredRoute) coveredTo = -Infinity
       if (s + ahead / 2 < coveredTo) return
       if (!navigator.onLine || saveData() || document.visibilityState === 'hidden') return
+      const exactZoom = map.getZoom()
+      const settled = Math.abs(exactZoom - lastZoom) < SETTLED_ZOOM_CHANGE
+      lastZoom = exactZoom
+      if (!settled) return
       const from = Math.max(s, coveredTo)
       coveredRoute = route
       coveredTo = s + ahead
-      const zoom = Math.floor(map.getZoom())
+      const zoom = Math.floor(exactZoom)
       const urls: string[] = []
       for (const source of tileSources(map)) {
         if (zoom < source.minzoom) continue
@@ -92,6 +99,7 @@ export function createRoutePrefetch(map: MaplibreMap) {
       fetched.clear()
       coveredTo = -Infinity
       coveredRoute = null
+      lastZoom = NaN
     },
   }
 }

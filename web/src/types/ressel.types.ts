@@ -353,6 +353,11 @@ export interface ResselMap {
   readonly indoor?: ResselIndoor
   /** Absent in older modules. */
   sources?(): ResselSource[]
+  /** Fetches tiles before the map needs them; rejects when `signal` ends it. Absent in older modules. */
+  fetchTiles?(
+    options: { area: { along: ResselPosition[]; metres: number }; zooms: [least: number, most: number] },
+    more?: { signal?: AbortSignal },
+  ): Promise<unknown>
   /** The layer for riding, off at first. Absent in older modules. */
   readonly bicycles?: ResselBicycles
   /** What is drawn at a point, topmost first, or anywhere in a box. Absent in older modules. */

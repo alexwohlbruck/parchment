@@ -1,6 +1,8 @@
 import type { Map as MaplibreMap } from 'maplibre-gl'
 import { routeTiles, tileUrl } from '@/lib/guidance/route-tiles'
-import type { MeasuredLine } from '@/lib/guidance/nav-route'
+import { pointAt, type MeasuredLine } from '@/lib/guidance/nav-route'
+import type { ResselMapFacade } from '@/services/map/strategies/ressel-map-facade'
+import type { ResselPosition } from '@/types/ressel.types'
 
 /** How far ahead of the traveller tiles are fetched, by how fast the mode covers ground; metres. */
 const AHEAD_METERS: Record<string, number> = { driving: 8000, cycling: 3000, walking: 1200 }
@@ -8,6 +10,9 @@ const AHEAD_METERS: Record<string, number> = { driving: 8000, cycling: 3000, wal
 const REACH_METERS = 500
 const MAX_TILES_PER_BURST = 150
 const CONCURRENT = 6
+/** Ressel fetches at most 200 tiles at a time, and keeps 300 on a phone. */
+const RESSEL_AHEAD_METERS: Record<string, number> = { ...AHEAD_METERS, driving: 4000 }
+const RESSEL_REACH_METERS = 250
 
 interface TileSource {
   template: string
@@ -34,6 +39,34 @@ function tileSources(map: MaplibreMap): TileSource[] {
 
 const saveData = () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
 
+interface StretchFetcher {
+  /** False when the map cannot fetch yet. */
+  fetch(route: MeasuredLine, from: number, to: number): boolean
+  stop(): void
+}
+
+/** Keeps a stretch of the road ahead fetched, topped up once the traveller is halfway through it. */
+function keepAhead(aheadMeters: Record<string, number>, fetcher: StretchFetcher) {
+  let coveredTo = -Infinity
+  let coveredRoute: MeasuredLine | null = null
+  return {
+    update(route: MeasuredLine, s: number, mode: string) {
+      const ahead = aheadMeters[mode] ?? aheadMeters.driving
+      if (route !== coveredRoute) coveredTo = -Infinity
+      if (s + ahead / 2 < coveredTo) return
+      if (!navigator.onLine || saveData() || document.visibilityState === 'hidden') return
+      if (!fetcher.fetch(route, Math.max(s, coveredTo), s + ahead)) return
+      coveredRoute = route
+      coveredTo = s + ahead
+    },
+    stop() {
+      fetcher.stop()
+      coveredTo = -Infinity
+      coveredRoute = null
+    },
+  }
+}
+
 /**
  * Fetches the map tiles along the road ahead in one burst, so the cellular radio wakes once for a long stretch
  * instead of every time the view crosses a tile edge. The tiles land in the browser's and the service worker's
@@ -43,8 +76,6 @@ export function createRoutePrefetch(map: MaplibreMap) {
   const fetched = new Set<string>()
   let queue: string[] = []
   let running = 0
-  let coveredTo = -Infinity
-  let coveredRoute: MeasuredLine | null = null
   let abort = new AbortController()
 
   function pump() {
@@ -60,21 +91,13 @@ export function createRoutePrefetch(map: MaplibreMap) {
     }
   }
 
-  return {
-    /** Tops the fetched stretch up once the traveller is halfway through it. */
-    update(route: MeasuredLine, s: number, mode: string) {
-      const ahead = AHEAD_METERS[mode] ?? AHEAD_METERS.driving
-      if (route !== coveredRoute) coveredTo = -Infinity
-      if (s + ahead / 2 < coveredTo) return
-      if (!navigator.onLine || saveData() || document.visibilityState === 'hidden') return
-      const from = Math.max(s, coveredTo)
-      coveredRoute = route
-      coveredTo = s + ahead
+  return keepAhead(AHEAD_METERS, {
+    fetch(route, from, to) {
       const zoom = Math.floor(map.getZoom())
       const urls: string[] = []
       for (const source of tileSources(map)) {
         if (zoom < source.minzoom) continue
-        for (const tile of routeTiles(route, from, coveredTo, Math.min(zoom, source.maxzoom), REACH_METERS)) {
+        for (const tile of routeTiles(route, from, to, Math.min(zoom, source.maxzoom), REACH_METERS)) {
           const url = tileUrl(source.template, tile)
           if (!url || fetched.has(url)) continue
           fetched.add(url)
@@ -84,14 +107,44 @@ export function createRoutePrefetch(map: MaplibreMap) {
       queue.push(...urls.slice(0, MAX_TILES_PER_BURST))
       for (const dropped of urls.slice(MAX_TILES_PER_BURST)) fetched.delete(dropped)
       pump()
+      return true
     },
     stop() {
       abort.abort()
       abort = new AbortController()
       queue = []
       fetched.clear()
-      coveredTo = -Infinity
-      coveredRoute = null
     },
-  }
+  })
+}
+
+/** The route's own points between two distances along it, with both ends. */
+function pathBetween(route: MeasuredLine, from: number, to: number): ResselPosition[] {
+  const end = Math.min(to, route.length)
+  const between = route.points.filter((_, i) => route.cumulative[i] > from && route.cumulative[i] < end)
+  return [pointAt(route, from), ...between, pointAt(route, end)].map(({ lng, lat }) => ({ lon: lng, lat }))
+}
+
+/** The same on Ressel, which knows its own tiles and keeps them where it looks first. */
+export function createResselRoutePrefetch(map: Pick<ResselMapFacade, 'engine' | 'getZoom'>) {
+  let abort = new AbortController()
+  return keepAhead(RESSEL_AHEAD_METERS, {
+    fetch(route, from, to) {
+      if (!map.engine) return false
+      if (from >= route.length) return true
+      // A whole zoom: a fraction brings every tile of the next one as well.
+      const zoom = Math.floor(map.getZoom())
+      map.engine
+        .fetchTiles?.(
+          { area: { along: pathBetween(route, from, to), metres: RESSEL_REACH_METERS }, zooms: [zoom, zoom] },
+          { signal: abort.signal },
+        )
+        .catch(() => {})
+      return true
+    },
+    stop() {
+      abort.abort()
+      abort = new AbortController()
+    },
+  })
 }

@@ -566,7 +566,7 @@ describe('ResselStrategy', () => {
     const map = create(engine.module).mapInstance
     await vi.advanceTimersByTimeAsync(0)
     const heardOf: [string, unknown][] = []
-    for (const type of ['dragstart', 'moveend', 'dragend']) map.on(type, (event: unknown) => heardOf.push([type, event]))
+    for (const type of ['dragstart', 'moveend', 'dragend', 'rotateend']) map.on(type, (event: unknown) => heardOf.push([type, event]))
 
     map.jumpTo({ zoom: 15 }, { followFrame: true })
     engine.turn(0, 'app')
@@ -577,6 +577,7 @@ describe('ResselStrategy', () => {
       ['dragstart', { originalEvent: true }],
       ['moveend', { originalEvent: true }],
       ['dragend', { originalEvent: true }],
+      ['rotateend', { originalEvent: true }],
     ])
   })
 

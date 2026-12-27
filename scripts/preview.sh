@@ -185,7 +185,7 @@ CREATE SERVER parchment_base FOREIGN DATA WRAPPER postgres_fdw
   OPTIONS (host '127.0.0.1', port '5432', dbname '$BASE_DB');
 CREATE USER MAPPING FOR CURRENT_USER SERVER parchment_base
   OPTIONS (user '$PGUSER', password '$pw');
-DROP TABLE IF EXISTS sessions, device_wrap_secrets;
+DROP TABLE IF EXISTS sessions, device_wrap_secrets CASCADE;
 IMPORT FOREIGN SCHEMA public LIMIT TO (sessions, device_wrap_secrets)
   FROM SERVER parchment_base INTO public OPTIONS (import_default 'true');
 SQL

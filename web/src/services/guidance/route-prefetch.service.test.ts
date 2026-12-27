@@ -18,8 +18,12 @@ describe('tiles ahead on Ressel', () => {
     const fetchTiles = vi.fn((..._: any[]) => Promise.resolve())
     // As many tiles as a wide strip needs: 1000 m is too many.
     const tilesFor = vi.fn(({ area }: any) => ({ total: area.metres / 4 }))
-    const map = { engine: { fetchTiles, tilesFor }, getZoom: () => 16.7 } as unknown as ResselMapFacade
-    return { fetchTiles, tilesFor, map, prefetch: createResselRoutePrefetch(map) }
+    const getZoom = vi.fn(() => 16.7)
+    const map = { engine: { fetchTiles, tilesFor }, getZoom } as unknown as ResselMapFacade
+    const prefetch = createResselRoutePrefetch(map)
+    // The first position only tells where the camera is.
+    prefetch.update(route, 0, 'driving')
+    return { fetchTiles, tilesFor, getZoom, map, prefetch }
   }
   const northOf = (call: any[]) => call[0].area.along.map((p: { lat: number }) => Math.round((p.lat - 35) * 111.32 * 10) / 10)
 
@@ -32,6 +36,18 @@ describe('tiles ahead on Ressel', () => {
     expect(northOf(fetchTiles.mock.calls[0])).toEqual([0.5, 1, 2, 3, 4, 4.5])
     prefetch.update(route, 2600, 'driving')
     expect(northOf(fetchTiles.mock.calls[1])).toEqual([4.5, 5, 6, 6.6])
+  })
+
+  it('waits until the camera has flown in', () => {
+    const { fetchTiles, getZoom, prefetch } = setUp()
+    for (const zoom of [9.2, 13.8, 15.1]) {
+      getZoom.mockReturnValue(zoom)
+      prefetch.update(route, 0, 'driving')
+    }
+    expect(fetchTiles).not.toHaveBeenCalled()
+    getZoom.mockReturnValue(15.12)
+    prefetch.update(route, 0, 'driving')
+    expect(fetchTiles.mock.calls[0][0]).toMatchObject({ zooms: [15, 16] })
   })
 
   it('asks for the narrowest strip where every one is too many', () => {

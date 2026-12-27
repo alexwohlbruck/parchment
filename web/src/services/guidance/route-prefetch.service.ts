@@ -15,6 +15,8 @@ const RESSEL_MAX_TILES = 200
 const RESSEL_AHEAD_METERS: Record<string, number> = { ...AHEAD_METERS, driving: 4000 }
 /** The tilted view shows far to the sides, so the widest strip that stays within the limit. */
 const RESSEL_REACH_METERS = [1000, 750, 500, 250]
+/** A camera still flying in to the traveller changes its zoom by more between two positions. */
+const SETTLED_ZOOM_CHANGE = 0.05
 
 interface TileSource {
   template: string
@@ -130,14 +132,18 @@ function pathBetween(route: MeasuredLine, from: number, to: number): ResselPosit
 /** The same on Ressel, which knows its own tiles and keeps them where it looks first. */
 export function createResselRoutePrefetch(map: Pick<ResselMapFacade, 'engine' | 'getZoom'>) {
   let abort = new AbortController()
+  let lastZoom = NaN
   return keepAhead(RESSEL_AHEAD_METERS, {
     fetch(route, from, to) {
       const { engine } = map
-      if (!engine) return false
+      const exact = map.getZoom()
+      const settled = Math.abs(exact - lastZoom) < SETTLED_ZOOM_CHANGE
+      lastZoom = exact
+      if (!engine || !settled) return false
       if (from >= route.length || !engine.fetchTiles || !engine.tilesFor) return true
       const along = pathBetween(route, from, to)
       // Between two whole zooms it draws from the tiles of both.
-      const zoom = Math.floor(map.getZoom())
+      const zoom = Math.floor(exact)
       const strips = RESSEL_REACH_METERS.map(metres => ({
         area: { along, metres },
         zooms: [zoom, zoom + 1] as [number, number],
@@ -150,6 +156,7 @@ export function createResselRoutePrefetch(map: Pick<ResselMapFacade, 'engine' | 
     stop() {
       abort.abort()
       abort = new AbortController()
+      lastZoom = NaN
     },
   })
 }

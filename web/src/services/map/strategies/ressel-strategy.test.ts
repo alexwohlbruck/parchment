@@ -251,6 +251,7 @@ describe('ResselStrategy', () => {
     strategy.setPoiLabels(false)
     strategy.setRoadLabels(true)
     strategy.setMap3dObjects(false)
+    strategy.setHillshade(false)
     strategy.setShadowMode(ShadowMode.OFF)
     strategy.setMap3dTerrain(false)
     strategy.setMapProjection(MapProjection.MERCATOR)
@@ -262,7 +263,7 @@ describe('ResselStrategy', () => {
       dark: false,
       terrain: false,
       shape: 'flat',
-      show: { trees: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
+      show: { trees: false, shading: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
     }))
   })
 
@@ -565,7 +566,7 @@ describe('ResselStrategy', () => {
     const map = create(engine.module).mapInstance
     await vi.advanceTimersByTimeAsync(0)
     const heardOf: [string, unknown][] = []
-    for (const type of ['dragstart', 'moveend', 'dragend']) map.on(type, (event: unknown) => heardOf.push([type, event]))
+    for (const type of ['dragstart', 'moveend', 'dragend', 'rotateend']) map.on(type, (event: unknown) => heardOf.push([type, event]))
 
     map.jumpTo({ zoom: 15 }, { followFrame: true })
     engine.turn(0, 'app')
@@ -576,6 +577,7 @@ describe('ResselStrategy', () => {
       ['dragstart', { originalEvent: true }],
       ['moveend', { originalEvent: true }],
       ['dragend', { originalEvent: true }],
+      ['rotateend', { originalEvent: true }],
     ])
   })
 

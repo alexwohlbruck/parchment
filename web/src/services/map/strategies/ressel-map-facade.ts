@@ -165,7 +165,7 @@ export class ResselMapFacade {
         this.moving = false
         this.emit('moveend', cause === 'person' ? PERSON : this.jumpData)
         if (cause === 'person') this.emit('dragend', PERSON)
-        if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend')
+        if (cause === 'person' && camera.bearing !== this.bearingAtStart) this.emit('rotateend', PERSON)
       })
       engine.on('settled', () => this.emit('idle'))
       engine.on('frame', () => this.emit('render'))

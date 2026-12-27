@@ -1,43 +1,90 @@
 // What a saved area holds for the Ressel engine: the few tile sets it has to itself, and
 // where to find the rest, which the area holds already under the basemap's own addresses.
 
+import { ABORIGINAL_LANDS_TILES } from '@/lib/map-style/aboriginal-lands'
+import { CYCLING_WAYS_TILES } from '@/lib/map-style/cycling-layers'
+import * as detail from '@/lib/map-style/detail-layers'
+import { FIXTURE_TILES } from '@/lib/map-style/fixture-layers'
+import { NEIGHBOURHOOD_TILES } from '@/lib/map-style/neighbourhood-labels'
+import { ROAD_GLYPH_TILES, ROAD_MARKING_TILES, ROAD_SURFACE_TILES } from '@/lib/map-style/road-markings'
+import { SKI_TILES } from '@/lib/map-style/ski-layers'
 import { buildTileUrl, detailTileUrl } from '@/lib/map-style/tile-urls'
-import { DETAIL_TILES } from '@/lib/map-style/detail-layers'
+import { TRACK_TILES } from '@/lib/map-style/track-layers'
 import type { OfflineSource } from '@/types/offline.types'
+import type { ResselSource } from '@/types/ressel.types'
 
 const DETAIL_ZOOMS = { from: 9, to: 16 }
 
+/** What the server puts into the detail tile. */
+const IN_DETAIL = new Set([
+  detail.BUILDING_3D_TILES, detail.PARKING_TILES, detail.TREE_TILES, detail.TREE_ROW_TILES, detail.WOOD_TILES,
+  detail.COASTER_TRACK_TILES, detail.PITCH_TILES, detail.OBJECT_LINE_TILES, detail.OBJECT_AREA_TILES, detail.GOLF_TILES,
+  detail.BRIDGE_DECK_TILES, detail.CAMPUS_TILES, detail.CAMPUS_AREA_TILES, CYCLING_WAYS_TILES, FIXTURE_TILES,
+  ROAD_GLYPH_TILES, ROAD_MARKING_TILES, ROAD_SURFACE_TILES, SKI_TILES, TRACK_TILES,
+])
+
+/** Tile sets the basemap saves whole under an address of its own, and what is in them. */
+const BESIDE: Record<string, string[]> = {
+  basemap: ['basemap'],
+  [detail.LANDMARK_TILES]: [detail.LANDMARK_TILES],
+  [NEIGHBOURHOOD_TILES]: [NEIGHBOURHOOD_TILES],
+  [ABORIGINAL_LANDS_TILES]: ['aboriginal_land_areas', 'aboriginal_land_labels'],
+}
+
+interface TileSet { name: string; minzoom: number; maxzoom: number; gentle?: boolean }
+
 /** The engine's own tile sets, by their path on the tile server. */
-const OWN_SETS: { name: string; minzoom: number; maxzoom: number; gentle?: boolean }[] = [
+const OWN_SETS: TileSet[] = [
   { name: 'land_cover', minzoom: 0, maxzoom: 8 },
+  { name: 'stairs', minzoom: 14, maxzoom: 14 },
   { name: 'osm_roads', minzoom: 15, maxzoom: 15 },
   // Most of these thousands of tiles are empty.
   { name: 'street_furniture,sport_pitches', minzoom: 17, maxzoom: 17, gentle: true },
 ]
 
-/** `tileRoot` has no trailing slash. The addresses are the ones the engine asks for. */
-export function resselSources(tileRoot: string): OfflineSource[] {
-  return OWN_SETS.map(({ name, ...rest }) => ({ kind: 'vector', tiles: [`${tileRoot}/${name}/{z}/{x}/{y}`], ...rest }))
+const isOwn = (name: string) => OWN_SETS.some(set => set.name === name)
+const besideWith = (layer: string) => Object.keys(BESIDE).find(set => BESIDE[set].includes(layer))
+
+/** Sets a newer engine draws from that nothing here knows of. */
+function unknownSets(drawn: readonly ResselSource[]): TileSet[] {
+  const known = (layer: string, maxZoom: number) => !!besideWith(layer) || isOwn(layer) || (IN_DETAIL.has(layer) && maxZoom <= DETAIL_ZOOMS.to)
+  return drawn
+    .filter(({ name, part, maxZoom }) => part !== 'terrain' && part !== 'laid' && !isOwn(name) && !name.split(',').every(layer => known(layer, maxZoom)))
+    .map(({ name, minZoom, maxZoom }) => ({ name, minzoom: minZoom, maxzoom: maxZoom, gentle: maxZoom > DETAIL_ZOOMS.to }))
+}
+
+/** `tileRoot` has no trailing slash; `drawn` is what a running engine draws from. The addresses are the ones it asks for. */
+export function resselSources(tileRoot: string, drawn: readonly ResselSource[] = []): OfflineSource[] {
+  return [...OWN_SETS, ...unknownSets(drawn)].map(({ name, ...rest }) => ({ kind: 'vector', tiles: [`${tileRoot}/${name}/{z}/{x}/{y}`], ...rest }))
 }
 
 export interface SavedTile {
+  /** The first of these that is saved. */
   urls: string[]
   /** The layers to keep of a tile that holds more than was asked for. */
   layers?: string[]
 }
 
-/** Where an area saved the tile the engine asks for as `url`, when not under that address. */
-export function savedTileFor(tileRoot: string, url: string): SavedTile | null {
-  if (!url.startsWith(`${tileRoot}/`)) return null
+/** Where an area saved the parts of the tile the engine asks for as `url`, when not under that address. */
+export function savedTileFor(tileRoot: string, url: string): SavedTile[] {
+  if (!url.startsWith(`${tileRoot}/`)) return []
   const [, name, z, x, y] = url.slice(tileRoot.length + 1).match(/^([^/?]+)\/(\d+)\/(\d+)\/(\d+)$/) ?? []
-  if (!name || OWN_SETS.some(set => set.name === name)) return null
+  if (!name || isOwn(name)) return []
   const at = (template: string) => template.replace('{z}', z).replace('{x}', x).replace('{y}', y)
-  if (name === 'basemap' || name === 'landmarks') return { urls: [at(buildTileUrl(tileRoot, name))] }
-  if (+z < DETAIL_ZOOMS.from || +z > DETAIL_ZOOMS.to) return null
-  return {
-    urls: [false, true].map(decks => at(detailTileUrl(tileRoot, DETAIL_TILES, decks))),
-    layers: name.split(','),
+
+  const whole = new Set<string>()
+  const layers: string[] = []
+  for (const layer of name.split(',')) {
+    const beside = besideWith(layer)
+    if (beside) whole.add(buildTileUrl(tileRoot, beside))
+    else if (isOwn(layer)) whole.add(`${tileRoot}/${layer}/{z}/{x}/{y}`)
+    else layers.push(layer)
   }
+  const parts: SavedTile[] = [...whole].map(template => ({ urls: [at(template)] }))
+  if (layers.length && +z >= DETAIL_ZOOMS.from && +z <= DETAIL_ZOOMS.to) {
+    parts.push({ urls: [false, true].map(decks => at(detailTileUrl(tileRoot, detail.DETAIL_TILES, decks))), layers })
+  }
+  return parts
 }
 
 const LAYER_FIELD = 3

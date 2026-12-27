@@ -66,7 +66,7 @@ export type ResselNameGroup =
 export interface ResselLook {
   theme: string
   dark: boolean
-  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shadows', boolean>> & {
+  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shading' | 'shadows', boolean>> & {
     names?: Partial<Record<ResselNameGroup, boolean>>
   }
   terrain?: boolean
@@ -313,6 +313,14 @@ export interface ResselIndoor {
   on(event: 'change', listener: (state: ResselIndoorState) => void): () => void
 }
 
+/** A set of tiles the engine draws from; `name` is its path on the tile server. */
+export interface ResselSource {
+  name: string
+  part: 'map' | 'buildings' | 'terrain' | 'streets' | 'objects' | 'laid'
+  minZoom: number
+  maxZoom: number
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -337,6 +345,8 @@ export interface ResselMap {
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
   /** Floors of terminals, stations and malls. Absent in older modules. */
   readonly indoor?: ResselIndoor
+  /** Absent in older modules. */
+  sources?(): ResselSource[]
   /** The layer for riding, off at first. Absent in older modules. */
   readonly bicycles?: ResselBicycles
   /** What is drawn at a point, topmost first, or anywhere in a box. Absent in older modules. */

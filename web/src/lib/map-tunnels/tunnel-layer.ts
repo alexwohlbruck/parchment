@@ -27,7 +27,7 @@ import { TUNNEL_MIN_ZOOM } from './flat-tunnels'
 import { FINE_TERRAIN_MAXZOOM } from '@/lib/map-style/terrain'
 import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { readCutTile } from './cut-tile'
-import { bedCarving, type ServedBed } from '@/lib/map-terrain/road-beds'
+import { bedCarvings, type ServedBed } from '@/lib/map-terrain/road-beds'
 import { HEADWALL as HEADWALL_DEPTH, KERB, MARGIN, headwallFrame, joinHeadwalls, portalMesh, truncate, type BoreKind, type Headwall, type ServedCut } from './portal-mesh'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
 
@@ -297,8 +297,9 @@ export class TunnelLayer {
     this.built = read
     if (!close) this.origin = [center.x, center.y]
     const mesh = emptyBuilt()
-    // Filled first, so a cut opening off a road bed is carved into it.
-    for (const bed of beds) mesh.footprints.set(bed.key, bedCarving(bed))
+    // Beds before tunnel cuts, so a cut opening off a bed is carved into it; every bed's cut before any bed's fill, so the higher floor holds where beds overlap.
+    const carvings = beds.map(bed => [bed.key, bedCarvings(bed)] as const)
+    for (const fill of [false, true]) for (const [key, fs] of carvings) for (const f of fs) if (f.fill === fill) mesh.footprints.set(`${key}|${fill ? 'fill' : 'cut'}`, f)
     if (!cuts.length) return mesh
 
     const exaggeration = this.map.getTerrain?.()?.exaggeration ?? 1

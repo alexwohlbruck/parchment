@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.31.8] - 2026-12-29
+
+### Fixed
+
+* Web: switching the map engine no longer fills up memory until the page is reloaded.
+
 ## [0.31.7] - 2026-12-28
 
 ### Fixed

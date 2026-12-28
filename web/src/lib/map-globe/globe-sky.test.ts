@@ -212,4 +212,15 @@ describe('GlobeSky', () => {
     expect(calls.uniform3fv).toHaveBeenCalledWith('u_moon', moonPosition(chosen))
     sky.onRemove(host, gl)
   })
+
+  it('stops its clock for an owner whose map closes without telling it', () => {
+    vi.useFakeTimers()
+    const { gl } = context()
+    const sky = new GlobeSky(() => false)
+    sky.onAdd(map(), gl)
+    expect(vi.getTimerCount()).toBe(1)
+    sky.detach()
+    expect(vi.getTimerCount()).toBe(0)
+    vi.useRealTimers()
+  })
 })

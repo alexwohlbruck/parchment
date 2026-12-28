@@ -475,7 +475,9 @@ export class MaplibreStrategy extends MapStrategy {
       this.elevateLines()
     })
     this.mapInstance.on('style.load', () => {
-      this.mapInstance.addLayer(new GlobeSky(() => this.currentBasemap !== 'standard', () => this.currentBasemap === 'standard' && themeEngraved(this.options.mapStyle), mapTime))
+      this.sky?.detach()
+      this.sky = new GlobeSky(() => this.currentBasemap !== 'standard', () => this.currentBasemap === 'standard' && themeEngraved(this.options.mapStyle), mapTime)
+      this.mapInstance.addLayer(this.sky)
       // The old decks' labels are not this style's to leave out.
       this.bridgeLabelKey = null
       this.groundPaint.clear()
@@ -493,19 +495,13 @@ export class MaplibreStrategy extends MapStrategy {
       // A style swap drops custom layers with it, and rebuilds the flat form's
       // visibility from the stylesheet. A dropped layer must stop casting too:
       // its buffers went with the old style.
-      if (this.objectLayer) {
-        shadowCasters.delete(this.objectLayer)
-        this.objectLayer.detach(this.mapInstance)
-      }
+      this.stopCasting()
       this.objectLayer = null
       void this.applyMapObjects()
       // The new style has its own building filters and no landmark layer.
-      if (this.landmarkLayer) shadowCasters.delete(this.landmarkLayer)
       this.landmarkLayer = null
-      if (this.deckLayer) shadowCasters.delete(this.deckLayer)
       this.deckLayer = null
       this.mutedBridges.clear()
-      if (this.tunnelLayer) shadowCasters.delete(this.tunnelLayer)
       this.tunnelLayer = null
       this.mutedTunnels.clear()
       this.tunnelChecked.clear()
@@ -712,6 +708,8 @@ export class MaplibreStrategy extends MapStrategy {
    * The layer loads its own models, lazily and per landmark, so turning it on
    * costs nothing until one is in view.
    */
+  private sky: GlobeSky | null = null
+
   /** The style whose landmarks wait for its first tiles; see the `style.load` handler. */
   private landmarksAfterTiles: unknown = null
 
@@ -1862,7 +1860,15 @@ export class MaplibreStrategy extends MapStrategy {
     this.geolocateControl.trigger()
   }
 
+  /** Neither a style swap nor closing the map tells custom layers; what is left of them here would keep the whole map. */
+  private stopCasting() {
+    for (const layer of [this.objectLayer, this.landmarkLayer, this.deckLayer, this.tunnelLayer]) if (layer) shadowCasters.delete(layer)
+    this.objectLayer?.detach(this.mapInstance)
+  }
+
   destroy() {
+    this.stopCasting()
+    this.sky?.detach()
     this.poiElevation?.detach()
     this.bridgeLabels?.detach()
     this.golfPins?.detach()

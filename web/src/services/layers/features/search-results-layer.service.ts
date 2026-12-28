@@ -28,7 +28,7 @@ import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 export function useSearchResultsLayerService() {
   // State tracking
   let searchResultsVueMarkers = new Map<string, any>()
-  let searchResultsReactivityInitialized = false
+  const stopReactivity: (() => void)[] = []
   let searchResultsSourceInitialized = false
 
   function createSearchResultsLayer(look: BasemapPoiLook | null = null): Layer {
@@ -126,12 +126,12 @@ export function useSearchResultsLayerService() {
   }
 
   function initializeSearchResultsReactivity(mapStrategy: MapStrategy) {
-    if (!mapStrategy || searchResultsReactivityInitialized) return
+    if (!mapStrategy || stopReactivity.length) return
 
     // Watch for search results changes and update the layer
     const searchStore = useSearchStore()
 
-    watch(
+    stopReactivity.push(watch(
       () => searchStore.filteredSearchResults,
       newResults => {
         updateSearchResultsData(
@@ -141,9 +141,9 @@ export function useSearchResultsLayerService() {
         )
       },
       { deep: true },
-    )
+    ))
 
-    watch(
+    stopReactivity.push(watch(
       () => searchStore.hoveredPlaceId,
       newHoveredId => {
         updateSearchResultsHoverState(
@@ -152,9 +152,7 @@ export function useSearchResultsLayerService() {
           newHoveredId,
         )
       },
-    )
-
-    searchResultsReactivityInitialized = true
+    ))
   }
 
   function updateSearchResultsData(
@@ -257,8 +255,8 @@ export function useSearchResultsLayerService() {
     mapStrategy.removeLayer(SEARCH_RESULTS_LABELS_LAYER_ID)
     mapStrategy.removeSource(SEARCH_RESULTS_SOURCE_ID)
 
-    // Reset flags so they can be reinitialized
-    searchResultsReactivityInitialized = false
+    // The next map gets watchers of its own.
+    for (const stop of stopReactivity.splice(0)) stop()
     searchResultsSourceInitialized = false
   }
 

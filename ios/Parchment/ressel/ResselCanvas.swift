@@ -54,6 +54,8 @@ struct ResselCanvas: UIViewRepresentable {
         private var look: Look?
         private var ground = ""
         private let markers = ResselMarkers()
+        private lazy var network = ResselNetwork(route: scope.transitRoute)
+        private var parts = ""
         private var variant = MapSettingsStore.shared.variant(.light)
         private var accent = "#0a7aff"
 
@@ -95,6 +97,8 @@ struct ResselCanvas: UIViewRepresentable {
             let camera = store.initialCamera
             view.whenOpen { [weak self] map in
                 map.jump(lon: camera.longitude, lat: camera.latitude, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch)
+                // Turning snaps by the settings, in `snapRotation`, not to north in any case.
+                map.setGestures(what: #"{"snapNorth":0}"#)
                 map.setLanguage(languages: Locale.preferredLanguages.prefix(2).joined(separator: ","))
                 self?.showOwnPlace()
             }
@@ -144,6 +148,7 @@ struct ResselCanvas: UIViewRepresentable {
         func close() {
             news = nil
             view = nil
+            network.close()
         }
 
         // MARK: What it says
@@ -154,6 +159,7 @@ struct ResselCanvas: UIViewRepresentable {
             case "settled":
                 LaunchCover.mapDrew(fullyRendered: true)
                 news?.ready()
+                network.settled()
             case "failed":
                 news?.failed()
             case "camera":
@@ -214,6 +220,7 @@ struct ResselCanvas: UIViewRepresentable {
             }
             if let id = own(Marker.saved) ?? own(Marker.savedGlyphs) ?? own(Marker.markers) ?? own(Marker.markerNames) { return store.onSavedPlaceTap?(id) ?? () }
             if let id = own(Marker.recents) { return store.onRecentPlaceTap?(id) ?? () }
+            if network.open(hits) { return }
             if let poi, let place { scope.places.openPoi(poi, at: Coordinates(lat: place.at.lat, lng: place.at.lon)) }
         }
 
@@ -264,10 +271,20 @@ struct ResselCanvas: UIViewRepresentable {
             let look = Look(theme: canvas.basemap.variant.mapStyle, dark: canvas.basemap.variant.flavor == .dark,
                             terrain: canvas.terrain, shadows: canvas.layers.shadows != .off)
             let ground = ResselDrawing.ground(canvas.basemap, buildings: canvas.layers.buildings3d)
+            let parts = ResselDrawing.parts(canvas.layers, objects: MapObjects.shown(objects3d: canvas.objects, basemap: canvas.basemap.variant.basemap), roads: canvas.basemap.variant.hdRoads, network: canvas.transitNetwork.enabled)
+            let transit = canvas.transitNetwork
             view.whenOpen { [weak self] map in
+                self?.show(parts: parts, on: map)
+                self?.network.show(transit, on: map)
                 self?.draw(map, look: look, ground: ground, layers: drawings, lines: lines, travelled: travelled)
                 if repaints { self?.showSelectedPlace(self?.store.selectedPlace) }
             }
+        }
+
+        private func show(parts: String, on map: ResselMap) {
+            guard parts != self.parts else { return }
+            self.parts = parts
+            map.showParts(what: parts)
         }
 
         private func draw(_ map: ResselMap, look: Look, ground: String, layers: [String: ResselDrawing.Layer],

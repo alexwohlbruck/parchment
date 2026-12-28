@@ -26,7 +26,8 @@ class MapEngineStoreTest {
         val scope = test.backgroundScope
         val mapStore = MapStore(PreferenceStorage(PreferenceDataStoreFactory.create(scope = scope) { File.createTempFile("map", ".preferences_pb").apply { delete() } }, scope))
         var failures = 0
-        val store = MapEngineStore(scope, mapStore, permissions, built) { failures++ }
+        var guidanceNotices = 0
+        val store = MapEngineStore(scope, mapStore, permissions, built, onGuidance = { guidanceNotices++ }) { failures++ }
         val saved get() = mapStore.settings.value.engine
 
         fun saveRessel() = mapStore.update { it.copy(engine = "ressel") }
@@ -64,6 +65,19 @@ class MapEngineStoreTest {
         assertEquals("ressel", f.saved)
         assertFalse(f.store.offered.value)
         assertEquals(MapEngineId.MapLibre, f.store.engine.value)
+    }
+
+    @Test
+    fun `says that guidance changes the map only while Ressel draws it`() = runTest {
+        val f = Fixture(this, RESSEL)
+        runCurrent()
+        f.store.guidanceStarted()
+        assertEquals(0, f.guidanceNotices)
+        f.store.choose(MapEngineId.Ressel)
+        runCurrent()
+        f.store.guidanceStarted()
+        assertEquals(1, f.guidanceNotices)
+        assertEquals(MapEngineId.Ressel, f.store.engine.value)
     }
 
     @Test

@@ -232,6 +232,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
             frameStats = launch.frameStats,
             imagery = if (basemap == Basemap.Standard) emptyList() else imagery,
             labels = shown.labels,
+            hdRoads = settings.hdRoadsOn,
         )
         StreetViewImagery(streetView)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }

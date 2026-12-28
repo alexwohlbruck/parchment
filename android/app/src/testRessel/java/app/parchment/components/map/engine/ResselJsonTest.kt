@@ -147,15 +147,28 @@ class ResselJsonTest {
 
     @Test
     fun `switches names in their groups, and the map's stops off under the network`() {
-        val parts = Json.parseToJsonElement(partsJson(LabelSettings(roadLabels = false), buildings = false, objects = true, network = true)).jsonObject
+        val parts = Json.parseToJsonElement(partsJson(LabelSettings(roadLabels = false), buildings = false, objects = true, roads = false, network = true)).jsonObject
         val names = parts.getValue("names").jsonObject
         assertEquals("false" to "true", parts["landmarks"].toString() to parts["trees"].toString())
+        assertEquals("false", parts["roads"].toString())
         assertEquals(listOf("roads", "routes", "transport"), names.filterValues { it.toString() == "false" }.keys.toList())
         assertEquals(15, names.size)
     }
 
     @Test
+    fun `reads where many places are, keeping the place of one out of sight`() {
+        assertEquals(listOf(1.0 to 2.5, null, 3.0 to 4.0), readResselPairs("[[1,2.5],null,[3,4]]"))
+        assertEquals(emptyList<Any>(), readResselPairs(""))
+    }
+
+    @Test
     fun `fades the night as the map comes near`() {
         assertEquals(listOf(10, 9, 8, 7, 4, 0, 0), listOf(-1.0, 2.0, 4.0, 6.0, 7.2, 9.0, 15.0).map(::nightStep))
+    }
+
+    @Test
+    fun `drawing locks panning and double tap`() {
+        assertEquals("""{"pan":false,"doubleTapZoom":false,"doubleTapDrag":false}""", gesturesJson(scroll = false, doubleTap = false))
+        assertEquals("""{"pan":true,"doubleTapZoom":true,"doubleTapDrag":true}""", gesturesJson(scroll = true, doubleTap = true))
     }
 }

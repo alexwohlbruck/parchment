@@ -20,6 +20,7 @@ data class MapScene(
     val imagery: List<ImagerySource>,
     val dayNight: DayNightState? = null,
     val labels: LabelSettings = LabelSettings(),
+    val hdRoads: Boolean = true,
 )
 
 /**

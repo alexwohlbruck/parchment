@@ -15,7 +15,7 @@
  * https://wiki.openstreetmap.org/wiki/Key:opening_hours/specification
  */
 
-import { describe, test, expect } from 'bun:test'
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { parseOpeningHours, isOpenAt } from './opening-hours'
 
 /** Somewhere with a clock far from the server's UTC, to catch frame errors. */
@@ -191,7 +191,13 @@ describe('solar times', () => {
     expect(minutes(delayed.open) - minutes(plain.open)).toBe(60)
   })
 
+  afterEach(() => {
+    setSystemTime()
+  })
+
   test('solar times move from one day to the next', () => {
+    // Near the solstices the sun rises at the same minute for a week.
+    setSystemTime(new Date('2026-03-20T12:00:00Z'))
     const opens = new Set(
       (parseOpeningHours('sunrise-sunset', NYC)?.regularHours ?? []).map(h => h.open),
     )

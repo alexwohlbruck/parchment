@@ -22,7 +22,8 @@ const mapStore = useMapStore()
 const integrationsStore = useIntegrationsStore()
 
 const mapContainer = useTemplateRef<HTMLElement>('mapContainer')
-let mapStrategy: MapStrategy | undefined
+/** Whether this canvas has had its map; the map itself is the service's, which may close it. */
+let started = false
 
 const props = defineProps<{
   pipSwapped: boolean
@@ -61,10 +62,10 @@ let starting: Promise<unknown> | null = null
 
 function startMap(container: HTMLElement) {
   const result = mapService.initializeMap(container, mapStore.settings.engine)
-  // Only set mapStrategy if initialization was successful
+  // Only counts as started if initialization was successful
   const adopt = (strategy: MapStrategy | null) => {
     if (!strategy) return
-    mapStrategy = strategy
+    started = true
     // Ensure map is properly sized after initialization
     nextTick(() => {
       mapService.resize()
@@ -92,7 +93,7 @@ onMounted(() => {
   watch(
     [() => canInitializeMapContainer.value],
     ([canInit]) => {
-      if (canInit && mapContainer.value && !mapStrategy && !starting) {
+      if (canInit && mapContainer.value && !started && !starting) {
         startMap(mapContainer.value)
       }
     },
@@ -115,7 +116,7 @@ onMounted(() => {
       if (JSON.stringify(newMapbox) !== JSON.stringify(oldMapbox)) {
         // Destroy existing map and reset local reference
         mapService.destroy()
-        mapStrategy = undefined
+        started = false
         
         // Reinitialize if we can
         startMap(mapContainer.value)
@@ -129,7 +130,7 @@ onMounted(() => {
 onActivated(() => {
   // Ensure map container is properly sized when component is reactivated
   nextTick(() => {
-    if (mapStrategy) {
+    if (started) {
       mapService.resize()
     }
   })

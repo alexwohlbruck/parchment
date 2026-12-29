@@ -16,6 +16,13 @@ import androidx.lifecycle.lifecycleScope
 import app.parchment.R
 import app.parchment.lib.car.CarCollection
 import app.parchment.lib.car.CarSearchResults
+import app.parchment.lib.car.carRecents
+import app.parchment.lib.recents.RecentItem
+import app.parchment.lib.recents.RecentSearchEntry
+import app.parchment.lib.recents.RecentSearchKind
+import app.parchment.lib.recents.mergeRecentItems
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.combine
 import app.parchment.lib.car.carPlace
 import app.parchment.lib.car.carSearchNotices
 import app.parchment.lib.place.CommonCategory
@@ -35,20 +42,50 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
     private var searching: Job? = null
 
     init {
+        lifecycleScope.launch {
+            combine(container.recentsStore.places.entries, container.recentsStore.searches.entries) { _, _ -> Unit }
+                .collect { invalidate() }
+        }
         if (query.isNotBlank()) search(query, submitted = true)
     }
 
     override fun onGetTemplate(): Template {
         val items = ItemList.Builder()
-        if (query.isBlank()) {
-            container.recentsStore.searches.entries.value.sortedByDescending { it.at }.take(limit).forEach { recent ->
-                items.addItem(Row.Builder().setTitle(carTitle(recent.query)).setImage(carIcon(carContext, R.drawable.ic_history))
-                    .setOnClickListener { search(recent.query, submitted = true) }.build())
-            }
-        } else if (!loading) {
-            carSearchNotices(results, container.strings).forEach { items.addItem(Row.Builder().setTitle(it).build()) }
-            results.places.take(limit).forEach { items.addItem(placeRow(carContext, session, it, driveTimes.detail(it))) }
+        val store = container.recentsStore
+        val term = query.trim()
+        val recent = mergeRecentItems(store.places.entries.value, store.searches.entries.value) {
+            term.isBlank() || it.contains(term, ignoreCase = true)
         }
+        val rows = mutableListOf<Row>()
+        val ids = mutableSetOf<String>()
+        val recentLimit = if (term.isEmpty()) limit else minOf(3, limit / 2)
+        for (item in recent) {
+            if (rows.size >= recentLimit) break
+            when (item) {
+                is RecentItem.PlaceItem -> carRecents(listOf(item.entry)).firstOrNull()?.let { place ->
+                    if (ids.add(place.id)) rows += placeRow(carContext, session, place, driveTimes.detail(place))
+                }
+                is RecentItem.SearchItem -> {
+                    val entry = item.entry
+                    if (entry.kind == RecentSearchKind.ASK || entry.query.equals(term, true)) continue
+                    rows += Row.Builder().setTitle(carTitle(entry.query)).setImage(carIcon(carContext, R.drawable.ic_history))
+                        .setOnClickListener {
+                            val category = app.parchment.lib.place.COMMON_CATEGORIES.firstOrNull { it.id == entry.categoryId }
+                            if (category != null) screenManager.push(CarCategoryScreen(carContext, session, category))
+                            else search(entry.query, submitted = true)
+                        }.build()
+                }
+            }
+        }
+        if (term.isNotEmpty() && !loading) {
+            if (rows.isEmpty() || results.places.isNotEmpty()) {
+                carSearchNotices(results, container.strings).forEach { rows += Row.Builder().setTitle(it).build() }
+            }
+            results.places.filter { ids.add(it.id) }.take((limit - rows.size).coerceAtLeast(0)).forEach {
+                rows += placeRow(carContext, session, it, driveTimes.detail(it))
+            }
+        }
+        rows.take(limit).forEach { items.addItem(it) }
         return SearchTemplate.Builder(object : SearchTemplate.SearchCallback {
             override fun onSearchTextChanged(searchText: String) = search(searchText, submitted = false)
             override fun onSearchSubmitted(searchText: String) = search(searchText, submitted = true)
@@ -57,7 +94,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
             .setInitialSearchText(query)
             .setSearchHint(container.strings.t("general.search"))
             .setShowKeyboardByDefault(false)
-            .apply { if (loading) setLoading(true) else setItemList(items.build()) }
+            .apply { if (loading && rows.isEmpty()) setLoading(true) else setItemList(items.build()) }
             .build()
     }
 
@@ -65,28 +102,25 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
 
     /** Typing waits for a pause and autocompletes; submitting runs the full search and opens the place it clearly means. */
     private fun search(text: String, submitted: Boolean) {
+        if (!submitted && text == query) return
         query = text
         searching?.cancel()
-        if (text.isBlank()) {
-            results = CarSearchResults()
-            return invalidate()
-        }
+        results = CarSearchResults()
+        loading = text.isNotBlank()
+        invalidate()
+        if (!loading) return
+        if (submitted) container.recentsStore.recordCommitted(RecentSearchEntry(text.trim(), System.currentTimeMillis()))
         searching = lifecycleScope.launch {
             if (!submitted) delay(DEBOUNCE_MS)
-            // Earlier suggestions stay up while the next load; a blank list reads as nothing found.
-            if (results.places.isEmpty()) {
-                loading = true
-                invalidate()
-            }
             val found = try {
                 container.carPlanner.search(text, searchCenter(session), submitted)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 CarSearchResults(failed = true)
-            } finally {
-                loading = false
             }
+            ensureActive()
+            loading = false
             results = found
             if (submitted) {
                 found.match?.let { return@launch screenManager.push(CarPreviewScreen(carContext, session, it)) }
@@ -97,7 +131,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
     }
 
     private companion object {
-        const val DEBOUNCE_MS = 300L
+        const val DEBOUNCE_MS = 150L
     }
 }
 
@@ -109,6 +143,8 @@ class CarCategoryScreen(carContext: CarContext, private val session: CarMainSess
 
     init {
         lifecycleScope.launch {
+            container.recentsStore.recordSearch(RecentSearchEntry(container.strings.t(category.labelKey),
+                System.currentTimeMillis(), kind = RecentSearchKind.CATEGORY, categoryId = category.id))
             val found = container.carPlanner.nearby(category.id, searchCenter(session))
             results = found
             driveTimes.fetch(found.places.take(limit))

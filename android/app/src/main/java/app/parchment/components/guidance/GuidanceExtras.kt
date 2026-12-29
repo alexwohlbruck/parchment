@@ -69,11 +69,12 @@ fun rememberGuidanceExtras(store: GuidanceStore, canvas: MapCanvasState, camera:
 
 /** The menu's Search along route and, near the end of a drive or ride, Find parking. */
 @Composable
-fun GuidanceExtrasMenu(state: GuidanceState, onSearch: () -> Unit, onParking: () -> Unit) {
+fun GuidanceExtrasMenu(state: GuidanceState, parking: ParkingSearch, onSearch: () -> Unit, onParking: () -> Unit) {
     val t = rememberTranslate()
     val route = state.route ?: return
     if (canReroute(travelModeAt(route, state.progress?.puck?.s ?: 0.0))) GuidanceMenuRow("Search", t("guidance.menu.searchAlongRoute"), onSearch)
     val destination = rideParkingDestination(state)?.takeIf { nearRideEnd(state) } ?: return
+    if (!parking.available(destination)) return
     GuidanceMenuRow(if (destination.vehicle == ParkedVehicle.Bike) "Bike" else "SquareParking", t("guidance.menu.parking"), onParking)
 }
 

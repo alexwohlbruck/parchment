@@ -162,3 +162,31 @@ class CarPlacesTest {
         assertEquals(emptyList<CarPlacesSection>(), carPlacesSections(libraryOpen = false, listOf(place), emptyList(), listOf(collection)))
     }
 }
+
+class CarGuidanceRegressionTest {
+    @Test fun mapCentresOnTheIntersectionOfTheCardAndDockInsets() {
+        val area = carSafeArea(1200, 720, CarArea(500, 0, 1200, 720), CarArea(0, 20, 1150, 600))
+        assertEquals(listOf(500, 20, 50, 120), carMapPadding(1200, 720, area).toList())
+        assertEquals(CarArea(0, 0, 800, 400), carSafeArea(800, 400, CarArea(900, 0, 1200, 720), null))
+    }
+
+    @Test fun keepRightUsesBothRightLanesAndNeverTheFallbackThroughLane() {
+        val plan = LanePlan(listOf("through", "right", "right").map { Lane(listOf(it), true, false) })
+        assertEquals(listOf(false, true, true), carLanes(plan, ManeuverKind.KeepRight).map { it.single().recommended })
+        assertEquals(listOf(true, false, false), carLanes(plan, ManeuverKind.Straight).map { it.single().recommended })
+    }
+
+    @Test fun preferThePlannerPickWhenEveryLaneIsThrough() {
+        val plan = LanePlan(List(3) { Lane(listOf("through"), true, it == 2) })
+        assertEquals(listOf(false, false, true), carLanes(plan, ManeuverKind.KeepRight).map { it.single().recommended })
+    }
+
+    @Test fun typoSuggestionsPreserveHouseNumbersAndRejectOtherRoads() {
+        val retry = requireNotNull(addressRetry("1918 randoplh"))
+        assertEquals("1918 rando", retry.prefix)
+        assertTrue(retry.accepts("1918 Randolph Road"))
+        assertTrue(!retry.accepts("1919 Randolph Road"))
+        assertTrue(!retry.accepts("1918 Random Lane"))
+        assertNull(addressRetry("1918"))
+    }
+}

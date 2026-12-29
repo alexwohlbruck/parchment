@@ -3131,6 +3131,7 @@
         "garage": "Garage",
         "underground": "Underground garage",
         "street": "Street parking",
+        "aisle": "Parking aisle",
         "lot": "Parking lot",
         "rack": "Bike rack",
         "lockers": "Bike lockers",

@@ -56,6 +56,12 @@ import app.parchment.stores.guidance.GuidanceStatus
 import app.parchment.stores.guidance.RouteOfferEvent
 import java.util.TimeZone
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import app.parchment.components.guidance.panels.ParkingSearch
+import app.parchment.components.guidance.panels.nearRideEnd
+import app.parchment.components.guidance.panels.rideParkingDestination
 
 /**
  * Guidance on the car (14h-b): a `NavigationTemplate` mirroring the phone banner from the same [GuidanceState], and the
@@ -65,9 +71,18 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
     private val container = session.container
     private val store = container.guidanceStore
     private var sentTrip: SentTrip? = null
+    private val parking = ParkingSearch(container.routeSearchService, store.stops)
 
     init {
         marker = MARKER
+        lifecycleScope.launch {
+            store.state.map { state ->
+                if (state.status == GuidanceStatus.Navigating && nearRideEnd(state)) rideParkingDestination(state) else null
+            }.distinctUntilChanged().collectLatest { destination ->
+                if (destination != null) parking.find(destination)
+                invalidate()
+            }
+        }
         lifecycleScope.launch {
             store.state.collect { state ->
                 sendTrip(state)
@@ -172,11 +187,12 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         val road = app.parchment.lib.guidance.bannerRoad(next.instruction, kind, state.destinationLabel, t)
         val step = Step.Builder(carTitle(road)).setManeuver(maneuver.build()).setRoad(road)
         val plan = state.lanePlans[next.index]
-        if (lanes && plan != null) {
-            carLanes(plan, kind, side).forEach { directions ->
+        val directionsByLane = if (lanes && plan != null) carLanes(plan, kind, side) else emptyList()
+        if (plan != null && directionsByLane.all { it.isNotEmpty() } && directionsByLane.any { lane -> lane.any { it.recommended } }) {
+            directionsByLane.forEach { directions ->
                 step.addLane(Lane.Builder().apply { directions.forEach { addDirection(LaneDirection.create(it.shape, it.recommended)) } }.build())
             }
-            step.setLanesImage(CarGlyphs.lanes(plan, kind))
+            step.setLanesImage(CarGlyphs.lanes(plan, kind, side))
         }
         return step.build()
     }
@@ -222,6 +238,16 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
     /** Route options, Mute and End. */
     private fun actions(): ActionStrip {
         val strip = ActionStrip.Builder()
+        val state = store.state.value
+        val destination = rideParkingDestination(state)
+        if (destination != null && parking.offered(state)) {
+            strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_local_parking))
+                .setOnClickListener {
+                    if (parking.offered(store.state.value) && parking.available(destination)) {
+                        screenManager.push(CarParkingScreen(carContext, session, parking, destination))
+                    }
+                }.build())
+        }
         strip.addAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_more_vert))
             .setOnClickListener { screenManager.push(CarRouteOptionsScreen(carContext, session)) }.build())
         strip.addAction(Action.Builder().setIcon(carIcon(carContext, if (store.isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up))

@@ -16,6 +16,8 @@ import app.parchment.lib.directions.ManeuverKind
 import app.parchment.components.directions.maneuverBitmap
 import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.guidance.laneStrokes
+import app.parchment.lib.guidance.forManeuver
+import app.parchment.lib.directions.DrivingSide
 
 /** The phone banner's maneuver arrow and lane strip as car icons, drawn white for the host to tint. */
 object CarGlyphs {
@@ -29,16 +31,17 @@ object CarGlyphs {
     fun maneuver(kind: ManeuverKind, tint: CarColor? = null): CarIcon = maneuver(ManeuverLook(kind), tint)
 
     /** One slot per lane, the arrows the maneuver uses bright and the rest dimmed, as `LaneStrip`. */
-    fun lanes(plan: LanePlan, kind: ManeuverKind): CarIcon {
+    fun lanes(plan: LanePlan, kind: ManeuverKind, side: DrivingSide = DrivingSide.Right): CarIcon {
         val slot = SIZE_PX / 2
         val bitmap: Bitmap = createBitmap(slot * plan.lanes.size.coerceAtLeast(1), slot)
         val canvas = Canvas(bitmap)
-        plan.lanes.forEachIndexed { index, lane ->
-            laneStrokes(lane, kind).forEach { s ->
+        plan.forManeuver(kind, side == DrivingSide.Left).lanes.forEachIndexed { index, lane ->
+            val useRight = kind == ManeuverKind.UTurn && side == DrivingSide.Left && "uturn" !in lane.arrows
+            laneStrokes(lane, if (useRight) ManeuverKind.Right else kind).forEach { s ->
                 canvas.save()
                 canvas.translate((index * slot).toFloat(), 0f)
-                canvas.concat(unit(s.mirrored, slot.toFloat()))
-                canvas.drawPath(PathParser.createPathFromPathData(s.d), stroke(LANE_STROKE).apply { alpha = if (s.lit) 255 else 77 })
+                canvas.concat(unit(if (s.arrow == "uturn") side == DrivingSide.Left else s.mirrored, slot.toFloat()))
+                canvas.drawPath(PathParser.createPathFromPathData(s.d), stroke(LANE_STROKE).apply { alpha = if (s.lit) 255 else 64 })
                 canvas.restore()
             }
         }

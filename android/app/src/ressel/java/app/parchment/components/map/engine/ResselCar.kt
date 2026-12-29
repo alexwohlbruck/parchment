@@ -150,6 +150,8 @@ private class ResselCar(context: Context, private val container: AppContainer, c
         traveller?.clear()
         map?.hidePlace()
         guiding = route != null
+        // Guidance can end without a style reload. Release the temporary detail mode immediately.
+        map?.showParts("""{"navigationRoads":$guiding}""")
         val line = route?.takeIf { it.points.size > 1 }
         traveller?.hasLine = line != null
         if (line == null) map?.dropRoute(1L) else map?.putRoute(1L, guidanceJson(line))

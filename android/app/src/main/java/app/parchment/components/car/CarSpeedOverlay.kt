@@ -29,8 +29,8 @@ import app.parchment.stores.UnitSystem
 import app.parchment.styles.ParchmentTheme
 
 /**
- * The phone's speed limit and speedometer ([SpeedPanel]) drawn on the car's map, bottom left of the area the host's
- * cards leave clear, where Google Maps puts them. They follow the phone's Speed display setting.
+ * The phone's speed limit and speedometer ([SpeedPanel]) drawn on the car's map, bottom right of the area the host's
+ * cards leave clear, away from the ETA card. They follow the phone's Speed display setting.
  */
 class CarSpeedOverlay(context: Context, private val container: AppContainer) {
     private val owner = OverlayOwner()
@@ -66,21 +66,22 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
         val speed = progress?.puck?.speed ?: roamSpeed?.takeIf { !guiding } ?: return
         val density = LocalDensity.current
         val clear = area
-        val (start, bottom) = with(density) {
-            val start = (clear?.left ?: 0).toDp() + EDGE
+        val (right, bottom) = with(density) {
+            val right = clear?.let { (view.width - it.right).coerceAtLeast(0).toDp() } ?: 0.dp
             val bottom = clear?.let { (view.height - it.bottom).coerceAtLeast(0).toDp() } ?: 0.dp
-            start to bottom + EDGE
+            right + EDGE to bottom + EDGE
         }
         ProvideAppContainer(container) {
             ParchmentTheme(darkTheme = dark, accent = accent) {
                 Box(Modifier.fillMaxSize()) {
                     SpeedPanel(
+                        car = true,
                         speedMps = speed,
                         limitKmh = progress?.summary?.speedLimitKmh,
                         travelMode = DRIVING,
                         display = prefs.speedDisplay,
                         metric = units == UnitSystem.Metric,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = right, bottom = bottom),
                     )
                 }
             }

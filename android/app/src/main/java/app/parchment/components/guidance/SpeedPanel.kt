@@ -47,7 +47,7 @@ private val SIGN_RING = Color(0xFFDC2626)
  * the speedometer, which warns over the limit. Driving shows both, cycling the speedometer only, walking nothing.
  */
 @Composable
-fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display: SpeedDisplay, metric: Boolean, modifier: Modifier = Modifier, dash: Boolean = false) {
+fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display: SpeedDisplay, metric: Boolean, modifier: Modifier = Modifier, dash: Boolean = false, car: Boolean = false) {
     val t = rememberTranslate()
     val colors = MaterialTheme.colorScheme
     val profile = modeProfile(travelMode)
@@ -56,6 +56,39 @@ fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display:
     val speedometer = profile.speedometer && display.showsSpeedometer
     if (limit == null && !speedometer) return
     val level = speeding(current.toDouble(), limit?.toDouble())
+
+    if (car) {
+        // Keep both numbers in a single short row below the road, with the
+        // regulatory sign distinct from the live reading in day and night.
+        Surface(modifier, shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHigh, shadowElevation = 4.dp) {
+            Row(Modifier.padding(5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (limit != null) {
+                    val shape = if (metric) CircleShape else RoundedCornerShape(6.dp)
+                    Column(Modifier.width(54.dp).height(54.dp).background(SIGN_FACE, shape)
+                        .border(if (metric) 4.dp else 2.dp, if (metric) SIGN_RING else SIGN_INK, shape),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        if (!metric) Text(t("guidance.speed.limitSign"), fontSize = 10.sp, lineHeight = 12.sp,
+                            fontWeight = FontWeight.Bold, color = SIGN_INK, maxLines = 1)
+                        Text("$limit", fontSize = if (limit >= 100) 21.sp else 26.sp, lineHeight = 28.sp,
+                            fontWeight = FontWeight.Bold, color = SIGN_INK, maxLines = 1)
+                    }
+                }
+                if (speedometer) {
+                    val (bg, fg) = when (level) {
+                        Speeding.FarOver -> colors.error to colors.onError
+                        Speeding.Over -> colors.errorContainer to colors.onErrorContainer
+                        Speeding.Under -> Color.Transparent to colors.onSurface
+                    }
+                    Column(Modifier.width(58.dp).height(54.dp).background(bg, RoundedCornerShape(12.dp)),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("$current", color = fg, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 27.sp, maxLines = 1)
+                        Text(t(if (metric) "guidance.units.kmh" else "guidance.units.mph"), color = fg, fontSize = 11.sp, lineHeight = 13.sp)
+                    }
+                }
+            }
+        }
+        return
+    }
 
     Surface(modifier.width(if (dash) 80.dp else 64.dp), shape = RoundedCornerShape(20.dp), color = colors.surfaceContainerHigh, shadowElevation = 4.dp) {
         Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

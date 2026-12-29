@@ -161,11 +161,14 @@ class ResselJsonTest {
             assertEquals(key, "true", parts[key].toString())
         }
         assertEquals(null, parts["roads"])
+        assertEquals("false", parts.getValue("navigationRoads").toString())
     }
 
     @Test
     fun `guidance keeps the web road labels and suppresses place clutter`() {
         val parts = Json.parseToJsonElement(partsJson(LabelSettings(), true, true, false, guiding = true)).jsonObject
+        assertEquals("true", parts.getValue("navigationRoads").toString())
+        assertNull(parts["roads"])
         val names = parts.getValue("names").jsonObject
         assertEquals("true", names["roads"].toString())
         for (key in listOf("shops", "transport", "airports")) assertEquals("false", names[key].toString())

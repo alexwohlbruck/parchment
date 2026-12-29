@@ -331,8 +331,8 @@ jobs:
         run: |
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
-          # Native SDK 238df02db with viewer streets, materials and touch animation timing (0142fd94).
-          echo "d91a40ff6226266061a30974659a0c7be769402f642c33aa5a75c14480b33a45  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          # Native SDK 5d2040b5a with moving street uploads and route-aware street tile priority.
+          echo "2d3368a416784f5d4d964b70350ddfecb554e150cb3f3e90597778caf01cf953  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android
@@ -345,6 +345,7 @@ jobs:
           if [ "$RESSEL" = true ]; then
             ./gradlew :core:testDebugUnitTest --tests 'app.parchment.lib.watch.WatchMapSceneTest' \
               :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' --tests 'app.parchment.lib.map.MapSwitchTest' \
+              --tests 'app.parchment.lib.car.*' --tests 'app.parchment.lib.guidance.LanesTest' --tests 'app.parchment.lib.guidance.ParkingTest' \
               -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
             args=(:wear:bundleRelease -Pparchment.resselWear=true -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.resselRelease=true)
           fi

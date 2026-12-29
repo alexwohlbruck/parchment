@@ -8,6 +8,7 @@ import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.RouteInstruction
 import app.parchment.lib.guidance.RoundaboutShape
 import app.parchment.lib.guidance.arrowsUsed
+import app.parchment.lib.guidance.forManeuver
 import kotlin.math.roundToInt
 
 // Guidance's steps and lanes in Android Auto's vocabulary (14h-b), from the same step the phone banner shows.
@@ -103,7 +104,11 @@ fun laneShape(arrow: String, side: DrivingSide = DrivingSide.Right): Int = when 
 }
 
 /** The approach lanes for `Step.addLane`: in a lane that leads on, the arrow the maneuver uses is recommended. */
-fun carLanes(plan: LanePlan, kind: ManeuverKind, side: DrivingSide = DrivingSide.Right): List<List<CarLaneDirection>> = plan.lanes.map { lane ->
-    val used = if (lane.valid) arrowsUsed(lane.arrows, kind).firstOrNull() else null
-    lane.arrows.map { CarLaneDirection(laneShape(it, side), recommended = it == used) }
+fun carLanes(plan: LanePlan, kind: ManeuverKind, side: DrivingSide = DrivingSide.Right): List<List<CarLaneDirection>> = plan.forManeuver(kind, side == DrivingSide.Left).lanes.map { lane ->
+    val used = when {
+        !lane.valid -> null
+        kind == ManeuverKind.UTurn && side == DrivingSide.Left && "uturn" !in lane.arrows -> "right"
+        else -> arrowsUsed(lane.arrows, kind).firstOrNull()
+    }
+    lane.arrows.distinct().map { CarLaneDirection(laneShape(it, side), recommended = it == used) }
 }

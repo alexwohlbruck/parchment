@@ -205,7 +205,7 @@ fun ParkingOfferCard(destination: ParkingDestination, onFind: () -> Unit, onDism
             Spacer(Modifier.width(12.dp))
             Text(parkingOfferTitle(destination, t), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            Button(onClick = onFind, modifier = Modifier.heightIn(min = 40.dp)) { Text(t("guidance.parking.find")) }
+            Button(onClick = onFind, modifier = Modifier.heightIn(min = 40.dp)) { Text(t("guidance.menu.parking")) }
             val close = t("guidance.parking.dismiss")
             IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).semantics { contentDescription = close }) { LucideIcon("X", 18.dp) }
         }

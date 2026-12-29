@@ -23,7 +23,7 @@ struct ResselScene: Equatable {
         for name in ["food", "shops", "culture", "health", "outdoors", "education", "lodging", "civic", "other"] {
             names[name] = settings.poiLabels && !guiding
         }
-        parts = ResselDrawing.json(["landCover": true, "borders": true, "shading": true, "sky": true, "stars": true,
+        parts = ResselDrawing.json(["navigationRoads": guiding, "landCover": true, "borders": true, "shading": true, "sky": true, "stars": true,
                                     "buildings": buildings, "facades": buildings, "landmarks": buildings,
                                     "trees": settings.objects3d && !PowerStore.shared.saving, "names": names] as [String: Any])
     }

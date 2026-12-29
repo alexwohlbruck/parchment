@@ -61,3 +61,29 @@ fun carPlace(place: Place): CarPlace? {
     val title = place.name?.value?.ifBlank { null } ?: address ?: place.placeType?.value?.ifBlank { null } ?: return null
     return CarPlace(place.id, title, address.takeIf { it != title }, center, icon = place.icon?.let { CarPlaceIcon(it.icon, it.iconPack, it.category) })
 }
+
+/** Retry a numbered street by its prefix only when a lookup missed. A suggested
+ * correction still needs the original house number and a single small edit. */
+internal data class AddressRetry(val number: String, val street: String) {
+    val prefix get() = "$number ${street.take(5)}"
+
+    fun accepts(title: String): Boolean {
+        val words = title.lowercase().trim().split(Regex("\\s+"))
+        if (words.firstOrNull() != number) return false
+        val other = words.getOrNull(1) ?: return false
+        if (other == street) return true
+        val i = street.commonPrefixWith(other).length
+        return when (street.length - other.length) {
+            0 -> street.drop(i + 1) == other.drop(i + 1) ||
+                (street.getOrNull(i + 1) == other[i] && other.getOrNull(i + 1) == street[i] && street.drop(i + 2) == other.drop(i + 2))
+            1 -> street.drop(i + 1) == other.drop(i)
+            -1 -> street.drop(i) == other.drop(i + 1)
+            else -> false
+        }
+    }
+}
+
+internal fun addressRetry(query: String): AddressRetry? {
+    val match = Regex("""([0-9]+[a-z]?)\s+(\p{L}{6,})""").matchEntire(query.trim().lowercase()) ?: return null
+    return AddressRetry(match.groupValues[1], match.groupValues[2])
+}

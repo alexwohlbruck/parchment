@@ -23,6 +23,8 @@ private val POI_NAMES = listOf("food", "shops", "culture", "health", "outdoors",
 /** What of the map shows, in the groups the web's `ressel-strategy.ts` switches. */
 internal fun sceneParts(buildings: Boolean, objects: Boolean, placeLabels: Boolean, roadLabels: Boolean,
                         poi: Boolean, transit: Boolean, network: Boolean, guiding: Boolean): String = buildJsonObject {
+    // Temporary detail while following, independent of the normal automatic road setting.
+    put("navigationRoads", guiding)
     put("landCover", true)
     put("borders", true)
     put("shading", true)

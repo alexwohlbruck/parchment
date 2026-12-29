@@ -10,6 +10,8 @@ import app.parchment.lib.guidance.ParkingOption
 import app.parchment.lib.guidance.offersParking
 import app.parchment.lib.guidance.parkingDestination
 import app.parchment.lib.guidance.parkingOptions
+import app.parchment.lib.guidance.parkingAisles
+import app.parchment.lib.guidance.ParkedVehicle
 import app.parchment.lib.guidance.segmentAt
 import app.parchment.services.guidance.RouteSearchService
 import app.parchment.stores.guidance.GuidanceState
@@ -54,13 +56,18 @@ class ParkingSearch(private val search: RouteSearchService, private val stops: G
         private set
     private var dismissedFor by mutableStateOf<Coordinates?>(null)
 
+    private var checked by mutableStateOf<ParkingDestination?>(null)
+
+    fun available(destination: ParkingDestination?) =
+        destination != null && destination == checked && !loading && options.isNotEmpty()
+
     fun offered(state: GuidanceState): Boolean {
         val route = state.route ?: return false
         val puck = state.progress?.puck ?: return false
         val span = segmentAt(route, puck.s) ?: return false
         val destination = parkingDestination(state.segments, span.index) ?: return false
         if (state.status != GuidanceStatus.Navigating || destination.location == dismissedFor) return false
-        return offersParking(state.segments, span.index, span.endDistance - puck.s)
+        return available(destination) && offersParking(state.segments, span.index, span.endDistance - puck.s)
     }
 
     fun dismiss(destination: ParkingDestination?) {
@@ -68,12 +75,21 @@ class ParkingSearch(private val search: RouteSearchService, private val stops: G
     }
 
     suspend fun find(destination: ParkingDestination) {
+        if (available(destination)) return
+        checked = null
+        options = emptyList()
+        places = emptyList()
         val vehicle = destination.vehicle
         loading = true
         failed = false
         try {
-            val found = search.near(vehicle.presetId, destination.location, vehicle.searchMeters)
+            var found = search.near(vehicle.presetId, destination.location, vehicle.searchMeters)
             options = parkingOptions(found, destination.location, vehicle)
+            if (options.isEmpty() && vehicle == ParkedVehicle.Car) {
+                found = parkingAisles(search.near("highway/service/parking_aisle", destination.location, 200.0), destination.location)
+                options = parkingOptions(found, destination.location, vehicle)
+            }
+            checked = destination
             places = options.mapNotNull { option -> found.firstOrNull { it.id == option.id } }
         } catch (e: CancellationException) {
             throw e

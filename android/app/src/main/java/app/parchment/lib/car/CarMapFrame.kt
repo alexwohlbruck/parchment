@@ -24,3 +24,15 @@ fun carFollowPadding(width: Int, height: Int, area: CarArea, focal: Double): Int
     val bottom = (height - 2 * desired).toInt().coerceAtLeast(0)
     return intArrayOf(area.left, top, (width - area.right).coerceAtLeast(0), bottom)
 }
+
+/** Host controls can appear after the navigation card. Honour both rectangles and discard stale bounds on resize. */
+fun carSafeArea(width: Int, height: Int, stable: CarArea?, visible: CarArea?): CarArea {
+    val full = CarArea(0, 0, width, height)
+    fun CarArea.inside(other: CarArea?): CarArea? {
+        if (other == null) return null
+        return CarArea(maxOf(left, other.left), maxOf(top, other.top), minOf(right, other.right), minOf(bottom, other.bottom))
+            .takeIf { it.right > it.left && it.bottom > it.top }
+    }
+    val clear = full.inside(visible) ?: full
+    return clear.inside(stable) ?: clear
+}

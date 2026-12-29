@@ -22866,6 +22866,23 @@
         }
       }
     },
+    "guidance.parking.kinds.aisle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parking aisle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasillo de estacionamiento"
+          }
+        }
+      }
+    },
     "guidance.parking.kinds.garage": {
       "extractionState": "manual",
       "localizations": {

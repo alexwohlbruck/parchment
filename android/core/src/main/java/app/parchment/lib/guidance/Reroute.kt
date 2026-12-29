@@ -86,7 +86,10 @@ fun parkAndWalk(
     val base = if (walksOn) next!!.withoutLanes() else ride.bareWalk()
     return listOf(
         ride.withoutLanes().patched(toLot).withEnd(lot.toEnd()),
-        base.patched(walk).patched(buildJsonObject { put("mode", "walking") }),
+        base.patched(walk).patched(buildJsonObject {
+            put("mode", "walking")
+            put("parkingWalk", true)
+        }),
     ) + segments.drop(index + if (walksOn) 2 else 1)
 }
 

@@ -234,4 +234,4 @@ class CarMainSession : Session() {
 }
 
 /** The route the car guides: the phone's session when it's a drive, else none. */
-val GuidanceState.carRoute: NavRoute? get() = route?.takeIf { carGuides(segments, roam?.mode?.id) }
+val GuidanceState.carRoute: NavRoute? get() = route?.takeIf { carGuides(segments, roam?.mode?.id, travelMode) }

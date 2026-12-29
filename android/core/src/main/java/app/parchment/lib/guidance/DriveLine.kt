@@ -3,47 +3,97 @@ package app.parchment.lib.guidance
 import app.parchment.lib.geo.bearingDeg
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.geo.lerpLatLng
+import app.parchment.lib.geo.projectLatLng
 import app.parchment.types.Coordinates
 import kotlin.math.abs
 
-/** Sample in metres, never by vertex count. The lane service samples some
- * parts of a join centimetres apart and the next straight a block apart.
- * Only bridge a lane-sized jog between parallel stretches of the same drive. */
-private fun acrossJog(line: MeasuredLine, leg: NavSegment, s: Double, point: Coordinates = pointAt(line, s)): Coordinates? {
-    if (leg.mode != "driving" || s - leg.startDistance < 18 || leg.endDistance - s < 18) return null
-    val a = pointAt(line, s - 12)
-    val b = pointAt(line, s + 12)
-    if (distanceMeters(a, b) !in 19.0..25.0) return null
-    val middle = lerpLatLng(a, b, 0.5)
-    if (distanceMeters(point, middle) !in 0.12..3.8) return null
-    val before = bearingDeg(pointAt(line, s - 18), a)
-    val after = bearingDeg(b, pointAt(line, s + 18))
-    val chord = bearingDeg(a, b)
-    if (abs(angleDelta(before, after)) > 9 || abs(angleDelta(before, chord)) > 12 ||
-        abs(angleDelta(after, chord)) > 12) return null
-    return middle
+/** A join spans 12 m each side of a seam. The next 6 m on either side
+ * give its tangents, independent of the density of the lane vertices. */
+private class DriveJoin(
+    val start: Double, val end: Double,
+    private val a: Coordinates, private val b: Coordinates,
+    private val c: Coordinates, private val d: Coordinates,
+) {
+    fun at(s: Double): Coordinates {
+        val t = (s - start) / (end - start)
+        val ab = lerpLatLng(a, b, t)
+        val bc = lerpLatLng(b, c, t)
+        val cd = lerpLatLng(c, d, t)
+        return lerpLatLng(lerpLatLng(ab, bc, t), lerpLatLng(bc, cd, t), t)
+    }
 }
 
-/** Keep matching and all event distances on the original centreline. Only
- * the displayed line, the puck and the follow bearing use this pass. */
+private fun driveJoin(line: MeasuredLine, leg: NavSegment, s: Double, forVoice: Boolean = false): DriveJoin? {
+    if (leg.mode != "driving" || s - leg.startDistance < 18 || leg.endDistance - s < 18) return null
+    if (forVoice) {
+        // A nearby lane shift is not evidence against a choice at this step.
+        val at = pointAt(line, s)
+        val incoming = bearingDeg(pointAt(line, s - 3), at)
+        val outgoing = bearingDeg(at, pointAt(line, s + 3))
+        if (abs(angleDelta(incoming, outgoing)) < 18) return null
+    }
+    val start = s - 12
+    val end = s + 12
+    val a = pointAt(line, start)
+    val d = pointAt(line, end)
+    val length = distanceMeters(a, d)
+    if (length !in 19.0..25.0) return null
+    val before = bearingDeg(pointAt(line, s - 18), a)
+    val after = bearingDeg(d, pointAt(line, s + 18))
+    val chord = bearingDeg(a, d)
+    val tangentLimit = if (forVoice) 9.0 else 15.0
+    val limit = if (forVoice) 12.0 else 15.0
+    if (abs(angleDelta(before, after)) > tangentLimit ||
+        abs(angleDelta(before, chord)) > limit || abs(angleDelta(after, chord)) > limit) return null
+    val join = DriveJoin(start, end, a, projectLatLng(a, length / 3, before, 1.0),
+        projectLatLng(d, length / 3, after + 180, 1.0), d)
+    // Both sides must fit within one lane. Reject switchbacks and wide offsets
+    // even if they happen to point in the same direction on the way out.
+    var worst = 0.0
+    var i = segmentIndexAt(line, start)
+    while (i < line.points.size && line.cumulative[i] <= end) {
+        val at = line.cumulative[i]
+        if (at >= start) worst = maxOf(worst, distanceMeters(line.points[i], join.at(at)))
+        if (worst > 3.8) return null
+        i++
+    }
+    return join.takeIf { worst >= 0.12 }
+}
+
+/** Keep matching and all event distances on the original centreline. Replace
+ * whole spans so that adjacent vertices never snap to different chords. */
 internal fun smoothDriveLine(line: MeasuredLine, segments: List<NavSegment>): MeasuredLine {
     if (line.points.size < 3 || segments.none { it.mode == "driving" }) return line
+    val points = ArrayList<Coordinates>()
+    val measures = ArrayList<Double>()
+    val m = line.cumulative
     var leg = 0
-    val points = ArrayList<Coordinates>(line.points.size)
-    val measures = ArrayList<Double>(line.points.size)
-    for ((i, p) in line.points.withIndex()) {
-        val s = line.cumulative[i]
+    var pending = 0
+    for (i in 1 until line.points.lastIndex) {
+        val s = m[i]
+        if (measures.isNotEmpty() && s - 12 <= measures.last()) continue
         while (leg < segments.lastIndex && s > segments[leg].endDistance) leg++
-        val segment = segments[leg]
-        val duplicate = segment.mode == "driving" && i > 0 && i < line.points.lastIndex && s - measures.last() < 0.15
-        if (duplicate && distanceMeters(p, points.last()) < 0.15) continue
-        // A vertex between two long straight edges cannot be a short shift.
-        val short = i > 0 && i < line.points.lastIndex &&
-            minOf(s - line.cumulative[i - 1], line.cumulative[i + 1] - s) < 12
-        val adjusted = if (short) acrossJog(line, segment, s, p) ?: p else p
-        if (duplicate && distanceMeters(adjusted, points.last()) < 0.15) continue
-        points.add(adjusted)
-        measures.add(s)
+        if (segments[leg].mode != "driving") continue
+        val short = minOf(s - m[i - 1], m[i + 1] - s)
+        if (short >= 12) continue
+        val p = line.points[i]
+        if (short >= 0.15 && abs(angleDelta(bearingDeg(line.points[i - 1], p), bearingDeg(p, line.points[i + 1]))) < 20) continue
+        val join = driveJoin(line, segments[leg], s) ?: continue
+        while (pending < m.size && m[pending] < join.start) {
+            points.add(line.points[pending])
+            measures.add(m[pending++])
+        }
+        for (j in 0..12) {
+            val at = if (j == 12) join.end else join.start + j * 2.0
+            points.add(join.at(at))
+            measures.add(at)
+        }
+        while (pending < m.size && m[pending] <= join.end) pending++
+    }
+    if (pending == 0) return line
+    while (pending < m.size) {
+        points.add(line.points[pending])
+        measures.add(m[pending++])
     }
     return measuredLine(points, measures.toDoubleArray(), line.length)
 }
@@ -55,14 +105,14 @@ internal fun drivingSteps(steps: List<NavStep>, line: MeasuredLine, segments: Li
     for (step in steps) {
         val previous = kept.lastOrNull()
         val cue = step.instruction
-        val road = cue.streetName?.takeIf { it.isNotBlank() } ?: cue.streetRef
         val prior = previous?.instruction
-        val sameRoad = !road.isNullOrBlank() && road == (prior?.streetName?.takeIf { it.isNotBlank() } ?: prior?.streetRef)
-        val ordinary = cue.type in listOf("turn", "continue") &&
+        val sameRoad = (!cue.streetName.isNullOrBlank() || !cue.streetRef.isNullOrBlank()) &&
+            cue.streetName == prior?.streetName && cue.streetRef == prior?.streetRef && cue.roadClass == prior?.roadClass
+        val ordinary = (cue.type == "turn" || cue.type == "continue") &&
             cue.modifier in listOf("slight-left", "slight-right", "slight left", "slight right", "left", "right") &&
             cue.exitNumber == null && cue.exitRef.isNullOrBlank() && cue.destination.isNullOrBlank() && step.lanePlan == null
         if (previous != null && previous.segmentIndex == step.segmentIndex && sameRoad && ordinary &&
-            acrossJog(line, segments[step.segmentIndex], step.startDistance) != null) {
+            driveJoin(line, segments[step.segmentIndex], step.startDistance, forVoice = true) != null) {
             kept[kept.lastIndex] = previous.copy(instruction = previous.instruction.copy(
                 distance = previous.instruction.distance + cue.distance, duration = previous.instruction.duration + cue.duration
             ))

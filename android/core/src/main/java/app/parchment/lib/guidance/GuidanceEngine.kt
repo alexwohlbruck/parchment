@@ -141,6 +141,8 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     /** The fixes have stopped agreeing with the route, so the puck shows the real position and course. */
     val isLoose: Boolean get() = offRoute.isLoose
 
+    val needsRouteConfirmation: Boolean get() = offRoute.needsConfirmation
+
     val diagnostics: EngineDiagnostics
         get() = EngineDiagnostics(
             lastFix = lastFix,
@@ -527,8 +529,10 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
 
     /** Swap in a new route (reroute) keeping the vehicle's speed. */
     fun setRoute(route: NavRoute) {
-        val speed = filter?.state?.v ?: 0.0
-        val t = filter?.time ?: 0.0
+        // Leaving the route discards the along-road filter. Seed the replacement
+        // from the accepted GPS sample, never a stopped vehicle at epoch zero.
+        val speed = filter?.state?.v ?: lastFix?.speed ?: 0.0
+        val t = filter?.time ?: lastFix?.t ?: clock
         navRoute = route
         filter = null
         heldS = null
@@ -539,8 +543,11 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         strideMark = null
         correction = 0.0
         renderedS = 0.0
+        renderedAt = null
+        lastMatch = null
         lastFix?.let { fix ->
             matchToRoute(route, fix.position, sigma = fix.accuracy)?.let { match ->
+                lastMatch = match
                 filter = AlongRouteFilter(FilterSeed(match.s, speed, t, fix.accuracy), filterOptions)
                 renderedS = match.s
             }

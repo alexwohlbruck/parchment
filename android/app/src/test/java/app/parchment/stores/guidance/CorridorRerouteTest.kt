@@ -102,6 +102,34 @@ class CorridorRerouteTest {
     }
 
     @Test
+    fun `a missed turn routes from the accepted fix instead of projecting past the next street`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = guidanceStore(device)
+        var requested: Coordinates? = null
+        device.reroutes = { from, destination, _ ->
+            requested = from
+            segment(listOf(from, at(200.0, 200.0), destination), 110.0)
+        }
+        assertTrue(secondsToNewRoute(device, store) != null)
+        assertEquals(store.lastFix()!!.position, requested)
+        assertEquals(GuidanceStatus.Navigating, store.state.value.status)
+    }
+
+    @Test
+    fun `a missed turn without a corridor discards stale server routes too`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = guidanceStore(device)
+        var requests = 0
+        device.reroutes = { _, destination, _ ->
+            requests++
+            segment(listOf(at(-300.0, 200.0), at(-300.0, 1000.0), destination), 100.0)
+        }
+        assertEquals(null, secondsToNewRoute(device, store))
+        assertTrue(requests > 0)
+        assertEquals(GuidanceStatus.Navigating, store.state.value.status)
+    }
+
+    @Test
     fun `the server's route replaces the local one when it goes another way`() = runTest {
         val device = corridorDevice()
         val store = guidanceStore(device)

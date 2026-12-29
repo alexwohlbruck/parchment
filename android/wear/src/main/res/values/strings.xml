@@ -1345,6 +1345,7 @@
     <string name="guidance__parking__failed">Could not route to that parking</string>
     <string name="guidance__parking__find">Find</string>
     <string name="guidance__parking__free">Free</string>
+    <string name="guidance__parking__kinds__aisle">Parking aisle</string>
     <string name="guidance__parking__kinds__garage">Garage</string>
     <string name="guidance__parking__kinds__lockers">Bike lockers</string>
     <string name="guidance__parking__kinds__lot">Parking lot</string>

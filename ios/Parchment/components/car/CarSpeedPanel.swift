@@ -13,7 +13,7 @@ struct CarSpeedPanel: View {
 
     /// The phone guides a drive, which the car shows; anything else leaves the car on its own speed.
     private var guidesCar: Bool {
-        if let session = store.session { return CarTrips.isCarTrip(session.segments) }
+        if let session = store.session { return CarTrips.guides(session.segments, at: session.route.segment(at: store.puck?.s ?? 0)?.index ?? 0) }
         return store.roam?.mode == .driving
     }
 

@@ -269,7 +269,9 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     /// The phone's session when it's a drive, the only kind the car guides.
     private var carSession: GuidanceStore.Session? {
-        guidance.session.flatMap { CarTrips.isCarTrip($0.segments) ? $0 : nil }
+        guard let session = guidance.session else { return nil }
+        let index = session.route.segment(at: guidance.puck?.s ?? 0)?.index ?? 0
+        return CarTrips.guides(session.segments, at: index) ? session : nil
     }
 
     /// While guiding, symbols other than place, road and water names give way to the road, as on the phone.

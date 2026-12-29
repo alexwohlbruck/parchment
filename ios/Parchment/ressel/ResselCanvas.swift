@@ -279,7 +279,7 @@ struct ResselCanvas: UIViewRepresentable {
             for (name, layer) in layers where drawnLayers[name] != layer { draw(layer, name, on: map) }
             for name in drawnLayers.keys where layers[name] == nil && !Self.isSelection(name) { draw(nil, name, on: map) }
             for (id, line) in lines where drawnLines[id] != line {
-                map.setRoute(route: id, places: line.places, along: [], legs: line.legNumbers, levels: [], corner: 0, beside: 0)
+                map.setRoute(route: id, places: line.places, along: line.measures, legs: line.legNumbers, levels: [], corner: 0, beside: 0)
             }
             for id in drawnLines.keys where lines[id] == nil { map.dropRoute(route: id) }
             drawnLines = lines

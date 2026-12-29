@@ -40,7 +40,7 @@ final class CarGuidance {
     static let lanesWithin = 800.0
 
     func update() {
-        guard let session = store.session, CarTrips.isCarTrip(session.segments) else { return end() }
+        guard let session = store.session, CarTrips.guides(session.segments, at: session.route.segment(at: store.puck?.s ?? 0)?.index ?? 0) else { return end() }
         if sessionStart != session.startedAt { begin(session) }
         guard let navigation else { return }
         map.setGuiding(session.route, travelled: store.puck?.s ?? 0)

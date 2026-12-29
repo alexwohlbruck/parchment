@@ -137,7 +137,7 @@ public nonisolated enum WatchLocalGuidance {
     static func lanesAhead(_ tick: Tick) -> LanePlan? {
         guard tick.status == .navigating, let next = tick.summary?.next, let plan = next.lanePlan, let distance = tick.summary?.distanceToNext,
               Lanes.showsAhead(distance: distance, speed: tick.puck?.speed ?? 0) else { return nil }
-        return plan
+        return Lanes.actionable(plan, next.instruction.kind)
     }
 
     /// The status the card shows: rerouting while a request is out, off route while it can't be, else on the way.

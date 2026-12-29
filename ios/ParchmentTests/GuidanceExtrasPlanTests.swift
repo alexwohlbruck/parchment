@@ -87,6 +87,15 @@ struct ParkingTests {
         return place
     }
 
+    @Test func keepsOnlyAccessibleParkingAisles() {
+        let aisle = ["highway": "service", "service": "parking_aisle"]
+        var restricted = aisle
+        restricted["motor_vehicle"] = "private"
+        let options = Parking.options([lot("restricted", door.lat, restricted), lot("aisle", door.lat, aisle)], destination: door)
+        #expect(options.count == 1)
+        #expect(options.first?.kind == .aisle)
+    }
+
     @Test func listsTheShortestWalkFirst() {
         let options = Parking.options([lot("far", door.lat + 0.004), lot("near", door.lat + 0.001)], destination: door)
         #expect(options.map(\.id) == ["near", "far"])

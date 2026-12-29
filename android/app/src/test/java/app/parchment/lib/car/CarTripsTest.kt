@@ -1,5 +1,7 @@
 package app.parchment.lib.car
 
+import app.parchment.lib.guidance.AddedStop
+import app.parchment.lib.guidance.parkAndWalk
 import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
 import java.time.Instant
@@ -34,6 +36,15 @@ class CarTripsTest {
         assertFalse(carGuides(listOf(segment("driving"), segment("walking")), null))
         assertTrue(carGuides(emptyList(), "driving"))
         assertFalse(carGuides(emptyList(), "walking"))
+    }
+
+    @Test fun chosenParkingKeepsTheDriveUntilThePhoneTakesOverOnFoot() {
+        val trip = parkAndWalk(listOf(segment("driving")), 0, JsonObject(emptyMap()), JsonObject(emptyMap()), AddedStop("Lot", cafe))
+        assertTrue(carGuides(trip, null, "driving"))
+        assertFalse(carGuides(trip, null, "walking"))
+        assertFalse(carGuides(listOf(segment("driving"), segment("walking")), null, "driving"))
+        assertNull(carReplanOffer(PhoneTrip(PhoneTripSource.Guidance, trip), emptySet(), ""))
+        assertNull(carReplanOffer(PhoneTrip(PhoneTripSource.Guidance, trip.drop(1)), emptySet(), ""))
     }
 
     @Test fun guidanceComesBeforeAPreviewAndAPreviewBeforeDirections() {

@@ -1345,6 +1345,7 @@
     <string name="guidance__parking__failed">No se pudo trazar la ruta a ese estacionamiento</string>
     <string name="guidance__parking__find">Buscar</string>
     <string name="guidance__parking__free">Gratis</string>
+    <string name="guidance__parking__kinds__aisle">Pasillo de estacionamiento</string>
     <string name="guidance__parking__kinds__garage">Garaje</string>
     <string name="guidance__parking__kinds__lockers">Taquillas para bicis</string>
     <string name="guidance__parking__kinds__lot">Estacionamiento</string>

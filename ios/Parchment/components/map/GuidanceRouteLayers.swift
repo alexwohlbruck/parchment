@@ -13,6 +13,7 @@ struct GuidanceRouteDrawing: Equatable {
     }
 
     var points: [Coordinates]
+    var measures: [Double]
     var length: Double
     var spans: [Span]
     /// Metres travelled.
@@ -26,7 +27,9 @@ struct GuidanceRouteDrawing: Equatable {
 
     init(route: NavRoute, travelledMeters: Double, alternative: [Coordinates] = []) {
         self.alternative = alternative
-        points = route.points
+        let line = RouteLine.drawnLine(route)
+        points = line.points
+        measures = line.cumulative
         length = route.length
         spans = route.segments.map {
             Span(start: $0.startDistance, color: TravelModeColors.segmentColor(mode: $0.mode, lineColor: $0.lineColor),

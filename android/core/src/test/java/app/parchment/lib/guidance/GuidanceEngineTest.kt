@@ -114,6 +114,9 @@ class GuidanceEngineTest {
         val position = leaveWest(engine, route)
         val detour = buildNavRoute(listOf(NavSegmentInput(mode = "driving", geometry = polyline(270.0 to 300.0, 0.0 to 500.0, origin = position))))
         engine.setRoute(detour)
+        val firstFrame = engine.sample(16.5)!!
+        assertEquals(15.0, firstFrame.speed, 0.01)
+        assertEquals(7.5, firstFrame.s, 0.1)
         engine.pushFix(Fix(17.0, pointAt(detour, 15.0), 5.0, 15.0, 270.0))
         val puck = engine.sample(17.5)!!
         assertTrue(puck.snapped)

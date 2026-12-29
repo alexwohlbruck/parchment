@@ -94,6 +94,9 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         private set
     var isLoose = false
         private set
+    /** Request the next fix promptly, without declaring a detour on one noisy sample. */
+    val needsConfirmation: Boolean get() = divergingFixes > 0 || strikes > 0 || isLoose || isOffRoute
+
     private var strikes = 0
     private var rejoinStreak = 0
     private var divergingFixes = 0

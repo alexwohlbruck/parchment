@@ -90,7 +90,7 @@ final class ResselCarMap: CarMapRenderer {
                     color: TravelModeColors.segmentColor(mode: "driving", lineColor: nil),
                     edge: TravelModeColors.segmentCaseColor(mode: "driving", lineColor: nil))
                 let line = ResselDrawing.Line(points: points, legs: [leg], opacity: index == selected ? 1 : 0.4)
-                map.setRoute(route: Int64(100 + index), places: line.places, along: [], legs: line.legNumbers, levels: [], corner: 0, beside: 0)
+                map.setRoute(route: Int64(100 + index), places: line.places, along: line.measures, legs: line.legNumbers, levels: [], corner: 0, beside: 0)
             }
         }
     }
@@ -112,7 +112,7 @@ final class ResselCarMap: CarMapRenderer {
         surface.whenOpen { map in
             if let next, let drawing {
                 if changed {
-                    map.setRoute(route: 2, places: next.places, along: [], legs: next.legNumbers, levels: [], corner: 0, beside: 0)
+                    map.setRoute(route: 2, places: next.places, along: next.measures, legs: next.legNumbers, levels: [], corner: 0, beside: 0)
                 }
                 map.setProgress(route: 2, along: drawing.travelled)
             } else if changed {
@@ -136,7 +136,9 @@ final class ResselCarMap: CarMapRenderer {
         } else {
             clearVehicle()
             map.showPlace(arrow: true, colour: ResselDrawing.number(choice.color), ink: ResselDrawing.number("#ffffff"), estimated: puck.estimated)
-            map.placePose(lon: at.lng, lat: at.lat, heading: heading, route: line == nil || !puck.snapped ? -1 : 2, along: puck.s)
+            // A diverging fix still has a route measure for progress. Its
+            // position is already resolved by GuidanceEngine, as on the phone.
+            map.placePose(lon: at.lng, lat: at.lat, heading: heading, route: -1, along: 0)
         }
         if line != nil { map.setProgress(route: 2, along: puck.s) }
     }
@@ -149,7 +151,12 @@ final class ResselCarMap: CarMapRenderer {
 
     func follow(_ frame: CameraFrame, zoom: Double, inset: UIEdgeInsets) {
         setCover(inset)
-        map?.jump(lon: frame.center.lng, lat: frame.center.lat, zoom: zoom, bearing: frame.bearing, pitch: frame.pitch)
+        // Match the vanishing point to the off-centre puck on a pitched surface.
+        let height = Double(view.bounds.height)
+        let dx = Double(inset.left - inset.right) / 2
+        let focal = height / (2 * tan(0.6435 / 2))
+        let yaw = height > 0 && line != nil ? atan2(dx * sin(frame.pitch * .pi / 180), focal) : 0
+        map?.jump(lon: frame.center.lng, lat: frame.center.lat, zoom: zoom, bearing: frame.bearing - yaw * 180 / .pi, pitch: frame.pitch)
     }
 
     func idle(_ fix: CLLocation?, zoom: Double, north: Bool, follow: Bool) {

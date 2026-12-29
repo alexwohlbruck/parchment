@@ -87,6 +87,24 @@ final class CarPlanner {
         }, false)
     }
 
+    func repeatSearch(_ entry: RecentSearchEntry, near center: Coordinates) async -> [CarPlace] {
+        let matches: [Place]
+        if let category = entry.categoryId {
+            matches = (try? await RouteSearchService.shared.near(presetId: category, center: center, radius: 20000)) ?? []
+        } else if let brand = entry.brandKey {
+            matches = (try? await search.searchByBrand(.init(brandKey: brand, brandName: entry.brandName,
+                                                             lat: center.lat, lng: center.lng)).results) ?? []
+        } else {
+            return await places(matching: entry.query, near: center).places
+        }
+        return matches.compactMap { place in
+            guard let location = place.geometry?.value.center else { return nil }
+            let address = place.address?.value.street1?.nilIfEmpty
+            return CarPlace(id: place.id, title: place.name?.value.nilIfEmpty ?? address ?? entry.query,
+                            subtitle: place.name == nil ? nil : address, coordinates: location)
+        }
+    }
+
     private static func place(_ result: AutocompleteResult) -> CarPlace? {
         guard result.transitLine == nil, let lat = result.lat, let lng = result.lng else { return nil }
         return CarPlace(id: result.id, title: result.title, subtitle: result.description?.nilIfEmpty, coordinates: Coordinates(lat: lat, lng: lng))

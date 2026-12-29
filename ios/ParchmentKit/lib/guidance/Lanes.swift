@@ -100,14 +100,14 @@ public nonisolated enum Lanes {
         case .slightRight: [[.slightRight], [.through], [.right]]
         case .keepLeft: [[.slightLeft, .left], [.through]]
         case .keepRight: [[.slightRight, .right], [.through]]
-        case .uturn: [[.uturn, .left]]
+        case .uturn: [[.uturn], [.left]]
         default: [[.through]]
         }
     }
 
     /// Choose the best available direction across the entire approach.
     public static func actionable(_ plan: LanePlan, _ kind: ManeuverKind) -> LanePlan? {
-        let tiers: [[LaneArrow]] = kind == .uturn ? [[.uturn], [.left]] : laneArrowTiers(kind)
+        let tiers = laneArrowTiers(kind)
         guard let tier = tiers.first(where: { group in
             plan.lanes.contains { $0.valid && $0.arrows.contains(where: group.contains) }
         }) else { return nil }

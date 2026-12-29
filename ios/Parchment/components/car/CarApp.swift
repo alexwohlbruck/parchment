@@ -241,7 +241,47 @@ final class CarApp: NSObject {
                                           collections: collections)
         let template = CPListTemplate(title: t("guidance.car.places"), sections: sections.prefix(CPListTemplate.maximumSectionCount).map(listSection))
         interface.pushTemplate(template, animated: true) { _, _ in }
+        template.trailingNavigationBarButtons = [
+            CPBarButton(image: Self.symbol("clock")) { [weak self] _ in self?.openHistory() }
+        ]
         fillDriveTimes(frequents, in: template)
+    }
+
+    private func openHistory() {
+        let store = RecentsStore.shared
+        let entries = RecentItem.merged(searches: store.searches.entries.filter { $0.kind != .ask },
+                                        places: store.places.entries.filter { !$0.isTransitLine && $0.coordinates != nil })
+        let rows = entries.prefix(CPListTemplate.maximumItemCount).map { entry in
+            let row = CPListItem(text: entry.label, detailText: t("recents.remove"))
+            row.handler = { [weak self] _, done in
+                self?.confirmRemoval(entry.label, ids: [entry.identity])
+                done()
+            }
+            return row
+        }
+        let list = CPListTemplate(title: t("general.recents"), sections: [CPListSection(items: rows)])
+        list.emptyViewTitleVariants = [t("recents.empty")]
+        if !entries.isEmpty {
+            list.trailingNavigationBarButtons = [
+                CPBarButton(title: t("recents.clear")) { [weak self] _ in
+                    self?.confirmRemoval(t("recents.clear"), ids: entries.map(\.identity))
+                }
+            ]
+        }
+        interface.pushTemplate(list, animated: true) { _, _ in }
+    }
+
+    private func confirmRemoval(_ title: String, ids: [String]) {
+        let remove = CPAlertAction(title: t(ids.count == 1 ? "recents.remove" : "recents.clear"), style: .destructive) { [weak self] _ in
+            for id in ids { RecentsStore.shared.forget(id) }
+            self?.interface.dismissTemplate(animated: true) { [weak self] _, _ in
+                self?.interface.popToRootTemplate(animated: true) { _, _ in }
+            }
+        }
+        let cancel = CPAlertAction(title: t("general.cancel"), style: .cancel) { [weak self] _ in
+            self?.interface.dismissTemplate(animated: true) { _, _ in }
+        }
+        interface.presentTemplate(CPAlertTemplate(titleVariants: [title], actions: [remove, cancel]), animated: true) { _, _ in }
     }
 
     private func listSection(_ section: CarPlaces.Section) -> CPListSection {
@@ -520,9 +560,15 @@ extension CarApp: CPSearchTemplateDelegate {
             entry.row["at"] = .number(Date.now.timeIntervalSince1970 * 1000)
             RecentsStore.shared.record(search: entry)
             let query = entry.query
-            Task { [weak self] in
+            searching?.cancel()
+            searching = Task { [weak self, entry] in
                 guard let self, let here = self.planner.here ?? self.mapCenter else { return }
-                if let first = await self.planner.places(matching: query, near: here).places.first { self.choose(first) }
+                let places = await self.planner.repeatSearch(entry, near: here)
+                guard !Task.isCancelled, self.interface.topTemplate === searchTemplate else { return }
+                let items = places.prefix(CPListTemplate.maximumItemCount).map { self.placeItem($0) }
+                let list = CPListTemplate(title: query, sections: [CPListSection(items: items)])
+                list.emptyViewTitleVariants = [t("palette.commands.search.noResults")]
+                self.interface.pushTemplate(list, animated: true) { _, _ in }
             }
             return
         }

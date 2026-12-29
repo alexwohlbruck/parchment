@@ -398,7 +398,7 @@ final class GuidanceStore {
             handoff = show
             voice?.handoff(show)
         }
-        if !turnsMuted { voice?.tick(self, now: now) }
+        if !turnsMuted, !isOffRoute, status == .navigating { voice?.tick(self, now: now) }
         publish()
     }
 
@@ -522,29 +522,42 @@ final class GuidanceStore {
         Task { [weak self, reroutes, corridor] in
             let local = allowLocal ? await CorridorReroute.patch(route: session.route, index: segmentIndex, segment: session.segments[segmentIndex],
                                                                  fromS: fromS, fix: fix, destination: destination, reroute: corridor.reroute) : nil
-            if let local, let self, let current = self.session, current.startedAt == session.startedAt, current.route == session.route {
-                self.splice(local, at: segmentIndex, into: current)
+            guard let self else { return }
+            defer {
+                if self.session?.startedAt == session.startedAt {
+                    self.rerouting = false
+                    if self.status == .rerouting { self.status = .navigating }
+                }
+            }
+            guard let original = self.session, original.startedAt == session.startedAt, original.route == session.route,
+                  self.status == .rerouting, !allowLocal || self.engine?.isOffRoute == true else { return }
+            let usedLocal = local != nil && self.stillOn(local, requestedAt: fix)
+            if usedLocal, let local {
+                self.splice(local, at: segmentIndex, into: original)
                 self.status = .navigating
             }
-            let shown = self?.session?.route
-            let fresh = try? await reroutes.reroute(position: fix.position, heading: fix.heading, speed: fix.speed,
+            guard let shown = self.session?.route else { return }
+            let origin = self.lastFix ?? fix
+            let fresh = try? await reroutes.reroute(position: origin.position, heading: origin.heading, speed: origin.speed,
                                                      destination: destination, mode: mode, preferences: preferences)
-            guard let self, let current = self.session, current.startedAt == session.startedAt else { return }
-            self.rerouting = false
-            if self.status == .rerouting { self.status = .navigating }
-            guard let fresh else { return }
-            guard current.route == shown else { return }
-            if local == nil { return self.splice(fresh, at: segmentIndex, into: current) }
-            if self.stillOn(fresh) { self.splice(fresh, at: 0, into: current) }
+            guard let fresh, let current = self.session, current.startedAt == session.startedAt, current.route == shown,
+                  self.status == .rerouting || self.status == .navigating,
+                  !allowLocal || usedLocal || self.engine?.isOffRoute == true,
+                  mode != "driving" || self.stillOn(fresh, requestedAt: origin) else { return }
+            self.splice(fresh, at: usedLocal ? 0 : segmentIndex, into: current)
         }
     }
 
-    /// Whether the driver, going on along a local route, hasn't already passed where the server's turns off it.
-    private func stillOn(_ fresh: [String: JSONValue]) -> Bool {
-        guard let lastFix else { return true }
-        let line = NavRoute([NavSegmentInput(mode: "driving", geometry: Coordinates.list(fresh["geometry"]))])
+    /// Updates are requested at the GPS fix itself. A reply can arrive after
+    /// the driver has passed the suggested turn, even without a local route.
+    private func stillOn(_ fresh: [String: JSONValue]?, requestedAt origin: Fix) -> Bool {
+        guard let fresh else { return false }
+        let geometry = Coordinates.list(fresh["geometry"])
+        guard geometry.count >= 2 else { return false }
+        guard let lastFix, lastFix.t > origin.t else { return true }
+        let line = NavRoute([NavSegmentInput(mode: "driving", geometry: geometry)])
         guard let offset = RouteMatcher.match(line, lastFix.position)?.offset else { return false }
-        return offset <= Self.serverRouteReachMetres + Reroute.leadSeconds * (lastFix.speed ?? 0)
+        return offset <= max(Self.serverRouteReachMetres, lastFix.accuracy)
     }
 
     func routingPreferences(for mode: String) -> JSONValue {
@@ -646,7 +659,8 @@ final class GuidanceStore {
                                            destination: lot.location, mode: rideMode, preferences: routingPreferences(for: rideMode))
         async let walk = reroutes.reroute(position: lot.location, heading: nil, speed: nil, destination: target.location, mode: "walking",
                                           preferences: routingPreferences(for: "walking"))
-        guard let ride = try? await toLot, let onFoot = try? await walk, let current = self.session, current.startedAt == session.startedAt
+        guard let ride = try? await toLot, let onFoot = try? await walk, let current = self.session, current.startedAt == session.startedAt,
+              current.route == session.route, status == .navigating
         else { return false }
         reshape(Reroute.parkAndWalk(current.segments, index: index, toLot: ride, walk: onFoot, lot: lot), in: current, passed: index)
         return true

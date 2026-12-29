@@ -36,6 +36,7 @@ import app.parchment.lib.guidance.transitAnnouncement
 import app.parchment.lib.guidance.transitSegmentInput
 import app.parchment.lib.guidance.announcementText
 import app.parchment.lib.guidance.unrepeated
+import app.parchment.lib.guidance.DrivingSpeed
 import app.parchment.lib.location.FixGate
 import app.parchment.lib.location.moved
 import app.parchment.lib.guidance.spokenRoadNumbers
@@ -262,6 +263,9 @@ class GuidanceStore(
     private var arrivalSide: RoadSide? = null
     private var lastFix: Fix? = null
     private val fixGate = FixGate()
+    private val drivingSpeed = DrivingSpeed()
+    private val _measuredSpeed = MutableStateFlow<Double?>(null)
+    val measuredSpeed: StateFlow<Double?> = _measuredSpeed.asStateFlow()
     private val corridor = TripCorridor(scope, device::corridor, corridorWorker)
     private var corridorCheckedAt = 0L
 
@@ -314,6 +318,9 @@ class GuidanceStore(
         fixGate.reset()
         startedAt = now()
         lastFix = recentKnownFix()
+        drivingSpeed.reset()
+        lastFix?.let { drivingSpeed.gps(it, nowSec) }
+        _measuredSpeed.value = drivingSpeed.value(nowSec)
         val background = device.startBackground()
         _state.update {
             it.copy(
@@ -336,6 +343,9 @@ class GuidanceStore(
         fixGate.reset()
         startedAt = now()
         lastFix = recentKnownFix()
+        drivingSpeed.reset()
+        lastFix?.let { drivingSpeed.gps(it, nowSec) }
+        _measuredSpeed.value = drivingSpeed.value(nowSec)
         val background = device.startBackground()
         batterySaverShown = false
         _state.update { GuidanceState(completedLegs = it.completedLegs, backgroundUnavailable = !background, roam = Roam(mode, now())) }
@@ -346,8 +356,11 @@ class GuidanceStore(
     }
 
     /** The car's speedometer, which carries the puck through a tunnel at the car's real speed. */
-    fun carSpeed(speed: Double) {
-        engine?.pushCarSpeed(nowSec, speed)
+    fun carSpeed(speed: Double, ageSec: Double = 0.0) {
+        if (!_state.value.isActive || _state.value.travelMode != "driving") return
+        val time = nowSec
+        val at = time - ageSec
+        if (drivingSpeed.vehicle(at, speed, time)) engine?.pushCarSpeed(at, speed)
     }
 
     /** The system's last fix, when recent enough to place the puck before the first fresh one arrives. */
@@ -356,6 +369,7 @@ class GuidanceStore(
     private fun startTicker() {
         ticker = scope.launch {
             while (true) {
+                _measuredSpeed.value = drivingSpeed.value(nowSec)
                 refreshProgress()
                 delay(if (device.isForeground) PROGRESS_INTERVAL_MS else BACKGROUND_INTERVAL_MS)
             }
@@ -402,6 +416,8 @@ class GuidanceStore(
         transit.stop()
         engine = null
         lastFix = null
+        drivingSpeed.reset()
+        _measuredSpeed.value = null
         laneWatch = null
         announcer = null
         turnAroundWatch = null
@@ -489,6 +505,10 @@ class GuidanceStore(
         device.startLocation(interval, onFix = { fix ->
             if (!plausible(fix)) return@startLocation
             lastFix = fix
+            if (_state.value.travelMode == "driving") {
+                drivingSpeed.gps(fix, nowSec)
+                _measuredSpeed.value = drivingSpeed.value(nowSec)
+            }
             val current = engine ?: return@startLocation
             val wasOff = current.isOffRoute
             current.pushFix(fix, nowSec)

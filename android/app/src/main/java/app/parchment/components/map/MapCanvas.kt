@@ -371,6 +371,8 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** A renderer with its own vehicle and route heights consumes the same sampled pose. */
     internal var enginePuck: ((VehicleChoice, PuckState, Coordinates, Double?) -> Unit)? = null
 
+    /** Limit camera and marker submissions to the native renderer's current pace. */
+    internal var guidanceFrameMs = 0L
     private var puck: GuidancePuck? = null
 
     private fun puck(): GuidancePuck? {
@@ -1321,7 +1323,7 @@ private const val THERMAL_HEADROOM_POLL_MS = 11_000L
 private const val THERMAL_HEADROOM_FORECAST_SECS = 10
 
 @Composable
-private fun rememberThermalTier(): ThermalTier {
+internal fun rememberThermalTier(): ThermalTier {
     val context = LocalContext.current
     val power = remember(context) { context.getSystemService(PowerManager::class.java) }
     var status by remember(power) { mutableIntStateOf(power.currentThermalStatus) }

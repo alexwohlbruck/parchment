@@ -48,6 +48,9 @@ struct ResselCanvas: UIViewRepresentable {
         private var turnedFrom: Double?
         private var isTracking = false
         private var isGuiding = false
+        private var heatObserver: NSObjectProtocol?
+        private var appliedFps: Int?
+        private var gesturing = false
         private var locatesOnFix = false
         private var drawnLayers: [String: ResselDrawing.Layer] = [:]
         private var drawnLines: [Int64: ResselDrawing.Line] = [:]
@@ -86,6 +89,11 @@ struct ResselCanvas: UIViewRepresentable {
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.hear(name, about) } }
             })
             self.view = view
+            heatObserver = NotificationCenter.default.addObserver(
+                forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.applyFrameCap() }
+            }
             // Nothing is loaded before the map knows where to look.
             let camera = store.initialCamera
             view.whenOpen { [weak self] map in
@@ -136,7 +144,22 @@ struct ResselCanvas: UIViewRepresentable {
             publish()
         }
 
+        /// Ressel draws at most 60 fps. Apply the same heat, battery and second-display
+        /// limits as the phone's other renderer without sending a command on every fix.
+        private func applyFrameCap() {
+            guard let view else { return }
+            let fps = FrameCap.fps(moving: gesturing, gesture: gesturing, guiding: isGuiding,
+                                   lowPower: PowerStore.shared.saving, thermal: ThermalTier(ProcessInfo.processInfo.thermalState),
+                                   heavy3d: true, carConnected: CarStore.shared.isConnected)
+            guard fps != appliedFps else { return }
+            appliedFps = fps
+            view.whenOpen { $0.setPace(most: Double(fps), step: .nan, speed: .nan, toTurn: .nan, names: .nan) }
+        }
+
         func close() {
+            if let heatObserver { NotificationCenter.default.removeObserver(heatObserver) }
+            heatObserver = nil
+            appliedFps = nil
             news = nil
             view = nil
         }
@@ -165,10 +188,14 @@ struct ResselCanvas: UIViewRepresentable {
             let byUser = event.cause == "person"
             switch event.type {
             case "camerastart" where byUser:
+                gesturing = true
+                applyFrameCap()
                 store.isFollowingUser = false
                 store.onUserCameraGesture?()
                 turnedFrom = camera?.bearing
             case "cameraend":
+                gesturing = false
+                applyFrameCap()
                 publish()
                 if byUser, let from = turnedFrom, let now = camera?.bearing, abs(remainder(now - from, 360)) > 0.1 { snapRotation() }
                 turnedFrom = nil
@@ -250,6 +277,7 @@ struct ResselCanvas: UIViewRepresentable {
 
         func show(_ canvas: MapCanvas) {
             guard let view else { return }
+            applyFrameCap()
             accent = canvas.accent.cssHex
             let drawings = markers.layers(for: canvas)
             let repaints = variant != canvas.basemap.variant

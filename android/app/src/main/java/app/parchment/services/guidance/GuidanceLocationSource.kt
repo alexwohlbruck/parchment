@@ -16,7 +16,9 @@ fun Location.toFix(): Fix = Fix(
     t = time / 1000.0,
     position = Coordinates(latitude, longitude),
     accuracy = if (hasAccuracy()) accuracy.toDouble() else 50.0,
-    speed = if (hasSpeed()) speed.toDouble() else null,
+    speed = speed.toDouble().takeIf {
+        hasSpeed() && it in 0.0..70.0 && (!hasSpeedAccuracy() || speedAccuracyMetersPerSecond in 0f..3f)
+    },
     heading = if (hasBearing() && hasSpeed() && speed > 0.5f) bearing.toDouble() else null,
 )
 

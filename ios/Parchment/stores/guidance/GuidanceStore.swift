@@ -95,6 +95,7 @@ final class GuidanceStore {
 
     /// The puck for a frame drawn between ticks.
     func framePuck() -> PuckState? { engine?.sample(clock) }
+    private(set) var measuredSpeed = MeasuredSpeed()
     /// When the last fix was taken, in seconds.
     var lastFixTime: Double? { lastFix?.t }
 
@@ -256,6 +257,7 @@ final class GuidanceStore {
         boarded = []
         gpsCadence.reset()
         lastFix = nil
+        measuredSpeed = MeasuredSpeed()
         joined = false
         isOffRoute = false
         isLocationOff = false
@@ -306,6 +308,7 @@ final class GuidanceStore {
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
         guard plausible(fix) else { return }
+        measuredSpeed.push(fix, uncertainty: location.speedAccuracy, now: clock)
         lastFix = fix
         WatchLinkService.shared.trackPhone(fix.position)
         guard let engine else { return extendHorizon() }

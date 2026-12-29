@@ -64,6 +64,7 @@ import app.parchment.components.map.drawSavedPlaces
 import app.parchment.components.map.savedPlaces
 import app.parchment.components.map.savedPlacesVisibility
 import app.parchment.lib.car.CLUSTER_FPS
+import app.parchment.lib.car.CarFrameClock
 import app.parchment.lib.car.CarArea
 import app.parchment.lib.car.contains
 import app.parchment.lib.car.CarPlace
@@ -101,6 +102,7 @@ import app.parchment.lib.map.map3d
 import app.parchment.lib.map.mapPlacementIntervalMs
 import app.parchment.lib.map.mapRenderQuality
 import app.parchment.lib.map.thermalTierOf
+import app.parchment.lib.power.PowerSaver
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
@@ -150,6 +152,29 @@ class CarMapSurface(
 ) : SurfaceCallback {
     private var native: CarRenderer? = null
     private var hostSurface: Surface? = null
+    private val frames = CarFrameClock()
+    private var started = false
+    private val power = carContext.getSystemService(PowerManager::class.java)
+    private val heatListener = PowerManager.OnThermalStatusChangedListener { if (frames.visible) applyFrameCap() }
+
+    fun setSessionVisible(value: Boolean) {
+        started = value
+        updateVisibility()
+    }
+
+    private fun updateVisibility() {
+        val wasVisible = frames.visible
+        frames.update(started, hostSurface != null)
+        if (frames.visible == wasVisible) return
+        native?.show(frames.visible)
+        if (cluster) return
+        if (frames.visible) {
+            applyFrameCap()
+            power.addThermalStatusListener(carContext.mainExecutor, heatListener)
+        } else {
+            power.removeThermalStatusListener(heatListener)
+        }
+    }
     private var nativeServer: String? = null
     private var nativeFailed = false
     private val wantsNative get() = !nativeFailed && container.mapEngineStore.engine.value == MapEngineId.Ressel
@@ -225,9 +250,9 @@ class CarMapSurface(
         val surface = surfaceContainer.surface ?: return
         val size = Triple(surfaceContainer.width, surfaceContainer.height, surfaceContainer.dpi)
         hostSurface = surface
+        updateVisibility()
         val current = display
         if (current != null && size == displaySize && wantsNative == (native != null) && (native == null || nativeServer == container.serverStore.selected.value)) {
-            native?.show(true)
             current.surface = surface
             return
         }
@@ -243,7 +268,7 @@ class CarMapSurface(
     /** Keeps the map; the next surface the host hands over is attached to it. */
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
         hostSurface = null
-        native?.show(false)
+        updateVisibility()
         display?.surface = null
     }
 
@@ -298,6 +323,7 @@ class CarMapSurface(
 
     fun release() {
         hostSurface = null
+        updateVisibility()
         loop?.cancel()
         roamLoop?.cancel()
         roamLoop = null
@@ -327,7 +353,7 @@ class CarMapSurface(
                     applyFrameCap()
                     if (!cluster) drawSavedPlaces()
                     if (overview) showOverview()
-                    if (hostSurface == null) native?.show(false)
+                    native?.show(frames.visible)
                 }
             }, failed = {
                 if (presentation === shown) {
@@ -451,7 +477,7 @@ class CarMapSurface(
     private fun map3d(): Map3d {
         if (cluster && native == null) return Map3d.Flat
         val settings = container.mapStore.settings.value
-        return map3d(settings.terrain3d, settings.objects3d, settings.buildings3d, settings.shadowMode, container.powerStore.saving.value)
+        return map3d(settings.terrain3d, settings.objects3d, settings.buildings3d, settings.shadowMode, (container.powerStore.saver.value != PowerSaver.Off))
     }
 
     private fun loadStyle() {
@@ -613,7 +639,7 @@ class CarMapSurface(
                 snap?.let { location.follow(motion.track, it.position, it.bearing) }
                 refreshRoads(motion.position)
                 roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
-                speedOverlay?.roamSpeed = motion.speed
+                speedOverlay?.roamSpeed = motion.measuredSpeed
             }
             return@launch
         }
@@ -649,7 +675,7 @@ class CarMapSurface(
         var last = 0L
         var dotOff = false
         while (scope.isActive && guided == null) {
-            delay(1000L / carFrameCap(gesturing, true, container.powerStore.saving.value))
+            if (frames.awaitFrame()) last = 0L
             val now = System.nanoTime()
             val dt = if (last == 0L) 0.0 else (now - last) / 1e9
             last = now
@@ -746,10 +772,10 @@ class CarMapSurface(
             map.applyRenderQuality(RenderQuality.Battery)
             return
         }
-        val power = carContext.getSystemService(PowerManager::class.java)
         val thermal = thermalTierOf(power.currentThermalStatus)
-        val saving = container.powerStore.saving.value
+        val saving = container.powerStore.saver.value != PowerSaver.Off
         val fps = carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain)
+        frames.fps = fps
         native?.let { return it.pace(fps) }
         val map = map ?: return
         mapView?.setMaximumFps(fps)
@@ -762,7 +788,7 @@ class CarMapSurface(
     private fun currentQuality(): RenderQuality {
         if (cluster) return RenderQuality.Battery
         val thermal = thermalTierOf(carContext.getSystemService(PowerManager::class.java).currentThermalStatus)
-        return mapRenderQuality(container.powerStore.saving.value, lowEnd, thermal)
+        return mapRenderQuality((container.powerStore.saver.value != PowerSaver.Off), lowEnd, thermal)
     }
 
     // Preview
@@ -898,7 +924,7 @@ class CarMapSurface(
         var last = 0L
         var lookedAt = 0L
         while (scope.isActive) {
-            delay(1000L / if (cluster) CLUSTER_FPS else carFrameCap(gesturing, true, false))
+            if (frames.awaitFrame()) last = 0L
             val now = System.nanoTime()
             val dt = if (last == 0L) 0.0 else (now - last) / 1e9
             last = now

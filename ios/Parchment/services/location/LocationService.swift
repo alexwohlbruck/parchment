@@ -8,6 +8,7 @@ import ParchmentKit
 final class LocationService: NSObject, CLLocationManagerDelegate {
     static let shared = LocationService()
 
+    private(set) var measuredSpeed = MeasuredSpeed()
     private(set) var location: CLLocation?
     /// True heading and its accuracy in degrees, when the compass has one.
     private(set) var heading: (degrees: Double, accuracy: Double)?
@@ -40,6 +41,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     func stop() {
+        measuredSpeed = MeasuredSpeed()
         manager.stopUpdatingLocation()
         manager.stopUpdatingHeading()
     }
@@ -66,7 +68,16 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let last = locations.last else { return }
-        Task { @MainActor in self.location = last }
+        Task { @MainActor in
+            let now = Date().timeIntervalSince1970
+            for sample in locations {
+                let fix = Fix(t: sample.timestamp.timeIntervalSince1970,
+                              position: Coordinates(lat: sample.coordinate.latitude, lng: sample.coordinate.longitude),
+                              accuracy: sample.horizontalAccuracy, speed: sample.speed)
+                self.measuredSpeed.push(fix, uncertainty: sample.speedAccuracy, now: now)
+            }
+            self.location = last
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {

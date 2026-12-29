@@ -384,8 +384,9 @@ fun Guidance(route: Route) {
     }
 
     val speedPanel: @Composable (Modifier, Boolean) -> Unit = { modifier, large -> state.progress?.let { progress ->
+        val measuredSpeed by store.measuredSpeed.collectAsStateWithLifecycle()
         SpeedPanel(
-            speedMps = progress.puck.speed,
+            speedMps = if (travelMode == "driving") measuredSpeed else progress.puck.speed,
             limitKmh = progress.summary.speedLimitKmh,
             travelMode = travelMode,
             display = prefs.speedDisplay,

@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.location.rememberLiveLocation
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.rememberThermalTier
+import app.parchment.lib.map.mapFrameCap
 import app.parchment.components.map.accessibility.rememberMapSemantics
 import app.parchment.components.map.markers.LiveFamily
 import app.parchment.lib.map.MapCamera
@@ -81,8 +83,8 @@ private object Ressel : OptionalMapEngine {
         }
         DisposableEffect(network) { onDispose { network.close() } }
         LifecycleStartEffect(host) {
-            host.view.whenOpen { it.show(true) }
-            onStopOrDispose { host.view.map?.show(false) }
+            host.setMapVisible(true)
+            onStopOrDispose { host.setMapVisible(false) }
         }
 
         LaunchedEffect(broken) { if (broken) failed() }
@@ -102,6 +104,16 @@ private object Ressel : OptionalMapEngine {
         host.map?.let { map ->
             val settings by container.mapStore.settings.collectAsStateWithLifecycle()
             LaunchedEffect(map, settings.indoorMaps) { map.indoorMaps(settings.indoorMaps) }
+            val saving by container.powerStore.saving.collectAsStateWithLifecycle()
+            val connected by container.carConnected.collectAsStateWithLifecycle()
+            // Keep the demo's 60 fps ceiling, with the phone's heat and connected-car limits.
+            val fps = mapFrameCap(moving = false, gesture = host.touching, guiding = state.guidance != null,
+                powerSave = saving, thermal = rememberThermalTier(), carConnected = connected).takeIf { it > 0 } ?: 60
+            DisposableEffect(map, state, fps) {
+                map.setPace(fps.toDouble(), Double.NaN, Double.NaN, Double.NaN, Double.NaN)
+                state.guidanceFrameMs = 1000L / fps
+                onDispose { state.guidanceFrameMs = 0L }
+            }
             ResselSceneEffect(map, scene)
             ResselPartsEffect(map, scene, network = state.transitNetwork != null, guiding = state.guidance != null)
             ResselDrawingEffects(map, state)
@@ -132,7 +144,6 @@ private val MapScene.dark get() = style?.flavor == "dark"
 @Composable
 private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
     val language = LocalConfiguration.current.locales[0].language
-    LaunchedEffect(map) { map.paceRoads() }
     LaunchedEffect(map, language) { map.setLanguage("$language,local") }
     LaunchedEffect(map, scene.imagery) { map.setGround(groundJson(scene.imagery)) }
     LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.demoTheme(it.mapStyle, scene.dark) } }
@@ -213,12 +224,23 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
         private set
     val opened get() = map != null
     private var turnedFrom = start.bearing
+    var touching by mutableStateOf(false)
+        private set
+    private var started = false
+
+    fun setMapVisible(value: Boolean) {
+        if (!value) touching = false
+        started = value
+        map?.show(value)
+    }
 
     init {
         news.host = this
         addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         view.whenOpen {
             it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
+            it.paceRoads()
+            it.show(started)
             map = it
         }
         state.density = density
@@ -229,7 +251,9 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (!drawing) return false
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) touching = false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            touching = true
             val mouse = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
             state.placement = placementModeFor(mouse)
             state.onGestureStart?.invoke(mouse)

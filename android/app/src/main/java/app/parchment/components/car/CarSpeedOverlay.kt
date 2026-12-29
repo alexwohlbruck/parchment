@@ -63,7 +63,8 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
         val units by container.appStore.unitSystem.collectAsState()
         val guiding = state.carRoute != null
         val progress = state.progress?.takeIf { guiding }
-        val speed = progress?.puck?.speed ?: roamSpeed?.takeIf { !guiding } ?: return
+        val measuredSpeed by container.guidanceStore.measuredSpeed.collectAsState()
+        val speed = if (guiding) measuredSpeed else roamSpeed
         val density = LocalDensity.current
         val clear = area
         val (right, bottom) = with(density) {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -91,12 +92,15 @@ fun GuidanceCameraDriver(
         val end = store.state.value.route?.points?.lastOrNull() ?: return@LaunchedEffect
         canvas.flyGuidanceCamera(end, springs.zoom?.value ?: 17.0, springs.pitch?.value ?: 0.0, springs.bearing?.value ?: 0.0, ARRIVAL_FLY_MS)
     }
-    LaunchedEffect(store, canvas, camera) {
+    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
+    val started = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(store, canvas, camera, budget, started) {
+        if (!started) return@LaunchedEffect
         var lastNanos = 0L
         while (true) {
             val nanos = withFrameNanos { it }
             val dt = if (lastNanos == 0L) 0.0 else (nanos - lastNanos) / 1e9
-            if (lastNanos != 0L && dt * 1000 < budget.minFrameMs) continue
+            if (lastNanos != 0L && dt * 1000 < maxOf(budget.minFrameMs, canvas.guidanceFrameMs.toDouble())) continue
             lastNanos = nanos
             val nowMs = System.currentTimeMillis()
             camera.resumeIfDue(nowMs)

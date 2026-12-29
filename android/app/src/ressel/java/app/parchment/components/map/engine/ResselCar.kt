@@ -58,7 +58,6 @@ private class ResselCar(context: Context, private val container: AppContainer, c
             traveller = Traveller(it)
             it.paceRoads()
             it.setLanguage("${Locale.getDefault().language},local")
-            it.show(true)
             ready()
         }
         main.postDelayed({ if (!closed && map == null) failed() }, 20_000)
@@ -83,8 +82,12 @@ private class ResselCar(context: Context, private val container: AppContainer, c
             }
         }
     }
+    private var appliedFps = 0
     override fun pace(fps: Int) {
-        map?.setPace(fps.toDouble(), Double.NaN, Double.NaN, Double.NaN, Double.NaN)
+        val engine = map ?: return
+        if (appliedFps == fps) return
+        appliedFps = fps
+        engine.setPace(fps.toDouble(), Double.NaN, Double.NaN, Double.NaN, Double.NaN)
     }
     override fun show(visible: Boolean) { map?.show(visible) }
     override fun style(variant: MapStyleVariant, imagery: List<ImagerySource>, layers: Map3d, labels: LabelSettings) {

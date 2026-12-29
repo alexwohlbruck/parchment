@@ -16,15 +16,19 @@ import androidx.car.app.hardware.info.Speed
 class CarSensorFeed(
     private val carContext: CarContext,
     private val location: CarLocation,
-    private val onSpeed: (Double) -> Unit,
+    private val onSpeed: (Double, Double) -> Unit,
 ) {
     private val hardware by lazy { runCatching { carContext.getCarService(CarHardwareManager::class.java) }.getOrNull() }
     private var stops: List<() -> Unit> = emptyList()
 
     private val speed = OnCarDataAvailableListener<Speed> { reading ->
         reading.rawSpeedMetersPerSecond.ok()?.let { metres ->
-            location.receiveSpeed(metres.toDouble())
-            onSpeed(metres.toDouble())
+            val at = reading.rawSpeedMetersPerSecond.timestampMillis / 1000.0
+            val age = android.os.SystemClock.elapsedRealtime() / 1000.0 - at
+            if (age in -0.25..1.5) {
+                location.receiveSpeed(metres.toDouble(), at)
+                onSpeed(metres.toDouble(), age)
+            }
         }
     }
     private val compass = OnCarDataAvailableListener<Compass> { reading ->

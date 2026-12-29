@@ -47,15 +47,15 @@ private val SIGN_RING = Color(0xFFDC2626)
  * the speedometer, which warns over the limit. Driving shows both, cycling the speedometer only, walking nothing.
  */
 @Composable
-fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display: SpeedDisplay, metric: Boolean, modifier: Modifier = Modifier, dash: Boolean = false, car: Boolean = false) {
+fun SpeedPanel(speedMps: Double?, limitKmh: Double?, travelMode: String, display: SpeedDisplay, metric: Boolean, modifier: Modifier = Modifier, dash: Boolean = false, car: Boolean = false) {
     val t = rememberTranslate()
     val colors = MaterialTheme.colorScheme
     val profile = modeProfile(travelMode)
-    val current = displaySpeed(speedMps, metric)
+    val current = speedMps?.takeIf { it.isFinite() && it >= 0 }?.let { displaySpeed(it, metric) }
     val limit = limitKmh?.takeIf { profile.speedLimit && display.showsLimit }?.let { postedLimit(it, metric) }
-    val speedometer = profile.speedometer && display.showsSpeedometer
+    val speedometer = profile.speedometer && display.showsSpeedometer && current != null
     if (limit == null && !speedometer) return
-    val level = speeding(current.toDouble(), limit?.toDouble())
+    val level = current?.let { speeding(it.toDouble(), limit?.toDouble()) } ?: Speeding.Under
 
     if (car) {
         // Keep both numbers in a single short row below the road, with the

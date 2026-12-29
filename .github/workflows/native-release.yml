@@ -343,9 +343,9 @@ jobs:
         run: |
           args=(:wear:bundleRelease)
           if [ "$RESSEL" = true ]; then
-            ./gradlew :core:testDebugUnitTest --tests 'app.parchment.lib.watch.WatchMapSceneTest' --tests 'app.parchment.lib.guidance.NavRouteTest' \
+            ./gradlew :core:testDebugUnitTest --tests 'app.parchment.lib.watch.WatchMapSceneTest' --tests 'app.parchment.lib.guidance.NavRouteTest' --tests 'app.parchment.lib.guidance.DrivingSpeedTest' \
               --tests 'app.parchment.lib.guidance.GuidanceEngineTest' --tests 'app.parchment.lib.guidance.OffRouteTest' --tests 'app.parchment.lib.guidance.CameraFramingTest' \
-              :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' --tests 'app.parchment.lib.map.MapSwitchTest' \
+              :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' --tests 'app.parchment.lib.map.MapSwitchTest' --tests 'app.parchment.lib.map.FrameCapTest' \
               --tests 'app.parchment.lib.car.*' --tests 'app.parchment.lib.guidance.LanesTest' --tests 'app.parchment.lib.guidance.ParkingTest' \
               --tests 'app.parchment.stores.guidance.CorridorRerouteTest' \
               -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"

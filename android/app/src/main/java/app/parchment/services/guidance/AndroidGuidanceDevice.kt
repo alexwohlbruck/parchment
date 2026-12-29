@@ -75,9 +75,9 @@ class AndroidGuidanceDevice(
         location.stop()
     }
 
-    override fun startMotion(background: Boolean, onSample: (MotionSample) -> Unit) {
+    override fun startMotion(background: Boolean, driving: Boolean, onSample: (MotionSample) -> Unit) {
         motion.onMotion = onSample
-        motion.start(background)
+        motion.start(background, driving)
     }
 
     override fun stopMotion() = motion.stop()

@@ -575,3 +575,97 @@ struct GuidanceGpsCadenceTests {
         #expect(cadence.update(highway(t: 100)) == GpsCadence.preciseIntervalMs)
     }
 }
+
+struct DrivingSignalLossTests {
+    private let route = NavRoute([F.cityDrive()])
+
+    private func vibration(_ engine: GuidanceEngine, endingAt t: Double, singleJolt: Bool = false) {
+        for i in 0...65 {
+            let jitter = singleJolt ? (i == 60 ? 4.0 : 0.0) : (i.isMultiple(of: 2) ? 0.4 : -0.4)
+            engine.pushMotion(MotionSample(t: t + Double(i - 65) / 50,
+                                           accelWithGravity: Vec3(x: 0, y: 0, z: 9.81 + jitter),
+                                           rotationRate: Vec3(x: 0, y: 0, z: 0)))
+        }
+    }
+
+    @Test func repeatedMovingFixesDoNotBecomeNewAnchors() throws {
+        let engine = GuidanceEngine(route)
+        drive(engine, route, to: 10)
+        vibration(engine, endingAt: 11)
+        for t in 11...20 { engine.pushFix(fix(Double(t), route.point(at: 100))) }
+        let puck = try #require(engine.sample(20))
+        #expect(puck.estimated && puck.s > 140)
+        #expect(engine.diagnostics.lastFix?.t == 10)
+        #expect(!engine.isOffRoute)
+        // The driver actually stopped partway through that estimate.
+        engine.pushFix(fix(21, route.point(at: 115), speed: 0))
+        let stopped = try #require(engine.sample(21))
+        #expect(!stopped.estimated && abs(stopped.s - 115) < 2)
+        #expect(!engine.isOffRoute)
+    }
+
+    @Test func aReportedStopSingleJoltOrOldMotionDoesNotTriggerCoasting() {
+        let engine = GuidanceEngine(route)
+        drive(engine, route, to: 10)
+        vibration(engine, endingAt: 11, singleJolt: true)
+        #expect(!engine.consumeFrozenDrivingFix(fix(11, route.point(at: 100)), now: 11))
+        vibration(engine, endingAt: 13)
+        #expect(!engine.consumeFrozenDrivingFix(fix(13, route.point(at: 100), speed: 0), now: 13))
+        #expect(!engine.consumeFrozenDrivingFix(fix(16, route.point(at: 100)), now: 16))
+    }
+
+    @Test func noEstimatePassesTheNextTurnOrCarriesOnIndefinitely() throws {
+        let engine = GuidanceEngine(route)
+        drive(engine, route, to: 55)
+        let atTurn = try #require(engine.sample(70))
+        #expect(atTurn.estimated && atTurn.s < 600)
+        let other = GuidanceEngine(route)
+        drive(other, route, to: 5)
+        let bounded = try #require(other.sample(40))
+        #expect(bounded.estimated && bounded.speed == 0)
+        #expect(abs((other.sample(300)?.s ?? -1) - bounded.s) < 0.01)
+    }
+
+    @Test func aVehicleStopStaysStoppedWhenItsReadingExpires() throws {
+        let engine = GuidanceEngine(route)
+        drive(engine, route, to: 10)
+        engine.pushCarSpeed(t: 16, speed: 0)
+        let stopped = try #require(engine.sample(16))
+        #expect(stopped.estimated && stopped.speed == 0)
+        #expect(abs((engine.sample(25)?.s ?? -1) - stopped.s) < 0.01)
+    }
+}
+
+struct DrivingMotionTests {
+    private func feed(_ motion: inout DrivingMotion, _ i: Int, acceleration: Double, rotation: Double = 0) {
+        let sample = MotionSample(t: Double(i) / 50, accelWithGravity: Vec3(x: 0, y: 0, z: 9.81),
+                                  rotationRate: Vec3(x: 0, y: 0, z: rotation))
+        motion.push(sample, linear: Vec3(x: acceleration, y: 0, z: 0))
+    }
+
+    private func calibrated() -> DrivingMotion {
+        var motion = DrivingMotion()
+        feed(&motion, 0, acceleration: 0)
+        motion.accept(fix(0, F.origin, speed: 4))
+        for i in 1...50 { feed(&motion, i, acceleration: -2) }
+        motion.accept(fix(1, Geodesy.offset(F.origin, meters: 5, headingDeg: 0), speed: 6))
+        return motion
+    }
+
+    @Test func learnsTheMountDirectionAndRecognizesBraking() {
+        var motion = calibrated()
+        for i in 51...100 { feed(&motion, i, acceleration: 3) }
+        #expect(abs((motion.speed(at: 2) ?? -1) - 3) < 0.01)
+        for i in 101...150 { feed(&motion, i, acceleration: 3) }
+        for i in 151...205 { feed(&motion, i, acceleration: 0) }
+        #expect(motion.speed(at: 4.1) == 0)
+        #expect(motion.speed(at: 20) == 0)
+    }
+
+    @Test func refusesStaleOrRotatedSensorData() {
+        var motion = calibrated()
+        #expect(motion.speed(at: 5) == nil)
+        feed(&motion, 51, acceleration: 3, rotation: 60)
+        #expect(motion.speed(at: 1.02) == nil)
+    }
+}

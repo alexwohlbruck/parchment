@@ -31,7 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import app.parchment.R
 import app.parchment.components.guidance.BannerContent
 import app.parchment.components.guidance.bannerContent
-import app.parchment.lib.car.CarShownEstimate
+import app.parchment.lib.car.CarTripKey
 import app.parchment.lib.car.CarTimeColor
 import app.parchment.lib.car.carDistance
 import app.parchment.lib.car.carLanes
@@ -70,7 +70,7 @@ import app.parchment.components.guidance.panels.rideParkingDestination
 class CarNavigationScreen(carContext: CarContext, private val session: CarMainSession) : Screen(carContext) {
     private val container = session.container
     private val store = container.guidanceStore
-    private var sentTrip: SentTrip? = null
+    private var sentTrip: CarTripKey? = null
     private val parking = ParkingSearch(container.routeSearchService, store.stops)
 
     init {
@@ -272,11 +272,11 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         val next = summary.next
         val lanes = next != null && lanesAhead(state.lanePlans, next, summary.distanceToNext, progress.puck.speed) != null
         val rerouting = state.status == GuidanceStatus.Rerouting
-        val key = SentTrip(next?.index, lanes, shown, rerouting)
+        val road = if (state.signalLost) t.t("guidance.signalLost") else roadText(roadLabel(route, progress.puck.s), t)
+        val key = CarTripKey(next?.index, lanes, shown, rerouting, road)
         if (key == sentTrip) return
         sentTrip = key
         val trip = Trip.Builder().setLoading(rerouting)
-        val road = if (state.signalLost) t.t("guidance.signalLost") else roadText(roadLabel(route, progress.puck.s), t)
         trip.setCurrentRoad(road)
         val estimate = estimate(state)
         if (state.status != GuidanceStatus.Rerouting && estimate != null) {
@@ -293,9 +293,6 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         private const val OFFER_ALERT_MS = 10_000L
     }
 }
-
-/** What the trip sent to Android Auto last showed; rerouting is part of it, so the spinner clears once a route arrives. */
-private data class SentTrip(val step: Int?, val lanes: Boolean, val estimate: CarShownEstimate, val rerouting: Boolean)
 
 /** Arrived: where, then Continue to the next stop or Done, which ends guidance and returns to the map. */
 fun arrivalTemplate(

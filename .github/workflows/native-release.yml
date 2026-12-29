@@ -344,10 +344,12 @@ jobs:
           args=(:wear:bundleRelease)
           if [ "$RESSEL" = true ]; then
             ./gradlew :core:testDebugUnitTest --tests 'app.parchment.lib.watch.WatchMapSceneTest' --tests 'app.parchment.lib.guidance.NavRouteTest' --tests 'app.parchment.lib.guidance.DrivingSpeedTest' \
-              --tests 'app.parchment.lib.guidance.GuidanceEngineTest' --tests 'app.parchment.lib.guidance.OffRouteTest' --tests 'app.parchment.lib.guidance.CameraFramingTest' \
+              --tests 'app.parchment.lib.guidance.DrivingSignalTest' --tests 'app.parchment.lib.guidance.TunnelCoastTest' --tests 'app.parchment.lib.guidance.DeadReckoningTest' \
+              --tests 'app.parchment.lib.guidance.AlongRouteFilterTest' --tests 'app.parchment.lib.location.FixGateTest' \
+              --tests 'app.parchment.lib.guidance.GuidanceEngine*Test' --tests 'app.parchment.lib.guidance.OffRouteTest' --tests 'app.parchment.lib.guidance.CameraFramingTest' \
               :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' --tests 'app.parchment.lib.map.MapSwitchTest' --tests 'app.parchment.lib.map.FrameCapTest' \
               --tests 'app.parchment.lib.car.*' --tests 'app.parchment.lib.guidance.LanesTest' --tests 'app.parchment.lib.guidance.ParkingTest' \
-              --tests 'app.parchment.stores.guidance.CorridorRerouteTest' \
+              --tests 'app.parchment.stores.guidance.CorridorRerouteTest' --tests 'app.parchment.lib.guidance.VehicleIndicatorTest' \
               -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
             args=(:wear:bundleRelease -Pparchment.resselWear=true -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.resselRelease=true)
           fi

@@ -8,7 +8,7 @@ nonisolated final class GuidanceMotionSource: @unchecked Sendable {
     private static let hz = 50.0
     private static let gravity = 9.80665
 
-    var onSample: (@MainActor (MotionSample) -> Void)?
+    var onSample: (@MainActor (MotionSample, Vec3) -> Void)?
 
     private let motion = CMMotionManager()
     private let altimeter = CMAltimeter()
@@ -39,7 +39,9 @@ nonisolated final class GuidanceMotionSource: @unchecked Sendable {
             let degrees = 180 / Double.pi
             let sample = MotionSample(t: data.timestamp + epochOffset, accelWithGravity: a,
                                       rotationRate: Vec3(x: r.x * degrees, y: r.y * degrees, z: r.z * degrees), pressure: pressure)
-            DispatchQueue.main.async { self.onSample?(sample) }
+            let user = data.userAcceleration
+            let linear = Vec3(x: user.x * g, y: user.y * g, z: user.z * g)
+            DispatchQueue.main.async { self.onSample?(sample, linear) }
         }
     }
 

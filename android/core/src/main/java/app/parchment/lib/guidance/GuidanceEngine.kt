@@ -108,6 +108,9 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     private val yaw = YawRateEstimator()
     private val stillness = StillnessDetector()
     private val pedometer = Pedometer()
+    private val drivingMotion = DrivingMotion()
+    private var frozen = false
+    private var coastStopped = false
     private val relocation = RelocationVote()
 
     private var correction = 0.0
@@ -171,19 +174,42 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         motionAt = sample.t
         sample.pressure?.let { pressure = PressureReading(sample.t, it) }
         stillness.push(sample)
+        if (lastGood?.let { travelModeAt(navRoute, it.s) } == "driving") drivingMotion.push(sample)
         pedometer.push(sample)
         heading.integrate(sample.t, yaw.push(sample))
     }
 
     /** The car's own speedometer, m/s at [t], which carries the estimate through a tunnel at the car's real pace. */
     fun pushCarSpeed(t: Double, speed: Double) {
+        if (speed !in 0.0..70.0 || t <= (carSpeed?.first ?: Double.NEGATIVE_INFINITY)) return
         carSpeed = t to speed
+        coastStopped = speed <= 0.3
+    }
+
+    private fun wheelSpeed(t: Double) = carSpeed?.takeIf { t - it.first in -0.25..CAR_SPEED_FRESH_SEC }?.second
+
+    /** Run before the platform position gate so a repeated coordinate cannot re-seed that gate either. */
+    fun frozenFix(fix: Fix, now: Double): Boolean {
+        val previous = lastFix ?: return false
+        val last = lastGood ?: return false
+        if (travelModeAt(navRoute, last.s) != "driving" || fix.t <= previous.t) return false
+        val moved = distanceMeters(previous.position, fix.position)
+        if (frozen) return moved < 2.0
+        if (moved > 0.3) return false
+        val wheel = wheelSpeed(now)
+        // A low-speed approach can credibly end in a stop even on a vibrating mount.
+        // A highway-speed fix followed by zero at the identical point cannot.
+        if (wheel == null && (fix.speed ?: Double.MAX_VALUE) < 0.5 && (previous.speed ?: last.v) < 7.0) return false
+        frozen = if (wheel != null) wheel >= 2.0 else
+            last.v >= 4.0 && (previous.speed ?: last.v) >= 4.0 && drivingMotion.moving(now)
+        return frozen
     }
 
     /** [now] is the wall-clock time the fix is handled; fixes arrive late. */
     fun pushFix(fix: Fix, now: Double = fix.t) {
         val at = max(now, fix.t)
         rawFix = fix
+        if (frozenFix(fix, at)) return
         advance(at)
         if (fix.accuracy > options.maxAccuracy) return nudge(fix)
         if (!reachable(fix)) return considerRelocation(fix, now)
@@ -239,6 +265,7 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         val reach = reach(fix.t)
         val margin = 2 * fix.accuracy
         val window = when {
+            estimated && reach != null -> MatchWindow(reach.lo - margin, reach.hi + margin)
             predicted != null -> {
                 val ahead = if (reach != null) max(predicted.s, reach.hi) else predicted.s + max(200.0, 10 * predicted.v)
                 MatchWindow(predicted.s - 50 - margin, ahead + margin)
@@ -253,10 +280,13 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
 
     private fun settle(fix: Fix) {
         val f = filter
+        // Rejected fixes must not keep resetting the loss timer.
+        if (!lastAccepted) return
         lastGood = GoodFix(fix.t, f?.state?.s ?: lastGood?.s ?: 0.0, f?.state?.v ?: fix.speed ?: 0.0)
         estimated = false
-        // A fix the filter gated out can't anchor reach, or later fixes are searched for around the stale estimate.
-        if (!lastAccepted) return
+        frozen = false
+        coastStopped = false
+        drivingMotion.anchor(fix)
         if (fix.accuracy > TRUSTED_ACCURACY && trustedFix != null) return
         trustedFix = fix
         if (f == null || offRoute.isOffRoute) return
@@ -347,10 +377,18 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     }
 
     /** How far an estimate may run without a fix confirming it. */
-    private fun estimateLimit(): Double = maneuverLimit(navRoute, lastGood?.s ?: 0.0)
+    private fun estimateLimit(): Double {
+        val s = lastGood?.s ?: 0.0
+        val segment = segmentAt(navRoute, s)
+        if (segment == null || segment.mode != "driving") return maneuverLimit(navRoute, s)
+        val next = navRoute.steps.getOrNull(stepIndexAt(navRoute, s) + 1)?.startDistance ?: segment.endDistance
+        // A distance estimate is never evidence of making a turn or starting the walking leg.
+        return max(s, min(next, segment.endDistance) - 1.0)
+    }
 
-    private fun isLost(t: Double): Boolean {
+    fun isLost(t: Double): Boolean {
         val last = lastGood ?: return false
+        if (travelModeAt(navRoute, last.s) == "driving") return frozen || t - last.t > max(2.5, 1.5 * fixIntervalSec)
         return t - last.t > max(LOSS_AFTER_SEC, LOSS_AFTER_INTERVALS * fixIntervalSec)
     }
 
@@ -362,24 +400,45 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         val last = lastGood
         if (!estimated || f == null || last == null || t <= f.time) return
         val s = f.state.s
+        val mode = travelModeAt(navRoute, last.s)
+        val driving = mode == "driving"
+        val wheel = if (driving) wheelSpeed(t) else null
+        val inertial = if (driving && wheel == null) drivingMotion.speed(t) else null
+        val tunnel = edgeAt(navRoute, s)?.roadEnvironment == "tunnel"
+        val sensorStill = stillness.isStill()?.takeIf { motionAt?.let { at -> t - at in -0.25..1.5 } == true }
+        val moving = driving && drivingMotion.moving(t)
         val coast = coastSpeed(
             CoastInput(
-                mode = segmentAt(navRoute, s)?.mode ?: "driving",
+                mode = mode,
                 speed = last.v,
                 lostFor = t - last.t,
                 stepSpeed = pedometer.speed(t),
-                still = stillness.isStill(),
-                tunnel = edgeAt(navRoute, s)?.roadEnvironment == "tunnel",
-                carSpeed = carSpeed?.takeIf { t - it.first <= CAR_SPEED_FRESH_SEC }?.second,
+                still = if (moving) false else sensorStill,
+                tunnel = tunnel,
+                carSpeed = wheel,
                 maxSpeed = plausibleSpeed(navRoute, s),
+                inertialSpeed = inertial,
             ),
         )
-        f.coast(t, coast.speed, coast.sigma)
+        // Never restart from the old entry speed after a measured stop or an expired estimate.
+        if (driving && coast.speed <= 0.3) coastStopped = true
+        val speed = if (driving && coastStopped) 0.0 else coast.speed
+        f.coast(t, speed, coast.sigma)
+        if (driving) {
+            val range = when {
+                wheel != null -> 4000.0
+                tunnel -> 3200.0
+                else -> 600.0
+            }
+            // If a sensor expires after carrying us further, hold there instead of jumping back.
+            f.confine(last.s, max(s, last.s + range))
+        }
         confine(f, t)
     }
 
     private fun updateOnRoute(fix: Fix, match: RouteMatch, now: Double) {
-        val before = if (filter != null) renderTarget(now) else null
+        val recovery = frozen || isLost(now) && travelModeAt(navRoute, match.s) == "driving"
+        val before = if (recovery && renderedAt != null) renderedS else if (filter != null) renderTarget(now) else null
         val mode = segmentAt(navRoute, match.s)?.mode ?: "driving"
         val profile = modeProfile(mode)
         filter?.setJerkSigma(options.jerkSigma ?: profile.jerkSigma)
@@ -392,6 +451,9 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
             existing == null -> AlongRouteFilter(FilterSeed(match.s, fix.speed ?: 0.0, fix.t, fix.accuracy), filterOptions).also {
                 filter = it
                 renderedS = match.s
+            }
+            recovery && fix.accuracy <= TRUSTED_ACCURACY -> existing.also {
+                it.reset(FilterSeed(match.s, fix.speed ?: it.state.v, fix.t, sigma))
             }
             still && existing.agrees(fix.t, match.s, sigma) -> existing.also {
                 it.hold(fix.t)
@@ -440,7 +502,7 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
     }
 
     private fun isStill(fix: Fix): Boolean {
-        val sensorStill = stillness.isStill()
+        val sensorStill = stillness.isStill()?.takeIf { motionAt?.let { at -> fix.t - at in -0.5..1.5 } == true }
         val still = if (fix.speed != null) fix.speed < stillSpeed && sensorStill != false else sensorStill == true
         stillFixes = if (still) stillFixes + 1 else 0
         return stillFixes >= 2
@@ -469,6 +531,8 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
         filter = AlongRouteFilter(FilterSeed(s, 0.0, t, TRUSTED_ACCURACY), filterOptions)
         anchor = Anchor(t, s, TRUSTED_ACCURACY)
         trustedFix = null
+        frozen = false
+        coastStopped = false
         lastGood = GoodFix(t, s, 0.0)
         correction = 0.0
         renderedS = s
@@ -505,7 +569,8 @@ class GuidanceEngine(route: NavRoute, private val options: EngineOptions = Engin
 
     private fun snappedPuck(f: AlongRouteFilter, t: Double): PuckState {
         val speed = f.predict(t).v
-        val limit = min(navRoute.length, if (estimated) estimateLimit() else Double.POSITIVE_INFINITY)
+        val overdue = lastGood?.let { t - it.t > 1.25 * fixIntervalSec && travelModeAt(navRoute, it.s) == "driving" } == true
+        val limit = min(navRoute.length, if (estimated || overdue) max(renderedS, estimateLimit()) else Double.POSITIVE_INFINITY)
         var s = min(limit, renderTarget(t))
         // Small backward corrections slow the puck instead of reversing it.
         if (s < renderedS && s > renderedS - BACKWARD_TOLERANCE) {

@@ -73,6 +73,8 @@ final class GuidanceStore {
     var followed: NavRoute? { session?.route ?? roam?.horizon }
     var travelMode: String? { session?.mode ?? roam?.mode.rawValue }
     var isSignalLost: Bool { puck?.estimated == true }
+    /// Check on asynchronous completions too, even between ticks.
+    var hasRoutingPosition: Bool { !isLocationOff && !isSignalLost && engine?.isLost(clock) != true }
 
     /// The next hazard worth a chip, while navigating on the route.
     var hazardAhead: (hazard: NavHazard, distance: Double)? {
@@ -94,7 +96,7 @@ final class GuidanceStore {
     }
 
     /// The puck for a frame drawn between ticks.
-    func framePuck() -> PuckState? { engine?.sample(clock) }
+    func framePuck() -> PuckState? { isLocationOff ? puck : engine?.sample(clock) }
     private(set) var measuredSpeed = MeasuredSpeed()
     /// When the last fix was taken, in seconds.
     var lastFixTime: Double? { lastFix?.t }
@@ -169,8 +171,9 @@ final class GuidanceStore {
     init() {
         location.onFix = { [weak self] in self?.receive($0) }
         location.onAuthorizationChange = { [weak self] in self?.authorizationChanged($0) }
-        motion.onSample = { [weak self] sample in
-            self?.engine?.pushMotion(sample)
+        motion.onSample = { [weak self] sample, linear in
+            guard self?.isLocationOff == false else { return }
+            self?.engine?.pushMotion(sample, linearAcceleration: linear)
             self?.rideTrace?.motion(sample)
             let up = sample.accelWithGravity
             self?.tilt = atan2(up.y, up.z) * 180 / .pi
@@ -261,6 +264,7 @@ final class GuidanceStore {
         joined = false
         isOffRoute = false
         isLocationOff = false
+        locationOffSince = nil
         rerouting = false
         slowFor = 0
         lastTick = nil
@@ -301,12 +305,18 @@ final class GuidanceStore {
     // MARK: Fixes
 
     private func receive(_ location: CLLocation) {
-        guard isActive else { return }
+        guard isActive, self.location.authorization != .denied, self.location.authorization != .restricted else { return }
         let fix = Fix(t: location.timestamp.timeIntervalSince1970,
                       position: Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude),
                       accuracy: location.horizontalAccuracy,
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
+        if TravelMode.canonical(session?.route.segment(at: puck?.s ?? 0)?.mode ?? travelMode ?? "") == "driving",
+           !(-0.25...5).contains(clock - fix.t) { return }
+        if engine?.consumeFrozenDrivingFix(fix, now: clock) == true {
+            tick()
+            return
+        }
         guard plausible(fix) else { return }
         measuredSpeed.push(fix, uncertainty: location.speedAccuracy, now: clock)
         lastFix = fix
@@ -345,6 +355,7 @@ final class GuidanceStore {
     private func authorizationChanged(_ status: CLAuthorizationStatus) {
         guard isActive else { return }
         if status == .denied || status == .restricted {
+            measuredSpeed = MeasuredSpeed()
             isLocationOff = true
             locationOffSince = locationOffSince ?? .now
         } else if isLocationOff {
@@ -361,13 +372,18 @@ final class GuidanceStore {
         let dt = lastTick.map { now - $0 } ?? 0
         lastTick = now
         if let since = locationOffSince, Date.now.timeIntervalSince(since) > Self.locationOffTimeout { return endOnItsOwn() }
+        guard !isLocationOff else { return publish() }
         guard let puck = engine.sample(now) else { return }
         self.puck = puck
         let summary = GuidanceDisplay.summarize(session.route, puck, durations: session.durations)
         self.summary = summary
         isOffRoute = engine.isOffRoute
-        turnAround = puck.snapped && status != .away && status != .arrived ? updateTurnAround(session.route, puck) : nil
+        turnAround = !puck.estimated && puck.snapped && status != .away && status != .arrived ? updateTurnAround(session.route, puck) : nil
         guard status != .arrived, status != .away else { return publish() }
+        if puck.estimated, GuidanceDisplay.travelMode(session.route, puck.s) == "driving" {
+            updateCadence(session.route, puck, distanceToManeuver: summary.distanceToNext)
+            return publish()
+        }
         RoutePrefetchService.shared.update(route: session.route, s: puck.s, mode: session.route.segment(at: puck.s)?.mode ?? session.mode,
                                            zoom: WindowRegistry.shared.guidanceScope.map.engine?.cameraState?.zoom)
         if now - corridorCheckedAt > Self.corridorCheckGap {
@@ -375,10 +391,9 @@ final class GuidanceStore {
             corridor.follow(session.route, s: puck.s)
         }
 
-        if isOffRoute, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
-            let origin = Reroute.puckOrigin(puck)
-            reroute(segmentIndex: index, from: lastFix ?? Fix(t: now, position: origin.position, accuracy: 10, speed: origin.speed,
-                                                                 heading: origin.heading))
+        if isOffRoute, !puck.estimated, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap,
+           let fix = lastFix, let index = session.route.segment(at: puck.s)?.index {
+            reroute(segmentIndex: index, from: fix)
         }
 
         if rides.contains(where: { $0 != nil }) {
@@ -439,7 +454,7 @@ final class GuidanceStore {
     }
 
     private func sampleFacing(at t: Double) -> Facing? {
-        guard let session, let puck = engine?.sample(t) else {
+        guard !isLocationOff, let session, let puck = engine?.sample(t) else {
             facingFilter.reset()
             return nil
         }
@@ -532,7 +547,7 @@ final class GuidanceStore {
                     if self.status == .rerouting { self.status = .navigating }
                 }
             }
-            guard let original = self.session, original.startedAt == session.startedAt, original.route == session.route,
+            guard self.hasRoutingPosition, let original = self.session, original.startedAt == session.startedAt, original.route == session.route,
                   self.status == .rerouting, !allowLocal || self.engine?.isOffRoute == true else { return }
             let usedLocal = local != nil && self.stillOn(local, requestedAt: fix)
             if usedLocal, let local {
@@ -543,7 +558,7 @@ final class GuidanceStore {
             let origin = self.lastFix ?? fix
             let fresh = try? await reroutes.reroute(position: origin.position, heading: origin.heading, speed: origin.speed,
                                                      destination: destination, mode: mode, preferences: preferences)
-            guard let fresh, let current = self.session, current.startedAt == session.startedAt, current.route == shown,
+            guard self.hasRoutingPosition, let fresh, let current = self.session, current.startedAt == session.startedAt, current.route == shown,
                   self.status == .rerouting || self.status == .navigating,
                   !allowLocal || usedLocal || self.engine?.isOffRoute == true,
                   mode != "driving" || self.stillOn(fresh, requestedAt: origin) else { return }
@@ -607,7 +622,7 @@ final class GuidanceStore {
 
     /// Heads to `stop` first; the rest of the leg becomes the next leg.
     func addStop(_ stop: AddedStop) async -> Bool {
-        guard let session, let puck, let index = session.route.segment(at: puck.s)?.index, session.segments.indices.contains(index),
+        guard hasRoutingPosition, let session, let puck, let index = session.route.segment(at: puck.s)?.index, session.segments.indices.contains(index),
               let end = session.segments[index].geometry.last, Reroute.canReroute(session.segments[index].mode)
         else { return false }
         let mode = session.segments[index].mode
@@ -617,7 +632,7 @@ final class GuidanceStore {
                                             destination: stop.location, mode: mode, preferences: preferences)
         async let fromStop = reroutes.reroute(position: stop.location, heading: nil, speed: nil, destination: end, mode: mode,
                                               preferences: preferences)
-        guard let to = try? await toStop, let from = try? await fromStop, self.session?.startedAt == session.startedAt,
+        guard let to = try? await toStop, let from = try? await fromStop, hasRoutingPosition, self.session?.startedAt == session.startedAt,
               let current = self.session, let split = Reroute.splitAtStop(current.segments, index: index, toStop: to, fromStop: from, stop: stop)
         else { return false }
         continuation = split.continuation + (continuation ?? [])
@@ -633,7 +648,7 @@ final class GuidanceStore {
 
     /// Heads for another bike share station: both segments meeting at `boundary` replanned around it.
     func switchDock(at boundary: Int, to station: StationSwitch) async -> Bool {
-        guard let session, let puck, session.segments.indices.contains(boundary + 1),
+        guard hasRoutingPosition, let session, let puck, session.segments.indices.contains(boundary + 1),
               let end = session.segments[boundary + 1].geometry.last
         else { return false }
         let before = session.segments[boundary].mode, after = session.segments[boundary + 1].mode
@@ -642,7 +657,7 @@ final class GuidanceStore {
                                           destination: station.location, mode: before, preferences: routingPreferences(for: before))
         async let outOf = reroutes.reroute(position: station.location, heading: nil, speed: nil, destination: end, mode: after,
                                            preferences: routingPreferences(for: after))
-        guard let toStation = try? await into, let fromStation = try? await outOf, let current = self.session,
+        guard let toStation = try? await into, let fromStation = try? await outOf, hasRoutingPosition, let current = self.session,
               current.startedAt == session.startedAt
         else { return false }
         reshape(DockWatch.switchStation(current.segments, boundary: boundary, intoStation: toStation, outOfStation: fromStation,
@@ -653,7 +668,7 @@ final class GuidanceStore {
 
     /// Ends the current ride at `lot` and walks the rest of the way.
     func parkAt(_ lot: AddedStop) async -> Bool {
-        guard let session, let puck, let index = session.route.segment(at: puck.s)?.index,
+        guard hasRoutingPosition, let session, let puck, let index = session.route.segment(at: puck.s)?.index,
               let target = Parking.destination(session.segments, index: index)
         else { return false }
         let origin = Reroute.puckOrigin(puck)
@@ -663,7 +678,7 @@ final class GuidanceStore {
         async let walk = reroutes.reroute(position: lot.location, heading: nil, speed: nil, destination: target.location, mode: "walking",
                                           preferences: routingPreferences(for: "walking"))
         guard let ride = try? await toLot, let onFoot = try? await walk, let current = self.session, current.startedAt == session.startedAt,
-              current.route == session.route, status == .navigating
+              current.route == session.route, hasRoutingPosition, status == .navigating
         else { return false }
         reshape(Reroute.parkAndWalk(current.segments, index: index, toLot: ride, walk: onFoot, lot: lot), in: current, passed: index)
         return true
@@ -906,7 +921,7 @@ final class GuidanceStore {
     private func updateCadence(_ route: NavRoute, _ puck: PuckState, distanceToManeuver: Double?) {
         let ride = transit?.ride.map { GpsCadence.Ride(stopsLeft: $0.stopsLeft, remaining: $0.remaining) }
         let interval = gpsCadence.update(GpsCadence.Input(
-            t: clock, tracking: puck.snapped && status == .navigating, mode: GuidanceDisplay.travelMode(route, puck.s),
+            t: clock, tracking: !puck.estimated && puck.snapped && status == .navigating, mode: GuidanceDisplay.travelMode(route, puck.s),
             speed: puck.speed, distanceToManeuver: distanceToManeuver, ride: ride
         ))
         engine?.setFixInterval(ms: interval)
@@ -969,12 +984,16 @@ final class GuidanceStore {
     }
 
     private func refreshRoam() {
-        guard var current = roam else { return }
+        guard !isLocationOff, var current = roam else { return }
         let puck = engine?.sample(clock)
         if FreeRoam.needsHorizon(current.horizon, puck: puck, mode: current.mode) { extendHorizon() }
         guard let line = current.horizon, let puck else { return publish() }
         self.puck = puck
         summary = FreeRoam.roamProgress(line, puck: puck)
+        if puck.estimated {
+            lastRoamPosition = nil
+            return publish()
+        }
         current.travelledMeters += FreeRoam.odometerAdvance(from: lastRoamPosition, position: puck.position, speed: puck.speed)
         lastRoamPosition = puck.position
         roam = current
@@ -984,7 +1003,9 @@ final class GuidanceStore {
 
     /// Where the path ahead starts: the puck once there is one, else the latest fix.
     private func roamOrigin() -> (position: Coordinates, heading: Double?, speed: Double?)? {
+        guard !isLocationOff else { return nil }
         if let puck = engine?.sample(clock) {
+            guard !puck.estimated else { return nil }
             let origin = Reroute.puckOrigin(puck)
             return (origin.position, origin.heading, origin.speed)
         }
@@ -1012,7 +1033,7 @@ final class GuidanceStore {
                 self.nextHorizonAt = .now.addingTimeInterval(Self.horizonRetry)
             }
             self.horizonPending = false
-            guard self.roam?.mode == mode else { return }
+            guard self.hasRoutingPosition, self.roam?.mode == mode else { return }
             if segment == nil, self.roam?.horizon != nil { return }
             let line = NavRoute([segment ?? FreeRoam.straightSegment(from.position, heading: heading, mode: mode)])
             self.roam?.horizon = line

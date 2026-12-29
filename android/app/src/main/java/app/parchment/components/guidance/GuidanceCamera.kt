@@ -108,7 +108,7 @@ fun GuidanceCameraDriver(
             val puck = store.samplePuck() ?: continue
             val shown = puck.shownAt(route)
             val facing = facingService.sample()
-            canvas.drawGuidancePuck(drawnVehicle(vehicleChoice(vehicle(), travelModeAt(route, puck.s)), budget.allow3d), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
+            canvas.drawGuidancePuck(drawnVehicle(vehicleChoice(vehicle(), travelModeAt(route, puck.s)), budget.allow3d, puck.estimated), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
             val pull = follow.hold(facing)
             if (camera.state != CameraState.Following) continue
             val height = ((area.bottom - area.top) / area.density).toDouble().coerceAtLeast(1.0)

@@ -23,6 +23,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.parchment.AppContainer
 import app.parchment.ProvideAppContainer
+import app.parchment.components.guidance.GuidanceNoticeChip
 import app.parchment.components.guidance.SpeedPanel
 import app.parchment.lib.car.CarArea
 import app.parchment.stores.UnitSystem
@@ -37,8 +38,6 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
     /** The part of the screen the host's cards leave clear. */
     var area by mutableStateOf<CarArea?>(null)
     var dark by mutableStateOf(false)
-    /** The car's own speed while no guidance runs, m/s. */
-    var roamSpeed by mutableStateOf<Double?>(null)
 
     val view = ComposeView(context).apply { setContent { SpeedOverlay() } }
 
@@ -64,7 +63,9 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
         val guiding = state.carRoute != null
         val progress = state.progress?.takeIf { guiding }
         val measuredSpeed by container.guidanceStore.measuredSpeed.collectAsState()
-        val speed = if (guiding) measuredSpeed else roamSpeed
+        val motion by container.carPlanner.location.motion.collectAsState()
+        val speed = if (guiding) measuredSpeed else motion?.measuredSpeed
+        val estimated = if (guiding) state.signalLost else motion?.track?.estimated == true
         val density = LocalDensity.current
         val clear = area
         val (right, bottom) = with(density) {
@@ -75,6 +76,15 @@ class CarSpeedOverlay(context: Context, private val container: AppContainer) {
         ProvideAppContainer(container) {
             ParchmentTheme(darkTheme = dark, accent = accent) {
                 Box(Modifier.fillMaxSize()) {
+                    // Keep the next turn and lane information visible on the host's template.
+                    if (estimated) {
+                        val left = with(density) { (clear?.left ?: 0).toDp() } + EDGE
+                        val top = with(density) { (clear?.top ?: 0).toDp() } + EDGE
+                        GuidanceNoticeChip(
+                            container.strings.t("guidance.signalLost"), "SatelliteDish",
+                            Modifier.align(Alignment.TopEnd).padding(start = left, top = top, end = right),
+                        )
+                    }
                     SpeedPanel(
                         car = true,
                         speedMps = speed,

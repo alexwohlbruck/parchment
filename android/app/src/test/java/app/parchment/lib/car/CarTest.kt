@@ -106,6 +106,14 @@ class CarLaneTest {
 }
 
 class CarEstimateTest {
+    @Test
+    fun `the cluster refreshes on signal loss and recovery with unchanged estimates`() {
+        val normal = CarTripKey(1, false, carShownEstimate(600.0, 8_000.0, metric = true), false, "I-77")
+        val lost = normal.copy(currentRoad = "GPS signal lost")
+        assertTrue(normal != lost)
+        assertEquals(normal, lost.copy(currentRoad = "I-77"))
+    }
+
     private val planned = 10_000_000L
 
     @Test fun timeColourFollowsHowLateTheArrivalRuns() {

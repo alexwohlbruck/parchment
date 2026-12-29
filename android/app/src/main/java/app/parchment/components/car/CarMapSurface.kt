@@ -639,7 +639,6 @@ class CarMapSurface(
                 snap?.let { location.follow(motion.track, it.position, it.bearing) }
                 refreshRoads(motion.position)
                 roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
-                speedOverlay?.roamSpeed = motion.measuredSpeed
             }
             return@launch
         }
@@ -712,8 +711,9 @@ class CarMapSurface(
     /** The car's arrow while no guidance runs: the guidance vehicle, turned to the car's course, a dot until it has one. */
     private fun drawRoamPuck(pose: RoamPose) {
         val prefs = container.navigationPreferencesStore.guidance.value
-        val state = PuckState(pose.position, pose.heading ?: 0.0, 0.0, pose.speed, snapped = false, stepIndex = 0, estimated = false)
-        val choice = drawnVehicle(vehicleChoice(prefs.vehicle, DRIVING), navPowerBudget(container.powerStore.saver.value).allow3d)
+        val estimated = container.carPlanner.location.motion.value?.track?.estimated == true
+        val state = PuckState(pose.position, pose.heading ?: 0.0, 0.0, pose.speed, snapped = false, stepIndex = 0, estimated = estimated)
+        val choice = drawnVehicle(vehicleChoice(prefs.vehicle, DRIVING), navPowerBudget(container.powerStore.saver.value).allow3d, estimated)
         native?.let { return it.draw(choice, state, pose.position, pose.heading) }
         ensurePuck()?.draw(choice, state, pose.position, pose.heading, 0.0)
     }
@@ -934,7 +934,7 @@ class CarMapSurface(
             val facing = container.facingService.sample()
             val prefs = container.navigationPreferencesStore.guidance.value
             val budget = navPowerBudget(container.powerStore.saver.value)
-            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelModeAt(route, puck.s)), budget.allow3d && (native != null || !cluster))
+            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelModeAt(route, puck.s)), budget.allow3d && (native != null || !cluster), puck.estimated)
             native?.draw(vehicle, puck, shown, facing?.bearing)
             this.puck?.draw(vehicle, puck, shown, facing?.bearing, liftAt(deckProfile, puck.s))
             paintTravelled(route, puck.s)

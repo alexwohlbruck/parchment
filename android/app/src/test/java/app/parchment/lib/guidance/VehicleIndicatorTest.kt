@@ -5,6 +5,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VehicleIndicatorTest {
+    @Test
+    fun `estimated models keep their shape and restore the chosen finish on recovery`() {
+        val choice = vehicleChoice(stored, "driving")
+        val estimated = drawnVehicle(choice, allow3d = true, estimated = true)
+        assertEquals(choice.indicator, estimated.indicator)
+        assertEquals("#8793a0", estimated.color)
+        assertEquals(choice, drawnVehicle(choice, allow3d = true, estimated = false))
+        val arrow = choice.copy(indicator = VehicleIndicator.Arrow)
+        assertEquals(arrow, drawnVehicle(choice, allow3d = false, estimated = true))
+        assertEquals(arrow, drawnVehicle(arrow, allow3d = true, estimated = true))
+    }
+
     private val stored = Json.parseToJsonElement("""{"driving":{"indicator":"suv","color":"#e5383b"},"cycling":{"indicator":"suv","color":"red"}}""")
 
     @Test

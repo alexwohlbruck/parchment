@@ -41,6 +41,7 @@ class AlongRouteFilter(initial: FilterSeed, options: FilterOptions = DEFAULT_FIL
     var time: Double = initial.t
         private set
     private var rejections = 0
+    private var coastDrift = 0.0
     private var options = options
 
     /** Retune for a new way of travelling (walking is gentler than driving). */
@@ -107,6 +108,7 @@ class AlongRouteFilter(initial: FilterSeed, options: FilterOptions = DEFAULT_FIL
 
     /** Update with a fix snapped to route distance `s`, and its reported speed when the platform gave one. */
     fun update(fix: FilterFix): Boolean {
+        coastDrift = 0.0
         propagate(fix.t)
         val accepted = measure(0, fix.s, fix.sigma * fix.sigma)
         if (fix.speed != null && fix.speed.isFinite()) measure(1, max(0.0, fix.speed), 0.5 * 0.5)
@@ -140,7 +142,10 @@ class AlongRouteFilter(initial: FilterSeed, options: FilterOptions = DEFAULT_FIL
         if (dt <= 0) return
         x = FilterState(x.s + speed * dt, max(0.0, speed), 0.0)
         val drift = speedSigma * dt
-        p = doubleArrayOf(p[0] + drift * drift, 0.0, 0.0, 0.0, speedSigma * speedSigma, 0.0, 0.0, 0.0, 0.05)
+        // Speed bias persists across samples. Rendering more frames must not shrink its uncertainty.
+        val variance = p[0] + 2 * coastDrift * drift + drift * drift
+        coastDrift += drift
+        p = doubleArrayOf(variance, 0.0, 0.0, 0.0, speedSigma * speedSigma, 0.0, 0.0, 0.0, 0.05)
         time = t
     }
 
@@ -152,12 +157,14 @@ class AlongRouteFilter(initial: FilterSeed, options: FilterOptions = DEFAULT_FIL
 
     /** Hold position: the vehicle is stationary (red light, stop sign). */
     fun hold(t: Double) {
+        coastDrift = 0.0
         propagate(t)
         x = FilterState(x.s, 0.0, 0.0)
         p = doubleArrayOf(p[0], 0.0, 0.0, 0.0, 0.05, 0.0, 0.0, 0.0, 0.05)
     }
 
     fun reset(initial: FilterSeed) {
+        coastDrift = 0.0
         x = FilterState(initial.s, max(0.0, initial.v ?: 0.0), 0.0)
         time = initial.t
         p = initialCovariance(initial.sigma)

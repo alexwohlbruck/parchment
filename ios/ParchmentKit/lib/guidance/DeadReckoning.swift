@@ -8,8 +8,7 @@ public nonisolated enum DeadReckoning {
     private static let speedingFactor = 1.5
     private static let minDrivingSpeed = 15.0
     private static let coastDecaySec = 20.0
-    /// Longer than almost every road tunnel; past it the held speed decays as anywhere else.
-    private static let tunnelHoldSec = 240.0
+    private static let tunnelHoldSec = 90.0
     private static let carSpeedSigma = 0.3
     /// How far past the next maneuver an unconfirmed estimate may run.
     public static let maneuverOverrun = 15.0
@@ -61,12 +60,18 @@ public nonisolated enum DeadReckoning {
         public var carSpeed: Double?
         /// The fastest believable speed where the estimate is.
         public var maxSpeed = Double.infinity
+        public var inertialSpeed: Double?
     }
 
     /// Speed to carry the estimate at while fixes can't place it, and its 1σ.
     public static func coastSpeed(_ input: CoastInput) -> (speed: Double, sigma: Double) {
         let profile = ModeProfile.of(input.mode)
         let cap = min(profile.maxSpeed, input.maxSpeed)
+        if input.mode == "driving" {
+            let horizon = input.carSpeed != nil ? 150.0 : (input.tunnel ? tunnelHoldSec : 30.0)
+            if input.lostFor > horizon { return (0, 2) }
+            if input.carSpeed == nil, let speed = input.inertialSpeed { return (min(cap, max(0, speed)), 1.5) }
+        }
         if let carSpeed = input.carSpeed { return (min(cap, max(0, carSpeed)), carSpeedSigma) }
         let holding = input.tunnel && input.mode == "driving"
         // A smooth cruise can read as still to a mounted phone, so a tunnel's held speed ignores stillness.

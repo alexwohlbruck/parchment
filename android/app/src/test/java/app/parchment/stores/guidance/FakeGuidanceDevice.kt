@@ -39,7 +39,7 @@ internal class FakeGuidanceDevice : GuidanceDevice {
     override fun stopLocation() {
         onFix = null
     }
-    override fun startMotion(background: Boolean, onSample: (MotionSample) -> Unit) = Unit
+    override fun startMotion(background: Boolean, driving: Boolean, onSample: (MotionSample) -> Unit) = Unit
     override fun stopMotion() = Unit
     override fun speak(text: String, options: SpeechOptions) {
         spoken += text

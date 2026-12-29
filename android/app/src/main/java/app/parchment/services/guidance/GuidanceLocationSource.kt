@@ -63,8 +63,8 @@ class GuidanceLocationSource(private val context: Context) {
                 onAvailability?.invoke(true)
             }
         }
-        listener = fresh
         manager.requestLocationUpdates(provider, request, context.mainExecutor, fresh)
+        listener = fresh
     }
 
     fun stop() {

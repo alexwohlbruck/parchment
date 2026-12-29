@@ -22,6 +22,19 @@ class FixGateTest {
     private fun FixGate.error(t: Int, east: Double, north: Double) = distanceMeters(estimate(t.toDouble())!!.position, at(east, north))
 
     @Test
+    fun repeatedCoordinatesDoNotResetCoastingAgainstIndependentWheelSpeed() {
+        val gate = FixGate()
+        gate.push(fix(0, 0.0, 0.0, speed = 12.0, heading = 0.0))
+        for (t in 1..10) {
+            gate.pushSpeed(t.toDouble(), 12.0)
+            assertEquals(FixVerdict.Stale, gate.push(fix(t, 0.0, 0.0, speed = 0.0)))
+        }
+        assertTrue(gate.estimate(10.0)!!.estimated)
+        assertTrue(gate.error(10, 0.0, 120.0) < 2.0)
+        assertTrue(gate.push(fix(11, 0.0, 132.0, speed = 12.0, heading = 0.0)).moved)
+    }
+
+    @Test
     fun `a single fix 500 m off is thrown out and the puck stays on the car`() {
         val gate = FixGate()
         for (t in 0..30) {

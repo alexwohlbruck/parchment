@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.31.6-1] - 2026-12-29
+
+### Fixed
+
+* Driving routes follow recommended lanes more closely. Driving and cycling routes take smoother paths through turns and changes in lane layout.
+
 ## [0.31.6] - 2026-12-26
 
 ### Fixed

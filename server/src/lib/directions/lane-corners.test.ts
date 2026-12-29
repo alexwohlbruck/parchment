@@ -40,6 +40,13 @@ test('a bike lane stays continuous across a near-zero-distance offset jump at Ea
   for (const [x] of points) expect(x).toBeCloseTo(5)
 })
 
+test('the same bike offset jump can be folded into a single 2.5 m sample', () => {
+  const route = road([[0, 0], [0, 20], [0, 40]])
+  const line = display([[0, 5, 0], [17.5, 5, 17.5], [20, 1, 20], [30, 5, 30], [40, 5, 40]])
+  const points = verify(repairLaneCorners(route, lanes, line, true), line)
+  for (const [x] of points) expect(x).toBeCloseTo(5)
+})
+
 test('the two Torrence turns retain their stagger without reversing in the middle', () => {
   const route = road([[0, 0], [0, 20], [10, 20], [10, 40]])
   const line = display([

@@ -43,12 +43,17 @@ export function repairLaneCorners(
     const incoming = vector(p[i - 1], p[i])
     const outgoing = vector(p[i], p[i + 1])
     const abrupt = cosine(incoming, outgoing)
-    const jump = m[i + 1] - at < 0.15 && Math.hypot(...outgoing) > 0.25
+    const span = m[i + 1] - at
+    const displacement = Math.hypot(...outgoing)
+    const jump = span < 0.15 && displacement > 0.25
+    // A way boundary exactly on a vertex can fold the same lateral
+    // jump into one regular 2.5 m sample instead of duplicating it.
+    const stretched = span <= 2.51 && displacement > span + 1
     // An arc advances by at most 10 degrees per vertex. Two opposite
     // deflections over the short link between arcs form a visible notch.
     if (!jump && abrupt > 0.65) continue
     let notch = false
-    for (let j = i + 1; j + 1 < m.length && m[j] - at <= 2; j++) {
+    for (let j = i + 1; j + 1 < m.length && m[j] - at <= (stretched ? 2.51 : 2); j++) {
       const after = vector(p[j], p[j + 1])
       if (cosine(incoming, after) > 0.8 && cosine(outgoing, after) < 0.7) {
         notch = true
@@ -56,15 +61,16 @@ export function repairLaneCorners(
       }
     }
     if (!jump && !notch && abrupt > -0.5) continue
-    const reach = notch && Math.hypot(...outgoing) < 2 ? 3 : bike ? 11 : 8
-    const start = at - reach, end = at + reach
+    const reach = notch && displacement < 2 ? 3 : bike ? 12 : 8
+    const middle = stretched && notch ? m[i + 1] : at
+    const start = middle - reach, end = middle + reach
     if (start < m[0] + 2 || end > m[m.length - 1] - 2 || start <= (out.measures.at(-1) ?? 0)) continue
 
     if (!centre) {
       centre = { coordinates: geometry.map(c => [c.lng, c.lat]), measures: laneMeasures(geometry) }
     }
     if (end > centre.measures[centre.measures.length - 1]) continue
-    const pivot = pointAt(centre, at)
+    const pivot = pointAt(centre, middle)
     // Never short-cut a turnback in the underlying itinerary.
     if (cosine(vector(pointAt(centre, start), pivot), vector(pivot, pointAt(centre, end))) < -0.5) continue
 

@@ -43,6 +43,9 @@ class ResselLaneRouteTest {
         assertSame(route.points, route.dividerRoute.points)
         assertSame(route.laneLine!!.cumulative, route.dividerRoute.laneLine!!.cumulative)
         assertEquals(0.0, json.getValue("beside").jsonPrimitive.double, 0.0)
+        assertEquals(1.0, json.getValue("corner").jsonPrimitive.double, 0.0)
+        val bare = buildNavRoute(listOf(NavSegmentInput("driving", geometry = listOf(start, end))))
+        assertFalse("corner" in Json.parseToJsonElement(guidanceJson(bare)).jsonObject)
     }
 
     @Test fun partialOrInvalidDividerFallsBackToTheOrdinaryLane() {

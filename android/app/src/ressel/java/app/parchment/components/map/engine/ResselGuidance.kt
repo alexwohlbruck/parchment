@@ -102,6 +102,8 @@ internal fun guidanceJson(route: NavRoute): String = buildJsonObject {
     put("path", JsonArray(line.points.map(::position)))
     put("along", JsonArray(line.cumulative.map { JsonPrimitive(it) }))
     put("beside", drawnOffsetMeters(route))
+    // Lane paths already contain the turning arcs. The default 8 m trim can cut across a bike lane or a driveway.
+    if (route.laneLine != null) put("corner", 1.0)
     putJsonArray("legs") {
         for (leg in route.segments) {
             val colors = segmentColors(leg.mode, leg.lineColor)

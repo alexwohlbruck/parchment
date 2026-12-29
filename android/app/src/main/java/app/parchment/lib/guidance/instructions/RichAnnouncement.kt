@@ -114,6 +114,31 @@ private fun standardText(announcement: Announcement, lanes: Map<Int, LanePlan>, 
 }
 
 /** What to say: rich guidance for premium travellers where it has more to say, else the standard phrasing. */
-fun speechFor(announcement: Announcement, source: RichSource, premium: Boolean, metric: Boolean, t: Translate): String =
-    (if (premium) richAnnouncementText(announcement, source, metric, t)?.ifEmpty { null } else null)
+fun speechFor(announcement: Announcement, source: RichSource, premium: Boolean, metric: Boolean, t: Translate): String {
+    // An unnamed path often inherits a parallel road's name. Keep both
+    // decisions but name only the path actually reached by the two turns.
+    if (announcement is Announcement.Maneuver && announcement.phase == AnnouncementPhase.Now && !announcement.pedestrians) {
+        val step = announcement.step
+        val then = announcement.then
+        val route = source.route
+        val road = then?.instruction?.streetName
+        if (then != null && !road.isNullOrBlank() && route.segments.getOrNull(step.segmentIndex)?.mode in setOf("cycling", "biking") &&
+            step.segmentIndex == then.segmentIndex && step.kind in setOf(ManeuverKind.Left, ManeuverKind.Right) && step.kind == then.kind &&
+            step.instruction.streetNameSource == "geometry" && then.instruction.streetNameSource == null &&
+            step.instruction.destination == null && then.instruction.destination == null && step.crossing == null && then.crossing == null
+        ) {
+            val a = step.startDistance
+            val b = then.startDistance
+            if (b > a && b - a <= 25 && route.hazards.none { it.startDistance >= a - 1 && it.startDistance <= b + 2 }) {
+                val edges = route.edges.filter { it.startDistance < b + 2 && it.endDistance > a + 0.5 }
+                if (edges.isNotEmpty() && edges.all {
+                        it.roadClass in setOf("cycleway", "path", "footway") && it.getOffBike != true &&
+                            it.passage == null && (it.crossing == null || it.crossing == "missing")
+                    }
+                ) return t("guidance.rich.pathTurns.${step.kind.id}", mapOf("road" to road))
+            }
+        }
+    }
+    return (if (premium) richAnnouncementText(announcement, source, metric, t)?.ifEmpty { null } else null)
         ?: standardText(announcement, source.lanes, metric, t)
+}

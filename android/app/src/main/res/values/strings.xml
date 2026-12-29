@@ -1538,6 +1538,8 @@
     <string name="guidance__rich__passage__indoor">Go inside</string>
     <string name="guidance__rich__passage__underpass">Go through the underpass</string>
     <string name="guidance__rich__past">Go past this intersection, then {action}</string>
+    <string name="guidance__rich__pathTurns__left">Turn left, then left again onto {road}</string>
+    <string name="guidance__rich__pathTurns__right">Turn right, then right again onto {road}</string>
     <string name="guidance__rich__ramp__ahead">Follow the ramp</string>
     <string name="guidance__rich__ramp__bridge">Follow the ramp up to the bridge</string>
     <string name="guidance__rich__ramp__down">Follow the ramp down</string>

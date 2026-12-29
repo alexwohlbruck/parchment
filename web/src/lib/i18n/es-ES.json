@@ -2814,6 +2814,10 @@
           "intersection": "Pasado este cruce"
         }
       },
+      "pathTurns": {
+        "left": "Gira a la izquierda y de nuevo a la izquierda hacia {road}",
+        "right": "Gira a la derecha y de nuevo a la derecha hacia {road}"
+      },
       "thenImmediately": "{action} e inmediatamente {next}",
       "inBlocks": "En {n} manzanas, {action}",
       "continueBlocks": "Sigue por {road} durante {n} manzanas",

@@ -75,6 +75,30 @@ class RichAnnouncementTest {
         assertEquals("Turn around to begin your route, then head west along Trade Street", speechFor(turn, source(route), true, false, t))
     }
 
+    @Test fun `the Baldwin connector names the greenway once without losing either left turn`() {
+        val line = polyline(270.0 to 10.0, 225.0 to 16.2, 190.0 to 43.0)
+        val bike = NavSegmentInput(
+            mode = "cycling",
+            geometry = line,
+            instructions = listOf(
+                instruction("start", line[0], 10.0),
+                instruction("turn", line[1], 16.2, modifier = "left", streetName = "South Kings Drive").copy(streetNameSource = "geometry"),
+                instruction("turn", line[3], 43.0, modifier = "left", streetName = "Little Sugar Creek Greenway"),
+                instruction("destination", line.last()),
+            ),
+            edgeSegments = listOf(
+                RouteEdgeSegment(0.0, 3.6, roadClass = "footway", crossing = "uncontrolled"),
+                RouteEdgeSegment(3.6, 26.2, roadClass = "footway"),
+                RouteEdgeSegment(26.2, 69.2, roadClass = "cycleway"),
+            ),
+        )
+        val path = buildNavRoute(listOf(bike))
+        val prompt = Announcement.Maneuver(AnnouncementPhase.Now, path.steps[1], 8.0, then = path.steps[2])
+        for (premium in listOf(true, false)) {
+            assertEquals("Turn left, then left again onto Little Sugar Creek Greenway", speechFor(prompt, source(path), premium, false, t))
+        }
+    }
+
     // Blocks on foot
 
     private val grid = NavRouteFixtures.gridWalk(listOf(200.0 to "Lincoln Place", 400.0 to "Saint Johns Place", 600.0 to "Sterling Place", 800.0 to "Park Place"))

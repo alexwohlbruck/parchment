@@ -26147,6 +26147,40 @@
         }
       }
     },
+    "guidance.rich.pathTurns.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn left, then left again onto {road}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gira a la izquierda y de nuevo a la izquierda hacia {road}"
+          }
+        }
+      }
+    },
+    "guidance.rich.pathTurns.right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn right, then right again onto {road}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gira a la derecha y de nuevo a la derecha hacia {road}"
+          }
+        }
+      }
+    },
     "guidance.rich.ramp.ahead": {
       "extractionState": "manual",
       "localizations": {

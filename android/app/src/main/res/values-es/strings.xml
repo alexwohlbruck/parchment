@@ -1538,6 +1538,8 @@
     <string name="guidance__rich__passage__indoor">Entra en el edificio</string>
     <string name="guidance__rich__passage__underpass">Atraviesa el paso subterráneo</string>
     <string name="guidance__rich__past">Pasa este cruce y luego {action}</string>
+    <string name="guidance__rich__pathTurns__left">Gira a la izquierda y de nuevo a la izquierda hacia {road}</string>
+    <string name="guidance__rich__pathTurns__right">Gira a la derecha y de nuevo a la derecha hacia {road}</string>
     <string name="guidance__rich__ramp__ahead">Sigue la rampa</string>
     <string name="guidance__rich__ramp__bridge">Sube por la rampa hasta el puente</string>
     <string name="guidance__rich__ramp__down">Baja por la rampa</string>

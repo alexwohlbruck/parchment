@@ -45,8 +45,9 @@ internal fun ResselDrawingEffects(map: ResselMap, state: MapCanvasState) {
     LaunchedEffect(map, accent) { map.putPin(accent, density) }
 
     Overlay(map, "outline", listOf(state.selection?.outline, accent), outlineLook(accent.hex())) { state.selection?.outline?.let(::outlineThings) }
-    Overlay(map, "trip-gaps", listOf(state.directions?.trip), gapLook()) { state.directions?.let(::gapThings) }
-    Overlay(map, "trip", listOf(state.directions?.trip), lineLook(order = 2)) { state.directions?.let(::tripThings) }
+    val directions = state.directions.takeIf { state.guidance == null }
+    Overlay(map, "trip-gaps", listOf(directions?.trip), gapLook()) { directions?.let(::gapThings) }
+    Overlay(map, "trip", listOf(directions?.trip), lineLook(order = 2)) { directions?.let(::tripThings) }
     Overlay(map, "saved-route", listOf(state.routeLine), lineLook(order = 2)) {
         state.routeLine?.takeIf { it.geometry.size > 1 }?.let { route ->
             val line = route.geometry.map { Coordinates(it[1], it[0]) }

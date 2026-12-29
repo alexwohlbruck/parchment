@@ -106,7 +106,9 @@ private object Ressel : OptionalMapEngine {
             ResselDayNightEffect(map, state, scene.dayNight)
             ResselTransitEffects(map, state, PortolanService(container.api).proxyBase, dark = scene.dark)
             ResselMarkerEffects(map, state, dark = scene.dark)
-            ResselPlaceEffect(map, state)
+            val guidance = state.guidance
+            if (guidance == null) ResselPlaceEffect(map, state)
+            else ResselGuidanceEffect(map, state, guidance)
         }
 
         // One wrapper per engine: a new server opens a new map.

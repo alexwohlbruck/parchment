@@ -193,7 +193,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Whether something is open that only MapLibre draws; it takes over until that closes. */
     internal val needsMapLibre: Boolean
-        get() = mapLibreViews > 0 || guidance != null || timeline != null || pegman != null ||
+        get() = mapLibreViews > 0 || timeline != null || pegman != null ||
             canvasDrawings.any { (key, canvases) -> key != CanvasRenderKey.MAP && canvases.isNotEmpty() }
 
     /** Turned off north or tilted off flat, past the web's `TILT_EPSILON_DEG`. */
@@ -368,6 +368,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var showGuidancePuck: ((app.parchment.components.map.markers.NavigationPose?) -> Unit)? = null
         internal set
 
+    /** A renderer with its own vehicle and route heights consumes the same sampled pose. */
+    internal var enginePuck: ((VehicleChoice, PuckState, Coordinates, Double?) -> Unit)? = null
+
     private var puck: GuidancePuck? = null
 
     private fun puck(): GuidancePuck? {
@@ -376,8 +379,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     }
 
     /** Draws the traveller at [at], turned to [facing], as [choice] asks; [lift] metres above the ground on a deck. */
-    fun drawGuidancePuck(choice: VehicleChoice, puck: PuckState, at: Coordinates, facing: Double?, lift: Double) =
-        puck()?.draw(choice, puck, at, facing, lift)
+    fun drawGuidancePuck(choice: VehicleChoice, puck: PuckState, at: Coordinates, facing: Double?, lift: Double) {
+        enginePuck?.invoke(choice, puck, at, facing) ?: puck()?.draw(choice, puck, at, facing, lift)
+    }
 
     fun clearVehiclePuck() {
         puck?.clearVehicle()
@@ -741,7 +745,7 @@ fun MapCanvas(
     }
 
     state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    LaunchedEffect(state.engine, state.bottomPadding, state.startPadding) {
+    LaunchedEffect(state.engine, state.bottomPadding, state.startPadding, state.guidance != null) {
         val start = state.startPadding.toDouble()
         state.engine?.setPadding(Padding(0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble(), if (state.isRtl) 0.0 else start))
     }

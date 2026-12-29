@@ -342,6 +342,8 @@ jobs:
         run: |
           args=(:wear:bundleRelease)
           if [ "$RESSEL" = true ]; then
+            ./gradlew :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' \
+              -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
             args=(-Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.resselRelease=true)
           fi
           ./gradlew :app:bundleRelease "${args[@]}" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"

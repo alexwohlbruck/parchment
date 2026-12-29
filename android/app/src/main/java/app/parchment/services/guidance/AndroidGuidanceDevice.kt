@@ -75,9 +75,9 @@ class AndroidGuidanceDevice(
         location.stop()
     }
 
-    override fun startMotion(background: Boolean, onSample: (MotionSample) -> Unit) {
+    override fun startMotion(background: Boolean, driving: Boolean, onSample: (MotionSample) -> Unit) {
         motion.onMotion = onSample
-        motion.start(background)
+        motion.start(background, driving)
     }
 
     override fun stopMotion() = motion.stop()
@@ -112,9 +112,7 @@ class AndroidGuidanceDevice(
 
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) = snapshots.write(snapshot)
 
-    override fun lastKnownFix(): Fix? = lastKnownLocation(context)?.let {
-        Fix(it.time / 1000.0, Coordinates(it.latitude, it.longitude), it.accuracy.toDouble(), it.speed.toDouble().takeIf { _ -> it.hasSpeed() }, it.bearing.toDouble().takeIf { _ -> it.hasBearing() })
-    }
+    override fun lastKnownFix(): Fix? = lastKnownLocation(context)?.toFix()
 
     fun readSnapshot(): GuidanceSnapshot? = snapshots.read()
 }

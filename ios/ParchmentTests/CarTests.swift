@@ -259,6 +259,15 @@ struct CarTripsTests {
         return segment
     }
 
+    @Test func selectingParkingKeepsTheDriveAndHandsOffTheWalk() {
+        let parking = AddedStop(label: "Garage", location: cafe)
+        let parts = Reroute.parkAndWalk([segment("driving")], index: 0, toLot: [:], walk: [:], lot: parking)
+        #expect(CarTrips.guides(parts, at: 0))
+        #expect(!CarTrips.guides(parts, at: 1))
+        #expect(CarTrips.offer(.init(source: .guidance, segments: parts), dismissed: [], unnamed: "") == nil)
+        #expect(!CarTrips.guides([segment("driving"), segment("walking")], at: 0))
+    }
+
     @Test func onlyAllDrivingTripsAreCarTrips() {
         #expect(CarTrips.isCarTrip([segment("driving"), segment("driving")]))
         #expect(!CarTrips.isCarTrip([segment("driving"), segment("walking")]))

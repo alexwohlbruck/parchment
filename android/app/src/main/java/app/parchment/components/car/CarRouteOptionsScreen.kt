@@ -194,3 +194,37 @@ class CarAlongRouteResultsScreen(carContext: CarContext, private val session: Ca
         }
     }
 }
+
+/** The driver chooses a mapped destination before the active route changes. */
+class CarParkingScreen(
+    carContext: CarContext,
+    private val session: CarMainSession,
+    private val parking: app.parchment.components.guidance.panels.ParkingSearch,
+    private val destination: app.parchment.lib.guidance.ParkingDestination,
+) : Screen(carContext) {
+    private val t = session.container.strings
+
+    override fun onGetTemplate(): Template {
+        val list = ListTemplate.Builder().setHeader(header(t.t("guidance.menu.parking")))
+        val rows = ItemList.Builder()
+        for (option in parking.options.take(carContext.listLimit())) {
+            val name = app.parchment.lib.guidance.parkingTitle(option, t)
+            val minutes = app.parchment.lib.guidance.parkingWalkMinutes(option)
+            val detail = listOfNotNull(app.parchment.lib.guidance.parkingDetail(option, t),
+                t.t("guidance.pick.minutes", mapOf("n" to minutes.toString()))).joinToString(" · ")
+            rows.addItem(Row.Builder().setTitle(carTitle(name)).addText(detail).setOnClickListener {
+                val now = session.container.guidanceStore.state.value
+                if (parking.parking != null) return@setOnClickListener
+                if (!parking.offered(now) || app.parchment.components.guidance.panels.rideParkingDestination(now) != destination) {
+                    screenManager.pop()
+                    return@setOnClickListener
+                }
+                lifecycleScope.launch {
+                    if (parking.park(option, name, destination)) screenManager.pop()
+                    else CarToast.makeText(carContext, t.t("guidance.parking.failed"), CarToast.LENGTH_LONG).show()
+                }
+            }.build())
+        }
+        return overMap(session, list.setSingleList(rows.build()).build())
+    }
+}

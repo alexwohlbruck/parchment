@@ -99,7 +99,7 @@ struct GuidanceSheet: View {
                             Label("guidance.menu.routes", systemImage: "arrow.triangle.branch")
                         }
                     }
-                    if parking.destination != nil {
+                    if parking.isOffered {
                         NavigationLink(value: GuidancePanels.Panel.parking) {
                             Label("guidance.menu.parking", systemImage: parking.destination?.vehicle == .bike ? "bicycle" : "parkingsign")
                         }

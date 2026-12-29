@@ -111,6 +111,8 @@ fun MapCanvas(
     val currentSelect by rememberUpdatedState(select)
     val currentLongPress by rememberUpdatedState(longPress)
 
+    if (WatchRessel(state, content, fix, images, metric, modifier, interactive, selected, select, longPress, guide)) return
+
     val mapView = remember {
         val options = MapLibreMapOptions.createFromAttributes(context)
             .pixelRatio(ratio)
@@ -193,7 +195,7 @@ fun MapCanvas(
         drawn.pins(content.pins, selected) { pin ->
             val picture = pin.avatarKey?.let(avatars::get)
             val name = picture?.let { "avatar-${pin.avatarKey}" } ?: "pin-${pin.kind}-${pin.colour}"
-            name to { drawn.pinBitmap(MapOverlays.pinColour(pin, accent), onAccent, icons[pin.kind], picture) }
+            name to { MapOverlays.pinBitmap(ratio, MapOverlays.pinColour(pin, accent), onAccent, icons[pin.kind], picture) }
         }
     }
     val dot = guide?.let { MapFix(it.lat, it.lng, headingDeg = it.heading?.toFloat()) } ?: fix
@@ -272,7 +274,7 @@ fun MapCanvas(
  * Holds the engine's view. A touch that starts away from the left edge belongs to the map, so the screen's
  * swipe-to-dismiss never takes it over mid-pan; one from the edge is left to go back.
  */
-private class MapFrame(context: android.content.Context, private val edgePx: Float) : FrameLayout(context) {
+internal class MapFrame(context: android.content.Context, private val edgePx: Float) : FrameLayout(context) {
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && event.x > edgePx) parent?.requestDisallowInterceptTouchEvent(true)
         return super.dispatchTouchEvent(event)
@@ -304,7 +306,7 @@ private fun PinTargets(pins: List<MapPin>, fix: MapFix?, metric: Boolean, map: M
 }
 
 @Composable
-private fun mapDescription(content: MapContent, selected: String?, fix: MapFix?, state: MapCameraState, viewport: Viewport): String {
+internal fun mapDescription(content: MapContent, selected: String?, fix: MapFix?, state: MapCameraState, viewport: Viewport): String {
     val centre = state.camera
     val place = content.pins.firstOrNull { it.id == selected }?.name
         ?: content.pins.minByOrNull { centreDistance(it, centre, viewport) }?.takeIf { centreDistance(it, centre, viewport) < viewport.widthPx / 4 }?.name
@@ -335,7 +337,7 @@ private fun creditLines(html: String): List<String> =
  * a tick at each whole level and a stronger one at the ends of the range.
  */
 @Composable
-private fun Modifier.rotaryZoom(state: MapCameraState, lowRes: Boolean, reduceMotion: Boolean, view: View): Modifier {
+internal fun Modifier.rotaryZoom(state: MapCameraState, lowRes: Boolean, reduceMotion: Boolean, view: View): Modifier {
     val pixelsPerZoom = with(LocalDensity.current) { (LocalContext.current.resources.configuration.screenHeightDp.dp.toPx() * RotaryZoom.SCREENS_PER_ZOOM).toFloat() }
     var target by remember { mutableDoubleStateOf(Double.NaN) }
     return this
@@ -366,7 +368,7 @@ private fun haptics(view: View, from: Double, to: Double) {
 /** `watch-mono`'s ground, and the casing around the route. */
 private val BACKGROUND = Color.Black
 private val CREDIT_SPLIT = Regex("(?=©)")
-private const val LOW_RES_ROTARY = "android.hardware.rotaryencoder.lowres"
+internal const val LOW_RES_ROTARY = "android.hardware.rotaryencoder.lowres"
 private const val ANTIALIAS_SAMPLES = 4
 private const val BEZEL_MS = 150
 /** Guidance moves once a second; each glide lasts about as long, so the map moves without stopping. */

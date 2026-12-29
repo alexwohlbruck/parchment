@@ -44,6 +44,10 @@ class CarPreviewScreen(
     private var selected = 0
 
     init {
+        container.recentsStore.recordEntry(app.parchment.lib.recents.RecentPlaceEntry(
+            id = place.id, title = place.title, subtitle = place.subtitle, lat = place.coordinates.lat, lng = place.coordinates.lng,
+            icon = place.icon?.icon, iconPack = place.icon?.pack, category = place.icon?.category, at = System.currentTimeMillis(),
+        ))
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 if (!container.guidanceStore.state.value.isActive) session.map.clearPreview()

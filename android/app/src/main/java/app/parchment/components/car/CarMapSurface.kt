@@ -18,17 +18,19 @@ import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.location.Road
 import app.parchment.lib.location.RoadMatcher
 import app.parchment.lib.guidance.CameraMode
-import app.parchment.lib.guidance.DEFAULT_CAMERA_TUNING
 import app.parchment.lib.guidance.FollowFrame
 import app.parchment.lib.guidance.GuidanceFollowCamera
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.nextCameraMode
-import app.parchment.lib.guidance.puckFocal
 import app.parchment.lib.guidance.shownAt
+import app.parchment.lib.guidance.onDivider
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
 import app.parchment.AppContainer
+import app.parchment.components.map.engine.carRenderer
+import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.MapEngineId
 import app.parchment.components.map.ALTERNATIVE_COLOR
 import app.parchment.components.map.ALTERNATIVE_OPACITY
 import app.parchment.components.map.AddedLayers
@@ -63,6 +65,7 @@ import app.parchment.components.map.drawSavedPlaces
 import app.parchment.components.map.savedPlaces
 import app.parchment.components.map.savedPlacesVisibility
 import app.parchment.lib.car.CLUSTER_FPS
+import app.parchment.lib.car.CarFrameClock
 import app.parchment.lib.car.CarArea
 import app.parchment.lib.car.contains
 import app.parchment.lib.car.CarPlace
@@ -70,6 +73,7 @@ import app.parchment.lib.car.carPlace
 import app.parchment.lib.place.poiPartialPlace
 import app.parchment.lib.car.carFollowPadding
 import app.parchment.lib.car.carMapPadding
+import app.parchment.lib.car.carSafeArea
 import app.parchment.lib.car.clusterCameraMode
 import app.parchment.lib.directions.segmentColors
 import app.parchment.lib.guidance.CameraSprings
@@ -99,6 +103,7 @@ import app.parchment.lib.map.map3d
 import app.parchment.lib.map.mapPlacementIntervalMs
 import app.parchment.lib.map.mapRenderQuality
 import app.parchment.lib.map.thermalTierOf
+import app.parchment.lib.power.PowerSaver
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
@@ -146,6 +151,43 @@ class CarMapSurface(
     private val scope: CoroutineScope,
     private val cluster: Boolean = false,
 ) : SurfaceCallback {
+    private var native: CarRenderer? = null
+    private var hostSurface: Surface? = null
+    private val frames = CarFrameClock()
+    private var started = false
+    private val power = carContext.getSystemService(PowerManager::class.java)
+    private val heatListener = PowerManager.OnThermalStatusChangedListener { if (frames.visible) applyFrameCap() }
+
+    fun setSessionVisible(value: Boolean) {
+        started = value
+        updateVisibility()
+    }
+
+    private fun updateVisibility() {
+        val wasVisible = frames.visible
+        frames.update(started, hostSurface != null)
+        if (frames.visible == wasVisible) return
+        native?.show(frames.visible)
+        if (cluster) return
+        if (frames.visible) {
+            applyFrameCap()
+            power.addThermalStatusListener(carContext.mainExecutor, heatListener)
+        } else {
+            power.removeThermalStatusListener(heatListener)
+        }
+    }
+    private var nativeServer: String? = null
+    private var nativeFailed = false
+    private val wantsNative get() = !nativeFailed && container.mapEngineStore.engine.value == MapEngineId.Ressel
+
+    private fun syncEngine() {
+        val surface = hostSurface ?: return
+        val size = displaySize ?: return
+        if (wantsNative == (native != null) && (native == null || nativeServer == container.serverStore.selected.value)) return
+        detachView()
+        attachView(surface, size)
+    }
+
     private var display: VirtualDisplay? = null
     private var displaySize: Triple<Int, Int, Int>? = null
     private var presentation: Presentation? = null
@@ -208,10 +250,16 @@ class CarMapSurface(
     override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
         val surface = surfaceContainer.surface ?: return
         val size = Triple(surfaceContainer.width, surfaceContainer.height, surfaceContainer.dpi)
+        hostSurface = surface
+        updateVisibility()
         val current = display
-        if (current != null && size == displaySize) {
+        if (current != null && size == displaySize && wantsNative == (native != null) && (native == null || nativeServer == container.serverStore.selected.value)) {
             current.surface = surface
             return
+        }
+        if (displaySize != null && displaySize != size) {
+            stable = null
+            visible = null
         }
         detachView()
         attachView(surface, size)
@@ -220,26 +268,30 @@ class CarMapSurface(
 
     /** Keeps the map; the next surface the host hands over is attached to it. */
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
+        hostSurface = null
+        updateVisibility()
         display?.surface = null
     }
 
     override fun onStableAreaChanged(stableArea: Rect) {
         stable = stableArea.toArea()
+        reframe()
     }
 
     override fun onVisibleAreaChanged(visibleArea: Rect) {
         visible = visibleArea.toArea()
-        speedOverlay?.area = visible
         reframe()
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
         leaveFollow()
+        native?.pan(-distanceX.toDouble(), -distanceY.toDouble())
         map?.scrollBy(-distanceX, -distanceY, 0)
     }
 
     override fun onFling(velocityX: Float, velocityY: Float) {
         leaveFollow()
+        native?.pan((velocityX / FLING_DAMPING).toDouble(), (velocityY / FLING_DAMPING).toDouble())
         map?.scrollBy(velocityX / FLING_DAMPING, velocityY / FLING_DAMPING, FLING_MS)
     }
 
@@ -247,6 +299,7 @@ class CarMapSurface(
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
         val by = kotlin.math.log2(scaleFactor.toDouble())
         if (following && zoomFollowing(by)) return
+        native?.let { return it.zoomBy(by) }
         val current = map?.cameraPosition?.zoom ?: return
         map?.moveCamera(CameraUpdateFactory.zoomTo(current + by))
     }
@@ -259,6 +312,7 @@ class CarMapSurface(
 
     /** The phone map's hit-test: a saved place's marker first, then the basemap's POIs. */
     private fun placeAt(tap: PointF): CarPlace? {
+        native?.poi(tap.x, tap.y)?.let { (poi, at) -> return carPlace(poiPartialPlace(poi, at, Instant.now().toString())) }
         val map = map ?: return null
         map.savedPlaceAt(tap, density)?.let { id ->
             container.bookmarksStore.bookmarks.value.firstOrNull { it.id == id }?.let { return carPlace(it, container.strings) }
@@ -269,6 +323,8 @@ class CarMapSurface(
     }
 
     fun release() {
+        hostSurface = null
+        updateVisibility()
         loop?.cancel()
         roamLoop?.cancel()
         roamLoop = null
@@ -287,23 +343,48 @@ class CarMapSurface(
         displaySize = size
         val shown = Presentation(carContext, virtual.display)
         val surface = container.themeStore.accent.value.carPalette(carContext).surface.at(dark)
+        if (wantsNative) {
+            nativeServer = container.serverStore.selected.value
+            native = carRenderer(shown.context, container, cluster, ready = {
+                if (presentation === shown) {
+                    startCamera()
+                    drawRoutes()
+                    guided?.let(::startGuidance) ?: startRoam()
+                    loadStyle()
+                    applyFrameCap()
+                    if (!cluster) drawSavedPlaces()
+                    if (overview) showOverview()
+                    native?.show(frames.visible)
+                }
+            }, failed = {
+                if (presentation === shown) {
+                    nativeFailed = true
+                    syncEngine()
+                }
+            })
+        }
+        val root = FrameLayout(shown.context)
+        fun present(child: android.view.View) {
+            root.addView(child, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            if (!cluster) speedOverlay = CarSpeedOverlay(shown.context, container).also {
+                it.attach(root, dark)
+                it.area = carSafeArea(size.first, size.second, stable, visible)
+            }
+            shown.setContentView(root)
+            presentation = shown
+            shown.show()
+        }
+        native?.let { return present(it.view) }
         val options = MapLibreMapOptions.createFromAttributes(shown.context).textureMode(true).foregroundLoadColor(surface)
             .antialiasingSampleCount(currentQuality().antialiasingSamples)
         val view = MapView(shown.context, options)
-        val root = FrameLayout(shown.context)
-        root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        if (!cluster) speedOverlay = CarSpeedOverlay(shown.context, container).also {
-            it.attach(root, dark)
-            it.area = visible
-        }
-        shown.setContentView(root)
-        shown.show()
-        presentation = shown
+        present(view)
         mapView = view
         view.onCreate(null)
         view.onStart()
         view.onResume()
         view.getMapAsync { loaded ->
+            if (view !== mapView) return@getMapAsync
             map = loaded
             loaded.uiSettings.isLogoEnabled = false
             loaded.uiSettings.isAttributionEnabled = false
@@ -322,6 +403,10 @@ class CarMapSurface(
 
     private fun detachView() {
         stopGuidance()
+        native?.close()
+        native = null
+        nativeServer = null
+        roamPlaced = null
         roamLoop?.cancel()
         roamLoop = null
         speedOverlay?.detach()
@@ -350,6 +435,8 @@ class CarMapSurface(
     }
 
     private fun reframe() {
+        roamPlaced = null
+        speedOverlay?.area = followArea()
         when {
             guided != null -> if (overview) showOverview()
             routes.isNotEmpty() -> fitPreview()
@@ -387,16 +474,22 @@ class CarMapSurface(
         )
     }
 
-    /** The cluster stays flat; the main screen draws the user's 3D. */
+    /** Only the MapLibre cluster needs the flat style. */
     private fun map3d(): Map3d {
-        if (cluster) return Map3d.Flat
+        if (cluster && native == null) return Map3d.Flat
         val settings = container.mapStore.settings.value
-        return map3d(settings.terrain3d, settings.objects3d, settings.buildings3d, settings.shadowMode, container.powerStore.saving.value)
+        return map3d(settings.terrain3d, settings.objects3d, settings.buildings3d, settings.shadowMode, (container.powerStore.saver.value != PowerSaver.Off))
     }
 
     private fun loadStyle() {
         val inputs = currentStyleInputs()
         styleInputs = inputs
+        native?.let {
+            it.style(inputs.variant, inputs.imagery, map3d(), container.mapStore.settings.value.labels)
+            applyFrameCap()
+            if (!cluster) drawSavedPlaces()
+            return
+        }
         scope.launch {
             val basemap = container.basemapStyleService.load(inputs.variant, inputs.server, MapProjection.Mercator, inputs.decks)
             val canvas = canvasStyle(basemap, inputs.variant)
@@ -431,8 +524,10 @@ class CarMapSurface(
         }
         merge(
             container.mapStore.settings, container.powerStore.saver, container.layersStore.library, container.serverStore.selected,
-            container.authStore.permissions, container.themeStore.accent,
+            container.authStore.permissions, container.themeStore.accent, container.mapEngineStore.engine,
         ).collect {
+            syncEngine()
+            if (native != null) return@collect loadStyle()
             if (map == null) return@collect
             if (currentStyleInputs() != styleInputs) loadStyle() else applyLook()
         }
@@ -513,14 +608,14 @@ class CarMapSurface(
     }
 
     private fun drawSavedPlaces() {
-        val style = style ?: return
         val context = presentation?.context ?: return
         val collections = container.collectionsStore.collections.value
         val bookmarks = container.bookmarksStore.bookmarks.value
         val visibility = savedPlacesVisibility(container.strings, collections, bookmarks, container.layersStore.layerVisibility.value,
             container.layersStore.groupVisibility.value, container.authStore.signedIn.value && guided == null)
         val places = savedPlaces(collections, bookmarks, container.privatePointsStore.points.value, visibility)
-        style.drawSavedPlaces(places, MarkerRenderer(context), if (dark) "dark" else "light")
+        native?.let { return it.saved(places, dark) }
+        style?.drawSavedPlaces(places, MarkerRenderer(context), if (dark) "dark" else "light")
     }
 
     // Location
@@ -545,7 +640,6 @@ class CarMapSurface(
                 snap?.let { location.follow(motion.track, it.position, it.bearing) }
                 refreshRoads(motion.position)
                 roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
-                speedOverlay?.roamSpeed = motion.speed
             }
             return@launch
         }
@@ -581,7 +675,7 @@ class CarMapSurface(
         var last = 0L
         var dotOff = false
         while (scope.isActive && guided == null) {
-            delay(1000L / carFrameCap(gesturing, true, container.powerStore.saving.value))
+            if (frames.awaitFrame()) last = 0L
             val now = System.nanoTime()
             val dt = if (last == 0L) 0.0 else (now - last) / 1e9
             last = now
@@ -596,7 +690,7 @@ class CarMapSurface(
             val key = frame.round()
             if (key == roamPlaced) continue
             roamPlaced = key
-            place(frame.at, frame.zoom, frame.pitch, frame.bearing, frame.focal)
+            place(frame.at, frame.zoom, frame.pitch, frame.bearing, if (cluster) frame.focal else 0.5)
         }
     }
 
@@ -604,24 +698,25 @@ class CarMapSurface(
 
     /** Heading-up on the car, as Google Maps idles; north-up and the tilt follow the phone's camera setting. */
     private fun roamFrame(pose: RoamPose, dt: Double): FollowFrame? {
-        val heightDp = viewportHeightDp() ?: return null
+        viewportHeightDp() ?: return null
         val mode = roamCameraMode()
         val heading = pose.heading ?: roamSprings.bearing?.value ?: 0.0
         val bearing = if (mode == CameraMode.NorthUp) 0.0 else heading
         val pitch = if (mode == CameraMode.Follow3d) ROAM_PITCH else 0.0
-        val focal = if (mode == CameraMode.NorthUp) 0.5 else puckFocal(mode, DEFAULT_CAMERA_TUNING, heightDp).coerceAtMost(ROAM_FOCAL)
         val zoom = roamZoom ?: LOCATE_ZOOM
-        return FollowFrame(pose.position, roamSprings.zoom(zoom, dt), roamSprings.pitch(pitch, dt), roamSprings.bearing(bearing, dt), focal)
+        return FollowFrame(pose.position, roamSprings.zoom(zoom, dt), roamSprings.pitch(pitch, dt), roamSprings.bearing(bearing, dt), 0.5)
     }
 
     private fun roamCameraMode() = navCameraMode(container.navigationPreferencesStore.guidance.value.cameraMode, navPowerBudget(container.powerStore.saver.value))
 
     /** The car's arrow while no guidance runs: the guidance vehicle, turned to the car's course, a dot until it has one. */
     private fun drawRoamPuck(pose: RoamPose) {
-        val drawn = ensurePuck() ?: return
         val prefs = container.navigationPreferencesStore.guidance.value
-        val state = PuckState(pose.position, pose.heading ?: 0.0, 0.0, pose.speed, snapped = false, stepIndex = 0, estimated = false)
-        drawn.draw(drawnVehicle(vehicleChoice(prefs.vehicle, DRIVING), navPowerBudget(container.powerStore.saver.value).allow3d), state, pose.position, pose.heading, 0.0)
+        val estimated = container.carPlanner.location.motion.value?.track?.estimated == true
+        val state = PuckState(pose.position, pose.heading ?: 0.0, 0.0, pose.speed, snapped = false, stepIndex = 0, estimated = estimated)
+        val choice = drawnVehicle(vehicleChoice(prefs.vehicle, DRIVING), navPowerBudget(container.powerStore.saver.value).allow3d, estimated)
+        native?.let { return it.draw(choice, state, pose.position, pose.heading) }
+        ensurePuck()?.draw(choice, state, pose.position, pose.heading, 0.0)
     }
 
     private fun ensurePuck(): GuidancePuck? {
@@ -660,6 +755,7 @@ class CarMapSurface(
     /** The dot outside guidance; guidance draws its vehicle instead. */
     @SuppressLint("MissingPermission")
     private fun drawDot() {
+        if (guided == null && (cluster || !roaming)) native?.locate(container.carPlanner.here)
         val component = map?.locationComponent?.takeIf { it.isLocationComponentActivated } ?: return
         val at = if (guided == null && (cluster || !roaming)) container.carPlanner.here else null
         component.isLocationComponentEnabled = at != null
@@ -670,16 +766,20 @@ class CarMapSurface(
 
     /** The phone's render quality, which steps down with battery saver and heat; frames are capped for the head unit. */
     private fun applyFrameCap() {
-        val map = map ?: return
         if (cluster) {
+            native?.let { return it.pace(CLUSTER_FPS) }
+            val map = map ?: return
             mapView?.setMaximumFps(CLUSTER_FPS)
             map.applyRenderQuality(RenderQuality.Battery)
             return
         }
-        val power = carContext.getSystemService(PowerManager::class.java)
         val thermal = thermalTierOf(power.currentThermalStatus)
-        val saving = container.powerStore.saving.value
-        mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain))
+        val saving = container.powerStore.saver.value != PowerSaver.Off
+        val fps = carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain)
+        frames.fps = fps
+        native?.let { return it.pace(fps) }
+        val map = map ?: return
+        mapView?.setMaximumFps(fps)
         val quality = currentQuality()
         map.applyRenderQuality(quality)
         map.setPlacementInterval(mapPlacementIntervalMs(quality, thermal))
@@ -689,7 +789,7 @@ class CarMapSurface(
     private fun currentQuality(): RenderQuality {
         if (cluster) return RenderQuality.Battery
         val thermal = thermalTierOf(carContext.getSystemService(PowerManager::class.java).currentThermalStatus)
-        return mapRenderQuality(container.powerStore.saving.value, lowEnd, thermal)
+        return mapRenderQuality((container.powerStore.saver.value != PowerSaver.Off), lowEnd, thermal)
     }
 
     // Preview
@@ -709,6 +809,7 @@ class CarMapSurface(
     }
 
     private fun drawRoutes() {
+        native?.let { return it.preview(routes, selected) }
         val style = style ?: return
         val features = routes.indices.sortedBy { it == selected }.map { i -> line(routes[i]).apply { addBooleanProperty("selected", i == selected) } }
         style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(features))
@@ -720,11 +821,16 @@ class CarMapSurface(
 
     /** Flat and north-up first, so the fit is measured in the plan view's projection rather than the pitched one. */
     private fun fit(points: List<Coordinates>) {
+        native?.let {
+            val pad = carMapPadding(it.view.width, it.view.height, followArea())
+            roamPlaced = null
+            return it.fit(points, IntArray(4) { i -> pad[i] + PADDING })
+        }
         val view = mapView ?: return
         val map = map ?: return
         if (points.size < 2) return
         val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lng) }).build()
-        val (left, top, right, bottom) = carMapPadding(view.width, view.height, visible ?: stable)
+        val (left, top, right, bottom) = carMapPadding(view.width, view.height, followArea())
         roamPlaced = null
         map.setPadding(0, 0, 0, 0)
         map.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(map.cameraPosition).tilt(0.0).bearing(0.0).build()))
@@ -748,6 +854,7 @@ class CarMapSurface(
         layerGroups?.let { groups -> style?.applyLayerVisibility(layerVisibility(groups)) }
         applyFrameCap()
         if (route == null) {
+            if (native != null) loadStyle()
             loop?.cancel()
             loop = null
             recenter()
@@ -766,6 +873,7 @@ class CarMapSurface(
     }
 
     private fun startGuidance(route: NavRoute) {
+        native?.let { it.guide(route); loadStyle(); return }
         val map = map ?: return
         val view = mapView ?: return
         val disc = NavigationMarker(map, view)
@@ -779,6 +887,7 @@ class CarMapSurface(
     }
 
     private fun stopGuidance() {
+        native?.guide(null)
         decks?.remove()
         decks = null
         puck?.clearVehicle()
@@ -801,6 +910,7 @@ class CarMapSurface(
         val drawing = GuidanceDrawing(route, floor(s))
         if (drawing == painted) return
         painted = drawing
+        native?.progress(drawing.travelled)
         style?.paintGuidanceRoute(drawing, deckHidden, accent())
         if (decks != null) map?.paintDeckRoute(drawing, accent())
     }
@@ -815,34 +925,37 @@ class CarMapSurface(
         var last = 0L
         var lookedAt = 0L
         while (scope.isActive) {
-            delay(1000L / if (cluster) CLUSTER_FPS else carFrameCap(gesturing, true, false))
+            if (frames.awaitFrame()) last = 0L
             val now = System.nanoTime()
             val dt = if (last == 0L) 0.0 else (now - last) / 1e9
             last = now
-            val route = guided ?: continue
-            val puck = store.samplePuck() ?: continue
-            val shown = puck.shownAt(route)
+            val base = guided ?: continue
+            val route = if (native != null) base.dividerRoute else base
+            val sample = store.samplePuck() ?: continue
+            val puck = if (route === base) sample else sample.onDivider(base)
+            val shown = if (route === base) puck.shownAt(route) else puck.position
             val facing = container.facingService.sample()
             val prefs = container.navigationPreferencesStore.guidance.value
             val budget = navPowerBudget(container.powerStore.saver.value)
-            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelModeAt(route, puck.s)), budget.allow3d && !cluster)
+            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelModeAt(route, puck.s)), budget.allow3d && (native != null || !cluster), puck.estimated)
+            native?.draw(vehicle, puck, shown, facing?.bearing)
             this.puck?.draw(vehicle, puck, shown, facing?.bearing, liftAt(deckProfile, puck.s))
             paintTravelled(route, puck.s)
-            if (!cluster && now - lookedAt > LANE_LOOK_NS) {
+            if (native == null && !cluster && now - lookedAt > LANE_LOOK_NS) {
                 lookedAt = now
                 store.lookForLanes { at, onRead -> style.readRoadGlyphs(at, onRead) }
             }
             val pull = follow.hold(facing)
             if (!following) continue
-            val mode = if (cluster) clusterCameraMode(prefs.cameraMode) else navCameraMode(prefs.cameraMode, budget)
+            val mode = if (cluster && native == null) clusterCameraMode(prefs.cameraMode) else navCameraMode(prefs.cameraMode, budget)
             val frame = follow.frame(route, puck, shown, mode, prefs.bearingMode, viewportHeightDp() ?: continue, pull, System.currentTimeMillis(), dt)
-            place(frame.at, frame.zoom, frame.pitch, frame.bearing, frame.focal)
+            place(frame.at, frame.zoom, frame.pitch, frame.bearing, if (cluster) frame.focal else 0.5)
         }
     }
 
     private fun followArea(): CarArea? {
-        val view = mapView ?: return null
-        return stable ?: CarArea(0, 0, view.width, view.height)
+        val view = native?.view ?: mapView ?: return null
+        return carSafeArea(view.width, view.height, stable, visible)
     }
 
     /** The framing works in dp, as on the phone, so a dense head unit frames the same road as a sparse one. */
@@ -853,9 +966,10 @@ class CarMapSurface(
 
     private fun place(at: Coordinates, zoom: Double, pitch: Double, bearing: Double, focal: Double) {
         if (guided != null) roamPlaced = null
-        val view = mapView ?: return
+        val view = native?.view ?: mapView ?: return
         val area = followArea() ?: return
-        val (left, top, right, bottom) = carFollowPadding(view.width, view.height, area, focal)
+        val (left, top, right, bottom) = if (focal == 0.5) carMapPadding(view.width, view.height, area) else carFollowPadding(view.width, view.height, area, focal)
+        native?.let { return it.camera(MapCamera(at.lat, at.lng, zoom, bearing, pitch), intArrayOf(left, top, right, bottom)) }
         map?.setPadding(left, top, right, bottom)
         map?.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
             .target(LatLng(at.lat, at.lng)).zoom(zoom).tilt(pitch).bearing(bearing).build()))
@@ -870,6 +984,7 @@ class CarMapSurface(
     /** The zoom buttons: following carries on at the new zoom; a panned map zooms where it is. */
     fun zoom(by: Double) {
         if (following && zoomFollowing(by)) return
+        native?.zoomBy(by)
         map?.animateCamera(CameraUpdateFactory.zoomBy(by))
     }
 
@@ -880,7 +995,7 @@ class CarMapSurface(
             return true
         }
         if (!roaming) {
-            roamZoom = ((roamZoom ?: map?.cameraPosition?.zoom ?: LOCATE_ZOOM) + by).coerceIn(MIN_ROAM_ZOOM, MAX_ROAM_ZOOM)
+            roamZoom = ((roamZoom ?: native?.zoom ?: map?.cameraPosition?.zoom ?: LOCATE_ZOOM) + by).coerceIn(MIN_ROAM_ZOOM, MAX_ROAM_ZOOM)
             return false
         }
         roamZoom = ((roamZoom ?: LOCATE_ZOOM) + by).coerceIn(MIN_ROAM_ZOOM, MAX_ROAM_ZOOM)
@@ -924,9 +1039,10 @@ class CarMapSurface(
             if (routes.isNotEmpty()) return
             roamSprings.reset()
             val frame = roamFrame(pose, 0.0) ?: return
+            if (native != null) return place(frame.at, frame.zoom, frame.pitch, frame.bearing, if (cluster) frame.focal else 0.5)
             val view = mapView ?: return
             val area = followArea() ?: return
-            val (left, top, right, bottom) = carFollowPadding(view.width, view.height, area, frame.focal)
+            val (left, top, right, bottom) = carMapPadding(view.width, view.height, area)
             map?.setPadding(left, top, right, bottom)
             map?.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(frame.at.lat, frame.at.lng))
                 .zoom(frame.zoom).tilt(frame.pitch).bearing(frame.bearing).build()), MOVE_MS)
@@ -944,13 +1060,17 @@ class CarMapSurface(
      * the phone's Locate zoom, later ones keep the user's zoom.
      */
     private fun moveTo(here: Coordinates, animate: Boolean) {
-        val map = map ?: return
         // The display's size, not the view's: the view isn't laid out yet when the map first loads.
         val (width, height) = displaySize ?: return
-        val (left, top, right, bottom) = carMapPadding(width, height, visible)
-        map.setPadding(left, top, right, bottom)
+        val (left, top, right, bottom) = carMapPadding(width, height, carSafeArea(width, height, stable, visible))
         val ease = animate && placed
-        val pitch = if (cluster) 0.0 else container.mapStore.persistedCamera?.pitch ?: 0.0
+        val pitch = if (cluster && native == null) 0.0 else container.mapStore.persistedCamera?.pitch ?: 0.0
+        native?.let {
+            placed = true
+            return it.camera(MapCamera(here.lat, here.lng, if (ease) it.zoom ?: LOCATE_ZOOM else LOCATE_ZOOM, pitch = pitch), intArrayOf(left, top, right, bottom))
+        }
+        val map = map ?: return
+        map.setPadding(left, top, right, bottom)
         val update = CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
             .target(LatLng(here.lat, here.lng)).zoom(if (ease) map.cameraPosition.zoom else LOCATE_ZOOM).bearing(0.0).tilt(pitch).build())
         if (ease) map.easeCamera(update, MOVE_MS) else map.moveCamera(update)
@@ -982,8 +1102,6 @@ class CarMapSurface(
         const val LANE_LOOK_NS = 500_000_000L
         /** Google Maps' idle tilt in 3D, gentler than guidance's. */
         const val ROAM_PITCH = 45.0
-        /** The car's arrow sits in the lower third while roaming heading-up. */
-        const val ROAM_FOCAL = 0.68
         const val MIN_ROAM_ZOOM = 3.0
         const val MAX_ROAM_ZOOM = 20.0
     }

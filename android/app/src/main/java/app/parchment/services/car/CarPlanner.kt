@@ -4,6 +4,7 @@ import android.content.Context
 import app.parchment.AppContainer
 import app.parchment.lib.api.ApiException
 import app.parchment.lib.car.CarPlace
+import app.parchment.lib.car.addressRetry
 import app.parchment.lib.car.CarSearchResults
 import app.parchment.lib.car.carDestinationNamed
 import app.parchment.lib.car.carPlace
@@ -80,8 +81,14 @@ class CarPlanner(private val context: Context, private val container: AppContain
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return CarSearchResults()
         return try {
-            if (submitted) carSearchResults(container.searchService.fullSearch(trimmed, center, FULL_SEARCH_MAX_RESULTS, allowOffline = true))
+            val primary = if (submitted) carSearchResults(container.searchService.fullSearch(trimmed, center, FULL_SEARCH_MAX_RESULTS, allowOffline = true))
             else CarSearchResults(container.searchService.autocomplete(trimmed, center, allowOffline = true).results.mapNotNull(::carPlace))
+            val retry = addressRetry(trimmed)
+            if (primary.places.isNotEmpty() || retry == null) primary else {
+                val suggestions = container.searchService.autocomplete(retry.prefix, center, allowOffline = true)
+                // Always let the driver confirm a corrected address.
+                CarSearchResults(suggestions.results.mapNotNull(::carPlace).filter { retry.accepts(it.title) })
+            }
         } catch (e: ApiException) {
             CarSearchResults(failed = true)
         } catch (e: IOException) {
@@ -97,6 +104,13 @@ class CarPlanner(private val context: Context, private val container: AppContain
         CarSearchResults(failed = true)
     } catch (e: IOException) {
         CarSearchResults(failed = true)
+    }
+
+    suspend fun brand(key: String, name: String?, center: Coordinates): CarSearchResults {
+        val request = app.parchment.services.search.BrandSearchBody(
+            brandKey = key, brandName = name, lat = center.lat, lng = center.lng, maxResults = NEARBY_MAX_RESULTS
+        )
+        return CarSearchResults(container.searchService.searchByBrand(request).results.mapNotNull(::carPlace))
     }
 
     private suspend fun savedAreas(query: String, center: Coordinates): CarSearchResults {

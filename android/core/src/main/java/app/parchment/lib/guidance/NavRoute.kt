@@ -1,6 +1,7 @@
 package app.parchment.lib.guidance
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import app.parchment.lib.directions.DrivingSide
 import app.parchment.lib.directions.InstructionLanePlan
 import app.parchment.lib.directions.LaneGeometry
@@ -37,6 +38,7 @@ data class NavSegmentInput(
     val laneGeometry: LaneGeometry? = null,
     val lanePlan: List<InstructionLanePlan> = emptyList(),
     val stationEntrance: StationEntrance? = null,
+    val structures: List<JsonObject> = emptyList(),
 )
 
 /** How a crosswalk is crossed, where that is worth saying. */
@@ -103,6 +105,7 @@ data class NavSegment(
     val endDistance: Double,
     /** Planned seconds on the move, waits left out. */
     val movingSec: Double? = null,
+    val structures: List<JsonObject> = emptyList(),
 )
 
 /** A [RouteEdgeSegment] rebased onto route distance, with the segment it belongs to. */
@@ -183,7 +186,17 @@ class NavRoute(
     val drivingSide: DrivingSide,
     /** The route drawn in its lanes, where any segment has them and every driven one does; `cumulative` is route distance. */
     val laneLine: MeasuredLine?,
-) : MeasuredLine, RouteEdges
+    private val dividerLine: MeasuredLine? = null,
+) : MeasuredLine, RouteEdges {
+    /** The renderer can change mid-trip. Keep matching, steps and progress shared between both displays. */
+    val dividerRoute: NavRoute by lazy {
+        if (dividerLine == null) this else NavRoute(
+            points, cumulative, length, segments, steps, edges, hazards, drivingSide, dividerLine,
+        )
+    }
+    val displayLine: MeasuredLine by lazy { smoothDriveLine(laneLine ?: this, segments) }
+    val displayProgress: ((Double) -> Double)? by lazy { displayLine.takeUnless { it === this }?.let(::drawnProgress) }
+}
 
 private data class LanePoint(val p: Coordinates, val s: Double)
 
@@ -199,6 +212,7 @@ fun buildNavRoute(inputs: List<NavSegmentInput>): NavRoute {
     val hasLanes = { i: NavSegmentInput -> (i.laneGeometry?.coordinates?.size ?: 0) >= 2 }
     // A driven segment without lanes needs the half-lane offset, which a lane line drops.
     val laned = inputs.any(hasLanes) && inputs.all { it.mode != "driving" || hasLanes(it) }
+    val dividerPoints = if (laned && inputs.any { it.laneGeometry?.dividerCoordinates != null }) mutableListOf<Coordinates>() else null
     var offset = 0.0
 
     inputs.forEachIndexed { segmentIndex, input ->
@@ -217,6 +231,7 @@ fun buildNavRoute(inputs: List<NavSegmentInput>): NavRoute {
         segments.add(
             NavSegment(
                 index = segmentIndex, mode = input.mode, lineColor = input.lineColor,
+                structures = input.structures,
                 entranceCorner = input.stationEntrance?.cornerLabel?.ifEmpty { null },
                 startDistance = startDistance, endDistance = offset,
                 movingSec = input.duration?.let { max(0.0, it - (input.waitSeconds ?: 0.0)) },
@@ -228,7 +243,10 @@ fun buildNavRoute(inputs: List<NavSegmentInput>): NavRoute {
             val lane = input.laneGeometry
             val own = lane?.coordinates?.mapIndexed { i, p -> LanePoint(p, startDistance + lane.measures[i]) }
                 ?: (from until points.size).map { LanePoint(points[it], distances[it]) }
-            for ((p, s) in own) {
+            val divider = lane?.dividerCoordinates?.takeIf { it.size == own.size }
+            for ((i, point) in own.withIndex()) {
+                val (p, s) = point
+                dividerPoints?.add(divider?.get(i) ?: p)
                 lanePoints.add(p)
                 laneMeasures.add(min(offset, max(laneMeasures.lastOrNull() ?: 0.0, s)))
             }
@@ -273,16 +291,18 @@ fun buildNavRoute(inputs: List<NavSegmentInput>): NavRoute {
     val cumulative = distances.toDoubleArray()
     val measured = measuredLine(points, cumulative, offset)
     val line = WalkLine({ pointAt(measured, it) }, sortedEdges, segments)
+    val measures = laneMeasures.toDoubleArray()
     return NavRoute(
         points = points,
         cumulative = cumulative,
         length = offset,
         segments = segments,
-        steps = stationSteps(rampSteps(walkingSteps(steps, line), line), line),
+        steps = stationSteps(rampSteps(walkingSteps(drivingSteps(steps, measured, segments), line), line), line),
         edges = sortedEdges,
         hazards = hazards.sortedBy { it.startDistance },
         drivingSide = inputs.firstNotNullOfOrNull { it.drivingSide } ?: DrivingSide.Right,
-        laneLine = if (laned && lanePoints.size >= 2) measuredLine(lanePoints, laneMeasures.toDoubleArray(), offset) else null,
+        laneLine = if (laned && lanePoints.size >= 2) measuredLine(lanePoints, measures, offset) else null,
+        dividerLine = dividerPoints?.takeIf { it.size >= 2 }?.let { measuredLine(it, measures, offset) },
     )
 }
 

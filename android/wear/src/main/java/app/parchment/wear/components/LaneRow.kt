@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.LocalContentColor
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.laneStrokes
+import app.parchment.lib.guidance.forManeuver
 import app.parchment.lib.watch.WatchLane
 import app.parchment.lib.watch.toPlan
 import app.parchment.wear.R
@@ -36,7 +37,7 @@ private const val DIMMED_ALPHA = 0.25f
 fun LaneRow(lanes: List<WatchLane>, kind: ManeuverKind, modifier: Modifier = Modifier, laneSize: Dp = 20.dp) {
     val tint = LocalContentColor.current
     val strokes = remember(lanes, kind) {
-        lanes.toPlan().lanes.map { lane -> laneStrokes(lane, kind).map { Triple(PathParser().parsePathString(it.d).toPath(), it.mirrored, it.lit) } }
+        lanes.toPlan().forManeuver(kind).lanes.map { lane -> laneStrokes(lane, kind).map { Triple(PathParser().parsePathString(it.d).toPath(), it.mirrored, it.lit) } }
     }
     val label = stringResource(R.string.guidance__lanes__label)
     Row(modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterHorizontally)) {

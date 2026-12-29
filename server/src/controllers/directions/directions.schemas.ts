@@ -66,6 +66,7 @@ const streetRouteFields = {
   hazards: t.Optional(t.Array(hazardSchema)),
   drivingSide: t.Optional(literals(['right', 'left'])),
   laneGeometry: t.Optional(t.Object({
+    dividerCoordinates: t.Optional(t.Array(t.Tuple([t.Number(), t.Number()]))),
     coordinates: t.Array(t.Tuple([t.Number(), t.Number()])),
     measures: t.Array(t.Number(), { description: 'Distance along `geometry` each coordinate stands for.' }),
   })),

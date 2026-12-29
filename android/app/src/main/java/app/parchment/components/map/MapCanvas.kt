@@ -172,6 +172,7 @@ internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The engine that draws the map, or null before one is up. */
     internal var engine: MapEngine? by mutableStateOf(null)
+    internal val usesLaneDivider: Boolean get() = engine != null && engine !is MapLibreEngine
 
     /** MapLibre's map, for the layers only it draws; null while another engine draws. */
     internal var map: MapLibreMap? by mutableStateOf(null)
@@ -193,7 +194,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Whether something is open that only MapLibre draws; it takes over until that closes. */
     internal val needsMapLibre: Boolean
-        get() = mapLibreViews > 0 || guidance != null || timeline != null || pegman != null ||
+        get() = mapLibreViews > 0 || timeline != null || pegman != null ||
             canvasDrawings.any { (key, canvases) -> key != CanvasRenderKey.MAP && canvases.isNotEmpty() }
 
     /** Turned off north or tilted off flat, past the web's `TILT_EPSILON_DEG`. */
@@ -368,6 +369,11 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var showGuidancePuck: ((app.parchment.components.map.markers.NavigationPose?) -> Unit)? = null
         internal set
 
+    /** A renderer with its own vehicle and route heights consumes the same sampled pose. */
+    internal var enginePuck: ((VehicleChoice, PuckState, Coordinates, Double?) -> Unit)? = null
+
+    /** Limit camera and marker submissions to the native renderer's current pace. */
+    internal var guidanceFrameMs = 0L
     private var puck: GuidancePuck? = null
 
     private fun puck(): GuidancePuck? {
@@ -376,8 +382,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     }
 
     /** Draws the traveller at [at], turned to [facing], as [choice] asks; [lift] metres above the ground on a deck. */
-    fun drawGuidancePuck(choice: VehicleChoice, puck: PuckState, at: Coordinates, facing: Double?, lift: Double) =
-        puck()?.draw(choice, puck, at, facing, lift)
+    fun drawGuidancePuck(choice: VehicleChoice, puck: PuckState, at: Coordinates, facing: Double?, lift: Double) {
+        enginePuck?.invoke(choice, puck, at, facing) ?: puck()?.draw(choice, puck, at, facing, lift)
+    }
 
     fun clearVehiclePuck() {
         puck?.clearVehicle()
@@ -741,7 +748,7 @@ fun MapCanvas(
     }
 
     state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    LaunchedEffect(state.engine, state.bottomPadding, state.startPadding) {
+    LaunchedEffect(state.engine, state.bottomPadding, state.startPadding, state.guidance != null) {
         val start = state.startPadding.toDouble()
         state.engine?.setPadding(Padding(0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble(), if (state.isRtl) 0.0 else start))
     }
@@ -1317,7 +1324,7 @@ private const val THERMAL_HEADROOM_POLL_MS = 11_000L
 private const val THERMAL_HEADROOM_FORECAST_SECS = 10
 
 @Composable
-private fun rememberThermalTier(): ThermalTier {
+internal fun rememberThermalTier(): ThermalTier {
     val context = LocalContext.current
     val power = remember(context) { context.getSystemService(PowerManager::class.java) }
     var status by remember(power) { mutableIntStateOf(power.currentThermalStatus) }

@@ -25,6 +25,16 @@ class OffRouteTest {
     }
 
     @Test
+    fun `one stray fix asks for confirmation without declaring a departure`() {
+        val detector = OffRouteDetector()
+        assertFalse(detector.update(onRoute.copy(offset = 28.0, speed = 24.0)))
+        assertTrue(detector.needsConfirmation)
+        assertFalse(detector.isLoose)
+        assertFalse(detector.update(onRoute))
+        assertFalse(detector.needsConfirmation)
+    }
+
+    @Test
     fun `walking leaves the route at 25 m sustained with good GPS`() {
         assertEquals(3, fixesToLeave("walking", onRoute.copy(offset = 25.0)))
         assertNull(fixesToLeave("walking", onRoute.copy(offset = 18.0)))

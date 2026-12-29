@@ -109,5 +109,25 @@ function standardText(announcement: Announcement, lanes: ReadonlyMap<number, Lan
 
 /** What to say: rich guidance for premium travellers where it has more to say, else the standard phrasing. */
 export function speechFor(announcement: Announcement, source: RichSource, premium: boolean, metric: boolean, t: Translate): string {
+  // An inferred sidewalk name can send riders back onto the street they
+  // just left. Name the path reached by both turns, keeping both decisions.
+  if (announcement.kind === 'maneuver' && announcement.phase === 'now' && announcement.then && !announcement.pedestrians) {
+    const { step, then } = announcement
+    const { route } = source
+    const turn = maneuverKind(step.instruction)
+    const a = step.startDistance, b = then.startDistance
+    const road = then.instruction.streetName
+    if (['cycling', 'biking'].includes(route.segments[step.segmentIndex]?.mode) && step.segmentIndex === then.segmentIndex &&
+        (turn === 'left' || turn === 'right') && turn === maneuverKind(then.instruction) && b > a && b - a <= 25 &&
+        step.instruction.streetNameSource === 'geometry' && road && !then.instruction.streetNameSource &&
+        !step.instruction.destination && !then.instruction.destination && !step.crossing && !then.crossing &&
+        !route.hazards.some(h => h.startDistance >= a - 1 && h.startDistance <= b + 2)) {
+      const edges = route.edges.filter(e => e.startDistance < b + 2 && e.endDistance > a + 0.5)
+      if (edges.length && edges.every(e => ['cycleway', 'path', 'footway'].includes(e.roadClass ?? '') &&
+          !e.getOffBike && !e.passage && (!e.crossing || e.crossing === 'missing'))) {
+        return t(`guidance.rich.pathTurns.${turn}`, { road })
+      }
+    }
+  }
   return (premium && richAnnouncementText(announcement, source, metric, t)) || standardText(announcement, source.lanes, metric, t)
 }

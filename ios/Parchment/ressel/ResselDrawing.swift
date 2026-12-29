@@ -43,6 +43,7 @@ nonisolated enum ResselDrawing {
 
         var points: [Coordinates]
         var legs: [Leg]
+        var measures: [Double] = []
         var opacity = 1.0
 
         var places: [Double] { points.flatMap { [$0.lng, $0.lat] } }
@@ -74,7 +75,7 @@ nonisolated enum ResselDrawing {
     @MainActor static func line(_ route: GuidanceRouteDrawing) -> Line? {
         guard route.points.count > 1 else { return nil }
         let ends = route.spans.dropFirst().map(\.start) + [route.length]
-        return Line(points: route.points, legs: zip(route.spans, ends).map { .init(end: $1, color: $0.color, edge: $0.caseColor) })
+        return Line(points: route.points, legs: zip(route.spans, ends).map { .init(end: $1, color: $0.color, edge: $0.caseColor) }, measures: route.measures)
     }
 
     /// The aerial pictures under Hybrid and Aerial, or nothing for the map's own ground.

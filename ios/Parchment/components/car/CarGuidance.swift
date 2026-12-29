@@ -16,7 +16,15 @@ final class CarGuidance {
     private var navigation: CPNavigationSession?
     private var trip: CPTrip?
     private var sessionStart: Date?
-    private var shownManeuvers: String?
+    private struct ManeuverCards: Equatable {
+        let route: NavRoute
+        let next: Int?
+        let then: Int?
+        let lanes: LanePlan?
+        let turnAround: Bool
+    }
+
+    private var shownManeuvers: ManeuverCards?
     private var shownStatus: String?
     private var shownTrip: CarEstimates.Shown?
     private var shownStep: CarEstimates.Shown?
@@ -40,7 +48,7 @@ final class CarGuidance {
     static let lanesWithin = 800.0
 
     func update() {
-        guard let session = store.session, CarTrips.isCarTrip(session.segments) else { return end() }
+        guard let session = store.session, CarTrips.guides(session.segments, at: session.route.segment(at: store.puck?.s ?? 0)?.index ?? 0) else { return end() }
         if sessionStart != session.startedAt { begin(session) }
         guard let navigation else { return }
         map.setGuiding(session.route, travelled: store.puck?.s ?? 0)
@@ -81,6 +89,7 @@ final class CarGuidance {
         self.navigation = nil
         trip = nil
         sessionStart = nil
+        shownManeuvers = nil
         maneuver = nil
         dismissAlerts()
         map.setGuiding(nil, travelled: 0)
@@ -103,10 +112,6 @@ final class CarGuidance {
                                    additionalInformationVariants: [], selectionSummaryVariants: [])
         return CPTrip(origin: item(session.route.points.first, nil), destination: item(session.route.points.last, session.destination),
                       routeChoices: [choice])
-    }
-
-    private static func key(_ route: NavRoute) -> String {
-        "\(route.points.count):\(Int(route.length)):\(route.steps.count)"
     }
 
     // MARK: Statuses
@@ -145,11 +150,12 @@ final class CarGuidance {
     }
 
     private func showManeuvers(_ session: GuidanceStore.Session, _ navigation: CPNavigationSession) {
-        let key = Self.key(session.route)
         let next = store.summary?.next
         let lanes = laneCard(session)
         let then = lanes == nil ? store.summary?.then : nil
-        let cards = "\(next?.index ?? -1)|\(then?.index ?? -1)|\(lanes == nil ? 0 : 1)|\(store.turnAround == nil ? 0 : 1)|\(key)"
+        // Equal point counts and rounded lengths can still describe different reroutes.
+        let cards = ManeuverCards(route: session.route, next: next?.index, then: then?.index,
+                                  lanes: lanes == nil ? nil : store.lanesAhead, turnAround: store.turnAround != nil)
         if cards != shownManeuvers {
             shownManeuvers = cards
             shownStep = nil

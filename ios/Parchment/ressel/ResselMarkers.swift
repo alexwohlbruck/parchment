@@ -129,6 +129,12 @@ final class ResselMarkers {
     }
 
     /// Dots that grow into markers with their glyph.
+    func savedLayers(_ places: [SavedPlaces.Place], dark: Bool) -> [String: Layer] {
+        layers = [:]
+        drawSaved(places, dark: dark)
+        return layers
+    }
+
     private func drawSaved(_ places: [SavedPlaces.Place], dark: Bool) {
         typealias Dot = SavedPlacesLayers.Dot
         guard !places.isEmpty else { return }

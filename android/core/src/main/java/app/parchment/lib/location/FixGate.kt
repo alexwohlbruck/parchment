@@ -78,11 +78,14 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
     private var lastAcceptedAt = Double.NEGATIVE_INFINITY
     private var speedometerAt = Double.NEGATIVE_INFINITY
     private var heading: Double? = null
+    private var frozen = false
+    private var wheelSpeed = 0.0
     private val pending = ArrayList<Fix>()
 
     fun reset() {
         at = null
         lastFix = null
+        frozen = false
         heading = null
         pending.clear()
         lastAcceptedAt = Double.NEGATIVE_INFINITY
@@ -97,6 +100,13 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
             return FixVerdict.Accepted
         }
         if (fix.t <= last.t) return FixVerdict.Stale
+        // A fresh timestamp on the same coordinate cannot overrule an independent wheel sensor.
+        if (frozen || (fix.t - speedometerAt in -0.25..SPEEDOMETER_FRESH_SEC && wheelSpeed >= 2.0)) {
+            if (distanceMeters(last.position, fix.position) < (if (frozen) 2.0 else 0.3)) {
+                frozen = true
+                return FixVerdict.Stale
+            }
+        }
         val gap = fix.t - lastAcceptedAt
         val coarse = fix.accuracy > options.maxAccuracy && fix.accuracy > last.accuracy
         if (gap > options.coastSec) {
@@ -121,6 +131,7 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
     fun pushSpeed(t: Double, speed: Double) {
         if (at == null || t < time) return
         speedometerAt = t
+        wheelSpeed = speed
         propagate(t)
         val current = hypot(ve, vn)
         val bearing = heading
@@ -226,6 +237,7 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
     private fun accepted(fix: Fix) {
         lastFix = fix
         lastAcceptedAt = fix.t
+        frozen = false
         pending.clear()
     }
 

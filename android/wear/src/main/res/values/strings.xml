@@ -1345,6 +1345,7 @@
     <string name="guidance__parking__failed">Could not route to that parking</string>
     <string name="guidance__parking__find">Find</string>
     <string name="guidance__parking__free">Free</string>
+    <string name="guidance__parking__kinds__aisle">Parking aisle</string>
     <string name="guidance__parking__kinds__garage">Garage</string>
     <string name="guidance__parking__kinds__lockers">Bike lockers</string>
     <string name="guidance__parking__kinds__lot">Parking lot</string>
@@ -1537,6 +1538,8 @@
     <string name="guidance__rich__passage__indoor">Go inside</string>
     <string name="guidance__rich__passage__underpass">Go through the underpass</string>
     <string name="guidance__rich__past">Go past this intersection, then {action}</string>
+    <string name="guidance__rich__pathTurns__left">Turn left, then left again onto {road}</string>
+    <string name="guidance__rich__pathTurns__right">Turn right, then right again onto {road}</string>
     <string name="guidance__rich__ramp__ahead">Follow the ramp</string>
     <string name="guidance__rich__ramp__bridge">Follow the ramp up to the bridge</string>
     <string name="guidance__rich__ramp__down">Follow the ramp down</string>

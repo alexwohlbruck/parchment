@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -19,6 +20,7 @@ import app.parchment.lib.guidance.CameraState
 import app.parchment.lib.guidance.GuidanceCameraState
 import app.parchment.lib.guidance.GuidanceFollowCamera
 import app.parchment.lib.guidance.shownAt
+import app.parchment.lib.guidance.onDivider
 import app.parchment.lib.guidance.NavPowerBudget
 import app.parchment.lib.guidance.drawnVehicle
 import app.parchment.lib.guidance.vehicleChoice
@@ -91,20 +93,25 @@ fun GuidanceCameraDriver(
         val end = store.state.value.route?.points?.lastOrNull() ?: return@LaunchedEffect
         canvas.flyGuidanceCamera(end, springs.zoom?.value ?: 17.0, springs.pitch?.value ?: 0.0, springs.bearing?.value ?: 0.0, ARRIVAL_FLY_MS)
     }
-    LaunchedEffect(store, canvas, camera) {
+    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
+    val started = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(store, canvas, camera, budget, started) {
+        if (!started) return@LaunchedEffect
         var lastNanos = 0L
         while (true) {
             val nanos = withFrameNanos { it }
             val dt = if (lastNanos == 0L) 0.0 else (nanos - lastNanos) / 1e9
-            if (lastNanos != 0L && dt * 1000 < budget.minFrameMs) continue
+            if (lastNanos != 0L && dt * 1000 < maxOf(budget.minFrameMs, canvas.guidanceFrameMs.toDouble())) continue
             lastNanos = nanos
             val nowMs = System.currentTimeMillis()
             camera.resumeIfDue(nowMs)
-            val route = store.state.value.route ?: continue
-            val puck = store.samplePuck() ?: continue
-            val shown = puck.shownAt(route)
+            val base = store.state.value.route ?: continue
+            val route = if (canvas.usesLaneDivider) base.dividerRoute else base
+            val sample = store.samplePuck() ?: continue
+            val puck = if (route === base) sample else sample.onDivider(base)
+            val shown = if (route === base) puck.shownAt(route) else puck.position
             val facing = facingService.sample()
-            canvas.drawGuidancePuck(drawnVehicle(vehicleChoice(vehicle(), travelModeAt(route, puck.s)), budget.allow3d), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
+            canvas.drawGuidancePuck(drawnVehicle(vehicleChoice(vehicle(), travelModeAt(route, puck.s)), budget.allow3d, puck.estimated), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
             val pull = follow.hold(facing)
             if (camera.state != CameraState.Following) continue
             val height = ((area.bottom - area.top) / area.density).toDouble().coerceAtLeast(1.0)

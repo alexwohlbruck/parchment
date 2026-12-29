@@ -22,7 +22,7 @@ public nonisolated enum LaneGlyph {
     /// One lane's arrows as strokes off a shared stem, the ones the maneuver uses lit and drawn last.
     public static func laneStrokes(_ lane: Lane, _ kind: ManeuverKind) -> [LaneStroke] {
         let used = lane.valid ? Lanes.arrowsUsed(lane.arrows, kind) : []
-        let lit = lane.valid && used.isEmpty ? lane.arrows : used
+        let lit = used
         let strokes = lane.arrows.map { arrow in
             let mirrored = arrow == .left || arrow == .slightLeft
             let drawn: LaneArrow = arrow == .left ? .right : arrow == .slightLeft ? .slightRight : arrow

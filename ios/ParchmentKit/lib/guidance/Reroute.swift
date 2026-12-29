@@ -78,6 +78,8 @@ public nonisolated enum Reroute {
         var walking = merge(base, walk)
         walking.mode = "walking"
         walking.vehicleType = "foot"
+        // Keep a chosen parking handoff distinct from an unrelated mixed trip.
+        walking.raw["walkFromParking"] = .bool(true)
         return [parked, walking] + segments[(index + (walksOn ? 2 : 1))...]
     }
 }

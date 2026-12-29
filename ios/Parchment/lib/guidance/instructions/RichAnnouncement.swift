@@ -108,7 +108,27 @@ nonisolated enum RichAnnouncement {
 
     /// What to say: rich guidance for premium travellers where it has more to say, else the standard phrasing.
     static func speech(_ announcement: Announcement, _ source: RichSource, premium: Bool, metric: Bool, translate: @escaping Translator = appTranslate) -> String {
-        (premium ? text(announcement, source, metric: metric, translate: translate) : nil)
+        // Keep both decisions, omitting a sidewalk name inferred from the road beside it.
+        if let prompt = announcement.maneuver, prompt.phase == .now, !prompt.pedestrians, let then = prompt.then,
+           let road = then.instruction.streetName, !road.isEmpty {
+            let step = prompt.step, route = source.route
+            let a = step.startDistance, b = then.startDistance
+            if route.segments.indices.contains(step.segmentIndex), ["cycling", "biking"].contains(route.segments[step.segmentIndex].mode),
+               step.segmentIndex == then.segmentIndex, [.left, .right].contains(step.instruction.kind),
+               step.instruction.kind == then.instruction.kind, b > a, b - a <= 25,
+               step.instruction.streetNameSource == "geometry", then.instruction.streetNameSource == nil,
+               step.instruction.destination == nil, then.instruction.destination == nil, step.crossing == nil, then.crossing == nil,
+               !route.hazards.contains(where: { $0.startDistance >= a - 1 && $0.startDistance <= b + 2 }) {
+                let edges = route.edges.filter { $0.startDistance < b + 2 && $0.endDistance > a + 0.5 }
+                if !edges.isEmpty, edges.allSatisfy({
+                    ["cycleway", "path", "footway"].contains($0.roadClass ?? "") && $0.getOffBike != true &&
+                        $0.passage == nil && ($0.crossing == nil || $0.crossing == "missing")
+                }) {
+                    return translate("guidance.rich.pathTurns.\(step.instruction.kind.rawValue)", ["road": road])
+                }
+            }
+        }
+        return (premium ? text(announcement, source, metric: metric, translate: translate) : nil)
             ?? standardText(announcement, lanes: source.lanes, metric: metric, translate: translate)
     }
 }

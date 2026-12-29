@@ -86,7 +86,10 @@ fun parkAndWalk(
     val base = if (walksOn) next!!.withoutLanes() else ride.bareWalk()
     return listOf(
         ride.withoutLanes().patched(toLot).withEnd(lot.toEnd()),
-        base.patched(walk).patched(buildJsonObject { put("mode", "walking") }),
+        base.patched(walk).patched(buildJsonObject {
+            put("mode", "walking")
+            put("parkingWalk", true)
+        }),
     ) + segments.drop(index + if (walksOn) 2 else 1)
 }
 
@@ -110,7 +113,7 @@ private fun AddedStop.toEnd() = buildJsonObject {
 }
 
 /** A segment without what was drawn from its old geometry, which a fresh one replaces. */
-private fun TimelineSegment.withoutLanes() = copy(raw = JsonObject(raw - "laneGeometry" - "lanePlan"))
+private fun TimelineSegment.withoutLanes() = copy(raw = JsonObject(raw - "laneGeometry" - "lanePlan" - "structures"))
 
 /** A walk carrying only the ride's leg and destination, none of the ride itself. */
 private fun TimelineSegment.bareWalk(): TimelineSegment {

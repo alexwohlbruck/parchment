@@ -234,6 +234,12 @@ fun Guidance(route: Route) {
         if (dash) insets.getTop(density).toFloat()..canvasHeight
         else bannerBottom..(sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f)
     }
+    val parkingTarget = if (state.status == GuidanceStatus.Navigating &&
+        app.parchment.components.guidance.panels.nearRideEnd(state)) rideParkingDestination(state) else null
+    LaunchedEffect(extras.parking, parkingTarget) {
+        if (parkingTarget != null) extras.parking.find(parkingTarget)
+    }
+
     fun closePanel() {
         panel = Panel.None
         if (!dash) scope.launch { sheet.animateTo(SheetDetent.Peek) }
@@ -334,7 +340,7 @@ fun Guidance(route: Route) {
                             onMode = store.roaming::setMode,
                         ) else {
                             if (docks.watched != null) GuidanceMenuRow("Bike", t("guidance.menu.docks")) { panel = Panel.Docks }
-                            GuidanceExtrasMenu(state, onSearch = { panel = Panel.Search }, onParking = { panel = Panel.Parking })
+                            GuidanceExtrasMenu(state, extras.parking, onSearch = { panel = Panel.Search }, onParking = { panel = Panel.Parking })
                         }
                     },
                 )
@@ -378,8 +384,9 @@ fun Guidance(route: Route) {
     }
 
     val speedPanel: @Composable (Modifier, Boolean) -> Unit = { modifier, large -> state.progress?.let { progress ->
+        val measuredSpeed by store.measuredSpeed.collectAsStateWithLifecycle()
         SpeedPanel(
-            speedMps = progress.puck.speed,
+            speedMps = if (travelMode == "driving") measuredSpeed else progress.puck.speed,
             limitKmh = progress.summary.speedLimitKmh,
             travelMode = travelMode,
             display = prefs.speedDisplay,

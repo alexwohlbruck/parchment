@@ -17,7 +17,6 @@ import app.parchment.lib.guidance.TRAVELLED_CASE_COLOR
 import app.parchment.lib.guidance.TRAVELLED_COLOR
 import app.parchment.lib.guidance.drawnLine
 import app.parchment.lib.guidance.drawnOffsetMeters
-import app.parchment.lib.guidance.drawnProgress
 import app.parchment.lib.guidance.laneOffset
 import app.parchment.lib.guidance.routeGradient
 import org.maplibre.android.maps.MapView
@@ -119,7 +118,7 @@ private fun guidanceLine(id: String, width: Expression, offset: Expression?) = L
 
 internal fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>, accent: String? = null) {
     val route = drawing.route
-    val progress = route.laneLine?.let(::drawnProgress)
+    val progress = route.displayProgress
     val main = routeGradient(route, drawing.travelled, { segmentColors(it.mode, it.lineColor, accent).main }, TRAVELLED_COLOR, progress, hidden)
     val case = routeGradient(route, drawing.travelled, { segmentColors(it.mode, it.lineColor, accent).case }, TRAVELLED_CASE_COLOR, progress, hidden)
     getLayer(LINE_LAYER)?.setProperties(PropertyFactory.lineGradient(step(main)))

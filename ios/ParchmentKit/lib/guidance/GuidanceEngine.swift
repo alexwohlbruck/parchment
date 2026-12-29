@@ -120,6 +120,9 @@ public nonisolated final class GuidanceEngine {
     private var fixIntervalSec = 1.0
     private var clock = -Double.infinity
     private var estimated = false
+    private var frozenPosition = false
+    private var coastStopped = false
+    private var drivingMotion = DrivingMotion()
     private var motionAt: Double?
     private var pressure: (t: Double, hPa: Double)?
     private var carSpeed: (t: Double, speed: Double)?
@@ -150,7 +153,8 @@ public nonisolated final class GuidanceEngine {
         fixIntervalSec = Double(ms) / 1000
     }
 
-    public func pushMotion(_ sample: MotionSample) {
+    public func pushMotion(_ sample: MotionSample, linearAcceleration: Vec3? = nil) {
+        if let linearAcceleration { drivingMotion.push(sample, linear: linearAcceleration) }
         motionAt = sample.t
         if let hPa = sample.pressure { pressure = (sample.t, hPa) }
         stillness.push(sample)
@@ -160,13 +164,37 @@ public nonisolated final class GuidanceEngine {
 
     /// The car's own speedometer, m/s at `t`, which carries the estimate through a tunnel at the car's real pace.
     public func pushCarSpeed(t: Double, speed: Double) {
+        guard (0...70).contains(speed), t.isFinite, t > (carSpeed?.t ?? -.infinity) else { return }
         carSpeed = (t, speed)
+    }
+
+    private func vehicleSpeed(at t: Double) -> Double? {
+        guard let carSpeed, (0...Self.carSpeedFreshSec).contains(t - carSpeed.t) else { return nil }
+        return carSpeed.speed
+    }
+
+    /// Run before the position gate, speedometer and watch. Re-stamped copies of a
+    /// moving fix must not anchor progress. Vibration alone cannot contradict a reported stop.
+    public func consumeFrozenDrivingFix(_ fix: Fix, now: Double) -> Bool {
+        guard let lastFix, let lastGood, fix.t - lastFix.t >= 0.5,
+              route.segment(at: lastGood.s)?.mode == "driving", lastFix.accuracy <= Self.trustedAccuracy,
+              Geodesy.distanceMeters(lastFix.position, fix.position) <= (frozenPosition ? 2 : 0.3) else { return false }
+        let vehicle = vehicleSpeed(at: now)
+        if let vehicle, vehicle < 1 { return false }
+        if vehicle == nil, let speed = fix.speed, speed < 1, (drivingMotion.speed(at: now) ?? 0) < 4 { return false }
+        let moving = vehicle.map { $0 >= 3 } ?? ((lastFix.speed ?? 0) >= 5 && stillness.sustainedMotion(at: now))
+        guard frozenPosition || moving else { return false }
+        frozenPosition = true
+        lastAccepted = false
+        advance(now)
+        return true
     }
 
     /// `now` is when the fix is handled, seconds; fixes arrive late.
     public func pushFix(_ fix: Fix, now: Double? = nil) {
         let now = now ?? fix.t
         let at = max(now, fix.t)
+        if consumeFrozenDrivingFix(fix, now: at) { return }
         rawFix = fix
         advance(at)
         if fix.accuracy > options.maxAccuracy { return nudge(fix) }
@@ -174,7 +202,16 @@ public nonisolated final class GuidanceEngine {
         relocation.reset()
 
         guard let match = match(fix) else { return }
+        let recovering = estimated && fix.accuracy <= Self.trustedAccuracy && route.segment(at: match.s)?.mode == "driving"
         let isOff = checkOffRoute(fix, match)
+        if recovering, !isOff, !offRoute.isDiverging, match.offset <= max(12, fix.accuracy) {
+            // The car may have stopped while coasting. Start from the confirmed
+            // location instead of forcing GPS to catch up with the prediction.
+            filter = nil
+            correction = 0
+        }
+        frozenPosition = false
+        coastStopped = false
         lastFix = fix
         lastMatch = match
         estimated = false
@@ -223,7 +260,9 @@ public nonisolated final class GuidanceEngine {
         var window: (from: Double, to: Double)?
         if let predicted {
             let ahead = reach.map { max(predicted.s, $0.hi) } ?? predicted.s + max(200, 10 * predicted.v)
-            window = (predicted.s - 50 - margin, ahead + margin)
+            let from = estimated && route.segment(at: anchor?.s ?? 0)?.mode == "driving"
+                ? min(anchor?.s ?? predicted.s, predicted.s) : predicted.s
+            window = (from - 50 - margin, ahead + margin)
         } else if let reach {
             window = (reach.lo - margin, reach.hi + margin)
         }
@@ -236,6 +275,7 @@ public nonisolated final class GuidanceEngine {
         estimated = false
         // A fix the filter gated out can't anchor reach, or later fixes are searched for around the stale estimate.
         guard lastAccepted else { return }
+        if route.segment(at: lastGood?.s ?? 0)?.mode == "driving" { drivingMotion.accept(fix) }
         if fix.accuracy > Self.trustedAccuracy && trustedFix != nil { return }
         trustedFix = fix
         guard let filter, !offRoute.isOffRoute else { return }
@@ -295,6 +335,8 @@ public nonisolated final class GuidanceEngine {
     private func stray(_ fix: Fix) {
         relocation.reset()
         guard let match = match(fix), checkOffRoute(fix, match) else { return }
+        frozenPosition = false
+        coastStopped = false
         lastFix = fix
         lastMatch = match
         estimated = false
@@ -326,11 +368,15 @@ public nonisolated final class GuidanceEngine {
 
     /// How far an estimate may run without a fix confirming it.
     private func estimateLimit() -> Double {
-        DeadReckoning.maneuverLimit(route, lastGood?.s ?? 0)
+        let s = lastGood?.s ?? 0
+        guard let span = route.segment(at: s), span.mode == "driving" else { return DeadReckoning.maneuverLimit(route, s) }
+        let turn = route.steps.first { $0.startDistance > s }?.startDistance ?? route.length
+        return max(s, min(turn, span.endDistance) - 1)
     }
 
-    private func isLost(_ t: Double) -> Bool {
+    public func isLost(_ t: Double) -> Bool {
         guard let last = lastGood else { return false }
+        if route.segment(at: last.s)?.mode == "driving" { return frozenPosition || t - last.t > max(2.5, 1.5 * fixIntervalSec) }
         return t - last.t > max(Self.lossAfterSec, Self.lossAfterIntervals * fixIntervalSec)
     }
 
@@ -340,14 +386,27 @@ public nonisolated final class GuidanceEngine {
         estimated = isLost(t)
         guard estimated, var filter, let last = lastGood, t > filter.time else { return }
         let s = filter.state.s
+        let mode = route.segment(at: s)?.mode ?? "driving"
+        let tunnel = route.edge(at: s)?.roadEnvironment == "tunnel"
+        let sensor = mode == "driving" ? motionAt.flatMap { (0...1).contains(t - $0) ? stillness.isStill() : nil } : stillness.isStill()
+        let driving = mode == "driving"
+        let vehicle = driving ? vehicleSpeed(at: t) : nil
+        let inertial = driving && vehicle == nil ? drivingMotion.speed(at: t) : nil
+        let speed = driving ? (lastFix?.speed ?? last.v) : last.v
         let coast = DeadReckoning.coastSpeed(.init(
-            mode: route.segment(at: s)?.mode ?? "driving", speed: last.v, lostFor: t - last.t,
-            stepSpeed: pedometer.speed(t), still: stillness.isStill(),
-            tunnel: route.edge(at: s)?.roadEnvironment == "tunnel",
-            carSpeed: carSpeed.flatMap { t - $0.t <= Self.carSpeedFreshSec ? $0.speed : nil },
-            maxSpeed: DeadReckoning.plausibleSpeed(route, s)
+            mode: mode, speed: speed, lostFor: t - last.t,
+            stepSpeed: pedometer.speed(t), still: sensor, tunnel: tunnel,
+            carSpeed: vehicle,
+            maxSpeed: DeadReckoning.plausibleSpeed(route, s), inertialSpeed: inertial
         ))
-        filter.coast(t, speed: coast.speed, speedSigma: coast.sigma)
+        // Vibration alone must never restart a stopped car. Bound drift even
+        // where the road continues for a long distance without a maneuver.
+        if driving && coast.speed <= 0.3 { coastStopped = true }
+        filter.coast(t, speed: driving && coastStopped ? 0 : coast.speed, speedSigma: coast.sigma)
+        if driving {
+            let range = vehicle != nil ? 4000.0 : (tunnel ? 3200.0 : 600.0)
+            filter.confine(last.s, max(s, last.s + range))
+        }
         confine(&filter, t)
         self.filter = filter
     }
@@ -415,7 +474,7 @@ public nonisolated final class GuidanceEngine {
     }
 
     private func isStill(_ fix: Fix) -> Bool {
-        let sensorStill = stillness.isStill()
+        let sensorStill = motionAt.flatMap { abs($0 - fix.t) <= 1 ? stillness.isStill() : nil }
         let still = fix.speed.map { $0 < stillSpeed && sensorStill != false } ?? (sensorStill == true)
         stillFixes = still ? stillFixes + 1 : 0
         return stillFixes >= 2
@@ -438,6 +497,9 @@ public nonisolated final class GuidanceEngine {
     public func relocate(_ s: Double, t: Double) {
         let sigma = Self.trustedAccuracy
         heldS = nil
+        frozenPosition = false
+        coastStopped = false
+        drivingMotion = DrivingMotion()
         offRoute.reset()
         offRoutePosition = nil
         relocation.reset()
@@ -493,6 +555,9 @@ public nonisolated final class GuidanceEngine {
         self.route = route
         filter = nil
         heldS = nil
+        frozenPosition = false
+        coastStopped = false
+        drivingMotion = DrivingMotion()
         offRoute.reset()
         offRoutePosition = nil
         relocation.reset()

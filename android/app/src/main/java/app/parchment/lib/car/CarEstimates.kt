@@ -39,6 +39,9 @@ fun carShownEstimate(remainingSeconds: Double, remainingMeters: Double, metric: 
     return CarShownEstimate((remainingSeconds / 60).roundToInt(), "${distance.value} ${distance.unit.id}", color)
 }
 
+/** A signal-loss or recovery message must reach the cluster even while the rounded ETA stays unchanged. */
+internal data class CarTripKey(val step: Int?, val lanes: Boolean, val estimate: CarShownEstimate, val rerouting: Boolean, val currentRoad: String)
+
 /** Below this speed the time to the next maneuver comes from the trip's own pace instead. */
 private const val MOVING_MPS = 1.0
 

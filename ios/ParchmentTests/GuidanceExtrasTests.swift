@@ -146,6 +146,52 @@ struct LaneGlyphTests {
 }
 
 struct SpeedDisplayTests {
+    private func fix(_ time: Double, _ speed: Double, _ metres: Double) -> Fix {
+        Fix(t: time, position: Geodesy.offset(at, meters: metres, headingDeg: 0), accuracy: 4, speed: speed)
+    }
+
+    @Test func highwayGaugeRejectsSpikeThenFalseStopWithoutExtendingFreshness() {
+        var gauge = MeasuredSpeed()
+        gauge.push(fix(0, 29, 0), uncertainty: 1, now: 0)
+        gauge.push(fix(1, 42.5, 29), uncertainty: 1, now: 1)
+        #expect(gauge.value(at: 1) == 29)
+        gauge.push(fix(3, 0, 87), uncertainty: 1, now: 3)
+        #expect(gauge.value(at: 3) == 29)
+        #expect(gauge.value(at: 4.1) == nil)
+    }
+
+    @Test func cruiseRejectsDisputedSpeedButAcceptsRealBrakingAndRest() {
+        var gauge = MeasuredSpeed()
+        gauge.push(fix(0, 29, 0), uncertainty: 1, now: 0)
+        gauge.push(fix(3, 42.5, 87), uncertainty: 1, now: 3)
+        #expect(gauge.value(at: 3) == 29)
+        gauge.push(fix(4, 19, 111), uncertainty: 1, now: 4)
+        #expect(gauge.value(at: 4) == 19)
+        gauge.push(fix(5, 9, 125), uncertainty: 1, now: 5)
+        gauge.push(fix(6, 0, 130), uncertainty: 1, now: 6)
+        #expect(gauge.value(at: 6) == 0)
+    }
+
+    @Test func aLargeChangeAfterSignalLossNeedsConfirmation() {
+        var gauge = MeasuredSpeed()
+        gauge.push(fix(0, 29, 0), uncertainty: 1, now: 0)
+        gauge.push(fix(10, 0, 100), uncertainty: 1, now: 10)
+        #expect(gauge.value(at: 10) == nil)
+        gauge.push(fix(11, 0, 100), uncertainty: 1, now: 11)
+        #expect(gauge.value(at: 11) == 0)
+    }
+
+    @Test func invalidAndDelayedMeasurementsDoNotDriveTheGauge() {
+        var gauge = MeasuredSpeed()
+        for speed in [Double.nan, .infinity, -1, 71] {
+            gauge.push(fix(5, speed, 0), uncertainty: 1, now: 5)
+        }
+        gauge.push(fix(5, 29, 0), uncertainty: 4, now: 5)
+        gauge.push(fix(6, 29, 0), uncertainty: 1, now: 5)
+        gauge.push(fix(0, 29, 0), uncertainty: 1, now: 5)
+        #expect(gauge.value(at: 5) == nil)
+    }
+
     @Test func isUnderWithoutALimitOrAtIt() {
         #expect(Speeding(current: 80, limit: nil) == .under)
         #expect(Speeding(current: 50, limit: 50) == .under)

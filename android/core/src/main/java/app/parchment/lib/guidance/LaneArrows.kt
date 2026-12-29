@@ -32,6 +32,21 @@ fun laneArrowTiers(kind: ManeuverKind): List<List<String>> = when (kind) {
 
 /** The arrows of a lane that the best group it shares with the maneuver names. */
 fun arrowsUsed(arrows: List<String>, kind: ManeuverKind): List<String> {
+    if (kind == ManeuverKind.UTurn && "uturn" in arrows) return listOf("uturn")
     val tier = laneArrowTiers(kind).firstOrNull { t -> arrows.any { it in t } } ?: return emptyList()
     return arrows.filter { it in tier }
+}
+
+/** Choose one matching tier across the approach. A through fallback in another lane
+ * must not compete with an explicit turn. Preserve the planner's invalid lanes. */
+fun LanePlan.forManeuver(kind: ManeuverKind, leftTraffic: Boolean = false): LanePlan {
+    val tiers = if (kind == ManeuverKind.UTurn) listOf(listOf("uturn"), listOf(if (leftTraffic) "right" else "left"))
+        else laneArrowTiers(kind)
+    val tier = tiers.firstOrNull { group -> lanes.any { lane -> lane.valid && lane.arrows.any { it in group } } }
+    val usable = lanes.map { lane -> lane.valid && lane.arrows.any { it in tier.orEmpty() } }
+    val prefer = usable.all { it } && lanes.any { it.recommended }
+    return LanePlan(lanes.mapIndexed { i, lane ->
+        val active = usable[i] && (!prefer || lane.recommended)
+        lane.copy(valid = active, recommended = active && lane.recommended)
+    })
 }

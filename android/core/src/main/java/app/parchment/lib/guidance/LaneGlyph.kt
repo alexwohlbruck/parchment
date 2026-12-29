@@ -19,12 +19,12 @@ private val PATHS = mapOf(
 /** One lane's arrows as strokes off a shared stem, the ones the maneuver uses lit and drawn last. */
 fun laneStrokes(lane: Lane, kind: ManeuverKind): List<LaneStroke> {
     val used = if (lane.valid) arrowsUsed(lane.arrows, kind) else emptyList()
-    val lit = if (lane.valid && used.isEmpty()) lane.arrows else used
+    val lit = used
     return lane.arrows
-        .map { arrow ->
+        .distinct().mapNotNull { arrow ->
             val mirrored = arrow == "left" || arrow == "slight-left"
             val key = if (mirrored) arrow.replace("left", "right") else arrow
-            LaneStroke(arrow, PATHS.getValue(key), mirrored, arrow in lit)
+            LaneStroke(arrow, PATHS[key] ?: return@mapNotNull null, mirrored, arrow in lit)
         }
         .sortedBy { it.lit }
 }

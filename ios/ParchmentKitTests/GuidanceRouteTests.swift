@@ -32,6 +32,101 @@ struct GuidanceSpringTests {
     }
 }
 
+struct DriveLineTests {
+    @Test func eastTwelfthTurnSurvivesTheDavidsonLaneJoin() throws {
+        // Two lane vertices have a 1 cm change of measure and go back 31 cm.
+        let trace: [(Double, Coordinates)] = [
+            (0.0000, Coordinates(lat: 35.22884950, lng: -80.82913066)),
+            (22.6000, Coordinates(lat: 35.22896382, lng: -80.82934910)),
+            (28.6842, Coordinates(lat: 35.22900471, lng: -80.82939260)),
+            (34.3858, Coordinates(lat: 35.22902153, lng: -80.82942950)),
+            (41.5127, Coordinates(lat: 35.22901008, lng: -80.82947980)),
+            (50.0000, Coordinates(lat: 35.22896054, lng: -80.82955103)),
+            (52.5000, Coordinates(lat: 35.22894547, lng: -80.82957148)),
+            (55.0000, Coordinates(lat: 35.22892962, lng: -80.82959110)),
+            (57.5000, Coordinates(lat: 35.22891323, lng: -80.82961017)),
+            (59.9902, Coordinates(lat: 35.22889850, lng: -80.82962624)),
+            (60.0000, Coordinates(lat: 35.22889841, lng: -80.82962287)),
+            (62.5000, Coordinates(lat: 35.22889629, lng: -80.82965047)),
+            (64.1698, Coordinates(lat: 35.22889506, lng: -80.82966947)),
+            (65.0000, Coordinates(lat: 35.22889219, lng: -80.82967857)),
+            (67.5000, Coordinates(lat: 35.22888443, lng: -80.82970448)),
+            (69.4577, Coordinates(lat: 35.22887903, lng: -80.82972501)),
+            (79.6947, Coordinates(lat: 35.22883500, lng: -80.82982400)),
+            (130.7140, Coordinates(lat: 35.22853500, lng: -80.83024900)),
+        ]
+        let line = MeasuredLine(points: trace.map { $0.1 }, cumulative: trace.map { $0.0 }, length: 130.714)
+        var segment = NavSegment(index: 0, mode: "driving", startDistance: 0, endDistance: line.length)
+        let smooth = DriveLine.smooth(line, [segment])
+        func jump(_ path: MeasuredLine) -> Double {
+            var worst = 0.0
+            for i in 1..<(path.points.count - 1) where (47.0...73.0).contains(path.cumulative[i]) {
+                let incoming = Geodesy.bearingDeg(path.points[i - 1], path.points[i])
+                let outgoing = Geodesy.bearingDeg(path.points[i], path.points[i + 1])
+                worst = max(worst, abs(Bearing.delta(incoming, outgoing)))
+            }
+            return worst
+        }
+        #expect(jump(line) > 170)
+        #expect(jump(smooth) < 4)
+        #expect(smooth.point(at: 33.35) == line.point(at: 33.35))
+        #expect(smooth.points.last == line.points.last)
+        #expect(zip(smooth.cumulative, smooth.cumulative.dropFirst()).allSatisfy { $0.0 < $0.1 })
+        for (s, p) in trace { #expect(Geodesy.distanceMeters(p, smooth.point(at: s)) < 2.5) }
+        segment.mode = "walking"
+        #expect(DriveLine.smooth(line, [segment]) == line)
+    }
+
+    @Test func laneShiftKeepsTheActualTurnAndVoicePrompt() throws {
+        let path = F.polyline([(0, 60), (90, 3.5), (0, 50), (270, 60)])
+        let cues = [
+            F.instruction("start", path[0], distance: 60, duration: 6, streetName: "Main"),
+            F.instruction("turn", path[6], modifier: "right", distance: 3.5, duration: 1, streetName: "Main"),
+            F.instruction("turn", path[7], modifier: "left", distance: 50, duration: 5, streetName: "Main"),
+            F.instruction("turn", path[12], modifier: "left", distance: 60, duration: 6, streetName: "Main"),
+            F.instruction("destination", path[18])
+        ]
+        var input = NavSegmentInput(mode: "driving", geometry: path, instructions: cues)
+        let route = NavRoute([input])
+        #expect(route.steps.map(\.index) == [0, 1, 2])
+        #expect(route.steps.first?.instruction.distance == 113.5)
+        #expect(route.steps.first?.instruction.duration == 12)
+        #expect(route.steps[1].instruction == cues[3])
+        #expect(route.points == path)
+        #expect(RouteLine.drawnLine(route).point(at: route.cumulative[12]) == path[12])
+        let announcer = Announcer(route, destination: path.last)
+        var spoken: [NavInstruction] = []
+        for i in 0...110 {
+            let s = Double(i)
+            let puck = PuckState(position: route.point(at: s), bearing: 0, s: s, speed: 10, snapped: true,
+                                 stepIndex: route.stepIndex(at: s), estimated: false)
+            for case .maneuver(let prompt) in announcer.update(puck) { spoken.append(prompt.step.instruction) }
+        }
+        #expect(spoken.contains(cues[3]))
+        #expect(!spoken.contains(cues[1]) && !spoken.contains(cues[2]))
+        input.instructions[1].destination = "I 277"
+        #expect(NavRoute([input]).steps[1].instruction.destination == "I 277")
+        input.instructions = cues
+        input.lanePlans[1] = LanePlan(lanes: [Lane(arrows: [.right], valid: true, recommended: true)])
+        #expect(NavRoute([input]).steps[1].lanePlan != nil)
+    }
+
+    @Test func readsLaneMeasuresAndRejectsMalformedPairs() throws {
+        let path = F.polyline([(0, 100)])
+        let lane = path.map { Geodesy.offset($0, meters: 2, headingDeg: 90) }
+        let pairs = lane.map { JSONValue.array([.number($0.lng), .number($0.lat)]) }
+        let measures = lane.indices.map { JSONValue.number(Double($0) * 10) }
+        let raw: JSONValue = .object(["coordinates": .array(pairs), "measures": .array(measures)])
+        let segment = F.segment("driving", geometry: path, raw: ["laneGeometry": raw])
+        let route = NavRoute([NavSegmentInput(segment)])
+        let laneLine = try #require(route.laneLine)
+        #expect(laneLine.points == lane)
+        #expect(route.points == path)
+        #expect(RouteLine.drawnOffsetMeters(route) == 0)
+        #expect(DriveLine.decode(.object(["coordinates": .array(pairs), "measures": .array([])])) == nil)
+    }
+}
+
 struct GuidanceNavRouteTests {
     let route = NavRoute([F.cityDrive()])
 

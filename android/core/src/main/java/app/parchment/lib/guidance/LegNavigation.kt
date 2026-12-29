@@ -5,6 +5,8 @@ import app.parchment.lib.directions.legDetail
 import app.parchment.lib.transit.GuidanceSegment
 import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 // The web's lib/guidance/leg-navigation.ts: which legs of a trip can be guided, and the segments guidance follows.
@@ -46,6 +48,7 @@ fun navSegmentInput(segment: TimelineSegment): NavSegmentInput {
         drivingSide = detail.drivingSide,
         laneGeometry = detail.laneGeometry,
         lanePlan = detail.lanePlan,
+        structures = (segment.raw["structures"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>(),
         stationEntrance = GuidanceSegment.of(segment).stationEntrance,
     )
 }

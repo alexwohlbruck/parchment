@@ -12,6 +12,8 @@ data class MotionSample(
     val rotationRate: Vec3,
     /** Air pressure, hPa, where a barometer is read. */
     val pressure: Double? = null,
+    /** Android's gravity-compensated acceleration in the same device axes, when available. */
+    val linearAcceleration: Vec3? = null,
 )
 
 private const val GRAVITY_SMOOTHING = 0.1

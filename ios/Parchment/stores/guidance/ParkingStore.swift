@@ -34,7 +34,15 @@ final class ParkingStore {
         return Parking.destination(session.segments, index: index)
     }
 
-    var isOffered: Bool {
+    private var checked: ParkingDestination?
+    private var fetching: ParkingDestination?
+
+    var hasOptions: Bool { destination == checked && !options.isEmpty }
+    var isOffered: Bool { approaching && hasOptions }
+
+    var approach: ParkingDestination? { approaching ? destination : nil }
+
+    private var approaching: Bool {
         guard guidance.status == .navigating, let destination, dismissedFor != destination.location, let session = guidance.session,
               let puck = guidance.puck, let span = session.route.segment(at: puck.s)
         else { return false }
@@ -44,19 +52,37 @@ final class ParkingStore {
     func dismiss() { dismissedFor = destination?.location }
 
     func find() async {
-        guard let destination else { return }
+        guard let destination, fetching != destination, checked != destination else { return }
+        fetching = destination
+        checked = nil
+        places = []
+        options = []
         let parking = destination.vehicle.parking
         isLoading = true
         failed = false
-        defer { isLoading = false }
+        defer {
+            if fetching == destination {
+                fetching = nil
+                isLoading = false
+            }
+        }
         do {
-            places = try await search.near(presetId: parking.presetId, center: destination.location, radius: parking.searchMeters)
-            options = Parking.options(places, destination: destination.location, vehicle: destination.vehicle)
+            var found = try await search.near(presetId: parking.presetId, center: destination.location, radius: parking.searchMeters)
+            var choices = Parking.options(found, destination: destination.location, vehicle: destination.vehicle)
+            if choices.isEmpty && destination.vehicle == .car {
+                found = try await search.near(presetId: "highway/service/parking_aisle", center: destination.location, radius: 200)
+                    .filter { Parking.kind($0.tags) == .aisle }
+                choices = Parking.options(found, destination: destination.location).filter {
+                    Geodesy.distanceMeters($0.location, destination.location) <= 200
+                }
+            }
+            guard fetching == destination, self.destination == destination else { return }
+            places = found
+            options = choices
+            checked = destination
         } catch {
-            guard !(error is CancellationError) else { return }
+            guard fetching == destination, !(error is CancellationError) else { return }
             failed = true
-            places = []
-            options = []
         }
     }
 

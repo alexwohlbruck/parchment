@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.location.rememberLiveLocation
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.rememberThermalTier
+import app.parchment.lib.map.mapFrameCap
 import app.parchment.components.map.accessibility.rememberMapSemantics
 import app.parchment.components.map.markers.LiveFamily
 import app.parchment.lib.map.MapCamera
@@ -38,11 +40,14 @@ import dev.ressel.ResselApp
 import dev.ressel.ResselMap
 import dev.ressel.ResselSetup
 import dev.ressel.ResselView
+import dalvik.system.BaseDexClassLoader
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
 
-val resselEngine: OptionalMapEngine? = Ressel
+// Play splits the native libraries by ABI. Keep MapLibre on devices without the arm64 engine.
+val resselEngine: OptionalMapEngine? =
+    if ((Ressel::class.java.classLoader as? BaseDexClassLoader)?.findLibrary("ressel_ffi") != null) Ressel else null
 
 /** Without a complete picture by then, the map shows what it has. */
 private const val SETTLE_WAIT_MS = 10_000L
@@ -78,8 +83,8 @@ private object Ressel : OptionalMapEngine {
         }
         DisposableEffect(network) { onDispose { network.close() } }
         LifecycleStartEffect(host) {
-            host.view.whenOpen { it.show(true) }
-            onStopOrDispose { host.view.map?.show(false) }
+            host.setMapVisible(true)
+            onStopOrDispose { host.setMapVisible(false) }
         }
 
         LaunchedEffect(broken) { if (broken) failed() }
@@ -97,13 +102,27 @@ private object Ressel : OptionalMapEngine {
 
         SideEffect { host.engine.imagery = scene.imagery }
         host.map?.let { map ->
+            val settings by container.mapStore.settings.collectAsStateWithLifecycle()
+            LaunchedEffect(map, settings.indoorMaps) { map.indoorMaps(settings.indoorMaps) }
+            val saving by container.powerStore.saving.collectAsStateWithLifecycle()
+            val connected by container.carConnected.collectAsStateWithLifecycle()
+            // Keep the demo's 60 fps ceiling, with the phone's heat and connected-car limits.
+            val fps = mapFrameCap(moving = false, gesture = host.touching, guiding = state.guidance != null,
+                powerSave = saving, thermal = rememberThermalTier(), carConnected = connected).takeIf { it > 0 } ?: 60
+            DisposableEffect(map, state, fps) {
+                map.setPace(fps.toDouble(), Double.NaN, Double.NaN, Double.NaN, Double.NaN)
+                state.guidanceFrameMs = 1000L / fps
+                onDispose { state.guidanceFrameMs = 0L }
+            }
             ResselSceneEffect(map, scene)
-            ResselPartsEffect(map, scene, network = state.transitNetwork != null)
+            ResselPartsEffect(map, scene, network = state.transitNetwork != null, guiding = state.guidance != null)
             ResselDrawingEffects(map, state)
             ResselDayNightEffect(map, state, scene.dayNight)
             ResselTransitEffects(map, state, PortolanService(container.api).proxyBase, dark = scene.dark)
             ResselMarkerEffects(map, state, dark = scene.dark)
-            ResselPlaceEffect(map, state)
+            val guidance = state.guidance
+            if (guidance == null) ResselPlaceEffect(map, state)
+            else ResselGuidanceEffect(map, state, guidance)
         }
 
         // One wrapper per engine: a new server opens a new map.
@@ -118,7 +137,7 @@ private object Ressel : OptionalMapEngine {
     }
 }
 
-private const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
+internal const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
 
 private val MapScene.dark get() = style?.flavor == "dark"
 
@@ -127,15 +146,15 @@ private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
     val language = LocalConfiguration.current.locales[0].language
     LaunchedEffect(map, language) { map.setLanguage("$language,local") }
     LaunchedEffect(map, scene.imagery) { map.setGround(groundJson(scene.imagery)) }
-    LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.setTheme(it.mapStyle, scene.dark) } }
+    LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.demoTheme(it.mapStyle, scene.dark) } }
     LaunchedEffect(map, scene.terrain3d) { map.setTerrain(scene.terrain3d) }
     LaunchedEffect(map, scene.shadows) { map.setShadows(scene.shadows != ShadowMode.Off) }
 }
 
 /** The parts of the map the settings switch; while the transit [network] draws the stops, the map's own stand down. */
 @Composable
-private fun ResselPartsEffect(map: ResselMap, scene: MapScene, network: Boolean) {
-    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, network)
+private fun ResselPartsEffect(map: ResselMap, scene: MapScene, network: Boolean, guiding: Boolean) {
+    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, network, guiding)
     LaunchedEffect(map, parts) { map.showParts(parts) }
 }
 
@@ -205,12 +224,23 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
         private set
     val opened get() = map != null
     private var turnedFrom = start.bearing
+    var touching by mutableStateOf(false)
+        private set
+    private var started = false
+
+    fun setMapVisible(value: Boolean) {
+        if (!value) touching = false
+        started = value
+        map?.show(value)
+    }
 
     init {
         news.host = this
         addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         view.whenOpen {
             it.jump(start.lng, start.lat, start.zoom, start.bearing, start.pitch)
+            it.paceRoads()
+            it.show(started)
             map = it
         }
         state.density = density
@@ -221,7 +251,9 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (!drawing) return false
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) touching = false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            touching = true
             val mouse = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
             state.placement = placementModeFor(mouse)
             state.onGestureStart?.invoke(mouse)

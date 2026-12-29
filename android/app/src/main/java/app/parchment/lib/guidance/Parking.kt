@@ -20,7 +20,7 @@ enum class ParkedVehicle(val id: String, val presetId: String, val offerMeters: 
 }
 
 enum class ParkingKind(val id: String) {
-    Garage("garage"), Underground("underground"), Street("street"), Lot("lot"), Rack("rack"), Lockers("lockers"), Shelter("shelter"),
+    Aisle("aisle"), Garage("garage"), Underground("underground"), Street("street"), Lot("lot"), Rack("rack"), Lockers("lockers"), Shelter("shelter"),
 }
 
 /** [category] is the place category, for the map badge. */
@@ -48,9 +48,11 @@ private val NOT_PUBLIC = setOf(
     "employees", "staff", "military", "agricultural", "forestry", "delivery",
 )
 
-fun isPublicParking(tags: Map<String, String>?): Boolean = tags?.get("access")?.let { it !in NOT_PUBLIC } ?: true
+fun isPublicParking(tags: Map<String, String>?): Boolean =
+    listOf("access", "vehicle", "motor_vehicle", "motorcar").none { tags?.get(it)?.lowercase() in NOT_PUBLIC }
 
 fun parkingKind(tags: Map<String, String>?): ParkingKind {
+    if (tags?.get("service") == "parking_aisle") return ParkingKind.Aisle
     if (tags?.get("amenity") == "bicycle_parking") return bikeParkingKind(tags)
     return when (tags?.get("parking")) {
         "multi-storey", "rooftop" -> ParkingKind.Garage
@@ -101,6 +103,14 @@ fun parkingOptions(places: List<Place>, destination: Coordinates, vehicle: Parke
         }
         .sortedBy { it.walkSeconds }
         .take(MAX_OPTIONS)
+}
+
+/** Only actual mapped service aisles close to the door. Never substitute an arbitrary service road. */
+fun parkingAisles(places: List<Place>, destination: Coordinates): List<Place> = places.filter { place ->
+    val tags = place.tags
+    val at = place.geometry?.value?.center
+    tags?.get("highway") == "service" && tags["service"] == "parking_aisle" &&
+        isPublicParking(tags) && at != null && distanceMeters(at, destination) <= 200.0
 }
 
 /** Where the walk from a spot should lead, while riding segment [index]: the end of the walk that already follows it, or the ride's own end. */

@@ -72,6 +72,30 @@ class CorridorRerouteTest {
         return null
     }
 
+    @Test
+    fun frozenGpsUsesTheCarWithoutInventingAnArrivalOrReroute() = runTest {
+        val device = FakeGuidanceDevice()
+        var requests = 0
+        device.reroutes = { _, _, _ -> requests++; null }
+        val store = guidanceStore(device)
+        store.start(trip(), 0)
+        runCurrent()
+        for (i in 0..4) fix(device, 0.0, 850.0 + 11.0 * i, 0.0)
+        val last = store.lastFix()!!
+        val spoken = device.spoken.size
+        repeat(18) {
+            store.carSpeed(11.0)
+            device.onFix!!.invoke(last.copy(t = (base + testScheduler.currentTime) / 1000.0, speed = 0.0))
+            advanceTimeBy(1000)
+        }
+        assertEquals(last, store.lastFix())
+        assertTrue(store.state.value.signalLost)
+        assertTrue(store.state.value.progress!!.puck.s in 970.0..1000.0)
+        assertEquals(GuidanceStatus.Navigating, store.state.value.status)
+        assertEquals(0, requests)
+        assertEquals(spoken, device.spoken.size)
+    }
+
     private fun corridorDevice() = FakeGuidanceDevice().apply { corridorPackage = CorridorFixture.pkg() }
 
     @Test
@@ -99,6 +123,34 @@ class CorridorRerouteTest {
         val device = FakeGuidanceDevice()
         val store = guidanceStore(device)
         assertEquals(null, secondsToNewRoute(device, store))
+    }
+
+    @Test
+    fun `a missed turn routes from the accepted fix instead of projecting past the next street`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = guidanceStore(device)
+        var requested: Coordinates? = null
+        device.reroutes = { from, destination, _ ->
+            requested = from
+            segment(listOf(from, at(200.0, 200.0), destination), 110.0)
+        }
+        assertTrue(secondsToNewRoute(device, store) != null)
+        assertEquals(store.lastFix()!!.position, requested)
+        assertEquals(GuidanceStatus.Navigating, store.state.value.status)
+    }
+
+    @Test
+    fun `a missed turn without a corridor discards stale server routes too`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = guidanceStore(device)
+        var requests = 0
+        device.reroutes = { _, destination, _ ->
+            requests++
+            segment(listOf(at(-300.0, 200.0), at(-300.0, 1000.0), destination), 100.0)
+        }
+        assertEquals(null, secondsToNewRoute(device, store))
+        assertTrue(requests > 0)
+        assertEquals(GuidanceStatus.Navigating, store.state.value.status)
     }
 
     @Test

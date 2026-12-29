@@ -48,21 +48,19 @@ struct ResselCanvas: UIViewRepresentable {
         private var turnedFrom: Double?
         private var isTracking = false
         private var isGuiding = false
+        private var heatObserver: NSObjectProtocol?
+        private var appliedFps: Int?
+        private var gesturing = false
         private var locatesOnFix = false
         private var drawnLayers: [String: ResselDrawing.Layer] = [:]
         private var drawnLines: [Int64: ResselDrawing.Line] = [:]
-        private var look: Look?
+        private var look: ResselScene?
         private var ground = ""
         private let markers = ResselMarkers()
         private var variant = MapSettingsStore.shared.variant(.light)
         private var accent = "#0a7aff"
 
-        private struct Look: Equatable {
-            var theme: String
-            var dark: Bool
-            var terrain: Bool
-            var shadows: Bool
-        }
+        private let vehicle = ResselVehicle()
 
         private enum LayerName {
             static let outline = "selected-outline", spot = "selected-spot"
@@ -91,6 +89,11 @@ struct ResselCanvas: UIViewRepresentable {
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.hear(name, about) } }
             })
             self.view = view
+            heatObserver = NotificationCenter.default.addObserver(
+                forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.applyFrameCap() }
+            }
             // Nothing is loaded before the map knows where to look.
             let camera = store.initialCamera
             view.whenOpen { [weak self] map in
@@ -141,7 +144,22 @@ struct ResselCanvas: UIViewRepresentable {
             publish()
         }
 
+        /// Ressel draws at most 60 fps. Apply the same heat, battery and second-display
+        /// limits as the phone's other renderer without sending a command on every fix.
+        private func applyFrameCap() {
+            guard let view else { return }
+            let fps = FrameCap.fps(moving: gesturing, gesture: gesturing, guiding: isGuiding,
+                                   lowPower: PowerStore.shared.saving, thermal: ThermalTier(ProcessInfo.processInfo.thermalState),
+                                   heavy3d: true, carConnected: CarStore.shared.isConnected)
+            guard fps != appliedFps else { return }
+            appliedFps = fps
+            view.whenOpen { $0.setPace(most: Double(fps), step: .nan, speed: .nan, toTurn: .nan, names: .nan) }
+        }
+
         func close() {
+            if let heatObserver { NotificationCenter.default.removeObserver(heatObserver) }
+            heatObserver = nil
+            appliedFps = nil
             news = nil
             view = nil
         }
@@ -170,10 +188,14 @@ struct ResselCanvas: UIViewRepresentable {
             let byUser = event.cause == "person"
             switch event.type {
             case "camerastart" where byUser:
+                gesturing = true
+                applyFrameCap()
                 store.isFollowingUser = false
                 store.onUserCameraGesture?()
                 turnedFrom = camera?.bearing
             case "cameraend":
+                gesturing = false
+                applyFrameCap()
                 publish()
                 if byUser, let from = turnedFrom, let now = camera?.bearing, abs(remainder(now - from, 360)) > 0.1 { snapRotation() }
                 turnedFrom = nil
@@ -255,14 +277,15 @@ struct ResselCanvas: UIViewRepresentable {
 
         func show(_ canvas: MapCanvas) {
             guard let view else { return }
+            applyFrameCap()
             accent = canvas.accent.cssHex
             let drawings = markers.layers(for: canvas)
             let repaints = variant != canvas.basemap.variant
             variant = canvas.basemap.variant
             let lines = lines(canvas)
             let travelled = canvas.guidanceRoute?.travelled
-            let look = Look(theme: canvas.basemap.variant.mapStyle, dark: canvas.basemap.variant.flavor == .dark,
-                            terrain: canvas.terrain, shadows: canvas.layers.shadows != .off)
+            let look = ResselScene(variant: canvas.basemap.variant, terrain: canvas.terrain, shadows: canvas.layers.shadows != .off,
+                                   buildings: canvas.layers.buildings3d, guiding: canvas.guidanceRoute != nil)
             let ground = ResselDrawing.ground(canvas.basemap, buildings: canvas.layers.buildings3d)
             view.whenOpen { [weak self] map in
                 self?.draw(map, look: look, ground: ground, layers: drawings, lines: lines, travelled: travelled)
@@ -270,12 +293,10 @@ struct ResselCanvas: UIViewRepresentable {
             }
         }
 
-        private func draw(_ map: ResselMap, look: Look, ground: String, layers: [String: ResselDrawing.Layer],
+        private func draw(_ map: ResselMap, look: ResselScene, ground: String, layers: [String: ResselDrawing.Layer],
                           lines: [Int64: ResselDrawing.Line], travelled: Double?) {
             if look != self.look {
-                if look.theme != self.look?.theme || look.dark != self.look?.dark { map.setTheme(theme: look.theme, dark: look.dark) }
-                if look.terrain != self.look?.terrain { map.setTerrain(on: look.terrain) }
-                if look.shadows != self.look?.shadows { map.setShadows(on: look.shadows) }
+                look.apply(to: map, replacing: self.look)
                 self.look = look
             }
             if ground != self.ground {
@@ -286,7 +307,7 @@ struct ResselCanvas: UIViewRepresentable {
             for (name, layer) in layers where drawnLayers[name] != layer { draw(layer, name, on: map) }
             for name in drawnLayers.keys where layers[name] == nil && !Self.isSelection(name) { draw(nil, name, on: map) }
             for (id, line) in lines where drawnLines[id] != line {
-                map.setRoute(route: id, places: line.places, along: [], legs: line.legNumbers, levels: [], corner: 0, beside: 0)
+                map.setRoute(route: id, places: line.places, along: line.measures, legs: line.legNumbers, levels: [], corner: 0, beside: 0)
             }
             for id in drawnLines.keys where lines[id] == nil { map.dropRoute(route: id) }
             drawnLines = lines
@@ -535,10 +556,8 @@ struct ResselCanvas: UIViewRepresentable {
             show(at: pose.position, heading: pose.heading, color: pose.color, estimated: pose.estimated)
         }
 
-        /// The arrow stands in for the vehicle, whose model Ressel does not have yet.
         func setVehiclePuck(_ pose: VehiclePose?) {
-            guard let pose else { return endPose() }
-            show(at: pose.position, heading: pose.bearing, color: pose.color, estimated: false)
+            if let map { vehicle.draw(pose, on: map) }
         }
 
         private func show(at point: Coordinates, heading: Double?, color: String, estimated: Bool) {

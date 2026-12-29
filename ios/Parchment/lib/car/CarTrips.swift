@@ -9,6 +9,17 @@ nonisolated enum CarTrips {
         !segments.isEmpty && segments.allSatisfy { TravelMode.canonical($0.mode) == "driving" }
     }
 
+    /// Continue guiding to a parking stop chosen mid-drive. The phone takes
+    /// over at the walk, without the car offering to replan it as a drive.
+    static func parkingHandoff(_ segments: [TimelineSegment]) -> Bool {
+        guard let walk = segments.last, walk.mode == "walking", walk.raw["walkFromParking"]?.boolValue == true else { return false }
+        return segments.count == 1 || isCarTrip(Array(segments.dropLast()))
+    }
+
+    static func guides(_ segments: [TimelineSegment], at index: Int) -> Bool {
+        isCarTrip(segments) || (index < segments.count - 1 && parkingHandoff(segments))
+    }
+
     /// Where the phone's trip came from: guidance under way, or a plan on show (route options or a step preview).
     enum Source: String, Sendable { case guidance, plan }
 
@@ -32,7 +43,7 @@ nonisolated enum CarTrips {
 
     /// The offer for a phone trip that isn't a drive, unless it was dismissed; `unnamed` titles a destination with no name.
     static func offer(_ trip: PhoneTrip?, dismissed: Set<String>, unnamed: String) -> Offer? {
-        guard let trip, !isCarTrip(trip.segments),
+        guard let trip, !isCarTrip(trip.segments), !parkingHandoff(trip.segments),
               let point = trip.segments.last(where: { !$0.geometry.isEmpty })?.geometry.last else { return nil }
         let key = "\(trip.source.rawValue):\(String(format: "%.4f,%.4f", point.lat, point.lng))"
         guard !dismissed.contains(key) else { return nil }

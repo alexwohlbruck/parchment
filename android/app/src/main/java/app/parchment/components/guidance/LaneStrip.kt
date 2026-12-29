@@ -32,6 +32,7 @@ import app.parchment.stores.guidance.GuidanceStore
 import kotlinx.coroutines.delay
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.laneStrokes
+import app.parchment.lib.guidance.forManeuver
 import app.parchment.lib.i18n.rememberTranslate
 
 private const val GLYPH_BOX = 24f
@@ -44,7 +45,7 @@ fun LaneStrip(plan: LanePlan, kind: ManeuverKind, modifier: Modifier = Modifier,
     val label = rememberTranslate()("guidance.lanes.label")
     val tint = LocalContentColor.current
     val lanes = remember(plan, kind) {
-        plan.lanes.map { lane -> laneStrokes(lane, kind).map { Triple(PathParser().parsePathString(it.d).toPath(), it.mirrored, it.lit) } }
+        plan.forManeuver(kind).lanes.map { lane -> laneStrokes(lane, kind).map { Triple(PathParser().parsePathString(it.d).toPath(), it.mirrored, it.lit) } }
     }
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = label },

@@ -125,7 +125,7 @@ fun framingSpeed(route: NavRoute, puck: PuckState, travelMode: String): Double {
 
 private fun lookAheadBearing(route: NavRoute, puck: PuckState, tuning: CameraTuning): Double {
     val distance = max(50.0, puck.speed * tuning.lookAheadSeconds)
-    val target = pointAt(route, min(route.length, puck.s + distance))
+    val target = drawnPoint(route, min(route.length, puck.s + distance))
     if (target.lat == puck.position.lat && target.lng == puck.position.lng) return puck.bearing
     val delta = angleDelta(puck.bearing, bearingDeg(puck.position, target))
     return normalizeDeg(puck.bearing + delta.coerceIn(-tuning.lookAheadMaxDeg, tuning.lookAheadMaxDeg))
@@ -137,7 +137,9 @@ fun frameCamera(input: FramingInput): CameraTarget {
     val speed = input.speed ?: framingSpeed(route, puck, travelMode)
 
     val cruise = min(range.maxAhead, max(range.minAhead, speed * tuning.aheadSeconds))
-    val upcoming = framedManeuversAhead(route, puck, cruise)
+    // Do not turn the camera toward a maneuver on the abandoned road.
+    val onLine = puck.snapped && !puck.loose
+    val upcoming = if (onLine) framedManeuversAhead(route, puck, cruise) else emptyList()
     // Dense junctions (downtown) pull the view in; open road lets it out.
     var ahead = max(range.minAhead, cruise / (1 + 0.15 * upcoming.size))
     var pitch = if (mode == CameraMode.Follow3d) tuning.cruisePitch * range.pitchScale else 0.0
@@ -160,7 +162,7 @@ fun frameCamera(input: FramingInput): CameraTarget {
     val aheadPixels = visibleHeight * min(focal, FRAMED_SHARE)
     val zoom = zoomForGroundSpan(ahead, aheadPixels, puck.position.lat, pitch).coerceIn(range.minZoom, range.maxZoom)
 
-    val course = if (input.bearingMode == BearingMode.LookAhead) lookAheadBearing(route, puck, tuning) else puck.bearing
+    val course = if (onLine && input.bearingMode == BearingMode.LookAhead) lookAheadBearing(route, puck, tuning) else puck.bearing
     val bearing = when {
         mode == CameraMode.NorthUp -> 0.0
         facing != null -> normalizeDeg(course + angleDelta(course, facing.bearing) * facing.weight)

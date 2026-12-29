@@ -92,7 +92,7 @@ fun drawnProgress(line: MeasuredLine): (Double) -> Double {
 private const val HALF_LANE_METERS = 1.8
 
 /** What is drawn: the route in its lanes where it has them, else its centreline. */
-fun drawnLine(route: NavRoute): MeasuredLine = route.laneLine ?: route
+fun drawnLine(route: NavRoute): MeasuredLine = route.displayLine
 
 /** Metres right of the drawn line the route is shown: none on a lane line, and none off the road. */
 fun drawnOffsetMeters(route: NavRoute): Double {

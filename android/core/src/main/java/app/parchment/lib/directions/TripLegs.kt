@@ -113,7 +113,12 @@ data class InstructionLanePlan(val instruction: Int, val lanes: List<Lane>)
 
 /** A driven route drawn in its lanes; `measures[i]` is the distance along the segment's geometry that coordinate stands for. */
 @Serializable
-data class LaneGeometry(val coordinates: List<Coordinates>, val measures: List<Double>)
+data class LaneGeometry(
+    val coordinates: List<Coordinates>,
+    val measures: List<Double>,
+    /** Same measures on HD streets whose way follows the directional divider. */
+    val dividerCoordinates: List<Coordinates>? = null,
+)
 
 data class RentalPricing(val currency: String, val unlockPrice: Double, val perMinuteRate: Double, val estimatedCost: Double)
 
@@ -259,7 +264,13 @@ private fun laneGeometry(o: JsonObject): LaneGeometry {
         if (lngLat.size < 2) null else Coordinates(lngLat[1], lngLat[0])
     }
     val measures = (o["measures"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
-    return LaneGeometry(coordinates, measures)
+    val divider = (o["dividerCoordinates"] as? JsonArray)?.takeIf { it.size == coordinates.size }?.mapNotNull { pair ->
+        val xy = pair as? JsonArray ?: return@mapNotNull null
+        val lng = (xy.getOrNull(0) as? JsonPrimitive)?.doubleOrNull ?: return@mapNotNull null
+        val lat = (xy.getOrNull(1) as? JsonPrimitive)?.doubleOrNull ?: return@mapNotNull null
+        if (lat in -90.0..90.0 && lng in -180.0..180.0) Coordinates(lat, lng) else null
+    }?.takeIf { it.size == coordinates.size }
+    return LaneGeometry(coordinates, measures, divider)
 }
 
 private fun shared(o: JsonObject): SharedMobility = SharedMobility(

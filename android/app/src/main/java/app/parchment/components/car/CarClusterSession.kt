@@ -32,6 +32,8 @@ class CarClusterSession : Session() {
         map = CarMapSurface(carContext, container, lifecycleScope, cluster = true)
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(map)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = map.setSessionVisible(true)
+            override fun onStop(owner: LifecycleOwner) = map.setSessionVisible(false)
             override fun onDestroy(owner: LifecycleOwner) = map.release()
         })
         lifecycleScope.launch {

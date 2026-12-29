@@ -6,11 +6,13 @@ import app.parchment.lib.directions.InstructionLanePlan
 import app.parchment.lib.directions.LaneGeometry
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.RouteEdgeSegment
+import app.parchment.lib.geo.bearingDeg
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.geo.projectLatLng
 import app.parchment.lib.guidance.NavRouteFixtures.cityDrive
 import app.parchment.lib.guidance.NavRouteFixtures.instruction
 import app.parchment.lib.guidance.NavRouteFixtures.polyline
+import app.parchment.types.Coordinates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -95,6 +97,87 @@ class NavRouteTest {
         val ahead = routeAhead(dense, 0.0, 500)
         assertTrue(ahead.size <= 500)
         assertEquals(dense.points.last(), ahead.last())
+    }
+
+    @Test fun laneJoinDoesNotAnnounceTwoTurnsOrMoveTheRealTurn() {
+        val path = polyline(0.0 to 60.0, 90.0 to 3.5, 0.0 to 50.0, 270.0 to 60.0)
+        val cues = listOf(
+            instruction("start", path.first(), 60.0, 6.0, streetName = "Main"),
+            instruction("turn", path[6], 3.5, 1.0, "right", "Main"),
+            instruction("turn", path[7], 50.0, 5.0, "left", "Main"),
+            instruction("turn", path[12], 60.0, 6.0, "left", "Main"),
+            instruction("destination", path.last())
+        )
+        val input = NavSegmentInput(mode = "driving", geometry = path, instructions = cues)
+        val route = buildNavRoute(listOf(input))
+        assertEquals(listOf(0, 1, 2), route.steps.map { it.index })
+        assertEquals(113.5, route.steps.first().instruction.distance, 0.01)
+        assertEquals(12.0, route.steps.first().instruction.duration, 0.01)
+        assertEquals(cues[3], route.steps[1].instruction)
+        assertEquals(path[6], route.points[6])
+        assertTrue(distanceMeters(path[6], pointAt(drawnLine(route), route.cumulative[6])) > 1)
+        assertEquals(path[12], pointAt(drawnLine(route), route.cumulative[12]))
+        assertEquals(route.length, drawnLine(route).length, 0.0)
+        for (real in listOf(cues[1].copy(type = "fork"), cues[1].copy(destination = "I 277"),
+            cues[1].copy(streetName = "Cross Street"), cues[1].copy(exitRef = "6A"),
+            cues[1].copy(streetRef = "NC 16"), cues[1].copy(roadClass = "motorway_link"))) {
+            val protectedInput = input.copy(instructions = listOf(cues.first(), real, cues.last()))
+            assertEquals(real, buildNavRoute(listOf(protectedInput)).steps[1].instruction)
+        }
+        val choice = input.copy(lanePlan = listOf(InstructionLanePlan(1, listOf(Lane(listOf("right"), true, true)))))
+        assertNotNull(buildNavRoute(listOf(choice)).steps[1].lanePlan)
+    }
+
+    @Test fun repeatedLaneMeasuresCannotMakeAHookInTheDrawnLine() {
+        val path = polyline(0.0 to 100.0)
+        val lane = path.toMutableList().apply { add(6, projectLatLng(path[5], 3.0, 90.0, 1.0)) }
+        val measures = path.indices.map { it * 10.0 }.toMutableList().apply { add(6, 50.0) }
+        val route = buildNavRoute(listOf(NavSegmentInput(mode = "driving", geometry = path,
+            laneGeometry = LaneGeometry(lane, measures))))
+        assertTrue(drawnLine(route).points.all { kotlin.math.abs(it.lng - path.first().lng) < 1e-6 })
+        assertEquals(path.first(), drawnLine(route).points.first())
+        assertEquals(path.last(), drawnLine(route).points.last())
+    }
+
+    @Test fun davidsonLaneSeamKeepsTheTurnFromEast12th() {
+        // Lane measurements from Charlotte. Two positions 1 cm apart along
+        // the route go backwards by 31 cm immediately after a real left.
+        val trace = listOf(
+            0.0000 to Coordinates(35.22884950, -80.82913066),
+            22.6000 to Coordinates(35.22896382, -80.82934910),
+            28.6842 to Coordinates(35.22900471, -80.82939260),
+            34.3858 to Coordinates(35.22902153, -80.82942950),
+            41.5127 to Coordinates(35.22901008, -80.82947980),
+            50.0000 to Coordinates(35.22896054, -80.82955103),
+            52.5000 to Coordinates(35.22894547, -80.82957148),
+            55.0000 to Coordinates(35.22892962, -80.82959110),
+            57.5000 to Coordinates(35.22891323, -80.82961017),
+            59.9902 to Coordinates(35.22889850, -80.82962624),
+            60.0000 to Coordinates(35.22889841, -80.82962287),
+            62.5000 to Coordinates(35.22889629, -80.82965047),
+            64.1698 to Coordinates(35.22889506, -80.82966947),
+            65.0000 to Coordinates(35.22889219, -80.82967857),
+            67.5000 to Coordinates(35.22888443, -80.82970448),
+            69.4577 to Coordinates(35.22887903, -80.82972501),
+            79.6947 to Coordinates(35.22883500, -80.82982400),
+            130.7140 to Coordinates(35.22853500, -80.83024900),
+        )
+        val line = measuredLine(trace.map { it.second }, trace.map { it.first }.toDoubleArray(), trace.last().first)
+        val drive = NavSegment(0, "driving", startDistance = 0.0, endDistance = line.length)
+        val smooth = smoothDriveLine(line, listOf(drive))
+        fun worstJump(path: MeasuredLine) = (1 until path.points.lastIndex)
+            .filter { path.cumulative[it] in 47.0..73.0 }.maxOf { i ->
+                val incoming = bearingDeg(path.points[i - 1], path.points[i])
+                val outgoing = bearingDeg(path.points[i], path.points[i + 1])
+                kotlin.math.abs(angleDelta(incoming, outgoing))
+            }
+        assertTrue(worstJump(line) > 170)
+        assertTrue(worstJump(smooth) < 4)
+        assertTrue(trace.all { (s, p) -> distanceMeters(p, pointAt(smooth, s)) < 2.5 })
+        assertEquals(pointAt(line, 33.35), pointAt(smooth, 33.35))
+        assertEquals(line.points.last(), smooth.points.last())
+        assertTrue((1 until smooth.points.size).all { smooth.cumulative[it] > smooth.cumulative[it - 1] })
+        assertTrue(smoothDriveLine(line, listOf(drive.copy(mode = "walking"))) === line)
     }
 
     /** cityDrive drawn 2 m to the right of its centreline, as barrelman would put it in a lane. */

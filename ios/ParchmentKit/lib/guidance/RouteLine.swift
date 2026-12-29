@@ -7,7 +7,7 @@ public nonisolated enum RouteLine {
 
     /// The route in its lanes where it has them, else its centreline.
     public static func drawnLine(_ route: NavRoute) -> MeasuredLine {
-        route.laneLine ?? route.line
+        route.laneLine ?? route.smoothedLine ?? route.line
     }
 
     /// Metres right of the drawn line the route is shown: none on a lane line, and none off the road, as walking and

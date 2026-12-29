@@ -323,6 +323,8 @@ export interface InstructionLanePlan extends LanePlan {
 
 /** A driven route drawn in its lanes; `measures[i]` is the distance along the segment's geometry that coordinate stands for. */
 export interface LaneGeometry {
+  /** Alternative positions for maps that place a two-way road's divider on its way. */
+  dividerCoordinates?: [lng: number, lat: number][]
   coordinates: [lng: number, lat: number][]
   measures: number[]
 }
@@ -356,9 +358,21 @@ export interface RoutePointHazard {
   detail?: string
 }
 
+/** Lane offsets are metres to the right of the route in travel order, including contraflow and left-hand traffic. */
+export interface RouteLaneWay {
+  direction: 'forward' | 'backward'
+  osmWayId: number
+  from: number
+  to: number
+  lanes: { index: number; offset: number; width: number; bike: boolean; bus: boolean; turns: string[] }[]
+  entryLane: number | null
+  exitLane: number | null
+}
+
 export interface RouteLanes {
+  ways?: RouteLaneWay[]
   drivingSide: DrivingSide
-  lanePlan: { maneuver: number; lanes: { turns: string[]; valid: boolean; recommended: boolean }[] }[]
+  lanePlan: { maneuver: number; distance?: number; turn?: string; lanes: { turns: string[]; valid: boolean; recommended: boolean }[] }[]
   laneGeometry: { coordinates: [number, number][]; measures: number[] } | null
 }
 

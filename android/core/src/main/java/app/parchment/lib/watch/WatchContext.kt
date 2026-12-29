@@ -23,6 +23,7 @@ data class WatchContext(
     /** The phone's offline areas while *Save on my watch too* is on (31l); the watch fetches their packs itself. */
     val offlineAreas: List<WatchOfflineArea> = emptyList(),
     val sentAt: Long = 0,
+    val mapScene: WatchMapScene? = null,
 )
 
 @Serializable
@@ -85,4 +86,26 @@ data class WatchFriend(
 ) {
     /** The avatar's image key, as sent on `/parchment/images/<key>`. */
     val avatarImage: String? get() = avatarKey?.let { "avatar-$handle" }
+}
+
+/** Sent only when the phone has resolved both the account permission and the engine choice. */
+@Serializable
+data class WatchMapScene(
+    val server: String,
+    val theme: String,
+    val terrain: Boolean,
+    val buildings: Boolean,
+    val trees: Boolean,
+    val shadows: Boolean,
+    val places: Boolean = true,
+    val roads: Boolean = true,
+    val poi: Boolean = true,
+    val transit: Boolean = true,
+    val indoor: Boolean = true,
+)
+
+fun WatchContext.pairedScene(session: WatchSession?): WatchMapScene? {
+    val handle = account?.handle ?: return null
+    if (session == null || session.handle != handle) return null
+    return mapScene?.takeIf { it.server.trimEnd('/') == session.server.trimEnd('/') }
 }

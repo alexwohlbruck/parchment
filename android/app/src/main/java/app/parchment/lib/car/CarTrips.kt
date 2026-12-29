@@ -11,9 +11,17 @@ import kotlinx.serialization.json.JsonPrimitive
 fun isCarTrip(segments: List<TimelineSegment>): Boolean =
     segments.isNotEmpty() && segments.all { canonicalMode(it.mode) == "driving" }
 
-/** Whether the car guides the phone's session: a drive, or free roam by car. */
-fun carGuides(segments: List<TimelineSegment>, roamMode: String?): Boolean =
-    if (roamMode != null) canonicalMode(roamMode) == "driving" else isCarTrip(segments)
+/** A chosen parking stop adds a walk for the phone. It must not end car
+ * guidance early or prompt the driver to replace the trip with a drive to the door. */
+private fun parkingTrip(segments: List<TimelineSegment>): Boolean =
+    segments.size == 2 && segments.first().mode == "driving" && segments.last().mode == "walking" &&
+        segments.last().raw["parkingWalk"] == JsonPrimitive(true)
+
+/** Planned trips still require driving throughout. A parking handoff only
+ * guides on the car while the driver is on the approach to the lot. */
+fun carGuides(segments: List<TimelineSegment>, roamMode: String?, travelMode: String? = null): Boolean =
+    if (roamMode != null) canonicalMode(roamMode) == "driving"
+    else isCarTrip(segments) || (travelMode == "driving" && parkingTrip(segments))
 
 /** Where the phone's trip came from: guidance under way, or a plan on show (route options or a step preview). */
 enum class PhoneTripSource { Guidance, Plan }
@@ -31,6 +39,7 @@ data class CarReplanOffer(val key: String, val place: CarPlace)
 /** The offer for a phone trip that isn't a drive, unless it was dismissed; [unnamed] titles a destination with no name. */
 fun carReplanOffer(trip: PhoneTrip?, dismissed: Set<String>, unnamed: String): CarReplanOffer? {
     if (trip == null || isCarTrip(trip.segments)) return null
+    if (trip.source == PhoneTripSource.Guidance && trip.segments.lastOrNull()?.raw?.get("parkingWalk") == JsonPrimitive(true)) return null
     val point = trip.segments.lastOrNull { it.geometry.isNotEmpty() }?.geometry?.last() ?: return null
     val key = "${trip.source.name}:${"%.4f".format(java.util.Locale.ROOT, point.lat)},${"%.4f".format(java.util.Locale.ROOT, point.lng)}"
     if (key in dismissed) return null

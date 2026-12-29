@@ -54,7 +54,7 @@ class CarMainSession : Session() {
     private var autoDrive = false
     private var watching: AutoCloseable? = null
     private val sensors by lazy {
-        CarSensorFeed(carContext, container.carPlanner.location) { speed -> container.guidanceStore.carSpeed(speed) }
+        CarSensorFeed(carContext, container.carPlanner.location) { speed, age -> container.guidanceStore.carSpeed(speed, age) }
     }
 
     override fun onCreateScreen(intent: Intent): Screen {
@@ -90,11 +90,13 @@ class CarMainSession : Session() {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 container.carConnected.value = true
+                map.setSessionVisible(true)
                 watching = container.carPlanner.location.watch()
                 sensors.start()
             }
 
             override fun onStop(owner: LifecycleOwner) {
+                map.setSessionVisible(false)
                 container.carConnected.value = false
                 watching?.close()
                 watching = null
@@ -234,4 +236,4 @@ class CarMainSession : Session() {
 }
 
 /** The route the car guides: the phone's session when it's a drive, else none. */
-val GuidanceState.carRoute: NavRoute? get() = route?.takeIf { carGuides(segments, roam?.mode?.id) }
+val GuidanceState.carRoute: NavRoute? get() = route?.takeIf { carGuides(segments, roam?.mode?.id, travelMode) }

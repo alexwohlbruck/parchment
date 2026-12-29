@@ -39,6 +39,15 @@ private func card(_ route: NavRoute, at metres: Double, status: GuidanceActivity
 }
 
 struct WatchLanesTests {
+    @Test func keepRightPrefersTheExitAcrossTheWholeApproach() throws {
+        let arrows: [LaneArrow] = [.left, .through, .through, .right]
+        let plan = LanePlan(lanes: arrows.map { Lane(arrows: [$0], valid: $0 != .left, recommended: false) })
+        let exit = try #require(Lanes.actionable(plan, .keepRight))
+        #expect(exit.lanes.map(\.valid) == [false, false, false, true])
+        #expect(Lanes.actionable(plan, .left) == nil)
+        #expect(!LaneGlyph.laneStrokes(plan.lanes[1], .right).contains(where: \.lit))
+    }
+
     @Test func lanesShowOnceTheTurnIsCloseEnough() throws {
         let route = laneRoute()
         #expect(try card(route, at: 200).lanes == nil)

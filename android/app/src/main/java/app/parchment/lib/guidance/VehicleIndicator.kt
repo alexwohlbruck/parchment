@@ -44,8 +44,12 @@ fun vehicleChoice(stored: JsonElement?, travelMode: String): VehicleChoice {
     return VehicleChoice(indicator, color)
 }
 
-/** The vehicle to draw: the arrow when 3D models aren't allowed. */
-fun drawnVehicle(choice: VehicleChoice, allow3d: Boolean): VehicleChoice = if (allow3d) choice else choice.copy(indicator = VehicleIndicator.Arrow)
+/** Both maps style estimated arrows themselves. Give 3D models a neutral finish until a fix returns. */
+fun drawnVehicle(choice: VehicleChoice, allow3d: Boolean, estimated: Boolean = false): VehicleChoice = when {
+    !allow3d -> choice.copy(indicator = VehicleIndicator.Arrow)
+    estimated && choice.indicator != VehicleIndicator.Arrow -> choice.copy(color = "#8793a0")
+    else -> choice
+}
 
 /** The stored preferences with [mode]'s vehicle changed, filling in the arrow for modes never set. */
 fun withVehicle(stored: JsonElement?, mode: String, indicator: VehicleIndicator? = null, color: String? = null): JsonObject {

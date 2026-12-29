@@ -71,7 +71,7 @@ final class AlternativeRoutesStore {
     private(set) var previewed: [Coordinates]?
 
     var stretch: Stretch? {
-        guard let session = guidance.session, let puck = guidance.puck, let span = session.route.segment(at: puck.s),
+        guard guidance.hasRoutingPosition, let session = guidance.session, let puck = guidance.puck, let span = session.route.segment(at: puck.s),
               session.segments.indices.contains(span.index), let end = session.segments[span.index].geometry.last
         else { return nil }
         let segment = session.segments[span.index]

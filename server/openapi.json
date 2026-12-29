@@ -9182,7 +9182,7 @@
         "parameters": [],
         "operationId": "postDirections",
         "summary": "Plan a multimodal trip",
-        "description": "Generate multiple trip options using different transportation modes and combinations. A request with more than two waypoints returns one whole journey per travel strategy, each carried from stop to stop — a journey that cycles to the first stop still has the bike at the second. Segments carry `legIndex` to say which hop they belong to. To plan a journey one hop at a time instead, send each hop as its own two-waypoint request with `heldVehicle` set from the previous trip's `vehicleInHand`. A transit leg's `routeOptions` lists the other lines running the same stops at that time. Its `shortName` names the line; a line with no GTFS short name reads by its long name, and the train number moves to `trip.shortName`. A walking segment with `streetTransfer` leaves the paid area between stations the agency does not connect, so the next ride is a new fare. Where the station graph knows the station, a transit leg's `transitDetails` carry `transfer` (how the change from the previous ride is made: its class, time and the walk), `entrance` and `exit` (the entrance used for the first ride and the exit after the last, with the walk inside the station) and `boardingPosition` (where to stand on the train). A station walk that is not an `estimate` carries `geometry`, a level per vertex and written `steps`. Street instructions carry `exitNumber` for roundabouts and, where the map signposts the maneuver, `exitRef` (a motorway exit's number) and `destination` (where the signs point). Street segments carry `hazards`: crosswalks, traffic lights, stop and give-way signs, rail and tram crossings, tunnels, fords, steep grades, stairs, sharp curves, low clearances, school zones, where a bike lane ends or starts partway along a road, and the like, placed by distance along the segment. Some depend on conditions: unlit paths after sunset, flood-prone roads when rain is forecast, bridges at 2 °C or below, and speed cameras only where warning of them is lawful. Comfort hazards (rough surfaces, dismount sections, ferries, tolls, traffic calming, movable bridges, speed cameras, bike lanes starting) appear only for users with premium navigation. Driving and cycling segments carry `drivingSide`, and where the routing engine knows the lanes, `laneGeometry`: the route drawn in the lanes it takes (for cycling, the bike lane, or beside the traffic), with `measures` giving the distance along `geometry` each coordinate stands for. Driving segments also carry `lanePlan`: per instruction index, the approach lanes left to right and which lead on. An origin with `heading` starts driving routes, and cycling routes above 4 m/s `speed`, in that direction; walking routes ignore it. A trip with transit legs may carry `departureProfile`: for each catchable run of its first transit leg, when to leave, when it arrives through the connections on the stop boards, and the tightest transfer. Runs stop where the boards end; `validUntil` is the last leave time covered. With `elevation: true`, each entry of `trips` gains `elevationProfile`: `distances` (metres along the trip) and `elevations` (metres above sea level), at most 200 of each, and the trip's `ascent` and `descent` in metres, not counting driving. It is absent when the trip carries no heights, as a drive or transit ride alone does.",
+        "description": "Generate multiple trip options using different transportation modes and combinations. A request with more than two waypoints returns one whole journey per travel strategy, each carried from stop to stop — a journey that cycles to the first stop still has the bike at the second. Segments carry `legIndex` to say which hop they belong to. To plan a journey one hop at a time instead, send each hop as its own two-waypoint request with `heldVehicle` set from the previous trip's `vehicleInHand`. A transit leg's `routeOptions` lists the other lines running the same stops at that time. Its `shortName` names the line; a line with no GTFS short name reads by its long name, and the train number moves to `trip.shortName`. A walking segment with `streetTransfer` leaves the paid area between stations the agency does not connect, so the next ride is a new fare. Where the station graph knows the station, a transit leg's `transitDetails` carry `transfer` (how the change from the previous ride is made: its class, time and the walk), `entrance` and `exit` (the entrance used for the first ride and the exit after the last, with the walk inside the station) and `boardingPosition` (where to stand on the train). A station walk that is not an `estimate` carries `geometry`, a level per vertex and written `steps`. Street instructions carry `exitNumber` for roundabouts and, where the map signposts the maneuver, `exitRef` (a motorway exit's number) and `destination` (where the signs point). Street segments carry `hazards`: crosswalks, traffic lights, stop and give-way signs, rail and tram crossings, tunnels, fords, steep grades, stairs, sharp curves, low clearances, school zones, where a bike lane ends or starts partway along a road, and the like, placed by distance along the segment. Some depend on conditions: unlit paths after sunset, flood-prone roads when rain is forecast, bridges at 2 °C or below, and speed cameras only where warning of them is lawful. Comfort hazards (rough surfaces, dismount sections, ferries, tolls, traffic calming, movable bridges, speed cameras, bike lanes starting) appear only for users with premium navigation. Driving and cycling segments carry `drivingSide`, and where the routing engine knows the lanes, `laneGeometry`: the route drawn in the lanes it takes (for cycling, the bike lane, or beside the traffic), with `measures` giving the distance along `geometry` each coordinate stands for. Where confirmed by both directions, `dividerCoordinates` gives an alternate position at each measure for maps anchored on the traffic divider. Driving segments also carry `lanePlan`: per instruction index, the approach lanes left to right and which lead on. An origin with `heading` starts driving routes, and cycling routes above 4 m/s `speed`, in that direction; walking routes ignore it. A trip with transit legs may carry `departureProfile`: for each catchable run of its first transit leg, when to leave, when it arrives through the connections on the stop boards, and the tightest transfer. Runs stop where the boards end; `validUntil` is the last leave time covered. With `elevation: true`, each entry of `trips` gains `elevationProfile`: `distances` (metres along the trip) and `elevations` (metres above sea level), at most 200 of each, and the trip's `ascent` and `descent` in metres, not counting driving. It is absent when the trip carries no heights, as a drive or transit ride alone does.",
         "tags": [
           "Trip Planning"
         ],
@@ -9677,6 +9677,23 @@
                                     "laneGeometry": {
                                       "type": "object",
                                       "properties": {
+                                        "dividerCoordinates": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "array",
+                                            "items": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "number"
+                                              }
+                                            ],
+                                            "additionalItems": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        },
                                         "coordinates": {
                                           "type": "array",
                                           "items": {
@@ -13607,6 +13624,23 @@
                         "laneGeometry": {
                           "type": "object",
                           "properties": {
+                            "dividerCoordinates": {
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "items": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ],
+                                "additionalItems": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
                             "coordinates": {
                               "type": "array",
                               "items": {
@@ -14578,6 +14612,23 @@
                           "laneGeometry": {
                             "type": "object",
                             "properties": {
+                              "dividerCoordinates": {
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "items": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ],
+                                  "additionalItems": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                }
+                              },
                               "coordinates": {
                                 "type": "array",
                                 "items": {

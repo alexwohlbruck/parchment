@@ -69,11 +69,91 @@ public nonisolated struct StillnessDetector: Sendable {
         window.removeFirst(drop)
     }
 
+    /// Require vibration in three separate portions of the most recent second.
+    /// A single jolt (or a stale sensor window) cannot invalidate a GPS position.
+    func sustainedMotion(at t: Double) -> Bool {
+        guard let latest = window.last, (-0.25...0.5).contains(t - latest.t) else { return false }
+        for part in 0..<3 {
+            let end = latest.t - Double(part) * 0.4
+            let samples = window.filter { $0.t > end - 0.4 && $0.t <= end }
+            guard samples.count >= 5 else { return false }
+            let mean = samples.reduce(0) { $0 + $1.m } / Double(samples.count)
+            let variance = samples.reduce(0) { $0 + pow($1.m - mean, 2) } / Double(samples.count)
+            if variance < threshold * threshold { return false }
+        }
+        return true
+    }
+
     /// Nil until the window has enough samples to judge.
     public func isStill() -> Bool? {
         guard window.count >= 10 else { return nil }
         let mean = window.reduce(0) { $0 + $1.m } / Double(window.count)
         let variance = window.reduce(0) { $0 + pow($1.m - mean, 2) } / Double(window.count)
         return variance.squareRoot() < threshold
+    }
+}
+
+/// A mounted phone can estimate braking briefly after losing GPS. Learn forward
+/// only on a straight when gravity-free acceleration matches measured speed change.
+/// No samples or calibration leave this guidance session.
+nonisolated struct DrivingMotion {
+    private static let zero = Vec3(x: 0, y: 0, z: 0)
+    private var at = -Double.infinity
+    private var anchor: Fix?
+    private var axis: Vec3?
+    private var impulse = Self.zero
+    private var coverage = 0.0
+    private var rotating = false
+    private var lastActivity = -Double.infinity
+    private var stopped = false
+
+    mutating func push(_ sample: MotionSample, linear: Vec3) {
+        let dt = sample.t - at
+        guard dt > 0 else { return }
+        at = sample.t
+        let rotation = sample.rotationRate.magnitude
+        let amplitude = linear.magnitude
+        guard dt <= 0.25, rotation <= 35, (5...15).contains(sample.accelWithGravity.magnitude) else {
+            axis = nil
+            rotating = true
+            return
+        }
+        if rotation > 10 { rotating = true }
+        if rotation > 2 || amplitude > 0.4 { lastActivity = at }
+        guard !rotating, amplitude <= 9 else { return }
+        coverage += dt
+        impulse.x += linear.x * dt
+        impulse.y += linear.y * dt
+        impulse.z += linear.z * dt
+    }
+
+    mutating func accept(_ fix: Fix) {
+        defer {
+            anchor = fix
+            impulse = Self.zero
+            coverage = 0
+            rotating = false
+            stopped = false
+        }
+        guard let anchor, !rotating, max(anchor.accuracy, fix.accuracy) <= 15,
+              let before = anchor.heading, let after = fix.heading, abs(Bearing.delta(before, after)) < 8,
+              (0.6...3.5).contains(fix.t - anchor.t), abs(coverage - (fix.t - anchor.t)) < 0.35,
+              let speed = fix.speed, let prior = anchor.speed else { return }
+        let change = speed - prior
+        let magnitude = impulse.magnitude
+        guard abs(change) >= 1.5, (0.7...1.3).contains(magnitude / abs(change)) else { return }
+        let scale = (change > 0 ? 1.0 : -1.0) / magnitude
+        axis = Vec3(x: impulse.x * scale, y: impulse.y * scale, z: impulse.z * scale)
+    }
+
+    mutating func speed(at t: Double) -> Double? {
+        if stopped { return 0 }
+        guard let axis, let anchor, let initial = anchor.speed, initial >= 2, !rotating,
+              (-0.25...1.5).contains(t - at), (0...10).contains(t - anchor.t),
+              abs(coverage - (at - anchor.t)) <= 0.4 else { return nil }
+        let change = impulse.x * axis.x + impulse.y * axis.y + impulse.z * axis.z
+        let speed = max(0, initial + min(4, change))
+        if speed < 0.7 && at - lastActivity > 0.9 { stopped = true }
+        return stopped ? 0 : speed
     }
 }

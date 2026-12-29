@@ -22866,6 +22866,23 @@
         }
       }
     },
+    "guidance.parking.kinds.aisle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parking aisle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasillo de estacionamiento"
+          }
+        }
+      }
+    },
     "guidance.parking.kinds.garage": {
       "extractionState": "manual",
       "localizations": {
@@ -26126,6 +26143,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pasa este cruce y luego {action}"
+          }
+        }
+      }
+    },
+    "guidance.rich.pathTurns.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn left, then left again onto {road}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gira a la izquierda y de nuevo a la izquierda hacia {road}"
+          }
+        }
+      }
+    },
+    "guidance.rich.pathTurns.right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn right, then right again onto {road}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gira a la derecha y de nuevo a la derecha hacia {road}"
           }
         }
       }

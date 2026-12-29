@@ -67,6 +67,16 @@ class CameraFramingTest {
     }
 
     @Test
+    fun `look ahead follows the actual course while departing and rerouting`() {
+        for (loose in listOf(true, false)) {
+            val puck = puckAt(city, 570.0, 12.0).copy(snapped = loose, loose = loose, bearing = 270.0)
+            val view = frameCamera(FramingInput(city, puck, CameraMode.Follow3d, BearingMode.LookAhead, "driving", 600.0))
+            assertEquals(270.0, view.bearing, 0.0)
+            assertTrue(!view.framingManeuver)
+        }
+    }
+
+    @Test
     fun `a standing walker sees the map turned the way they face, except north up`() {
         val course = frame(straight, 1000.0, 0.0, travelMode = "walking").bearing
         val facing = FacingPull(normalizeDeg(course + 120), 1.0)

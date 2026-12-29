@@ -100,6 +100,7 @@ public nonisolated struct NavSegmentInput: Equatable, Sendable {
     public var hazards: [RouteHazard] = []
     /// Lane plans keyed by instruction index.
     public var lanePlans: [Int: LanePlan] = [:]
+    public var laneGeometry: MeasuredLine?
 
     public init(mode: String, lineColor: String? = nil, geometry: [Coordinates] = [], duration: Double? = nil, waitSeconds: Double? = nil, instructions: [NavInstruction] = [], edgeSegments: [NavEdge] = [], drivingSide: DrivingSide? = nil, entranceCorner: String? = nil, hazards: [RouteHazard] = [], lanePlans: [Int: LanePlan] = [:]) {
         self.mode = mode
@@ -210,7 +211,8 @@ public nonisolated struct NavRoute: MeasuredPolyline, Equatable, Sendable {
     /// Hazards rebased onto route distance, sorted by start.
     public var hazards: [NavHazard]
     public var drivingSide: DrivingSide
-    /// The route drawn in its lanes; always nil until lane guidance is ported.
+    /// Display geometry is indexed by original route distance.
+    public var smoothedLine: MeasuredLine? = nil
     public var laneLine: MeasuredLine?
 
     public var line: MeasuredLine { MeasuredLine(points: points, cumulative: cumulative, length: length) }
@@ -244,6 +246,8 @@ nonisolated extension NavRoute {
         var edges: [NavEdge] = []
         var hazards: [NavHazard] = []
         var offset = 0.0
+        let laned = inputs.contains { $0.laneGeometry != nil } && inputs.allSatisfy { $0.mode != "driving" || $0.laneGeometry != nil }
+        var lanes = MeasuredLine(points: [], cumulative: [], length: 0)
 
         for (segmentIndex, input) in inputs.enumerated() {
             let startDistance = offset
@@ -264,6 +268,18 @@ nonisolated extension NavRoute {
             ))
 
             let from = max(0, firstNew - 1)
+            if laned {
+                if let lane = input.laneGeometry {
+                    for (p, s) in zip(lane.points, lane.cumulative) {
+                        lanes.points.append(p)
+                        lanes.cumulative.append(min(offset, max(lanes.cumulative.last ?? 0, startDistance + s)))
+                    }
+                } else {
+                    lanes.points.append(contentsOf: points.dropFirst(from))
+                    lanes.cumulative.append(contentsOf: distances.dropFirst(from))
+                }
+                lanes.length = offset
+            }
             let local = Array(distances.suffix(from: from))
             let localPoints = Array(points.suffix(from: from))
             var searchFrom = 0
@@ -301,11 +317,12 @@ nonisolated extension NavRoute {
             cumulative: distances,
             length: offset,
             segments: segments,
-            steps: StationSteps.apply(RampSteps.apply(WalkSteps.apply(steps, walk), walk), walk),
+            steps: StationSteps.apply(RampSteps.apply(WalkSteps.apply(DriveLine.steps(steps, measured, segments), walk), walk), walk),
             edges: edges,
             hazards: hazards,
             drivingSide: inputs.lazy.compactMap(\.drivingSide).first ?? .right,
-            laneLine: nil
+            smoothedLine: laned ? nil : DriveLine.smooth(measured, segments),
+            laneLine: laned ? DriveLine.smooth(lanes, segments) : nil
         )
     }
 
@@ -462,6 +479,7 @@ nonisolated extension NavSegmentInput {
                 plan["instruction"]?.numberValue.map { (Int($0), LanePlan(json: plan)) }
             }, uniquingKeysWith: { first, _ in first })
         )
+        laneGeometry = DriveLine.decode(raw["laneGeometry"])
         self = withBoardingStep(departureStop: segment.transitDetails?["departureStop"]?["name"]?.stringValue)
     }
 

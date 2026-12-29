@@ -31,6 +31,7 @@ import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.map.GuidanceDrawing
 import app.parchment.components.map.MapCanvasState
 import app.parchment.lib.guidance.shownAt
+import app.parchment.lib.guidance.onDivider
 import app.parchment.lib.guidance.vehicleChoice
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.getPlaceRoute
@@ -69,9 +70,11 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
     }
     LaunchedEffect(state.progress, top) {
         if (top == Route.Guidance) return@LaunchedEffect
-        val route = state.route ?: return@LaunchedEffect
-        val puck = state.progress?.puck ?: return@LaunchedEffect
-        val shown = puck.shownAt(route)
+        val base = state.route ?: return@LaunchedEffect
+        val route = if (canvas.usesLaneDivider) base.dividerRoute else base
+        val sample = state.progress?.puck ?: return@LaunchedEffect
+        val puck = if (route === base) sample else sample.onDivider(base)
+        val shown = if (route === base) puck.shownAt(route) else puck.position
         val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.vehicle, state.travelMode)
         canvas.drawGuidancePuck(choice, puck, shown, container.facingService.sample()?.bearing, canvas.deckLiftAt(puck.s))
     }

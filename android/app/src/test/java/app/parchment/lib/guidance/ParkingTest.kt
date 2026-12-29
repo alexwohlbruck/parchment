@@ -86,6 +86,16 @@ class ParkingTest {
         assertEquals(ParkingKind.Shelter, parkingKind(mapOf("amenity" to "bicycle_parking", "covered" to "yes")))
     }
 
+    @Test fun onlyMappedAccessibleAislesNearTheDoorAreFallbacks() {
+        val tags = mapOf("highway" to "service", "service" to "parking_aisle")
+        val options = parkingAisles(listOf(lot("aisle", door.lat, tags),
+            lot("closed", door.lat, tags + ("motor_vehicle" to "no")),
+            lot("other", door.lat, tags + ("service" to "driveway")),
+            lot("far", door.lat + 0.01, tags)), door)
+        assertEquals(listOf("aisle"), options.map { it.id })
+        assertEquals(ParkingKind.Aisle, parkingOptions(options, door).single().kind)
+    }
+
     private val bakery = end("Bakery", door)
 
     @Test

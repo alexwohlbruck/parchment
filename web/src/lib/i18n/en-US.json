@@ -2814,6 +2814,10 @@
           "intersection": "Past this intersection"
         }
       },
+      "pathTurns": {
+        "left": "Turn left, then left again onto {road}",
+        "right": "Turn right, then right again onto {road}"
+      },
       "thenImmediately": "{action}, then immediately {next}",
       "inBlocks": "In {n} blocks, {action}",
       "continueBlocks": "Continue on {road} for {n} blocks",
@@ -3131,6 +3135,7 @@
         "garage": "Garage",
         "underground": "Underground garage",
         "street": "Street parking",
+        "aisle": "Parking aisle",
         "lot": "Parking lot",
         "rack": "Bike rack",
         "lockers": "Bike lockers",

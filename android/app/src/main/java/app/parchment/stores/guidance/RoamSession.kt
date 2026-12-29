@@ -95,12 +95,13 @@ class RoamSession internal constructor(
     internal fun refresh() {
         val roam = host.state.roam ?: return
         val puck = host.engine?.sample(now() / 1000.0)
-        if (needsHorizon(host.state.route, puck, roam.mode)) extend()
+        if (puck?.estimated != true && needsHorizon(host.state.route, puck, roam.mode)) extend()
         val line = host.state.route ?: return
         if (puck == null) return
         val travelled = roam.travelledMeters + odometerAdvance(lastPosition, puck.position, puck.speed)
         lastPosition = puck.position
         host.update { it.copy(progress = GuidanceProgress(puck, roamProgress(line, puck), null), roam = it.roam?.copy(travelledMeters = travelled)) }
+        if (puck.estimated) return
         hazards.update(line, puck)?.let { host.announce(Announcement.Hazard(it.hazard, it.distance), puck.s) }
     }
 
@@ -132,7 +133,7 @@ class RoamSession internal constructor(
             } finally {
                 pending = false
             }
-            if (host.state.roam?.mode != mode) return@launch
+            if (host.state.roam?.mode != mode || host.engine?.isLost(now() / 1000.0) == true) return@launch
             if (segment == null && host.state.route?.segments?.firstOrNull()?.mode == mode.id) return@launch
             host.follow(buildNavRoute(listOf(segment ?: straightSegment(from.position, heading, mode))))
         }

@@ -11,10 +11,12 @@ struct SpeedPanel: View {
         if let readout = Self.readout(store) { SpeedSigns(readout: readout, dash: dash) }
     }
 
-    /// The limit on the road guidance follows and the puck's speed.
+    /// Driving uses measured speed so that puck corrections never appear on the gauge.
     static func readout(_ store: GuidanceStore) -> SpeedReadout? {
         guard let summary = store.summary, let puck = store.puck, let route = store.followed else { return nil }
-        return SpeedReadout.of(limitKmh: summary.speedLimitKmh, speed: puck.speed, profile: ModeProfile.of(GuidanceDisplay.travelMode(route, puck.s)),
+        let mode = GuidanceDisplay.travelMode(route, puck.s)
+        let speed = TravelMode.canonical(mode) == "driving" ? store.measuredSpeed.value(at: Date().timeIntervalSince1970) : puck.speed
+        return SpeedReadout.of(limitKmh: summary.speedLimitKmh, speed: speed, profile: ModeProfile.of(mode),
                                display: GuidanceSettingsStore.shared.guidance.speedDisplay, metric: AppStore.shared.unitSystem == .metric)
     }
 }

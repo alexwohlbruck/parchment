@@ -17,10 +17,12 @@ final class CarApp: NSObject {
     private let store = GuidanceStore.shared
 
     private var observing = true
+    private var parkingApproach: ParkingDestination?
     private var preview: (place: CarPlace, choices: [CarRouteChoice], trip: CPTrip)?
     private var planning: Task<Void, Never>?
     private var searching: Task<Void, Never>?
     private var searchResults: [CarPlace] = []
+    private var searchQuery = ""
     private var replan: (offer: CarTrips.Offer, alert: CPAlertTemplate)?
     private var dismissedReplans: Set<String> = []
     private static let log = Logger(subsystem: "app.parchment", category: "car")
@@ -86,6 +88,8 @@ final class CarApp: NSObject {
             _ = store.isLocationOff
             _ = store.turnAround
             _ = store.lanesAhead
+            _ = ParkingStore.shared.isOffered
+            _ = ParkingStore.shared.approach
             _ = store.roam
             _ = AlternativeRoutesStore.shared.offer
             _ = GuidanceSettingsStore.shared.guidance
@@ -96,6 +100,15 @@ final class CarApp: NSObject {
             Task { @MainActor in self?.observeGuidance() }
         }
         guidance.update()
+        let approach = ParkingStore.shared.approach
+        if parkingApproach != approach {
+            parkingApproach = approach
+            if let approach {
+                Task {
+                    if ParkingStore.shared.approach == approach { await ParkingStore.shared.find() }
+                }
+            }
+        }
         refreshButtons()
         updateReplan()
         if !guidance.isGuiding, let place = CarStore.shared.takePendingPreview() { choose(place) }
@@ -150,7 +163,9 @@ final class CarApp: NSObject {
                 GuidanceSettingsStore.shared.toggleMute(mode)
                 self?.refreshButtons()
             }
-            root.leadingNavigationBarButtons = []
+            root.leadingNavigationBarButtons = ParkingStore.shared.isOffered ? [
+                CPBarButton(title: t("guidance.menu.parking")) { [weak self] _ in self?.openParking() }
+            ] : []
             root.trailingNavigationBarButtons = [mute, end]
         } else {
             root.leadingNavigationBarButtons = []
@@ -159,6 +174,27 @@ final class CarApp: NSObject {
                 CPBarButton(title: t("guidance.car.places")) { [weak self] _ in self?.openPlaces() },
             ]
         }
+    }
+
+    private func openParking() {
+        let parking = ParkingStore.shared
+        guard parking.isOffered, let destination = parking.approach else { return }
+        let items = parking.options.prefix(CPListTemplate.maximumItemCount).map { option in
+            let title = option.name ?? t("guidance.parking.kinds.\(option.kind.rawValue)")
+            let item = CPListItem(text: title, detailText: [option.address, DurationFormat.long(option.walkSeconds)].compactMap { $0 }.joined(separator: " · "))
+            item.handler = { [weak self] _, done in
+                Task { @MainActor in
+                    defer { done() }
+                    guard parking.parking == nil, parking.isOffered, parking.approach == destination else { return }
+                    if await parking.park(option, label: title) {
+                        self?.interface.popToRootTemplate(animated: true) { _, _ in }
+                    }
+                }
+            }
+            return item
+        }
+        let list = CPListTemplate(title: t("guidance.menu.parking"), sections: [CPListSection(items: items)])
+        interface.pushTemplate(list, animated: true) { _, _ in }
     }
 
     private func refreshMapButtons() {
@@ -205,7 +241,47 @@ final class CarApp: NSObject {
                                           collections: collections)
         let template = CPListTemplate(title: t("guidance.car.places"), sections: sections.prefix(CPListTemplate.maximumSectionCount).map(listSection))
         interface.pushTemplate(template, animated: true) { _, _ in }
+        template.trailingNavigationBarButtons = [
+            CPBarButton(image: Self.symbol("clock")) { [weak self] _ in self?.openHistory() }
+        ]
         fillDriveTimes(frequents, in: template)
+    }
+
+    private func openHistory() {
+        let store = RecentsStore.shared
+        let entries = RecentItem.merged(searches: store.searches.entries.filter { $0.kind != .ask },
+                                        places: store.places.entries.filter { !$0.isTransitLine && $0.coordinates != nil })
+        let rows = entries.prefix(CPListTemplate.maximumItemCount).map { entry in
+            let row = CPListItem(text: entry.label, detailText: t("recents.remove"))
+            row.handler = { [weak self] _, done in
+                self?.confirmRemoval(entry.label, ids: [entry.identity])
+                done()
+            }
+            return row
+        }
+        let list = CPListTemplate(title: t("general.recents"), sections: [CPListSection(items: rows)])
+        list.emptyViewTitleVariants = [t("recents.empty")]
+        if !entries.isEmpty {
+            list.trailingNavigationBarButtons = [
+                CPBarButton(title: t("recents.clear")) { [weak self] _ in
+                    self?.confirmRemoval(t("recents.clear"), ids: entries.map(\.identity))
+                }
+            ]
+        }
+        interface.pushTemplate(list, animated: true) { _, _ in }
+    }
+
+    private func confirmRemoval(_ title: String, ids: [String]) {
+        let remove = CPAlertAction(title: t(ids.count == 1 ? "recents.remove" : "recents.clear"), style: .destructive) { [weak self] _ in
+            for id in ids { RecentsStore.shared.forget(id) }
+            self?.interface.dismissTemplate(animated: true) { [weak self] _, _ in
+                self?.interface.popToRootTemplate(animated: true) { _, _ in }
+            }
+        }
+        let cancel = CPAlertAction(title: t("general.cancel"), style: .cancel) { [weak self] _ in
+            self?.interface.dismissTemplate(animated: true) { _, _ in }
+        }
+        interface.presentTemplate(CPAlertTemplate(titleVariants: [title], actions: [remove, cancel]), animated: true) { _, _ in }
     }
 
     private func listSection(_ section: CarPlaces.Section) -> CPListSection {
@@ -277,13 +353,29 @@ final class CarApp: NSObject {
         interface.pushTemplate(search, animated: true) { _, _ in }
     }
 
-    /// Recent searches, pickable while the car locks the keyboard.
-    private var recentSearchItems: [CPListItem] {
-        RecentsStore.shared.searches.entries.sorted { $0.at > $1.at }.prefix(CPListTemplate.maximumItemCount).map { entry in
-            let item = CPListItem(text: entry.query, detailText: nil, image: Self.symbol("clock"))
-            item.userInfo = "recent-search"
-            return item
+    private func recentSearchItems(_ query: String) -> [CPListItem] {
+        let store = RecentsStore.shared
+        let searches = store.searches.entries.filter { $0.kind != .ask }
+        let places = store.places.entries
+        let recent = query.isEmpty ? RecentItem.merged(searches: searches, places: places)
+            : RecentItem.matching(query, searches: searches, places: places)
+        let limit = query.isEmpty ? CPListTemplate.maximumItemCount : min(3, CPListTemplate.maximumItemCount / 2)
+        var items: [CPListItem] = []
+        for entry in recent {
+            if items.count >= limit { break }
+            switch entry {
+            case .place(let row):
+                guard let place = CarPlaces.recents([row]).first else { continue }
+                let item = placeItem(place)
+                item.userInfo = place
+                items.append(item)
+            case .search(let row):
+                let item = CPListItem(text: row.query, detailText: nil, image: Self.symbol("clock"))
+                item.userInfo = row
+                items.append(item)
+            }
         }
+        return items
     }
 
     // MARK: Preview
@@ -291,6 +383,15 @@ final class CarApp: NSObject {
     /// The trip preview for `place`; `startWhenPlanned` starts the fastest drive at once.
     private func choose(_ place: CarPlace, startWhenPlanned: Bool = false) {
         interface.popToRootTemplate(animated: true) { _, _ in }
+        let recents = RecentsStore.shared
+        var row = recents.places.entries.first { $0.id == place.id }?.row ?? [:]
+        row["id"] = .string(place.id)
+        row["title"] = .string(place.title)
+        row["lat"] = .number(place.coordinates.lat)
+        row["lng"] = .number(place.coordinates.lng)
+        row["at"] = .number(Date.now.timeIntervalSince1970 * 1000)
+        if let subtitle = place.subtitle { row["subtitle"] = .string(subtitle) }
+        recents.record(place: RecentPlaceEntry(row))
         planning?.cancel()
         root.hideTripPreviews()
         planning = Task { [weak self] in await self?.plan(place, startWhenPlanned: startWhenPlanned) }
@@ -430,40 +531,59 @@ extension CarApp: CPSearchTemplateDelegate {
     func searchTemplate(_ searchTemplate: CPSearchTemplate, updatedSearchText searchText: String,
                         completionHandler: @escaping ([CPListItem]) -> Void) {
         searching?.cancel()
-        guard !searchText.trimmingCharacters(in: .whitespaces).isEmpty else { return completionHandler(recentSearchItems) }
-        let center = map.mapView.centerCoordinate
+        searchResults = []
+        searchQuery = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let recent = recentSearchItems(searchQuery)
+        guard !searchQuery.isEmpty else { return completionHandler(recent) }
+        let center = map.centerCoordinate
         searching = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(300))
-            guard let self, !Task.isCancelled else { return }
+            try? await Task.sleep(for: .milliseconds(150))
+            guard let self, !Task.isCancelled else { return completionHandler([]) }
             let found = await self.planner.places(matching: searchText, near: Coordinates(lat: center.latitude, lng: center.longitude))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return completionHandler([]) }
             self.searchResults = Array(found.places.prefix(CPListTemplate.maximumItemCount))
-            var items = self.searchResults.map { self.placeItem($0) }
+            var seen = Set(recent.compactMap { ($0.userInfo as? CarPlace)?.id })
+            var items = recent + self.searchResults.filter { seen.insert($0.id).inserted }.map { self.placeItem($0) }
             if items.isEmpty { items = [CPListItem(text: t("palette.commands.search.noResults"), detailText: nil)] }
             if found.offline { items.insert(CPListItem(text: t("guidance.car.offlineResults"), detailText: nil), at: 0) }
-            completionHandler(items)
+            completionHandler(Array(items.prefix(CPListTemplate.maximumItemCount)))
         }
     }
 
     func searchTemplate(_ searchTemplate: CPSearchTemplate, selectedResult item: CPListItem, completionHandler: @escaping () -> Void) {
         defer { completionHandler() }
-        if item.userInfo as? String == "recent-search", let query = item.text {
-            Task { [weak self] in
+        if let place = item.userInfo as? CarPlace {
+            choose(place)
+            return
+        }
+        if var entry = item.userInfo as? RecentSearchEntry {
+            entry.row["at"] = .number(Date.now.timeIntervalSince1970 * 1000)
+            RecentsStore.shared.record(search: entry)
+            let query = entry.query
+            searching?.cancel()
+            searching = Task { [weak self, entry] in
                 guard let self, let here = self.planner.here ?? self.mapCenter else { return }
-                if let first = await self.planner.places(matching: query, near: here).places.first { self.choose(first) }
+                let places = await self.planner.repeatSearch(entry, near: here)
+                guard !Task.isCancelled, self.interface.topTemplate === searchTemplate else { return }
+                let items = places.prefix(CPListTemplate.maximumItemCount).map { self.placeItem($0) }
+                let list = CPListTemplate(title: query, sections: [CPListSection(items: items)])
+                list.emptyViewTitleVariants = [t("palette.commands.search.noResults")]
+                self.interface.pushTemplate(list, animated: true) { _, _ in }
             }
             return
         }
         guard let id = item.userInfo as? String, let place = searchResults.first(where: { $0.id == id }) else { return }
+        RecentsStore.shared.recordSearch(searchQuery)
         choose(place)
     }
 
     func searchTemplateSearchButtonPressed(_ searchTemplate: CPSearchTemplate) {
+        RecentsStore.shared.recordSearch(searchQuery)
         if let first = searchResults.first { choose(first) }
     }
 
     private var mapCenter: Coordinates? {
-        let center = map.mapView.centerCoordinate
+        let center = map.centerCoordinate
         return Coordinates(lat: center.latitude, lng: center.longitude)
     }
 }

@@ -7,7 +7,8 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
 import android.os.SystemClock
-import app.parchment.lib.guidance.Fix
+import app.parchment.lib.guidance.DrivingSpeed
+import app.parchment.services.guidance.toFix
 import app.parchment.lib.location.FixGate
 import app.parchment.lib.location.TrackedPosition
 import app.parchment.lib.location.moved
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** The car's filtered position, [atMs] its wall-clock time. */
-data class CarMotion(val track: TrackedPosition, val atMs: Long) {
+data class CarMotion(val track: TrackedPosition, val atMs: Long, val measuredSpeed: Double? = null) {
     val position: Coordinates get() = track.position
     val speed: Double get() = track.speed
     val heading: Double? get() = track.heading
@@ -33,6 +34,7 @@ class CarLocation(private val context: Context) {
     private val fix = MutableStateFlow(lastKnown())
     private val moving = MutableStateFlow<CarMotion?>(null)
     private val gate = FixGate()
+    private val speedometer = DrivingSpeed()
     private var watchers = 0
     private var fixAt = Double.NEGATIVE_INFINITY
     private val listener = LocationListener(::receive)
@@ -50,6 +52,7 @@ class CarLocation(private val context: Context) {
         if (watchers++ == 0) {
             // Where the car was when the screen went away says nothing about where dead reckoning would have it now.
             gate.reset()
+            speedometer.reset()
             moving.value = null
             start()
         }
@@ -71,22 +74,17 @@ class CarLocation(private val context: Context) {
     /** A fix from the car's own GNSS, which goes through the same gate as the phone's. */
     fun receive(location: Location) {
         val t = location.elapsedRealtimeNanos.takeIf { it > 0 }?.let { it / 1e9 } ?: elapsedSec()
-        val verdict = gate.push(
-            Fix(
-                t = t,
-                position = Coordinates(location.latitude, location.longitude),
-                accuracy = if (location.hasAccuracy()) location.accuracy.toDouble() else UNKNOWN_ACCURACY,
-                speed = if (location.hasSpeed()) location.speed.toDouble() else null,
-                heading = if (location.hasBearing() && location.hasSpeed()) location.bearing.toDouble() else null,
-            ),
-        )
-        if (!verdict.moved) return
+        val reading = location.toFix().copy(t = t)
+        if (!gate.push(reading).moved) return
+        speedometer.gps(reading, elapsedSec())
         fixAt = t
         publish(t)
     }
 
     /** The car's speedometer, which keeps the dead-reckoned speed true through a tunnel. */
-    fun receiveSpeed(speed: Double) = gate.pushSpeed(elapsedSec(), speed)
+    fun receiveSpeed(speed: Double, at: Double = elapsedSec()) {
+        if (speedometer.vehicle(at, speed, elapsedSec())) gate.pushSpeed(at, speed)
+    }
 
     fun receiveCompass(bearing: Double) = gate.pushCompass(bearing)
 
@@ -105,7 +103,7 @@ class CarLocation(private val context: Context) {
     private fun publish(t: Double) {
         val track = gate.estimate(t) ?: return
         fix.value = track.position
-        moving.value = CarMotion(track, System.currentTimeMillis() - ((elapsedSec() - t) * 1000).toLong())
+        moving.value = CarMotion(track, System.currentTimeMillis() - ((elapsedSec() - t) * 1000).toLong(), speedometer.value(elapsedSec()))
     }
 
     @SuppressLint("MissingPermission")
@@ -130,7 +128,6 @@ class CarLocation(private val context: Context) {
     private companion object {
         const val INTERVAL_MS = 1_000L
         const val COAST_AFTER_SEC = 1.5
-        const val UNKNOWN_ACCURACY = 50.0
     }
 }
 

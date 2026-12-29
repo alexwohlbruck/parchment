@@ -14,7 +14,8 @@ import type {
   RouteLanes,
   RouteLanesRequest,
 } from '../../types/unified-routing.types'
-import { metersBetween } from '../geo/distance'
+import { repairLaneCorners } from './lane-corners'
+import { centerApproaches, laneMeasures, snapWayBoundary } from './lane-approach'
 
 export interface LanedSegment {
   mode: string
@@ -78,8 +79,11 @@ export function lanesRequest(segment: LanedSegment): RouteLanesRequest | null {
     .map(e => ({ from: e.startDistance, to: e.endDistance, osmWayId: e.osmWayId }))
   if (!profile || geometry.length < 2 || ways.length === 0) return null
 
-  const cumulative = [0]
-  for (let i = 1; i < geometry.length; i++) cumulative.push(cumulative[i - 1] + metersBetween(geometry[i - 1], geometry[i]))
+  const cumulative = laneMeasures(geometry)
+  for (const way of ways) {
+    way.from = snapWayBoundary(cumulative, way.from)
+    way.to = snapWayBoundary(cumulative, way.to)
+  }
   // Each instruction stands at a vertex of the geometry; find it in order.
   let from = 0
   const maneuvers = (segment.instructions ?? []).map(instruction => {
@@ -123,7 +127,12 @@ export function laneArrows(turns: string[]): LaneArrow[] {
 export function applyLanes(segment: LanedSegment, lanes: RouteLanes): void {
   segment.drivingSide = lanes.drivingSide
   if (lanes.laneGeometry && lanes.laneGeometry.coordinates.length >= 2) {
-    segment.laneGeometry = { coordinates: lanes.laneGeometry.coordinates, measures: lanes.laneGeometry.measures }
+    const { coordinates, measures } = lanes.laneGeometry
+    const line = { coordinates, measures }
+    const centered = segment.mode === 'driving' && segment.geometry
+      ? centerApproaches(segment.geometry, lanes, line)
+      : line
+    segment.laneGeometry = segment.geometry ? repairLaneCorners(segment.geometry, lanes, centered, segment.mode !== 'driving') : centered
   }
   if (lanes.lanePlan.length && segment.mode === 'driving') {
     segment.lanePlan = lanes.lanePlan.map(p => ({

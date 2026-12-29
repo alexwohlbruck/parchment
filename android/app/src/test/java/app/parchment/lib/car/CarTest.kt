@@ -106,6 +106,14 @@ class CarLaneTest {
 }
 
 class CarEstimateTest {
+    @Test
+    fun `the cluster refreshes on signal loss and recovery with unchanged estimates`() {
+        val normal = CarTripKey(1, false, carShownEstimate(600.0, 8_000.0, metric = true), false, "I-77")
+        val lost = normal.copy(currentRoad = "GPS signal lost")
+        assertTrue(normal != lost)
+        assertEquals(normal, lost.copy(currentRoad = "I-77"))
+    }
+
     private val planned = 10_000_000L
 
     @Test fun timeColourFollowsHowLateTheArrivalRuns() {
@@ -160,5 +168,47 @@ class CarPlacesTest {
         )
         assertEquals(listOf(CarPlacesSection.Recents(listOf(place))), carPlacesSections(libraryOpen = false, listOf(place), listOf(place), listOf(collection)))
         assertEquals(emptyList<CarPlacesSection>(), carPlacesSections(libraryOpen = false, listOf(place), emptyList(), listOf(collection)))
+    }
+}
+
+class CarGuidanceRegressionTest {
+    @Test fun mapCentresOnTheIntersectionOfTheCardAndDockInsets() {
+        val area = carSafeArea(1200, 720, CarArea(500, 0, 1200, 720), CarArea(0, 20, 1150, 600))
+        assertEquals(listOf(500, 20, 50, 120), carMapPadding(1200, 720, area).toList())
+        assertEquals(CarArea(0, 0, 800, 400), carSafeArea(800, 400, CarArea(900, 0, 1200, 720), null))
+    }
+
+    @Test fun keepRightUsesBothRightLanesAndNeverTheFallbackThroughLane() {
+        val plan = LanePlan(listOf("through", "right", "right").map { Lane(listOf(it), true, false) })
+        assertEquals(listOf(false, true, true), carLanes(plan, ManeuverKind.KeepRight).map { it.single().recommended })
+        assertEquals(listOf(true, false, false), carLanes(plan, ManeuverKind.Straight).map { it.single().recommended })
+    }
+
+    @Test fun preferThePlannerPickWhenEveryLaneIsThrough() {
+        val plan = LanePlan(List(3) { Lane(listOf("through"), true, it == 2) })
+        assertEquals(listOf(false, false, true), carLanes(plan, ManeuverKind.KeepRight).map { it.single().recommended })
+    }
+
+    @Test fun typoSuggestionsPreserveHouseNumbersAndRejectOtherRoads() {
+        val retry = requireNotNull(addressRetry("1918 randoplh"))
+        assertEquals("1918 rando", retry.prefix)
+        assertTrue(retry.accepts("1918 Randolph Road"))
+        assertTrue(!retry.accepts("1919 Randolph Road"))
+        assertTrue(!retry.accepts("1918 Random Lane"))
+        assertNull(addressRetry("1918"))
+    }
+}
+
+class CarProjectionTest {
+    @Test fun tiltedRoadStaysAboveMarkerWithEitherSidePanel() {
+        for (dx in listOf(-260, 0, 260)) {
+            val pads = intArrayOf(maxOf(0, 2 * dx), 30, maxOf(0, -2 * dx), 100)
+            assertEquals(2.0, resselFollowBearing(2.0, 0.0, 720, pads), 0.0)
+            val yaw = Math.toRadians(2.0 - resselFollowBearing(2.0, 55.0, 720, pads))
+            val focal = 360 / kotlin.math.tan(0.6435 / 2)
+            val farX = (800 * dx + focal * 600 * kotlin.math.sin(yaw)) /
+                (800 + 600 * kotlin.math.cos(yaw) * kotlin.math.sin(Math.toRadians(55.0)))
+            assertEquals(dx.toDouble(), farX, 0.001)
+        }
     }
 }

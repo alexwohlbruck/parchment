@@ -118,6 +118,8 @@
 
 ### Fixed
 
+* Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.
+* Cycling: hear both close turns onto a named path without repeating the name of a street beside it.
 * Web: the map no longer skips a frame while 3D buildings load.
 * Android Auto, CarPlay and iPhone: your car stays on the street you're driving on, stray GPS readings no longer throw it off, and it keeps pace through tunnels.
 * iPhone and Android: on the subway, stops count down more reliably underground. A wait at a signal no longer counts as a station, and live delays keep your arrival time right.

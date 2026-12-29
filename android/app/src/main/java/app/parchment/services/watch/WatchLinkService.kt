@@ -152,6 +152,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
                 container.platformSnapshot.snapshot, container.authStore.me, container.appStore.unitSystem, watches, throttledFriends(),
                 container.recentsStore.places.entries, container.recentsStore.searches.entries, container.themeStore.colorScheme,
                 container.navigationPreferencesStore.guidance, container.offlineStore.regions, offlineToWatch,
+                container.mapEngineStore.engine, container.mapStore.settings, container.serverStore.selected,
             )
             combine(inputs) { if (watches.value.isEmpty()) null else fixture ?: buildContext() }
                 .debounce(CONTEXT_DEBOUNCE_MS).distinctUntilChanged { a, b -> a?.copy(sentAt = 0) == b?.copy(sentAt = 0) }
@@ -189,6 +190,14 @@ class WatchLinkService(private val context: Context, private val container: AppC
             FriendFix(p.friendHandle, p.displayName, p.location.lat, p.location.lng, p.location.accuracy, p.updatedAt, hasPicture = avatarFile(p.friendHandle) != null)
         }
         val cache = container.widgetStore.cache()
+        val settings = container.mapStore.settings.value
+        val scene = if (container.mapEngineStore.engine.value == app.parchment.lib.map.MapEngineId.Ressel) {
+            app.parchment.lib.watch.WatchMapScene(
+                container.serverStore.selected.value, settings.mapStyle, settings.terrain3d, settings.buildings3d,
+                settings.objects3d, settings.shadowMode != app.parchment.lib.map.ShadowMode.Off,
+                settings.labels.placeLabels, settings.labels.roadLabels, settings.labels.poi, settings.labels.transit, settings.indoorMaps,
+            )
+        } else null
         return buildWatchContext(
             container.platformSnapshot.snapshot.value, container.authStore.me.value,
             container.appStore.unitSystem.value == UnitSystem.Metric, Locale.getDefault().toLanguageTag(),
@@ -202,7 +211,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
             haptics = container.navigationPreferencesStore.guidance.value.watchHaptics,
             upcomingTrips = cache.leaveBy?.destinations.orEmpty().filter { it.kind == LeaveByKind.Trip },
             modeTo = ::lastMode,
-        ).copy(offlineAreas = if (offlineToWatch.value) watchOfflineAreas(container.offlineStore.regionsNow()) else emptyList())
+        ).copy(mapScene = scene, offlineAreas = if (offlineToWatch.value) watchOfflineAreas(container.offlineStore.regionsNow()) else emptyList())
     }
 
     private fun avatarFile(handle: String): File? =

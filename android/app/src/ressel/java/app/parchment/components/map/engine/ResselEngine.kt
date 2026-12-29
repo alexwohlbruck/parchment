@@ -38,11 +38,14 @@ import dev.ressel.ResselApp
 import dev.ressel.ResselMap
 import dev.ressel.ResselSetup
 import dev.ressel.ResselView
+import dalvik.system.BaseDexClassLoader
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
 
-val resselEngine: OptionalMapEngine? = Ressel
+// Play splits the native libraries by ABI. Keep MapLibre on devices without the arm64 engine.
+val resselEngine: OptionalMapEngine? =
+    if ((Ressel::class.java.classLoader as? BaseDexClassLoader)?.findLibrary("ressel_ffi") != null) Ressel else null
 
 /** Without a complete picture by then, the map shows what it has. */
 private const val SETTLE_WAIT_MS = 10_000L

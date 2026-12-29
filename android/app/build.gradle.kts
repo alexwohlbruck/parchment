@@ -10,9 +10,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-/** Ressel, the private 3D engine: a local `.aar` some debug and profile builds carry, never one for Play. */
+/** Ressel, the private 3D engine: release bundles require a separate explicit opt-in. */
 val resselLibrary = providers.gradleProperty("parchment.ressel").orNull?.let(::file)
-val RESSEL_BUILD_TYPES = listOf("debug", "profile")
+val resselRelease = providers.gradleProperty("parchment.resselRelease").orNull == "true"
+if (resselRelease) require(resselLibrary?.isFile == true) { "Ressel release requires a local AAR" }
+val RESSEL_BUILD_TYPES = if (resselRelease) listOf("debug", "profile", "release") else listOf("debug", "profile")
 
 android {
     namespace = "app.parchment"
@@ -78,7 +80,7 @@ android {
         assets.srcDir("src/debug/assets")
     }
 
-    // The code that draws with Ressel, or its stand-in; a release build always takes the stand-in.
+    // The code that draws with Ressel, or its stand-in.
     listOf("debug", "profile", "release", "car").forEach { type ->
         val carried = resselLibrary != null && type in RESSEL_BUILD_TYPES
         sourceSets.getByName(type).kotlin.srcDir(if (carried) "src/ressel/java" else "src/withoutRessel/java")

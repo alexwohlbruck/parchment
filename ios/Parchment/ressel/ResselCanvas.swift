@@ -51,18 +51,13 @@ struct ResselCanvas: UIViewRepresentable {
         private var locatesOnFix = false
         private var drawnLayers: [String: ResselDrawing.Layer] = [:]
         private var drawnLines: [Int64: ResselDrawing.Line] = [:]
-        private var look: Look?
+        private var look: ResselScene?
         private var ground = ""
         private let markers = ResselMarkers()
         private var variant = MapSettingsStore.shared.variant(.light)
         private var accent = "#0a7aff"
 
-        private struct Look: Equatable {
-            var theme: String
-            var dark: Bool
-            var terrain: Bool
-            var shadows: Bool
-        }
+        private let vehicle = ResselVehicle()
 
         private enum LayerName {
             static let outline = "selected-outline", spot = "selected-spot"
@@ -261,8 +256,8 @@ struct ResselCanvas: UIViewRepresentable {
             variant = canvas.basemap.variant
             let lines = lines(canvas)
             let travelled = canvas.guidanceRoute?.travelled
-            let look = Look(theme: canvas.basemap.variant.mapStyle, dark: canvas.basemap.variant.flavor == .dark,
-                            terrain: canvas.terrain, shadows: canvas.layers.shadows != .off)
+            let look = ResselScene(variant: canvas.basemap.variant, terrain: canvas.terrain, shadows: canvas.layers.shadows != .off,
+                                   buildings: canvas.layers.buildings3d, guiding: canvas.guidanceRoute != nil)
             let ground = ResselDrawing.ground(canvas.basemap, buildings: canvas.layers.buildings3d)
             view.whenOpen { [weak self] map in
                 self?.draw(map, look: look, ground: ground, layers: drawings, lines: lines, travelled: travelled)
@@ -270,12 +265,10 @@ struct ResselCanvas: UIViewRepresentable {
             }
         }
 
-        private func draw(_ map: ResselMap, look: Look, ground: String, layers: [String: ResselDrawing.Layer],
+        private func draw(_ map: ResselMap, look: ResselScene, ground: String, layers: [String: ResselDrawing.Layer],
                           lines: [Int64: ResselDrawing.Line], travelled: Double?) {
             if look != self.look {
-                if look.theme != self.look?.theme || look.dark != self.look?.dark { map.setTheme(theme: look.theme, dark: look.dark) }
-                if look.terrain != self.look?.terrain { map.setTerrain(on: look.terrain) }
-                if look.shadows != self.look?.shadows { map.setShadows(on: look.shadows) }
+                look.apply(to: map, replacing: self.look)
                 self.look = look
             }
             if ground != self.ground {
@@ -535,10 +528,8 @@ struct ResselCanvas: UIViewRepresentable {
             show(at: pose.position, heading: pose.heading, color: pose.color, estimated: pose.estimated)
         }
 
-        /// The arrow stands in for the vehicle, whose model Ressel does not have yet.
         func setVehiclePuck(_ pose: VehiclePose?) {
-            guard let pose else { return endPose() }
-            show(at: pose.position, heading: pose.bearing, color: pose.color, estimated: false)
+            if let map { vehicle.draw(pose, on: map) }
         }
 
         private func show(at point: Coordinates, heading: Double?, color: String, estimated: Bool) {

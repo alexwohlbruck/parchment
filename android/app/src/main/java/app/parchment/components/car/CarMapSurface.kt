@@ -315,12 +315,14 @@ class CarMapSurface(
         val surface = container.themeStore.accent.value.carPalette(carContext).surface.at(dark)
         if (wantsNative) {
             nativeServer = container.serverStore.selected.value
-            native = carRenderer(shown.context, container, ready = {
+            native = carRenderer(shown.context, container, cluster, ready = {
                 if (presentation === shown) {
                     startCamera()
                     drawRoutes()
                     guided?.let(::startGuidance) ?: startRoam()
                     loadStyle()
+                    applyFrameCap()
+                    if (!cluster) drawSavedPlaces()
                     if (overview) showOverview()
                     if (hostSurface == null) native?.show(false)
                 }
@@ -440,9 +442,9 @@ class CarMapSurface(
         )
     }
 
-    /** The cluster stays flat; the main screen draws the user's 3D. */
+    /** Only the MapLibre cluster needs the flat style. */
     private fun map3d(): Map3d {
-        if (cluster) return Map3d.Flat
+        if (cluster && native == null) return Map3d.Flat
         val settings = container.mapStore.settings.value
         return map3d(settings.terrain3d, settings.objects3d, settings.buildings3d, settings.shadowMode, container.powerStore.saving.value)
     }
@@ -450,7 +452,12 @@ class CarMapSurface(
     private fun loadStyle() {
         val inputs = currentStyleInputs()
         styleInputs = inputs
-        native?.let { return it.style(inputs.variant, inputs.imagery, map3d(), container.mapStore.settings.value.labels) }
+        native?.let {
+            it.style(inputs.variant, inputs.imagery, map3d(), container.mapStore.settings.value.labels)
+            applyFrameCap()
+            if (!cluster) drawSavedPlaces()
+            return
+        }
         scope.launch {
             val basemap = container.basemapStyleService.load(inputs.variant, inputs.server, MapProjection.Mercator, inputs.decks)
             val canvas = canvasStyle(basemap, inputs.variant)
@@ -569,14 +576,14 @@ class CarMapSurface(
     }
 
     private fun drawSavedPlaces() {
-        val style = style ?: return
         val context = presentation?.context ?: return
         val collections = container.collectionsStore.collections.value
         val bookmarks = container.bookmarksStore.bookmarks.value
         val visibility = savedPlacesVisibility(container.strings, collections, bookmarks, container.layersStore.layerVisibility.value,
             container.layersStore.groupVisibility.value, container.authStore.signedIn.value && guided == null)
         val places = savedPlaces(collections, bookmarks, container.privatePointsStore.points.value, visibility)
-        style.drawSavedPlaces(places, MarkerRenderer(context), if (dark) "dark" else "light")
+        native?.let { return it.saved(places, dark) }
+        style?.drawSavedPlaces(places, MarkerRenderer(context), if (dark) "dark" else "light")
     }
 
     // Location
@@ -728,8 +735,9 @@ class CarMapSurface(
 
     /** The phone's render quality, which steps down with battery saver and heat; frames are capped for the head unit. */
     private fun applyFrameCap() {
-        val map = map ?: return
         if (cluster) {
+            native?.let { return it.pace(CLUSTER_FPS) }
+            val map = map ?: return
             mapView?.setMaximumFps(CLUSTER_FPS)
             map.applyRenderQuality(RenderQuality.Battery)
             return
@@ -737,7 +745,10 @@ class CarMapSurface(
         val power = carContext.getSystemService(PowerManager::class.java)
         val thermal = thermalTierOf(power.currentThermalStatus)
         val saving = container.powerStore.saving.value
-        mapView?.setMaximumFps(carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain))
+        val fps = carFrameCap(gesturing, guided != null, saving, thermal, heavy3d = map3d().terrain)
+        native?.let { return it.pace(fps) }
+        val map = map ?: return
+        mapView?.setMaximumFps(fps)
         val quality = currentQuality()
         map.applyRenderQuality(quality)
         map.setPlacementInterval(mapPlacementIntervalMs(quality, thermal))

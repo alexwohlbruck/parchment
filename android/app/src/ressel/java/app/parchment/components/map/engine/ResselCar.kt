@@ -26,10 +26,10 @@ import kotlinx.serialization.json.put
 import java.io.File
 import java.util.Locale
 
-internal fun carRenderer(context: Context, container: AppContainer, ready: () -> Unit, failed: () -> Unit): CarRenderer? =
-    resselEngine?.let { ResselCar(context, container, ready, failed) }
+internal fun carRenderer(context: Context, container: AppContainer, cluster: Boolean, ready: () -> Unit, failed: () -> Unit): CarRenderer? =
+    resselEngine?.let { ResselCar(context, container, cluster, ready, failed) }
 
-private class ResselCar(context: Context, container: AppContainer, ready: () -> Unit, failed: () -> Unit) : CarRenderer {
+private class ResselCar(context: Context, container: AppContainer, cluster: Boolean, ready: () -> Unit, failed: () -> Unit) : CarRenderer {
     private val network = ResselNetwork(container.mapHttpClient)
     private val main = Handler(Looper.getMainLooper())
     private var closed = false
@@ -37,7 +37,7 @@ private class ResselCar(context: Context, container: AppContainer, ready: () -> 
     private val setup = ResselSetup(
         tiles = container.serverStore.selected.value.trimEnd('/') + "/proxy/barrelman",
         terrain = TERRAIN_ROOT,
-        cache = File(context.cacheDir, "ressel-car-${context.display?.displayId}").path,
+        cache = File(context.cacheDir, if (cluster) "ressel-cluster" else "ressel-car").path,
     )
     override val view = ResselView(context, setup, object : ResselApp {
         override fun fetch(map: ResselMap, id: Long, own: Boolean, url: String) = network.fetch(map, id, url)
@@ -57,8 +57,6 @@ private class ResselCar(context: Context, container: AppContainer, ready: () -> 
             if (closed) return@whenOpen
             traveller = Traveller(it)
             it.setLanguage("${Locale.getDefault().language},local")
-            it.setLight(RESSEL_LIGHT)
-            it.setSeasons("false")
             it.show(true)
             ready()
         }
@@ -71,10 +69,26 @@ private class ResselCar(context: Context, container: AppContainer, ready: () -> 
         view.close()
         network.close()
     }
+    private val pictures by lazy { ResselPictures(requireNotNull(map), scale.toFloat()) }
+    private val renderer by lazy { app.parchment.components.map.MarkerRenderer(view.context) }
+    override fun saved(places: List<app.parchment.lib.layers.SavedPlace>, dark: Boolean) {
+        val engine = map ?: return
+        val things = savedThings(places, dark, pictures, renderer).toString()
+        for ((name, look) in listOf(SAVED_OVERLAY to savedDotLook(dark), "$SAVED_OVERLAY-glyphs" to savedGlyphLook())) {
+            if (places.isEmpty()) engine.closeOverlay(name)
+            else {
+                engine.openOverlay(name, look.toString())
+                engine.setOverlay(name, things)
+            }
+        }
+    }
+    override fun pace(fps: Int) {
+        map?.setPace(fps.toDouble(), Double.NaN, Double.NaN, Double.NaN, Double.NaN)
+    }
     override fun show(visible: Boolean) { map?.show(visible) }
     override fun style(variant: MapStyleVariant, imagery: List<ImagerySource>, layers: Map3d, labels: LabelSettings) {
         val engine = map ?: return
-        engine.setTheme(variant.mapStyle, variant.flavor == "dark")
+        engine.demoTheme(variant.mapStyle, variant.flavor == "dark")
         engine.setGround(groundJson(imagery))
         engine.setTerrain(layers.terrain)
         engine.setShadows(layers.shadows != ShadowMode.Off)

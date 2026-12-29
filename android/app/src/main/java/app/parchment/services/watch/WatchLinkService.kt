@@ -195,6 +195,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
             app.parchment.lib.watch.WatchMapScene(
                 container.serverStore.selected.value, settings.mapStyle, settings.terrain3d, settings.buildings3d,
                 settings.objects3d, settings.shadowMode != app.parchment.lib.map.ShadowMode.Off,
+                settings.labels.placeLabels, settings.labels.roadLabels, settings.labels.poi, settings.labels.transit,
             )
         } else null
         return buildWatchContext(

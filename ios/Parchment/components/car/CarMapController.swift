@@ -4,13 +4,40 @@ import ParchmentKit
 import SwiftUI
 import UIKit
 
+@MainActor
+protocol CarMapRenderer: AnyObject {
+    var view: UIView { get }
+    var center: CLLocationCoordinate2D? { get }
+    var orientation: (zoom: Double, pitch: Double, bearing: Double)? { get }
+    func style(_ selection: BasemapSelection, guiding: Bool)
+    func places(_ places: [SavedPlaces.Place], dark: Bool)
+    func pace(_ fps: Int)
+    func preview(_ routes: [[Coordinates]], selected: Int)
+    func fit(_ points: [Coordinates], padding: UIEdgeInsets)
+    func guide(_ drawing: GuidanceRouteDrawing?)
+    func mark(_ puck: PuckState, heading: Double, choice: VehicleChoice)
+    func follow(_ frame: CameraFrame, zoom: Double, inset: UIEdgeInsets)
+    func idle(_ fix: CLLocation?, zoom: Double, north: Bool, follow: Bool)
+    func zoom(by levels: Double)
+    func pan(_ offset: CGVector)
+}
+
 /// A map on the car (14h): the main screen's, map only. Idle it follows the puck heading-up, or north-up when the driver
 /// picks it; while guiding it runs the phone's guidance camera, framed in the area the car's controls leave clear. The
 /// instrument cluster and the Dashboard (14h-c) use smaller copies: the route and the puck in 2D, at the battery tier.
 final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelegate {
     enum Role { case main, cluster, dashboard }
 
-    private(set) var mapView: MLNMapView!
+    private var mapView: MLNMapView!
+    private var native: (any CarMapRenderer)?
+    private var nativeServer: URL?
+    private var failedServer: URL?
+    private var previewRoutes: [[Coordinates]] = []
+    private var selectedPreview = 0
+    private var drawing: GuidanceRouteDrawing?
+    var centerCoordinate: CLLocationCoordinate2D {
+        native?.center ?? mapView?.centerCoordinate ?? LocationService.shared.location?.coordinate ?? kCLLocationCoordinate2DInvalid
+    }
     let role: Role
     private let guidanceRoute = GuidanceRouteLayers()
     private let preview = CarPreviewLayers()
@@ -70,6 +97,54 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func loadView() {
+        view = UIView()
+        syncRenderer()
+        observe()
+        if role == .main { addSpeedPanel() }
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(powerOrHeatChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        center.addObserver(self, selector: #selector(powerOrHeatChanged), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+    }
+
+    private func install(_ surface: UIView) {
+        surface.frame = view.bounds
+        surface.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.insertSubview(surface, at: 0)
+        loadStyle()
+        applyFrameCap()
+        refit()
+        if frameLoop == nil && previewBounds.isEmpty { recenter() }
+    }
+
+    private func syncRenderer() {
+        #if RESSEL
+        let server = ServerStore.shared.selected
+        let enabled = MapEngineStore.shared.current == .ressel
+        if !enabled { failedServer = nil }
+        if enabled && failedServer != server {
+            guard nativeServer != server else { return }
+            mapView?.delegate = nil
+            mapView?.removeFromSuperview()
+            mapView = nil
+            marker = nil
+            native?.view.removeFromSuperview()
+            nativeServer = server
+            let renderer = ResselCarMap(server: server, role: role) { [weak self] in
+                guard let self, self.nativeServer == server, self.observing else { return }
+                self.failedServer = server
+                self.syncRenderer()
+            }
+            native = renderer
+            install(renderer.view)
+            renderer.preview(previewRoutes, selected: selectedPreview)
+            renderer.guide(drawing)
+            return
+        }
+        #endif
+        guard mapView == nil else { return }
+        native?.view.removeFromSuperview()
+        native = nil
+        nativeServer = nil
         MLNOfflineStorage.shared.delegate = BasemapAssetTransform.shared
         let map = MLNMapView(frame: .zero)
         map.delegate = self
@@ -84,14 +159,12 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         map.showsUserLocation = true
         map.zoomLevel = Self.idleZoom
         mapView = map
-        view = map
-        loadStyle()
-        applyFrameCap()
-        observe()
-        if role == .main { addSpeedPanel() }
-        let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(powerOrHeatChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
-        center.addObserver(self, selector: #selector(powerOrHeatChanged), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+        install(map)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if native != nil { refit() }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -107,7 +180,9 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         stopMotion()
         gestureIdle?.cancel()
         NotificationCenter.default.removeObserver(self)
-        mapView.delegate = nil
+        mapView?.delegate = nil
+        native?.view.removeFromSuperview()
+        native = nil
     }
 
     // MARK: Speed
@@ -118,7 +193,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
-        mapView.addSubview(host.view)
+        view.addSubview(host.view)
         host.didMove(toParent: self)
         speedPanel = host
         placeSpeedPanel()
@@ -128,8 +203,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         guard let panel = speedPanel?.view else { return }
         NSLayoutConstraint.deactivate(speedPanelPlacement)
         speedPanelPlacement = [
-            panel.trailingAnchor.constraint(equalTo: mapView.trailingAnchor, constant: -(stableInsets.right + Self.speedPanelMargin)),
-            panel.topAnchor.constraint(equalTo: mapView.topAnchor, constant: stableInsets.top + Self.speedPanelMargin),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -(stableInsets.right + Self.speedPanelMargin)),
+            panel.topAnchor.constraint(equalTo: view.topAnchor, constant: stableInsets.top + Self.speedPanelMargin),
         ]
         NSLayoutConstraint.activate(speedPanelPlacement)
     }
@@ -149,6 +224,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         let imagery = ImageryStack.resolve(settings.satelliteImagery, layers: ImageryStack.available(LayersStore.shared.library.layers))
         variant.basemap = ImageryStack.drawnBasemap(settings.basemap, stack: imagery, hasStyle: styles.hasStyle(variant))
         let selection = BasemapSelection(variant: variant, server: ServerStore.shared.selected, projection: .mercator, imagery: imagery)
+        if let native { return native.style(selection, guiding: carSession != nil) }
         guard let style = styles.style(for: selection, decks: false) else { return }
         styleFacts = BasemapStyleFacts(styleJSON: style)
         mapView.styleJSON = style
@@ -174,6 +250,12 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private func observeChanges() {
         guard observing else { return }
         withObservationTracking {
+            syncRenderer()
+            if let native {
+                loadStyle()
+                if role == .main { native.places(SavedPlacesStore().places, dark: dark) }
+                if carSession == nil { updateIdle() }
+            }
             if role == .main {
                 savedPlaces.show(places: SavedPlacesStore().places, markers: [])
             } else {
@@ -191,6 +273,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     /// While guiding, symbols other than place, road and water names give way to the road, as on the phone.
     private func applyDeclutter(_ style: MLNStyle? = nil) {
+        if native != nil { return loadStyle() }
         guard let style = style ?? mapView.style else { return }
         let guiding = carSession != nil
         for case let layer as MLNSymbolStyleLayer in style.layers
@@ -207,6 +290,12 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     }
 
     private func applyFrameCap() {
+        if let native {
+            let fps = FrameCap.carFps(gesture: gesturing, guiding: carSession != nil, lowPower: PowerStore.shared.saving,
+                                      thermal: ThermalTier(ProcessInfo.processInfo.thermalState), heavy3d: settings.terrain3d)
+            native.pace(role == .main ? fps : FrameCap.carSecondaryFps)
+            return
+        }
         guard let mapView else { return }
         if role != .main {
             mapView.preferredFramesPerSecond = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.carSecondaryFps)
@@ -226,18 +315,23 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         if mapView.antialiasingSampleCount != tier.antialiasingSamples { mapView.antialiasingSampleCount = tier.antialiasingSamples }
     }
 
-    private var frameSeconds: Double { 1 / Double(max(mapView.preferredFramesPerSecond.rawValue, 30)) }
+    private var frameSeconds: Double { 1 / Double(max(mapView?.preferredFramesPerSecond.rawValue ?? 30, 30)) }
 
     // MARK: Route preview
 
     func showPreview(_ routes: [[Coordinates]], selected: Int) {
+        previewRoutes = routes
+        selectedPreview = selected
+        native?.preview(routes, selected: selected)
         preview.show(routes, selected: selected)
         previewBounds = routes.flatMap { $0 }
-        mapView.setUserTrackingMode(.none, animated: false, completionHandler: nil)
+        mapView?.setUserTrackingMode(.none, animated: false, completionHandler: nil)
         refit()
     }
 
     func clearPreview() {
+        previewRoutes = []
+        native?.preview([], selected: 0)
         preview.show([], selected: 0)
         previewBounds = []
         if !guidance.isActive { recenter() }
@@ -247,12 +341,13 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private static let previewCardShare: CGFloat = 0.45
 
     private func refit() {
-        guard !previewBounds.isEmpty, mapView.bounds.height > 0 else { return }
+        guard !previewBounds.isEmpty, view.bounds.height > 0 else { return }
         var coordinates = previewBounds.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
-        let card = mapView.bounds.width * Self.previewCardShare
+        let card = view.bounds.width * Self.previewCardShare
         let padding = UIEdgeInsets(top: stableInsets.top + 24, left: max(stableInsets.left, card) + 24, bottom: stableInsets.bottom + 24,
                                    right: stableInsets.right + 24)
-        mapView.setUserTrackingMode(.none, animated: false, completionHandler: nil)
+        mapView?.setUserTrackingMode(.none, animated: false, completionHandler: nil)
+        if let native { return native.fit(previewBounds, padding: padding) }
         mapView.setVisibleCoordinates(&coordinates, count: UInt(coordinates.count), edgePadding: padding, animated: false)
     }
 
@@ -260,7 +355,9 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     /// Draws the guided route and follows the puck while a session runs; back to the idle map when it ends.
     func setGuiding(_ route: NavRoute?, travelled: Double) {
-        guidanceRoute.show(route.map { GuidanceRouteDrawing(route: $0, travelledMeters: travelled) })
+        drawing = route.map { GuidanceRouteDrawing(route: $0, travelledMeters: travelled) }
+        native?.guide(drawing)
+        guidanceRoute.show(drawing)
         let guiding = route != nil
         guard guiding != (frameLoop != nil) else { return }
         applyDeclutter()
@@ -268,8 +365,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         resumeTask?.cancel()
         carCamera.resetZoom()
         if guiding {
-            mapView.setUserTrackingMode(.none, animated: false, completionHandler: nil)
-            mapView.showsUserLocation = false
+            mapView?.setUserTrackingMode(.none, animated: false, completionHandler: nil)
+            mapView?.showsUserLocation = false
             camera.mode = Self.guidanceMode(role)
             camera.resume()
             isFollowing = true
@@ -278,8 +375,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
             frameLoop?.cancel()
             frameLoop = nil
             setMarker(nil)
-            mapView.showsUserLocation = true
-            mapView.setContentInset(.zero, animated: false, completionHandler: nil)
+            mapView?.showsUserLocation = true
+            mapView?.setContentInset(.zero, animated: false, completionHandler: nil)
             recenter()
         }
     }
@@ -288,14 +385,18 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         while !Task.isCancelled {
             if let route = guidance.followed, let puck = guidance.framePuck() {
                 let now = Date().timeIntervalSince1970
-                let choice = guidance.vehicle(allow3d: false)
-                setMarker(NavigationMarkerPose(position: puck.position, heading: guidance.facing(at: now)?.bearing ?? puck.bearing,
-                                               color: choice.color, estimated: puck.estimated))
+                let choice = guidance.vehicle(allow3d: native != nil && camera.budget.allow3d)
+                let heading = guidance.facing(at: now)?.bearing ?? puck.bearing
+                if let native {
+                    native.mark(puck, heading: heading, choice: choice)
+                } else {
+                    setMarker(NavigationMarkerPose(position: puck.position, heading: heading, color: choice.color, estimated: puck.estimated))
+                }
                 followCamera(route, puck, now: now)
-                if role == .main, now - lastLaneLook >= 0.5 {
+                if native == nil, role == .main, now - lastLaneLook >= 0.5 {
                     lastLaneLook = now
                     // The phone's map reads the painted lane arrows only while it's on screen; the car reads its own.
-                    guidance.lookForLanes { [weak self] in self?.mapView.roadGlyphs(near: $0) ?? [] }
+                    guidance.lookForLanes { [weak self] in self?.mapView?.roadGlyphs(near: $0) ?? [] }
                 }
             }
             try? await Task.sleep(for: .seconds(frameSeconds))
@@ -304,15 +405,17 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     /// The phone's guidance camera, with the car's zoom steps on top.
     private func followCamera(_ route: NavRoute, _ puck: PuckState, now: Double) {
-        let height = mapView.bounds.height - stableInsets.top - stableInsets.bottom
+        let height = view.bounds.height - stableInsets.top - stableInsets.bottom
         guard height > 0 else { return }
-        let current = (zoom: mapView.zoomLevel - carCamera.zoomOffset, pitch: Double(mapView.camera.pitch), bearing: mapView.direction)
+        guard let pose = native?.orientation ?? mapView.map({ (zoom: $0.zoomLevel, pitch: Double($0.camera.pitch), bearing: $0.direction) }) else { return }
+        let current = (zoom: pose.zoom - carCamera.zoomOffset, pitch: pose.pitch, bearing: pose.bearing)
         let frame = camera.frame(route: route, puck: puck, bearingMode: GuidanceSettingsStore.shared.guidance.bearingMode,
                                  visible: VisibleMap(top: Double(stableInsets.top), height: Double(height)), current: current,
                                  facing: guidance.facing(at: now), t: now)
         isFollowing = camera.state == .following
         guard let frame else { return }
         let inset = UIEdgeInsets(top: frame.topInset, left: stableInsets.left, bottom: stableInsets.bottom, right: stableInsets.right)
+        if let native { return native.follow(frame, zoom: frame.zoom + carCamera.zoomOffset, inset: inset) }
         if mapView.contentInset != inset { mapView.setContentInset(inset, animated: false, completionHandler: nil) }
         mapView.setCenter(CLLocationCoordinate2D(latitude: frame.center.lat, longitude: frame.center.lng),
                           zoomLevel: frame.zoom + carCamera.zoomOffset, direction: frame.bearing, animated: false)
@@ -350,9 +453,11 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     /// Zooming keeps following: the camera stays on the puck at the new zoom.
     func zoom(by levels: Double, animated: Bool = true) {
         guard isFollowing, frameLoop != nil || previewBounds.isEmpty else {
+            if let native { return native.zoom(by: levels) }
             return mapView.setZoomLevel(mapView.zoomLevel + levels, animated: animated)
         }
         carCamera.zoom(by: levels)
+        if frameLoop == nil, native != nil { return updateIdle() }
         if frameLoop == nil { mapView.setZoomLevel(Self.idleZoom + carCamera.zoomOffset, animated: animated) }
     }
 
@@ -369,12 +474,12 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     /// A third of the view per press, as the car's pan buttons expect.
     func pan(_ direction: CPMapTemplate.PanDirection) {
         stopMotion()
-        move(by: Self.offset(direction, by: CGSize(width: mapView.bounds.width / 3, height: mapView.bounds.height / 3)), animated: true)
+        move(by: Self.offset(direction, by: CGSize(width: view.bounds.width / 3, height: view.bounds.height / 3)), animated: true)
     }
 
     /// A pan button held down glides the map until it's let go.
     func panBegan(_ direction: CPMapTemplate.PanDirection) {
-        let speed = max(mapView.bounds.width, mapView.bounds.height) * 0.6
+        let speed = max(view.bounds.width, view.bounds.height) * 0.6
         let velocity = Self.offset(direction, by: CGSize(width: speed, height: speed))
         animate(velocity) { [weak self] velocity, dt in
             self?.move(by: CGVector(dx: velocity.dx * dt, dy: velocity.dy * dt), animated: false)
@@ -473,6 +578,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private func move(by offset: CGVector, animated: Bool) {
         guard offset != .zero else { return }
         leaveFollow()
+        if let native { return native.pan(offset) }
         let center = mapView.convert(mapView.centerCoordinate, toPointTo: mapView)
         let target = CGPoint(x: center.x + offset.dx, y: center.y + offset.dy)
         mapView.setCenter(mapView.convert(target, toCoordinateFrom: mapView), animated: animated)
@@ -482,7 +588,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private func leaveFollow() {
         isFollowing = false
         if frameLoop != nil { return camera.userMoved(at: Date().timeIntervalSince1970) }
-        mapView.setUserTrackingMode(.none, animated: false, completionHandler: nil)
+        mapView?.setUserTrackingMode(.none, animated: false, completionHandler: nil)
         resumeTask?.cancel()
         resumeTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(CameraGesture.autoResumeSec))
@@ -491,12 +597,19 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         }
     }
 
+    private func updateIdle() {
+        let mode = role == .main ? carCamera.idleMode : cameraMode
+        native?.idle(LocationService.shared.location, zoom: Self.idleZoom + carCamera.zoomOffset,
+                     north: mode == .northUp, follow: isFollowing && previewBounds.isEmpty)
+    }
+
     func recenter() {
         stopMotion()
         resumeTask?.cancel()
         isFollowing = true
         guard frameLoop == nil else { return camera.resume() }
         let mode = role == .main ? carCamera.idleMode : cameraMode
+        if native != nil { return updateIdle() }
         if mapView.camera.pitch != 0 { mapView.camera = mapView.camera.pitched(to: 0) }
         // The engine's own fix can lag the app's on connect; start from the app's last one.
         if let here = mapView.userLocation?.location?.coordinate ?? LocationService.shared.coordinates.map({

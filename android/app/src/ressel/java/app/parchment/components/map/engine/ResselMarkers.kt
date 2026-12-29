@@ -114,13 +114,7 @@ internal fun ResselMarkerEffects(map: ResselMap, state: MapCanvasState, dark: Bo
     }
 
     val saved = rememberSavedPlaces(state).orEmpty()
-    val savedThings = {
-        val contrast = LABEL_HALO.getValue(flavor)
-        markThings(saved.map { place ->
-            val glyph = pictures.give("glyph|${place.iconPack}|${place.icon}|$contrast") { renderer.glyph(place.iconPack, place.icon, contrast) }
-            ResselMark(place.id, Coordinates(place.lat, place.lng), glyph, ink = place.iconColor)
-        })
-    }
+    val savedThings = { savedThings(saved, dark, pictures, renderer) }
     Overlay(map, SAVED_OVERLAY, listOf(saved), savedDotLook(dark), savedThings)
     Overlay(map, "$SAVED_OVERLAY-glyphs", listOf(saved, dark), savedGlyphLook(), savedThings)
 
@@ -261,7 +255,7 @@ private fun recentsLook(dark: Boolean) = look(order = 10) {
 }
 
 /** Dots that grow into the plates of [savedGlyphLook]'s glyphs, at the zooms of `drawSavedPlaces`. */
-private fun savedDotLook(dark: Boolean) = look(order = 12) {
+internal fun savedDotLook(dark: Boolean) = look(order = 12) {
     from(10.0)
     putJsonObject("circles") {
         put("color", get("ink"))
@@ -274,7 +268,7 @@ private fun savedDotLook(dark: Boolean) = look(order = 12) {
     }
 }
 
-private fun savedGlyphLook() = look(order = 13) {
+internal fun savedGlyphLook() = look(order = 13) {
     from(13.5)
     putJsonObject("points") {
         put("icon", get("picture"))
@@ -282,4 +276,12 @@ private fun savedGlyphLook() = look(order = 13) {
         put("opacity", ramp(13.5 to 0, 14.0 to 1))
         put("size", ramp(13.5 to glyphSize(2.5f), 14.0 to glyphSize(6f), 15.0 to glyphSize(MARKER_PLATE_SIZE / 2)))
     }
+}
+
+internal fun savedThings(saved: List<app.parchment.lib.layers.SavedPlace>, dark: Boolean, pictures: ResselPictures, renderer: MarkerRenderer): JsonArray {
+    val contrast = LABEL_HALO.getValue(if (dark) "dark" else "light")
+    return markThings(saved.map { place ->
+        val glyph = pictures.give("glyph|${place.iconPack}|${place.icon}|$contrast") { renderer.glyph(place.iconPack, place.icon, contrast) }
+        ResselMark(place.id, Coordinates(place.lat, place.lng), glyph, ink = place.iconColor)
+    })
 }

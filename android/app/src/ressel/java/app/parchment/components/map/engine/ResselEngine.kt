@@ -123,8 +123,6 @@ private object Ressel : OptionalMapEngine {
     }
 }
 
-// The demo's fixed sun, 310° azimuth and 60° elevation, is the theme's own light.
-internal const val RESSEL_LIGHT = "null"
 internal const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
 
 private val MapScene.dark get() = style?.flavor == "dark"
@@ -132,13 +130,9 @@ private val MapScene.dark get() = style?.flavor == "dark"
 @Composable
 private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
     val language = LocalConfiguration.current.locales[0].language
-    LaunchedEffect(map) {
-        map.setLight(RESSEL_LIGHT)
-        map.setSeasons("false")
-    }
     LaunchedEffect(map, language) { map.setLanguage("$language,local") }
     LaunchedEffect(map, scene.imagery) { map.setGround(groundJson(scene.imagery)) }
-    LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.setTheme(it.mapStyle, scene.dark) } }
+    LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.demoTheme(it.mapStyle, scene.dark) } }
     LaunchedEffect(map, scene.terrain3d) { map.setTerrain(scene.terrain3d) }
     LaunchedEffect(map, scene.shadows) { map.setShadows(scene.shadows != ShadowMode.Off) }
 }

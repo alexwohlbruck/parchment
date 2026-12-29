@@ -16,6 +16,8 @@ import app.parchment.types.Coordinates
 internal interface CarRenderer : AutoCloseable {
     val view: View
     val zoom: Double?
+    fun saved(places: List<app.parchment.lib.layers.SavedPlace>, dark: Boolean)
+    fun pace(fps: Int)
     fun show(visible: Boolean)
     fun style(variant: MapStyleVariant, imagery: List<ImagerySource>, layers: Map3d, labels: LabelSettings)
     fun camera(camera: MapCamera, padding: IntArray)

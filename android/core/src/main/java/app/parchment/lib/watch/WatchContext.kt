@@ -97,6 +97,10 @@ data class WatchMapScene(
     val buildings: Boolean,
     val trees: Boolean,
     val shadows: Boolean,
+    val places: Boolean = true,
+    val roads: Boolean = true,
+    val poi: Boolean = true,
+    val transit: Boolean = true,
 )
 
 fun WatchContext.pairedScene(session: WatchSession?): WatchMapScene? {

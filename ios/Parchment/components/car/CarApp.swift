@@ -431,7 +431,7 @@ extension CarApp: CPSearchTemplateDelegate {
                         completionHandler: @escaping ([CPListItem]) -> Void) {
         searching?.cancel()
         guard !searchText.trimmingCharacters(in: .whitespaces).isEmpty else { return completionHandler(recentSearchItems) }
-        let center = map.mapView.centerCoordinate
+        let center = map.centerCoordinate
         searching = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
             guard let self, !Task.isCancelled else { return }
@@ -463,7 +463,7 @@ extension CarApp: CPSearchTemplateDelegate {
     }
 
     private var mapCenter: Coordinates? {
-        let center = map.mapView.centerCoordinate
+        let center = map.centerCoordinate
         return Coordinates(lat: center.latitude, lng: center.longitude)
     }
 }

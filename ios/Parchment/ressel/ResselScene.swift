@@ -1,0 +1,60 @@
+import ParchmentKit
+import Ressel
+
+/// Shared by the handset and every CarPlay display.
+struct ResselScene: Equatable {
+    var theme: String
+    var dark: Bool
+    var terrain: Bool
+    var shadows: Bool
+    var parts: String
+
+    init(variant: StyleVariant, terrain: Bool, shadows: Bool, buildings: Bool, guiding: Bool) {
+        theme = variant.mapStyle
+        dark = variant.flavor == .dark
+        self.terrain = terrain
+        self.shadows = shadows
+        let settings = MapSettingsStore.shared
+        var names = ["places": settings.placeLabels, "nature": settings.placeLabels,
+                     "roads": settings.roadLabels, "routes": settings.roadLabels,
+                     "airports": settings.transitLabels && !guiding, "transport": settings.transitLabels && !guiding]
+        for name in ["food", "shops", "culture", "health", "outdoors", "education", "lodging", "civic", "other"] {
+            names[name] = settings.poiLabels && !guiding
+        }
+        parts = ResselDrawing.json(["buildings": buildings, "facades": buildings, "landmarks": buildings,
+                                    "trees": settings.objects3d && !PowerStore.shared.saving, "names": names] as [String: Any])
+    }
+
+    func apply(to map: ResselMap, replacing old: Self?) {
+        if theme != old?.theme || dark != old?.dark {
+            map.setTheme(theme: theme, dark: dark)
+            // The demo uses the theme's sun and summer foliage.
+            map.setLight(light: "null")
+            map.setSeasons(seasons: "false")
+        }
+        if terrain != old?.terrain { map.setTerrain(on: terrain) }
+        if shadows != old?.shadows { map.setShadows(on: shadows) }
+        if parts != old?.parts { map.showParts(what: parts) }
+    }
+}
+
+final class ResselVehicle {
+    private var last: VehiclePose?
+
+    func draw(_ pose: VehiclePose?, on map: ResselMap) {
+        defer { last = pose }
+        guard let pose else {
+            if last != nil { map.dropVehicle(vehicle: 1) }
+            return
+        }
+        let at = pose.position
+        if last?.model != pose.model || last?.color != pose.color {
+            map.hidePlace()
+            map.readyVehicleModel(model: 1, name: pose.model.rawValue)
+            map.setVehicle(vehicle: 1, model: 1, paint: ResselDrawing.number(pose.color), lon: at.lng, lat: at.lat,
+                           heading: pose.bearing, route: -1, along: 0)
+        } else {
+            map.moveVehicle(vehicle: 1, lon: at.lng, lat: at.lat, heading: pose.bearing, route: -1, along: 0)
+        }
+    }
+}

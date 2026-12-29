@@ -21,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.SwipeToDismissBoxDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import app.parchment.components.map.engine.ResselNetwork
+import app.parchment.components.map.engine.demoTheme
+import app.parchment.components.map.engine.sceneParts
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.map.*
 import app.parchment.lib.watch.pairedScene
@@ -100,8 +102,7 @@ internal fun WatchRessel(
             view.whenOpen { engine ->
                 map = engine
                 engine.show(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-                engine.setLight("null")
-                engine.setSeasons("false")
+                engine.setLanguage("${java.util.Locale.getDefault().language},local")
                 engine.setPace(30.0, Double.NaN, Double.NaN, Double.NaN, Double.NaN)
                 state.nativeMove = { camera, ms ->
                     val at = coordinatesOf(WorldPoint(camera.x, camera.y))
@@ -126,13 +127,13 @@ internal fun WatchRessel(
         LaunchedEffect(view) { delay(20_000); if (map == null) failed = true }
         LaunchedEffect(map, scene, dark) {
             val engine = map ?: return@LaunchedEffect
-            engine.setTheme(scene.theme, dark)
+            engine.demoTheme(scene.theme, dark)
             engine.setTerrain(scene.terrain)
             engine.setShadows(scene.shadows)
-            engine.showParts(buildJsonObject {
-                for (key in listOf("buildings", "landmarks", "facades")) put(key, scene.buildings)
-                put("trees", scene.trees)
-            }.toString())
+        }
+        LaunchedEffect(map, scene, guide != null) {
+            map?.showParts(sceneParts(scene.buildings, scene.trees, scene.places, scene.roads, scene.poi, scene.transit,
+                network = false, guiding = guide != null))
         }
         val dot = guide?.let { MapFix(it.lat, it.lng, headingDeg = it.heading?.toFloat()) } ?: fix
         LaunchedEffect(map, dot, state.following, guide) {
@@ -206,8 +207,8 @@ internal fun WatchRessel(
             val edge = with(LocalDensity.current) { SwipeToDismissBoxDefaults.EdgeWidth.toPx() }
             val rotary = Modifier.rotaryZoom(state, context.packageManager.hasSystemFeature(LOW_RES_ROTARY), false, host)
             AndroidView(factory = { MapFrame(it, if (interactive) edge else Float.MAX_VALUE).apply { addView(view) } },
-                modifier = Modifier.matchParentSize().then(if (interactive) rotary else Modifier).semantics { contentDescription = label })
-            view.setOnTouchListener { _, _ -> !interactive }
+                modifier = Modifier.matchParentSize().then(if (interactive) rotary else Modifier).semantics { contentDescription = label },
+                update = { view.setOnTouchListener { _, _ -> !interactive } })
         }
     }
     return true

@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
       ressel:
-        description: Include the private Ressel engine (Android phone only, internal testing)
+        description: Build private Ressel for Android and Wear OS (internal phone upload only)
         type: boolean
         default: false
       platforms:
@@ -342,7 +342,8 @@ jobs:
         run: |
           args=(:wear:bundleRelease)
           if [ "$RESSEL" = true ]; then
-            ./gradlew :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' \
+            ./gradlew :core:testDebugUnitTest --tests 'app.parchment.lib.watch.WatchMapSceneTest' \
+              :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' \
               -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
             args=(:wear:bundleRelease -Pparchment.resselWear=true -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.resselRelease=true)
           fi

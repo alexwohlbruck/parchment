@@ -4,4 +4,4 @@ package app.parchment.components.map.engine
 val resselEngine: OptionalMapEngine? = null
 
 @Suppress("UNUSED_PARAMETER")
-internal fun carRenderer(context: android.content.Context, container: app.parchment.AppContainer, ready: () -> Unit, failed: () -> Unit): app.parchment.components.car.CarRenderer? = null
+internal fun carRenderer(context: android.content.Context, container: app.parchment.AppContainer, cluster: Boolean, ready: () -> Unit, failed: () -> Unit): app.parchment.components.car.CarRenderer? = null

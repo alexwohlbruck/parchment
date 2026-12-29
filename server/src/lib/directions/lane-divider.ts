@@ -71,7 +71,14 @@ export function withDividerLine(line: LaneGeometry, lanes: RouteLanes, reverse: 
       for (let s = at - reach; s <= at + reach; s += 2) if (s > 0 && s < end) distances.add(s)
     }
   }
-  const measures = [...distances].sort((a, b) => a - b)
+  // The same knot can be reached by subtraction on either side of a join.
+  // Sub-millimetre intervals become duplicate positions after projection.
+  const measures: number[] = []
+  for (const s of [...distances].sort((a, b) => a - b)) {
+    if (measures.length && s - measures[measures.length - 1] < 0.001) {
+      if (s === end) measures[measures.length - 1] = end
+    } else measures.push(s)
+  }
   const coordinates = measures.map(s => sample(line.coordinates, line.measures, s))
   const ease = (d: number) => {
     const t = Math.min(1, Math.max(0, (d + reach) / (2 * reach)))

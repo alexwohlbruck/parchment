@@ -79,3 +79,14 @@ describe('two-way lane placement', () => {
     expect(centerApproaches(geometry, data, original)).toBe(original)
   })
 })
+
+test('taper knots and original samples at the same distance produce one vertex', () => {
+  const approach = { ...way([-1.65, 1.65, 4.95]), from: 58.32, to: 74.32 }
+  const measures = [0, 60.32000000000001, 70.31999999999999, 100]
+  const line: LaneGeometry = { measures, coordinates: measures.map(s => [0, s / north]) }
+  const result = withDividerLine(line, route(approach), route(way([4.95], true)))
+  expect(result.measures[0]).toBe(0)
+  expect(result.measures.at(-1)).toBe(100)
+  expect(result.dividerCoordinates?.length).toBe(result.measures.length)
+  for (let i = 1; i < result.measures.length; i++) expect(result.measures[i] - result.measures[i - 1]).toBeGreaterThan(0.001)
+})

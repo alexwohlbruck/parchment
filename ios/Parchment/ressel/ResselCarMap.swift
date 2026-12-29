@@ -29,6 +29,11 @@ final class ResselCarMap: CarMapRenderer {
             if name == "failed" { Task { @MainActor in failed() } }
         }
         surface.isUserInteractionEnabled = false
+        Task { @MainActor [weak surface] in
+            try? await Task.sleep(for: .seconds(20))
+            guard let surface, surface.window != nil, surface.map == nil else { return }
+            failed()
+        }
         surface.whenOpen { map in
             map.setLanguage(languages: Locale.preferredLanguages.prefix(2).joined(separator: ","))
         }
@@ -131,7 +136,7 @@ final class ResselCarMap: CarMapRenderer {
         } else {
             clearVehicle()
             map.showPlace(arrow: true, colour: ResselDrawing.number(choice.color), ink: ResselDrawing.number("#ffffff"), estimated: puck.estimated)
-            map.placePose(lon: at.lng, lat: at.lat, heading: heading, route: line == nil ? -1 : 2, along: puck.s)
+            map.placePose(lon: at.lng, lat: at.lat, heading: heading, route: line == nil || !puck.snapped ? -1 : 2, along: puck.s)
         }
         if line != nil { map.setProgress(route: 2, along: puck.s) }
     }

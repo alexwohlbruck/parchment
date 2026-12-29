@@ -5,7 +5,7 @@ import org.junit.Test
 
 class WatchMapSceneTest {
     private val session = WatchSession("https://example.org", "unused", "", "", "alex")
-    private val scene = WatchMapScene("https://example.org/", "charlotte", true, true, true, true)
+    private val scene = WatchMapScene("https://example.org/", "charlotte", true, true, true, true, poi = false, indoor = false)
     private val context = WatchContext(account = WatchAccount("alex"), mapScene = scene)
 
     @Test fun pairedSceneRequiresSameAccountAndServer() {

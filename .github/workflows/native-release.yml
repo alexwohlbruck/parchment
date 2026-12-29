@@ -343,7 +343,7 @@ jobs:
           args=(:wear:bundleRelease)
           if [ "$RESSEL" = true ]; then
             ./gradlew :core:testDebugUnitTest --tests 'app.parchment.lib.watch.WatchMapSceneTest' \
-              :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' \
+              :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' --tests 'app.parchment.lib.map.MapSwitchTest' \
               -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
             args=(:wear:bundleRelease -Pparchment.resselWear=true -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.resselRelease=true)
           fi

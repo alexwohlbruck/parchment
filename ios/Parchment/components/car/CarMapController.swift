@@ -24,7 +24,7 @@ protocol CarMapRenderer: AnyObject {
 
 /// A map on the car (14h): the main screen's, map only. Idle it follows the puck heading-up, or north-up when the driver
 /// picks it; while guiding it runs the phone's guidance camera, framed in the area the car's controls leave clear. The
-/// instrument cluster and the Dashboard (14h-c) use smaller copies: the route and the puck in 2D, at the battery tier.
+/// instrument cluster and the Dashboard (14h-c) use smaller copies: the route and the puck at a lower frame rate.
 final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelegate {
     enum Role { case main, cluster, dashboard }
 
@@ -87,7 +87,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         super.init(nibName: nil, bundle: nil)
     }
 
-    /// The main map takes the phone's camera setting; the small maps stay flat in its orientation.
+    /// Ressel follows the phone camera on each display. Secondary MapLibre maps stay flat.
     private static func guidanceMode(_ role: Role) -> CameraMode {
         let setting = GuidanceSettingsStore.shared.guidance.cameraMode
         return role == .main ? setting : CarManeuvers.flatMode(setting)
@@ -113,7 +113,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         loadStyle()
         applyFrameCap()
         refit()
-        if frameLoop == nil && previewBounds.isEmpty { recenter() }
+        if native != nil && frameLoop == nil && previewBounds.isEmpty { recenter() }
     }
 
     private func syncRenderer() {
@@ -215,6 +215,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         guard dark != self.dark else { return }
         self.dark = dark
         loadStyle()
+        if role == .main { native?.places(SavedPlacesStore().places, dark: dark) }
     }
 
     /// The user's basemap in the car's light or dark, with none of the phone's overlays.
@@ -367,7 +368,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         if guiding {
             mapView?.setUserTrackingMode(.none, animated: false, completionHandler: nil)
             mapView?.showsUserLocation = false
-            camera.mode = Self.guidanceMode(role)
+            camera.mode = Self.guidanceMode(native == nil ? role : .main)
             camera.resume()
             isFollowing = true
             frameLoop = Task { [weak self] in await self?.drawFrames() }

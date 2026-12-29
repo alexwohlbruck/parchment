@@ -7,6 +7,7 @@ struct ResselScene: Equatable {
     var dark: Bool
     var terrain: Bool
     var shadows: Bool
+    var indoor: Bool
     var parts: String
 
     init(variant: StyleVariant, terrain: Bool, shadows: Bool, buildings: Bool, guiding: Bool) {
@@ -15,6 +16,7 @@ struct ResselScene: Equatable {
         self.terrain = terrain
         self.shadows = shadows
         let settings = MapSettingsStore.shared
+        indoor = settings.indoorMaps
         var names = ["places": settings.placeLabels, "nature": settings.placeLabels,
                      "roads": settings.roadLabels, "routes": settings.roadLabels,
                      "airports": settings.transitLabels && !guiding, "transport": settings.transitLabels && !guiding]
@@ -34,6 +36,9 @@ struct ResselScene: Equatable {
         }
         if terrain != old?.terrain { map.setTerrain(on: terrain) }
         if shadows != old?.shadows { map.setShadows(on: shadows) }
+        if indoor != old?.indoor {
+            if indoor { map.showFloors(tiles: "") } else { map.hideFloors() }
+        }
         if parts != old?.parts { map.showParts(what: parts) }
     }
 }

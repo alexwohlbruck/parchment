@@ -904,17 +904,17 @@ class CarMapSurface(
             val facing = container.facingService.sample()
             val prefs = container.navigationPreferencesStore.guidance.value
             val budget = navPowerBudget(container.powerStore.saver.value)
-            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelModeAt(route, puck.s)), budget.allow3d && !cluster)
+            val vehicle = drawnVehicle(vehicleChoice(prefs.vehicle, travelModeAt(route, puck.s)), budget.allow3d && (native != null || !cluster))
             native?.draw(vehicle, puck, shown, facing?.bearing)
             this.puck?.draw(vehicle, puck, shown, facing?.bearing, liftAt(deckProfile, puck.s))
             paintTravelled(route, puck.s)
-            if (!cluster && now - lookedAt > LANE_LOOK_NS) {
+            if (native == null && !cluster && now - lookedAt > LANE_LOOK_NS) {
                 lookedAt = now
                 store.lookForLanes { at, onRead -> style.readRoadGlyphs(at, onRead) }
             }
             val pull = follow.hold(facing)
             if (!following) continue
-            val mode = if (cluster) clusterCameraMode(prefs.cameraMode) else navCameraMode(prefs.cameraMode, budget)
+            val mode = if (cluster && native == null) clusterCameraMode(prefs.cameraMode) else navCameraMode(prefs.cameraMode, budget)
             val frame = follow.frame(route, puck, shown, mode, prefs.bearingMode, viewportHeightDp() ?: continue, pull, System.currentTimeMillis(), dt)
             place(frame.at, frame.zoom, frame.pitch, frame.bearing, frame.focal)
         }
@@ -1031,7 +1031,7 @@ class CarMapSurface(
         val (width, height) = displaySize ?: return
         val (left, top, right, bottom) = carMapPadding(width, height, visible)
         val ease = animate && placed
-        val pitch = if (cluster) 0.0 else container.mapStore.persistedCamera?.pitch ?: 0.0
+        val pitch = if (cluster && native == null) 0.0 else container.mapStore.persistedCamera?.pitch ?: 0.0
         native?.let {
             placed = true
             return it.camera(MapCamera(here.lat, here.lng, if (ease) it.zoom ?: LOCATE_ZOOM else LOCATE_ZOOM, pitch = pitch), intArrayOf(left, top, right, bottom))

@@ -12,6 +12,10 @@ internal fun ResselMap.demoTheme(theme: String, dark: Boolean) {
     setSeasons("false")
 }
 
+internal fun ResselMap.indoorMaps(enabled: Boolean) {
+    if (enabled) showFloors("") else hideFloors()
+}
+
 private val PLACE_NAMES = listOf("places", "nature")
 private val ROAD_NAMES = listOf("roads", "routes")
 private val POI_NAMES = listOf("food", "shops", "culture", "health", "outdoors", "education", "lodging", "civic", "other")

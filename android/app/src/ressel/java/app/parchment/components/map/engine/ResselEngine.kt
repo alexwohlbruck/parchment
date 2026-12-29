@@ -100,6 +100,8 @@ private object Ressel : OptionalMapEngine {
 
         SideEffect { host.engine.imagery = scene.imagery }
         host.map?.let { map ->
+            val settings by container.mapStore.settings.collectAsStateWithLifecycle()
+            LaunchedEffect(map, settings.indoorMaps) { map.indoorMaps(settings.indoorMaps) }
             ResselSceneEffect(map, scene)
             ResselPartsEffect(map, scene, network = state.transitNetwork != null, guiding = state.guidance != null)
             ResselDrawingEffects(map, state)

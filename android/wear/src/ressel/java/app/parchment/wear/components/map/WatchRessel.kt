@@ -22,6 +22,7 @@ import androidx.wear.compose.foundation.SwipeToDismissBoxDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import app.parchment.components.map.engine.ResselNetwork
 import app.parchment.components.map.engine.demoTheme
+import app.parchment.components.map.engine.indoorMaps
 import app.parchment.components.map.engine.sceneParts
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.map.*
@@ -129,6 +130,7 @@ internal fun WatchRessel(
             val engine = map ?: return@LaunchedEffect
             engine.demoTheme(scene.theme, dark)
             engine.setTerrain(scene.terrain)
+            engine.indoorMaps(scene.indoor)
             engine.setShadows(scene.shadows)
         }
         LaunchedEffect(map, scene, guide != null) {

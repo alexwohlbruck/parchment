@@ -29,7 +29,7 @@ import java.util.Locale
 internal fun carRenderer(context: Context, container: AppContainer, cluster: Boolean, ready: () -> Unit, failed: () -> Unit): CarRenderer? =
     resselEngine?.let { ResselCar(context, container, cluster, ready, failed) }
 
-private class ResselCar(context: Context, container: AppContainer, cluster: Boolean, ready: () -> Unit, failed: () -> Unit) : CarRenderer {
+private class ResselCar(context: Context, private val container: AppContainer, cluster: Boolean, ready: () -> Unit, failed: () -> Unit) : CarRenderer {
     private val network = ResselNetwork(container.mapHttpClient)
     private val main = Handler(Looper.getMainLooper())
     private var closed = false
@@ -91,6 +91,7 @@ private class ResselCar(context: Context, container: AppContainer, cluster: Bool
         engine.demoTheme(variant.mapStyle, variant.flavor == "dark")
         engine.setGround(groundJson(imagery))
         engine.setTerrain(layers.terrain)
+        engine.indoorMaps(container.mapStore.settings.value.indoorMaps)
         engine.setShadows(layers.shadows != ShadowMode.Off)
         engine.showParts(partsJson(labels, layers.buildings, layers.objects, false, guiding))
     }

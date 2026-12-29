@@ -18,7 +18,9 @@ import app.parchment.lib.guidance.drawnOffsetMeters
 import app.parchment.types.Coordinates
 import dev.ressel.ResselMap
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -73,9 +75,30 @@ internal fun ResselGuidanceEffect(map: ResselMap, state: MapCanvasState, drawing
     }
 }
 
+/** Structure and profile distances use the segment's original measure, just like the lane line. */
+private fun JsonObject.rebaseStructure(start: Double, length: Double): JsonObject? {
+    fun distance(key: String) = (get(key) as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }?.coerceIn(0.0, length)
+    val from = distance("startDistance") ?: return null
+    val until = distance("endDistance") ?: return null
+    if (until <= from) return null
+    val rebased = toMutableMap()
+    rebased["startDistance"] = JsonPrimitive(start + from)
+    rebased["endDistance"] = JsonPrimitive(start + until)
+    (get("profile") as? JsonArray)?.let { profile ->
+        val samples = profile.mapNotNull { item ->
+            val tuple = item as? JsonArray ?: return@mapNotNull null
+            val at = (tuple.firstOrNull() as? JsonPrimitive)?.doubleOrNull ?: return@mapNotNull null
+            if (!at.isFinite() || tuple.size != 3) return@mapNotNull null
+            JsonArray(listOf(JsonPrimitive(start + at.coerceIn(from, until)), tuple[1], tuple[2]))
+        }
+        if (samples.size >= 2) rebased["profile"] = JsonArray(samples) else rebased.remove("profile")
+    }
+    return JsonObject(rebased)
+}
+
 /** Only the route changes this geometry. Progress is a separate distance in metres. */
 internal fun guidanceJson(route: NavRoute): String = buildJsonObject {
-    val line = drawnLine(route)
+    val line = drawnLine(route.dividerRoute)
     put("path", JsonArray(line.points.map(::position)))
     put("along", JsonArray(line.cumulative.map { JsonPrimitive(it) }))
     put("beside", drawnOffsetMeters(route))
@@ -89,12 +112,17 @@ internal fun guidanceJson(route: NavRoute): String = buildJsonObject {
             })
         }
     }
+    putJsonArray("structures") {
+        for (leg in route.segments) for (structure in leg.structures) {
+            structure.rebaseStructure(leg.startDistance, leg.endDistance - leg.startDistance)?.let { add(it) }
+        }
+    }
     putJsonArray("levels") {
-        for (edge in route.edges) if (edge.roadEnvironment == "bridge" && edge.endDistance > edge.startDistance) {
+        for (edge in route.edges) if ((edge.roadEnvironment == "bridge" || edge.roadEnvironment == "tunnel") && edge.endDistance > edge.startDistance) {
             add(buildJsonObject {
                 put("from", edge.startDistance)
                 put("until", edge.endDistance)
-                put("on", "bridge")
+                put("on", if (edge.roadEnvironment == "bridge") "bridge" else "ground")
             })
         }
     }

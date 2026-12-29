@@ -20,6 +20,7 @@ import app.parchment.lib.guidance.CameraState
 import app.parchment.lib.guidance.GuidanceCameraState
 import app.parchment.lib.guidance.GuidanceFollowCamera
 import app.parchment.lib.guidance.shownAt
+import app.parchment.lib.guidance.onDivider
 import app.parchment.lib.guidance.NavPowerBudget
 import app.parchment.lib.guidance.drawnVehicle
 import app.parchment.lib.guidance.vehicleChoice
@@ -104,9 +105,11 @@ fun GuidanceCameraDriver(
             lastNanos = nanos
             val nowMs = System.currentTimeMillis()
             camera.resumeIfDue(nowMs)
-            val route = store.state.value.route ?: continue
-            val puck = store.samplePuck() ?: continue
-            val shown = puck.shownAt(route)
+            val base = store.state.value.route ?: continue
+            val route = if (canvas.usesLaneDivider) base.dividerRoute else base
+            val sample = store.samplePuck() ?: continue
+            val puck = if (route === base) sample else sample.onDivider(base)
+            val shown = if (route === base) puck.shownAt(route) else puck.position
             val facing = facingService.sample()
             canvas.drawGuidancePuck(drawnVehicle(vehicleChoice(vehicle(), travelModeAt(route, puck.s)), budget.allow3d, puck.estimated), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
             val pull = follow.hold(facing)

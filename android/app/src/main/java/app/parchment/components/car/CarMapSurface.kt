@@ -23,6 +23,7 @@ import app.parchment.lib.guidance.GuidanceFollowCamera
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.nextCameraMode
 import app.parchment.lib.guidance.shownAt
+import app.parchment.lib.guidance.onDivider
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
@@ -928,9 +929,11 @@ class CarMapSurface(
             val now = System.nanoTime()
             val dt = if (last == 0L) 0.0 else (now - last) / 1e9
             last = now
-            val route = guided ?: continue
-            val puck = store.samplePuck() ?: continue
-            val shown = puck.shownAt(route)
+            val base = guided ?: continue
+            val route = if (native != null) base.dividerRoute else base
+            val sample = store.samplePuck() ?: continue
+            val puck = if (route === base) sample else sample.onDivider(base)
+            val shown = if (route === base) puck.shownAt(route) else puck.position
             val facing = container.facingService.sample()
             val prefs = container.navigationPreferencesStore.guidance.value
             val budget = navPowerBudget(container.powerStore.saver.value)

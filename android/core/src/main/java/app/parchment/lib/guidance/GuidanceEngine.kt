@@ -35,6 +35,15 @@ data class PuckState(
 /** Where to draw the puck: on the route as drawn while it rides it, else where the fixes put it. */
 fun PuckState.shownAt(route: NavRoute): Coordinates = if (snapped && !loose) drawnPoint(route, s) else position
 
+/** Re-sample only the display pose when the HD lane differs from the ordinary lane. */
+fun PuckState.onDivider(route: NavRoute): PuckState {
+    if (!snapped || loose || route.dividerRoute === route) return this
+    return copy(
+        position = drawnPoint(route.dividerRoute, s),
+        bearing = smoothedBearingAt(drawnLine(route.dividerRoute), s, max(5.0, speed * 0.75)),
+    )
+}
+
 data class PressureReading(val t: Double, val hPa: Double)
 
 data class EngineDiagnostics(

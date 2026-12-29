@@ -93,13 +93,13 @@ fun RoutePreview(@Suppress("UNUSED_PARAMETER") route: Route) {
     }
 
     val framed = canvas.bottomPadding > 0
-    LaunchedEffect(navRoute, state.stepIndex, framed) {
+    LaunchedEffect(navRoute, state.stepIndex, framed, canvas.usesLaneDivider) {
         if (navRoute == null || !framed) return@LaunchedEffect
         val step = state.step
         if (step == null) {
             previewOverview(navRoute)?.let { canvas.fitVisible(it, OVERVIEW_MAX_ZOOM, PREVIEW_FLY_MS.toInt(), flat = true, north = true) }
         } else {
-            val target = previewFocus(navRoute, step)
+            val target = previewFocus(if (canvas.usesLaneDivider) navRoute.dividerRoute else navRoute, step)
             canvas.flyGuidanceCamera(target.center, target.zoom, target.pitch, target.bearing, PREVIEW_FLY_MS.toInt())
         }
     }

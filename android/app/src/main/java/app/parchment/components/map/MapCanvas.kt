@@ -172,6 +172,7 @@ internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The engine that draws the map, or null before one is up. */
     internal var engine: MapEngine? by mutableStateOf(null)
+    internal val usesLaneDivider: Boolean get() = engine != null && engine !is MapLibreEngine
 
     /** MapLibre's map, for the layers only it draws; null while another engine draws. */
     internal var map: MapLibreMap? by mutableStateOf(null)

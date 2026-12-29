@@ -125,7 +125,7 @@ fun framingSpeed(route: NavRoute, puck: PuckState, travelMode: String): Double {
 
 private fun lookAheadBearing(route: NavRoute, puck: PuckState, tuning: CameraTuning): Double {
     val distance = max(50.0, puck.speed * tuning.lookAheadSeconds)
-    val target = pointAt(route, min(route.length, puck.s + distance))
+    val target = drawnPoint(route, min(route.length, puck.s + distance))
     if (target.lat == puck.position.lat && target.lng == puck.position.lng) return puck.bearing
     val delta = angleDelta(puck.bearing, bearingDeg(puck.position, target))
     return normalizeDeg(puck.bearing + delta.coerceIn(-tuning.lookAheadMaxDeg, tuning.lookAheadMaxDeg))

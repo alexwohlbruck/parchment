@@ -105,7 +105,10 @@ private class ResselCar(context: Context, private val container: AppContainer, c
             engine.cover(top / scale, right / scale, bottom / scale, left / scale, false, 0.0)
             lastPadding = padding
         }
-        engine.jump(camera.lng, camera.lat, camera.zoom, camera.bearing, camera.pitch)
+        val bearing = if (guiding) {
+            app.parchment.lib.car.resselFollowBearing(camera.bearing, camera.pitch, view.height, padding)
+        } else camera.bearing
+        engine.jump(camera.lng, camera.lat, camera.zoom, bearing, camera.pitch)
     }
 
     override fun fit(points: List<Coordinates>, padding: IntArray) {

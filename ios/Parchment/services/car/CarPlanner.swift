@@ -69,7 +69,22 @@ final class CarPlanner {
             return (found.compactMap(Self.place), true)
         }
         let found = (try? await search.autocomplete(trimmed, near: center).results) ?? []
-        return (found.compactMap(Self.place), false)
+        let places = found.compactMap(Self.place)
+        let words = trimmed.lowercased().split(whereSeparator: { $0.isWhitespace })
+        guard places.isEmpty, !Task.isCancelled, words.count == 2, words[0].allSatisfy(\.isNumber),
+              words[1].count >= 6, words[1].allSatisfy(\.isLetter) else { return (places, false) }
+        let prefix = "\(words[0]) \(words[1].prefix(5))"
+        let retry = (try? await search.autocomplete(prefix, near: center).results) ?? []
+        return (retry.compactMap(Self.place).filter { place in
+            let name = place.title.lowercased().split(whereSeparator: { $0.isWhitespace })
+            guard name.count >= 2, name[0] == words[0] else { return false }
+            let a = Array(words[1]), b = Array(name[1])
+            if a.count != b.count { return abs(a.count - b.count) == 1 && a.difference(from: b).count == 1 }
+            let indices = a.indices.filter { a[$0] != b[$0] }
+            if indices.count <= 1 { return true }
+            guard indices.count == 2, indices[1] == indices[0] + 1 else { return false }
+            return a[indices[0]] == b[indices[1]] && a[indices[1]] == b[indices[0]]
+        }, false)
     }
 
     private static func place(_ result: AutocompleteResult) -> CarPlace? {

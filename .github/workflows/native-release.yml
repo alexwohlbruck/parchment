@@ -331,8 +331,8 @@ jobs:
         run: |
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
-          # Native SDK 5d2040b5a with moving street uploads and route-aware street tile priority.
-          echo "2d3368a416784f5d4d964b70350ddfecb554e150cb3f3e90597778caf01cf953  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          # Native SDK ca4c7122f with paced landmark placement and route-aware street tile priority.
+          echo "153e68ea2b95881157b44c1484233017c4dc77b7af8cf712d9fd338151d6d037  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android

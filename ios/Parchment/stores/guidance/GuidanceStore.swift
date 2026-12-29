@@ -1025,7 +1025,7 @@ final class GuidanceStore {
     var lanesAhead: LanePlan? {
         guard let next = summary?.next, let distance = summary?.distanceToNext, let puck,
               Lanes.showsAhead(distance: distance, speed: puck.speed) else { return nil }
-        return lanePlans[next.index]
+        return lanePlans[next.index].flatMap { Lanes.actionable($0, next.instruction.kind) }
     }
 
     private static let lanesLookWithin = 800.0

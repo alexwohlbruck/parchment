@@ -105,6 +105,24 @@ public nonisolated enum Lanes {
         }
     }
 
+    /// Choose the best available direction across the entire approach.
+    public static func actionable(_ plan: LanePlan, _ kind: ManeuverKind) -> LanePlan? {
+        let tiers: [[LaneArrow]] = kind == .uturn ? [[.uturn], [.left]] : laneArrowTiers(kind)
+        guard let tier = tiers.first(where: { group in
+            plan.lanes.contains { $0.valid && $0.arrows.contains(where: group.contains) }
+        }) else { return nil }
+        var lanes = plan.lanes
+        for i in lanes.indices {
+            let active = lanes[i].valid && lanes[i].arrows.contains(where: tier.contains)
+            lanes[i].valid = active
+            if !active { lanes[i].recommended = false }
+        }
+        if lanes.allSatisfy(\.valid), lanes.contains(where: \.recommended) {
+            for i in lanes.indices where !lanes[i].recommended { lanes[i].valid = false }
+        }
+        return LanePlan(lanes: lanes)
+    }
+
     /// The arrows of a lane that the best group it shares with the maneuver names.
     public static func arrowsUsed(_ arrows: [LaneArrow], _ kind: ManeuverKind) -> [LaneArrow] {
         guard let tier = laneArrowTiers(kind).first(where: { t in arrows.contains(where: t.contains) }) else { return [] }

@@ -60,6 +60,9 @@ struct GuidanceView: View {
             leave()
         }
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
+        .task(id: parking.approach) {
+            if parking.approach != nil { await parking.find() }
+        }
         .task(id: camera.state) { await follow() }
         .task { await drawVehicle() }
         .task { await watchLanes() }

@@ -190,3 +190,17 @@ class CarGuidanceRegressionTest {
         assertNull(addressRetry("1918"))
     }
 }
+
+class CarProjectionTest {
+    @Test fun tiltedRoadStaysAboveMarkerWithEitherSidePanel() {
+        for (dx in listOf(-260, 0, 260)) {
+            val pads = intArrayOf(maxOf(0, 2 * dx), 30, maxOf(0, -2 * dx), 100)
+            assertEquals(2.0, resselFollowBearing(2.0, 0.0, 720, pads), 0.0)
+            val yaw = Math.toRadians(2.0 - resselFollowBearing(2.0, 55.0, 720, pads))
+            val focal = 360 / kotlin.math.tan(0.6435 / 2)
+            val farX = (800 * dx + focal * 600 * kotlin.math.sin(yaw)) /
+                (800 + 600 * kotlin.math.cos(yaw) * kotlin.math.sin(Math.toRadians(55.0)))
+            assertEquals(dx.toDouble(), farX, 0.001)
+        }
+    }
+}

@@ -36,3 +36,16 @@ fun carSafeArea(width: Int, height: Int, stable: CarArea?, visible: CarArea?): C
     val clear = full.inside(visible) ?: full
     return clear.inside(stable) ?: clear
 }
+
+/**
+ * Ressel pans the target to the clear area's centre, but perspective still
+ * converges at the physical screen centre. Aim the road's vanishing point
+ * directly above the target. Both dimensions use surface pixels.
+ */
+fun resselFollowBearing(course: Double, pitch: Double, height: Int, padding: IntArray): Double {
+    if (height <= 0 || pitch == 0.0 || padding[0] == padding[2]) return course
+    val dx = (padding[0] - padding[2]) * 0.5
+    val focal = height / (2 * kotlin.math.tan(0.6435 / 2)) // Ressel default vertical field of view
+    val offset = kotlin.math.atan2(dx * kotlin.math.sin(Math.toRadians(pitch)), focal)
+    return (course - Math.toDegrees(offset) + 360) % 360
+}

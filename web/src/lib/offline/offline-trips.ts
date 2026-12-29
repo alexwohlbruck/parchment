@@ -12,9 +12,10 @@ import {
   type StreetProfile,
 } from './streets/street-graph'
 import { pathManeuvers, pathPoints, shortestPath, STREET_SPEED, travelTimes, type StreetPath } from './streets/street-router'
+import { pathStructures } from './streets/path-structures'
 import { arrivalAt, departureAt, timetableEnd, type Timetable } from './transit/timetable'
 import { planJourneys, type Journey, type JourneyLeg } from './transit/raptor'
-import type { Coordinate, RouteInstruction } from '@server/types/unified-routing.types'
+import type { Coordinate, RouteInstruction, RouteStructure } from '@server/types/unified-routing.types'
 import type {
   Mode,
   SelectedMode,
@@ -80,6 +81,8 @@ interface StreetLeg {
   distance: number
   duration: number
   instructions: RouteInstruction[]
+  /** Undefined where nothing says which streets are bridges. */
+  structures?: RouteStructure[]
 }
 
 /** A street route between two points, or a straight line where no street reaches them. */
@@ -100,8 +103,9 @@ function streetLeg(graph: StreetGraph | undefined, from: Coordinate, to: Coordin
 function fromPath(graph: StreetGraph, path: StreetPath, from: Coordinate, to: Coordinate, profile: StreetProfile): StreetLeg {
   const inner = pathPoints(graph, path)
   const points: [number, number][] = [[from.lng, from.lat], ...inner, [to.lng, to.lat]]
+  const reach = inner.length ? approxMeters(from.lng, from.lat, inner[0][0], inner[0][1]) : 0
   const snap = inner.length
-    ? approxMeters(from.lng, from.lat, inner[0][0], inner[0][1]) + approxMeters(to.lng, to.lat, inner.at(-1)![0], inner.at(-1)![1])
+    ? reach + approxMeters(to.lng, to.lat, inner.at(-1)![0], inner.at(-1)![1])
     : approxMeters(from.lng, from.lat, to.lng, to.lat)
   const distance = path.distance + snap
   const instructions = pathManeuvers(graph, path, profile).map(
@@ -115,7 +119,7 @@ function fromPath(graph: StreetGraph, path: StreetPath, from: Coordinate, to: Co
       streetName: m.streetName,
     }),
   )
-  return { points, distance, duration: distance / STREET_SPEED[profile], instructions }
+  return { points, distance, duration: distance / STREET_SPEED[profile], instructions, structures: pathStructures(graph, path, reach, distance) }
 }
 
 function streetSegment(leg: StreetLeg, mode: Mode, start: number, from: Coordinate, to: Coordinate): TripSegment {
@@ -131,6 +135,7 @@ function streetSegment(leg: StreetLeg, mode: Mode, start: number, from: Coordina
     distance: leg.distance,
     geometry: leg.points.map(toCoordinate),
     instructions: leg.instructions,
+    ...(leg.structures && { structures: leg.structures }),
   }
 }
 

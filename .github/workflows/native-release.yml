@@ -331,7 +331,7 @@ jobs:
         run: |
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
-          echo "cc48f621fecfe3e710d860b6b3611ea2ac76d8ff4a95313b9eb2152b53de732f  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          echo "f732b627cb25298011fcd277507e228f6c2328d871b28a2926ea5d22c8d90e43  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android
@@ -344,10 +344,11 @@ jobs:
           if [ "$RESSEL" = true ]; then
             ./gradlew :app:testDebugUnitTest --tests 'app.parchment.components.map.engine.Ressel*' \
               -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
-            args=(-Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.resselRelease=true)
+            args=(:wear:bundleRelease -Pparchment.resselWear=true -Pparchment.ressel="$RUNNER_TEMP/ressel.aar" -Pparchment.resselRelease=true)
           fi
           ./gradlew :app:bundleRelease "${args[@]}" -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
           if [ "$RESSEL" = true ]; then
+            unzip -tq wear/build/outputs/bundle/release/wear-release.aab base/lib/arm64-v8a/libressel_ffi.so
             unzip -tq app/build/outputs/bundle/release/app-release.aab base/lib/arm64-v8a/libressel_ffi.so
           fi
 

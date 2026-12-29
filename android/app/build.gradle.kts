@@ -83,6 +83,7 @@ android {
     // The code that draws with Ressel, or its stand-in.
     listOf("debug", "profile", "release", "car").forEach { type ->
         val carried = resselLibrary != null && type in RESSEL_BUILD_TYPES
+        if (carried) sourceSets.getByName(type).kotlin.srcDir("../ressel/java")
         sourceSets.getByName(type).kotlin.srcDir(if (carried) "src/ressel/java" else "src/withoutRessel/java")
     }
     if (resselLibrary != null) sourceSets.getByName("testDebug").kotlin.srcDir("src/testRessel/java")

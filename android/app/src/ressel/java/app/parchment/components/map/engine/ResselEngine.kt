@@ -101,7 +101,7 @@ private object Ressel : OptionalMapEngine {
         SideEffect { host.engine.imagery = scene.imagery }
         host.map?.let { map ->
             ResselSceneEffect(map, scene)
-            ResselPartsEffect(map, scene, network = state.transitNetwork != null)
+            ResselPartsEffect(map, scene, network = state.transitNetwork != null, guiding = state.guidance != null)
             ResselDrawingEffects(map, state)
             ResselDayNightEffect(map, state, scene.dayNight)
             ResselTransitEffects(map, state, PortolanService(container.api).proxyBase, dark = scene.dark)
@@ -123,13 +123,19 @@ private object Ressel : OptionalMapEngine {
     }
 }
 
-private const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
+// The demo's fixed sun, 310° azimuth and 60° elevation, is the theme's own light.
+internal const val RESSEL_LIGHT = "null"
+internal const val TERRAIN_ROOT = "https://tiles.mapterhorn.com"
 
 private val MapScene.dark get() = style?.flavor == "dark"
 
 @Composable
 private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
     val language = LocalConfiguration.current.locales[0].language
+    LaunchedEffect(map) {
+        map.setLight(RESSEL_LIGHT)
+        map.setSeasons("false")
+    }
     LaunchedEffect(map, language) { map.setLanguage("$language,local") }
     LaunchedEffect(map, scene.imagery) { map.setGround(groundJson(scene.imagery)) }
     LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.setTheme(it.mapStyle, scene.dark) } }
@@ -139,8 +145,8 @@ private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
 
 /** The parts of the map the settings switch; while the transit [network] draws the stops, the map's own stand down. */
 @Composable
-private fun ResselPartsEffect(map: ResselMap, scene: MapScene, network: Boolean) {
-    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, network)
+private fun ResselPartsEffect(map: ResselMap, scene: MapScene, network: Boolean, guiding: Boolean) {
+    val parts = partsJson(scene.labels, scene.buildings3d, scene.objects3d, network, guiding)
     LaunchedEffect(map, parts) { map.showParts(parts) }
 }
 

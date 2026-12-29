@@ -155,6 +155,15 @@ class ResselJsonTest {
     }
 
     @Test
+    fun `guidance keeps the web road labels and suppresses place clutter`() {
+        val parts = Json.parseToJsonElement(partsJson(LabelSettings(), true, true, false, guiding = true)).jsonObject
+        val names = parts.getValue("names").jsonObject
+        assertEquals("true", names["roads"].toString())
+        for (key in listOf("shops", "transport", "airports")) assertEquals("false", names[key].toString())
+        for (key in listOf("trees", "landmarks", "facades")) assertEquals("true", parts[key].toString())
+    }
+
+    @Test
     fun `fades the night as the map comes near`() {
         assertEquals(listOf(10, 9, 8, 7, 4, 0, 0), listOf(-1.0, 2.0, 4.0, 6.0, 7.2, 9.0, 15.0).map(::nightStep))
     }

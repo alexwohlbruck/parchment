@@ -129,27 +129,7 @@ internal class MapOverlays(private val style: Style, private val pixelRatio: Flo
     private fun line(points: List<Point>): FeatureCollection =
         FeatureCollection.fromFeatures(if (points.size < 2) emptyList() else listOf(Feature.fromGeometry(LineString.fromLngLats(points))))
 
-    /** A pin: [icon] on a disc in [disc], ringed in white; or [picture] in the ring for a friend. */
-    fun pinBitmap(disc: Color, glyph: Color, icon: Painter?, picture: Bitmap?): Bitmap = draw(PIN_DP + 2 * RING_DP) { side ->
-        val centre = Offset(side / 2, side / 2)
-        val radius = PIN_DP / 2f
-        drawCircle(Color.White, radius + RING_DP, centre)
-        if (picture != null) {
-            val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(centre, radius)) }
-            clipPath(clip) {
-                val side = (2 * radius).roundToInt()
-                drawImage(picture.asImageBitmap(), dstOffset = IntOffset((centre.x - radius).roundToInt(), (centre.y - radius).roundToInt()), dstSize = IntSize(side, side))
-            }
-        } else {
-            drawCircle(disc, radius, centre)
-            val glyphSize = radius * 1.2f
-            if (icon != null) translate(centre.x - glyphSize / 2, centre.y - glyphSize / 2) {
-                with(icon) { draw(Size(glyphSize, glyphSize), colorFilter = ColorFilter.tint(glyph)) }
-            }
-        }
-    }
-
-    private fun coneBitmap(accent: Color): Bitmap = draw(2f * CONE_DP) { side ->
+    private fun coneBitmap(accent: Color): Bitmap = draw(pixelRatio, 2f * CONE_DP) { side ->
         val centre = Offset(side / 2, side / 2)
         drawArc(
             Brush.radialGradient(listOf(accent.copy(alpha = CONE_ALPHA), accent.copy(alpha = 0f)), center = centre, radius = CONE_DP.toFloat()),
@@ -158,17 +138,38 @@ internal class MapOverlays(private val style: Style, private val pixelRatio: Flo
         )
     }
 
-    /** A bitmap [points] wide at the map's pixel ratio; [block] draws in points across a side of that many. */
-    private fun draw(points: Float, block: DrawScope.(side: Float) -> Unit): Bitmap {
-        val px = (points * pixelRatio).roundToInt()
-        val image = ImageBitmap(px, px)
-        CanvasDrawScope().draw(Density(pixelRatio), LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat())) {
-            scale(pixelRatio, pixelRatio, pivot = Offset.Zero) { block(points) }
-        }
-        return image.asAndroidBitmap().apply { density = (DisplayMetrics.DENSITY_DEFAULT * pixelRatio).roundToInt() }
-    }
-
     companion object {
+        /** A pin: [icon] on a disc in [disc], ringed in white; or [picture] in the ring for a friend. */
+        fun pinBitmap(pixelRatio: Float, disc: Color, glyph: Color, icon: Painter?, picture: Bitmap?): Bitmap = draw(pixelRatio, PIN_DP + 2 * RING_DP) { side ->
+            val centre = Offset(side / 2, side / 2)
+            val radius = PIN_DP / 2f
+            drawCircle(Color.White, radius + RING_DP, centre)
+            if (picture != null) {
+                val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(centre, radius)) }
+                clipPath(clip) {
+                    val side = (2 * radius).roundToInt()
+                    drawImage(picture.asImageBitmap(), dstOffset = IntOffset((centre.x - radius).roundToInt(), (centre.y - radius).roundToInt()), dstSize = IntSize(side, side))
+                }
+            } else {
+                drawCircle(disc, radius, centre)
+                val glyphSize = radius * 1.2f
+                if (icon != null) translate(centre.x - glyphSize / 2, centre.y - glyphSize / 2) {
+                    with(icon) { draw(Size(glyphSize, glyphSize), colorFilter = ColorFilter.tint(glyph)) }
+                }
+            }
+        }
+
+        /** A bitmap [points] wide at the map's pixel ratio; [block] draws in points across a side of that many. */
+        private fun draw(pixelRatio: Float, points: Float, block: DrawScope.(side: Float) -> Unit): Bitmap {
+            val px = (points * pixelRatio).roundToInt()
+            val image = ImageBitmap(px, px)
+            CanvasDrawScope().draw(Density(pixelRatio), LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat())) {
+                scale(pixelRatio, pixelRatio, pivot = Offset.Zero) { block(points) }
+            }
+            return image.asAndroidBitmap().apply { density = (DisplayMetrics.DENSITY_DEFAULT * pixelRatio).roundToInt() }
+        }
+
+
         const val PINS = "watch-pins"
         const val ID = "id"
         private const val ROUTE = "watch-route"

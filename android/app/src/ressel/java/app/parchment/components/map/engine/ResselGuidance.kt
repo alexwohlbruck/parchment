@@ -103,7 +103,7 @@ internal fun guidanceJson(route: NavRoute): String = buildJsonObject {
 internal fun PuckState.ridesLine(hasLine: Boolean) = hasLine && snapped && !loose
 
 /** Move the existing marker every frame. Reconfigure it only when the choice or fix quality changes. */
-private class Traveller(private val map: ResselMap) {
+internal class Traveller(private val map: ResselMap) {
     var hasLine = false
     private var current: VehicleChoice? = null
     private var estimated = false

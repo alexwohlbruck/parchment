@@ -30,6 +30,10 @@ class MapCameraState(initial: WorldCamera, following: Boolean) {
     var credits by mutableStateOf(emptyList<String>())
         internal set
 
+    internal var nativeMove: ((WorldCamera, Int) -> Unit)? = null
+    internal var nativeZoom: ((Double, Int) -> Unit)? = null
+    internal fun settled(at: WorldCamera) { camera = at }
+
     internal var map: MapLibreMap? = null
         set(value) {
             field = value
@@ -44,6 +48,7 @@ class MapCameraState(initial: WorldCamera, following: Boolean) {
     /** Moves to [to], gliding over [durationMs]; zero jumps there. */
     fun moveTo(to: WorldCamera, durationMs: Int = 0) {
         val target = to.clamped(ZoomRange.DEFAULT)
+        nativeMove?.let { return it(target, durationMs) }
         val map = map ?: return run { camera = target }
         val update = CameraUpdateFactory.newCameraPosition(target.toPosition())
         if (durationMs == 0) map.moveCamera(update) else map.easeCamera(update, durationMs)
@@ -68,6 +73,7 @@ class MapCameraState(initial: WorldCamera, following: Boolean) {
 
     /** Zooms to [zoom] about the centre. */
     fun zoomTo(zoom: Double, durationMs: Int = 0) {
+        nativeZoom?.let { return it(zoom.coerceIn(ZoomRange.DEFAULT.min, ZoomRange.DEFAULT.max), durationMs) }
         val map = map ?: return
         val update = CameraUpdateFactory.zoomTo(zoom.coerceIn(ZoomRange.DEFAULT.min, ZoomRange.DEFAULT.max) - ENGINE_ZOOM_OFFSET)
         if (durationMs == 0) map.moveCamera(update) else map.easeCamera(update, durationMs)

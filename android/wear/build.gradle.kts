@@ -6,7 +6,15 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val resselLibrary = providers.gradleProperty("parchment.ressel").orNull?.let(::file)
+val resselWear = providers.gradleProperty("parchment.resselWear").orNull == "true"
+if (resselWear) require(resselLibrary?.isFile == true) { "Wear Ressel requires a local AAR" }
+
 android {
+    sourceSets.getByName("main").kotlin.apply {
+        if (resselWear) srcDir("../ressel/java")
+        srcDir(if (resselWear) "src/ressel/java" else "src/withoutRessel/java")
+    }
     namespace = "app.parchment.wear"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
@@ -95,6 +103,7 @@ androidComponents {
 }
 
 dependencies {
+    if (resselWear) implementation(files(requireNotNull(resselLibrary)))
     implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -160,7 +160,7 @@ private val ROAD_NAMES = listOf("roads", "routes")
 private val POI_NAMES = listOf("food", "shops", "culture", "health", "outdoors", "education", "lodging", "civic", "other")
 
 /** What of the map shows, in the groups the web's `ressel-strategy.ts` switches. */
-internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boolean, network: Boolean): String = buildJsonObject {
+internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boolean, network: Boolean, guiding: Boolean = false): String = buildJsonObject {
     put("buildings", buildings)
     put("facades", buildings)
     put("landmarks", buildings)
@@ -168,8 +168,8 @@ internal fun partsJson(labels: LabelSettings, buildings: Boolean, objects: Boole
     putJsonObject("names") {
         PLACE_NAMES.forEach { put(it, labels.placeLabels) }
         ROAD_NAMES.forEach { put(it, labels.roadLabels) }
-        POI_NAMES.forEach { put(it, labels.poi) }
-        put("airports", labels.transit)
-        put("transport", labels.transit && !network)
+        POI_NAMES.forEach { put(it, labels.poi && !guiding) }
+        put("airports", labels.transit && !guiding)
+        put("transport", labels.transit && !network && !guiding)
     }
 }.toString()

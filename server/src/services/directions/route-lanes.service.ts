@@ -1,5 +1,6 @@
 import { routingService } from './routing.service'
 import { applyLanes, drivingSideFor, lanesProfile, lanesRequest, segmentCountry, type LanedSegment } from '../../lib/directions/route-lanes'
+import { oppositeRequest, withDividerLine } from '../../lib/directions/lane-divider'
 import { logWarn } from '../../lib/logger'
 
 /**
@@ -17,7 +18,21 @@ export async function attachLanes(segments: LanedSegment[], getLanes = routingSe
         if (!request) return
         try {
           const lanes = await getLanes(request)
-          if (lanes) applyLanes(segment, lanes)
+          if (!lanes) return
+          applyLanes(segment, lanes)
+          const reverse = oppositeRequest(request, lanes)
+          if (!reverse || !segment.laneGeometry) return
+          // This optional display detail must never hold up a reroute on a slow provider.
+          let timer: ReturnType<typeof setTimeout> | undefined
+          try {
+            const opposite = await Promise.race([
+              getLanes(reverse),
+              new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 180) }),
+            ])
+            if (opposite) segment.laneGeometry = withDividerLine(segment.laneGeometry, lanes, opposite)
+          } finally {
+            clearTimeout(timer)
+          }
         } catch (error) {
           logWarn(`Lane geometry failed: ${error instanceof Error ? error.message : error}`)
         }

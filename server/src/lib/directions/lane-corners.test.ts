@@ -16,9 +16,9 @@ const lanes: RouteLanes = {
 
 function verify(line: LaneGeometry, original: LaneGeometry) {
   expect(line.coordinates[0]).toEqual(original.coordinates[0])
-  expect(line.coordinates.at(-1)).toEqual(original.coordinates.at(-1))
+  expect(line.coordinates.at(-1)).toEqual(original.coordinates.at(-1)!)
   expect(line.measures.length).toBe(line.coordinates.length)
-  expect(line.measures.at(-1)).toBe(original.measures.at(-1))
+  expect(line.measures.at(-1)).toBe(original.measures.at(-1)!)
   for (let i = 1; i < line.measures.length; i++) expect(line.measures[i]).toBeGreaterThan(line.measures[i - 1])
   return line.coordinates.map(([x, y]) => [x / deg, y / deg])
 }
@@ -56,7 +56,7 @@ test('Baldwin to the greenway keeps the path bend beyond a short displaced arc',
   const line = display([[0, 0, 0], [17, 0, 17], [20, 1, 19], [21, 2, 19], [21.8, 2, 20], [25, 5, 20], [27, 7, 20], [47, 7, 40]])
   const fixed = repairLaneCorners(route, lanes, line, true)
   expect(fixed).not.toBe(line)
-  expect(fixed.coordinates.at(-2)).toEqual(line.coordinates.at(-2))
+  expect(fixed.coordinates.at(-2)).toEqual(line.coordinates.at(-2)!)
 })
 
 test('leaves actual reversals, ordinary corners, and unmapped joins alone', () => {

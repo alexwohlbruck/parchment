@@ -23,15 +23,17 @@ struct ResselScene: Equatable {
         for name in ["food", "shops", "culture", "health", "outdoors", "education", "lodging", "civic", "other"] {
             names[name] = settings.poiLabels && !guiding
         }
-        parts = ResselDrawing.json(["buildings": buildings, "facades": buildings, "landmarks": buildings,
+        parts = ResselDrawing.json(["landCover": true, "borders": true, "shading": true, "sky": true, "stars": true,
+                                    "buildings": buildings, "facades": buildings, "landmarks": buildings,
                                     "trees": settings.objects3d && !PowerStore.shared.saving, "names": names] as [String: Any])
     }
 
     func apply(to map: ResselMap, replacing old: Self?) {
+        if old == nil { map.paceRoads() }
         if theme != old?.theme || dark != old?.dark {
             map.setTheme(theme: theme, dark: dark)
-            // The demo uses the theme's sun and summer foliage.
-            map.setLight(light: "null")
+            // The live demo uses a fixed sun and summer foliage.
+            map.setSun(azimuth: 310, elevation: 60)
             map.setSeasons(seasons: "false")
         }
         if terrain != old?.terrain { map.setTerrain(on: terrain) }

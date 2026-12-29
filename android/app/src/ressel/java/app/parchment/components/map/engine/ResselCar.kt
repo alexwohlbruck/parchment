@@ -56,6 +56,7 @@ private class ResselCar(context: Context, private val container: AppContainer, c
         view.whenOpen {
             if (closed) return@whenOpen
             traveller = Traveller(it)
+            it.paceRoads()
             it.setLanguage("${Locale.getDefault().language},local")
             it.show(true)
             ready()

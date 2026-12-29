@@ -8,7 +8,7 @@ import kotlinx.serialization.json.putJsonObject
 /** The web demo's theme sun (310° azimuth, 60° elevation) and summer foliage. */
 internal fun ResselMap.demoTheme(theme: String, dark: Boolean) {
     setTheme(theme, dark)
-    setLight("null")
+    setSun(310.0, 60.0)
     setSeasons("false")
 }
 
@@ -23,6 +23,11 @@ private val POI_NAMES = listOf("food", "shops", "culture", "health", "outdoors",
 /** What of the map shows, in the groups the web's `ressel-strategy.ts` switches. */
 internal fun sceneParts(buildings: Boolean, objects: Boolean, placeLabels: Boolean, roadLabels: Boolean,
                         poi: Boolean, transit: Boolean, network: Boolean, guiding: Boolean): String = buildJsonObject {
+    put("landCover", true)
+    put("borders", true)
+    put("shading", true)
+    put("sky", true)
+    put("stars", true)
     put("buildings", buildings)
     put("facades", buildings)
     put("landmarks", buildings)

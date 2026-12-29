@@ -103,6 +103,7 @@ internal fun WatchRessel(
             view.whenOpen { engine ->
                 map = engine
                 engine.show(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+                engine.paceRoads()
                 engine.setLanguage("${java.util.Locale.getDefault().language},local")
                 engine.setPace(30.0, Double.NaN, Double.NaN, Double.NaN, Double.NaN)
                 state.nativeMove = { camera, ms ->

@@ -155,6 +155,15 @@ class ResselJsonTest {
     }
 
     @Test
+    fun `demo scenery stays visible and road detail remains automatic`() {
+        val parts = Json.parseToJsonElement(partsJson(LabelSettings(), true, true, false)).jsonObject
+        for (key in listOf("sky", "stars", "landCover", "borders", "shading", "buildings", "facades", "landmarks", "trees")) {
+            assertEquals(key, "true", parts[key].toString())
+        }
+        assertEquals(null, parts["roads"])
+    }
+
+    @Test
     fun `guidance keeps the web road labels and suppresses place clutter`() {
         val parts = Json.parseToJsonElement(partsJson(LabelSettings(), true, true, false, guiding = true)).jsonObject
         val names = parts.getValue("names").jsonObject

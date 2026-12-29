@@ -132,6 +132,7 @@ private val MapScene.dark get() = style?.flavor == "dark"
 @Composable
 private fun ResselSceneEffect(map: ResselMap, scene: MapScene) {
     val language = LocalConfiguration.current.locales[0].language
+    LaunchedEffect(map) { map.paceRoads() }
     LaunchedEffect(map, language) { map.setLanguage("$language,local") }
     LaunchedEffect(map, scene.imagery) { map.setGround(groundJson(scene.imagery)) }
     LaunchedEffect(map, scene.style?.mapStyle, scene.dark, scene.imagery) { scene.style?.let { map.demoTheme(it.mapStyle, scene.dark) } }

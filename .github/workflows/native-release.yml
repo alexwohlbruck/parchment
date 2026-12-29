@@ -331,7 +331,8 @@ jobs:
         run: |
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
-          echo "f732b627cb25298011fcd277507e228f6c2328d871b28a2926ea5d22c8d90e43  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          # Native SDK 238df02db with viewer streets, materials and touch animation timing (0142fd94).
+          echo "d91a40ff6226266061a30974659a0c7be769402f642c33aa5a75c14480b33a45  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android

@@ -33,6 +33,8 @@ xcodebuild -project Parchment.xcodeproj -scheme Parchment -destination 'platform
   -derivedDataPath build/DerivedData-mac CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
 ```
 
+Pull requests run simulator tests on the standard `macos-26` image. Set the repository variable `IOS_TEST_RUNNER` to `xcode-27` to exercise the release toolchain. The release workflow pins its own runner and Xcode version independently.
+
 Run the unit tests with `xcodebuild test -project Parchment.xcodeproj -scheme Parchment -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ParchmentTests`, or ⌘U in Xcode. SwiftUI menus can't be opened from code, so the account menu screenshot comes from a UI test: add `-only-testing:ParchmentUITests` and set `TEST_RUNNER_SCREENSHOT_PATH=/tmp/light-account-menu.png`.
 
 Debug builds talk to `http://localhost:5000` by default and release builds to `https://api.parchment.app`. Switch servers on the sign-in screen. Each server keeps its own session in the Keychain.

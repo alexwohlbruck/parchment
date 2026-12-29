@@ -98,6 +98,45 @@ class NavRouteTest {
     }
 
     /** cityDrive drawn 2 m to the right of its centreline, as barrelman would put it in a lane. */
+    @Test fun laneJoinDoesNotAnnounceTwoTurnsOrMoveTheRealTurn() {
+        val path = polyline(0.0 to 60.0, 90.0 to 3.5, 0.0 to 50.0, 270.0 to 60.0)
+        val cues = listOf(
+            instruction("start", path.first(), 60.0, 6.0, streetName = "Main"),
+            instruction("turn", path[6], 3.5, 1.0, "right", "Main"),
+            instruction("turn", path[7], 50.0, 5.0, "left", "Main"),
+            instruction("turn", path[12], 60.0, 6.0, "left", "Main"),
+            instruction("destination", path.last())
+        )
+        val input = NavSegmentInput(mode = "driving", geometry = path, instructions = cues)
+        val route = buildNavRoute(listOf(input))
+        assertEquals(listOf(0, 1, 2), route.steps.map { it.index })
+        assertEquals(113.5, route.steps.first().instruction.distance, 0.01)
+        assertEquals(12.0, route.steps.first().instruction.duration, 0.01)
+        assertEquals(cues[3], route.steps[1].instruction)
+        assertEquals(path[6], route.points[6])
+        assertTrue(distanceMeters(path[6], drawnLine(route).points[6]) > 1)
+        assertEquals(path[12], drawnLine(route).points[12])
+        assertEquals(route.length, drawnLine(route).length, 0.0)
+        for (real in listOf(cues[1].copy(type = "fork"), cues[1].copy(destination = "I 277"),
+            cues[1].copy(streetName = "Cross Street"), cues[1].copy(exitRef = "6A"))) {
+            val protected = input.copy(instructions = listOf(cues.first(), real, cues.last()))
+            assertEquals(real, buildNavRoute(listOf(protected)).steps[1].instruction)
+        }
+        val choice = input.copy(lanePlan = listOf(InstructionLanePlan(1, listOf(Lane(listOf("right"), true, true)))))
+        assertNotNull(buildNavRoute(listOf(choice)).steps[1].lanePlan)
+    }
+
+    @Test fun repeatedLaneMeasuresCannotMakeAHookInTheDrawnLine() {
+        val path = polyline(0.0 to 100.0)
+        val lane = path.toMutableList().apply { add(6, projectLatLng(path[5], 3.0, 90.0, 1.0)) }
+        val measures = path.indices.map { it * 10.0 }.toMutableList().apply { add(6, 50.0) }
+        val route = buildNavRoute(listOf(NavSegmentInput(mode = "driving", geometry = path,
+            laneGeometry = LaneGeometry(lane, measures))))
+        assertTrue(drawnLine(route).points.all { kotlin.math.abs(it.lng - path.first().lng) < 1e-6 })
+        assertEquals(path.first(), drawnLine(route).points.first())
+        assertEquals(path.last(), drawnLine(route).points.last())
+    }
+
     private fun lanedDrive(): NavSegmentInput {
         val drive = cityDrive()
         val centre = buildNavRoute(listOf(drive))

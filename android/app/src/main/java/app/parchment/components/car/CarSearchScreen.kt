@@ -7,6 +7,7 @@ import androidx.car.app.model.Action
 import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.SearchTemplate
 import androidx.car.app.model.Template
@@ -70,9 +71,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
                     if (entry.kind == RecentSearchKind.ASK || entry.query.equals(term, true)) continue
                     rows += Row.Builder().setTitle(carTitle(entry.query)).setImage(carIcon(carContext, R.drawable.ic_history))
                         .setOnClickListener {
-                            val category = app.parchment.lib.place.COMMON_CATEGORIES.firstOrNull { it.id == entry.categoryId }
-                            if (category != null) screenManager.push(CarCategoryScreen(carContext, session, category))
-                            else search(entry.query, submitted = true)
+                            search(entry.query, submitted = true, recent = entry)
                         }.build()
                 }
             }
@@ -101,7 +100,7 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
     private val limit get() = carContext.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
 
     /** Typing waits for a pause and autocompletes; submitting runs the full search and opens the place it clearly means. */
-    private fun search(text: String, submitted: Boolean) {
+    private fun search(text: String, submitted: Boolean, recent: RecentSearchEntry? = null) {
         if (!submitted && text == query) return
         query = text
         searching?.cancel()
@@ -109,11 +108,20 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
         loading = text.isNotBlank()
         invalidate()
         if (!loading) return
-        if (submitted) container.recentsStore.recordCommitted(RecentSearchEntry(text.trim(), System.currentTimeMillis()))
+        if (submitted) container.recentsStore.recordCommitted(
+            recent?.copy(at = System.currentTimeMillis()) ?: RecentSearchEntry(text.trim(), System.currentTimeMillis())
+        )
         searching = lifecycleScope.launch {
             if (!submitted) delay(DEBOUNCE_MS)
             val found = try {
-                container.carPlanner.search(text, searchCenter(session), submitted)
+                val center = searchCenter(session)
+                val category = recent?.categoryId
+                val brand = recent?.brandKey
+                when {
+                    category != null -> container.carPlanner.nearby(category, center)
+                    brand != null -> container.carPlanner.brand(brand, recent?.brandName, center)
+                    else -> container.carPlanner.search(text, center, submitted)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -132,6 +140,54 @@ class CarSearchScreen(carContext: CarContext, private val session: CarMainSessio
 
     private companion object {
         const val DEBOUNCE_MS = 150L
+    }
+}
+
+/** Manage the same places and queries shown in Search, leaving private conversations alone. */
+class CarHistoryScreen(carContext: CarContext, session: CarMainSession) : Screen(carContext) {
+    private val store = session.container.recentsStore
+    private val t = session.container.strings
+
+    init {
+        lifecycleScope.launch {
+            combine(store.places.entries, store.searches.entries) { _, _ -> Unit }.collect { invalidate() }
+        }
+    }
+
+    override fun onGetTemplate(): Template {
+        val recent = mergeRecentItems(store.places.entries.value, store.searches.entries.value).filter {
+            when (it) {
+                is RecentItem.SearchItem -> it.entry.kind != RecentSearchKind.ASK
+                is RecentItem.PlaceItem -> carRecents(listOf(it.entry)).isNotEmpty()
+            }
+        }
+        val header = Header.Builder().setStartHeaderAction(Action.BACK).setTitle(t.t("general.recents"))
+        if (recent.isNotEmpty()) {
+            header.addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_delete))
+                .setOnClickListener { confirm(t.t("recents.clear"), recent.map { it.identity }) }.build())
+        }
+        val list = ItemList.Builder().setNoItemsMessage(t.t("recents.empty"))
+        for (item in recent.take(carContext.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST))) {
+            val title = when (item) {
+                is RecentItem.SearchItem -> item.entry.query
+                is RecentItem.PlaceItem -> item.entry.title
+            }
+            list.addItem(Row.Builder().setTitle(carTitle(title)).addText(t.t("recents.remove"))
+                .setOnClickListener { confirm(title, listOf(item.identity)) }.build())
+        }
+        return ListTemplate.Builder().setHeader(header.build()).setSingleList(list.build()).build()
+    }
+
+    private fun confirm(title: String, ids: List<String>) {
+        screenManager.push(object : Screen(carContext) {
+            override fun onGetTemplate(): Template = MessageTemplate.Builder(title)
+                .setHeader(Header.Builder().setStartHeaderAction(Action.BACK).build())
+                .addAction(Action.Builder().setTitle(t.t(if (ids.size == 1) "recents.remove" else "recents.clear"))
+                    .setOnClickListener {
+                        ids.forEach(store::forget)
+                        screenManager.pop()
+                    }.build()).build()
+        })
     }
 }
 

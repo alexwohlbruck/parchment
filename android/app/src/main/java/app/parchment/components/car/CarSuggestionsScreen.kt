@@ -57,6 +57,10 @@ class CarSuggestionsScreen(carContext: CarContext, private val session: CarMainS
             .map { CarCollection(it.id, container.collectionsStore.displayName(it)) }
         val sections = carPlacesSections(open, frequents, recents, collections)
         val header = Header.Builder().setStartHeaderAction(Action.BACK).setTitle(t.t("general.search"))
+            .addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_history))
+                .setOnClickListener {
+                    screenManager.push(CarHistoryScreen(carContext, session))
+                }.build())
             .addEndHeaderAction(Action.Builder().setIcon(carIcon(carContext, R.drawable.ic_search)).setOnClickListener {
                 screenManager.push(CarSearchScreen(carContext, session, null))
             }.build()).build()

@@ -106,6 +106,13 @@ class CarPlanner(private val context: Context, private val container: AppContain
         CarSearchResults(failed = true)
     }
 
+    suspend fun brand(key: String, name: String?, center: Coordinates): CarSearchResults {
+        val request = app.parchment.services.search.BrandSearchBody(
+            brandKey = key, brandName = name, lat = center.lat, lng = center.lng, maxResults = NEARBY_MAX_RESULTS
+        )
+        return CarSearchResults(container.searchService.searchByBrand(request).results.mapNotNull(::carPlace))
+    }
+
     private suspend fun savedAreas(query: String, center: Coordinates): CarSearchResults {
         val found = container.searchService.searchLocally(query, center, emptyList(), container.recentsStore.places.entries.value)
         return CarSearchResults(found.mapNotNull(::carPlace), savedAreas = true)

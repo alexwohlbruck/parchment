@@ -183,7 +183,10 @@ class NavRoute(
     val drivingSide: DrivingSide,
     /** The route drawn in its lanes, where any segment has them and every driven one does; `cumulative` is route distance. */
     val laneLine: MeasuredLine?,
-) : MeasuredLine, RouteEdges
+) : MeasuredLine, RouteEdges {
+    val displayLine: MeasuredLine by lazy { smoothDriveLine(laneLine ?: this, segments) }
+    val displayProgress: ((Double) -> Double)? by lazy { displayLine.takeUnless { it === this }?.let(::drawnProgress) }
+}
 
 private data class LanePoint(val p: Coordinates, val s: Double)
 
@@ -278,7 +281,7 @@ fun buildNavRoute(inputs: List<NavSegmentInput>): NavRoute {
         cumulative = cumulative,
         length = offset,
         segments = segments,
-        steps = stationSteps(rampSteps(walkingSteps(steps, line), line), line),
+        steps = stationSteps(rampSteps(walkingSteps(drivingSteps(steps, measured, segments), line), line), line),
         edges = sortedEdges,
         hazards = hazards.sortedBy { it.startDistance },
         drivingSide = inputs.firstNotNullOfOrNull { it.drivingSide } ?: DrivingSide.Right,

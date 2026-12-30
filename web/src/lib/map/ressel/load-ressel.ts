@@ -37,7 +37,7 @@ async function lookup(): Promise<ServedModule | undefined> {
   try {
     const { data } = await api.get<ServedModule>('/engines/ressel', { silent: true })
     // A user-selected API must not be able to import code from a different origin.
-    if (!/^\/engines\/ressel\/[\w.-]+\/[\w.-]+\/ressel\.mjs$/.test(data.path)) return undefined
+    if (!/^\/engines\/ressel\/[\w-]+(?:\.[\w-]+)*\/[\w-]+(?:\.[\w-]+)*\/ressel\.mjs$/.test(data.path)) return undefined
     resselOffered.value = true
     return data
   } catch (error) {

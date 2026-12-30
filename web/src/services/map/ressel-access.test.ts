@@ -41,6 +41,13 @@ describe('useResselAccess', () => {
     expect(get).toHaveBeenCalledTimes(1)
   })
 
+  it.each(['https://other.example/ressel.mjs', '/engines/ressel/public/../ressel.mjs'])(
+    'rejects a module outside the published namespace (%s)', async path => {
+      get.mockResolvedValue({ data: { path } })
+      await expect(loadRessel()).rejects.toThrow('No Ressel module')
+    },
+  )
+
   it.each([403, 404])('is not offered when the server answers %i', async status => {
     refuse(status)
     const { canUse, engine } = access()

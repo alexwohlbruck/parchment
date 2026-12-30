@@ -98,5 +98,6 @@ export async function resselModuleFile(build: string, path: string, publishedOnl
     if (!entry || entry.isSymbolicLink()) return null
   }
   const body = await readOrNull(file)
-  return body && { body, type: typeOf(path) }
+  const type = typeOf(path)
+  return body && type ? { body, type } : null
 }

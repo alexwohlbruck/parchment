@@ -45,7 +45,8 @@ struct WatchLanesTests {
         let exit = try #require(Lanes.actionable(plan, .keepRight))
         #expect(exit.lanes.map(\.valid) == [false, false, false, true])
         #expect(Lanes.actionable(plan, .left) == nil)
-        #expect(!LaneGlyph.laneStrokes(plan.lanes[1], .right).contains(where: \.lit))
+        let hasLitStroke = LaneGlyph.laneStrokes(plan.lanes[1], .right).contains(where: \.lit)
+        #expect(!hasLitStroke)
     }
 
     @Test func lanesShowOnceTheTurnIsCloseEnough() throws {

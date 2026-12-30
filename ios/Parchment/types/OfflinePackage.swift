@@ -113,6 +113,7 @@ nonisolated struct StreetsPackage: Decodable, Sendable {
     var profile: String?
     /// Flat records of `StreetFlags.restrictionStride`: from edge, to edge, kind (0 no, 1 only).
     var restrictions: [Int] = []
+    var structures: [JSONValue]?
 
     init(version: Int, bounds: [Double], nodes: [Int], edges: [Int], shapes: [Int], names: [String], profile: String? = nil,
          restrictions: [Int] = []) {
@@ -126,7 +127,7 @@ nonisolated struct StreetsPackage: Decodable, Sendable {
         self.restrictions = restrictions
     }
 
-    private enum CodingKeys: String, CodingKey { case version, bounds, nodes, edges, shapes, names, profile, restrictions }
+    private enum CodingKeys: String, CodingKey { case version, bounds, nodes, edges, shapes, names, profile, restrictions, structures }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -135,6 +136,7 @@ nonisolated struct StreetsPackage: Decodable, Sendable {
                   shapes: try c.decode([Int].self, forKey: .shapes), names: try c.decode([String].self, forKey: .names),
                   profile: try c.decodeIfPresent(String.self, forKey: .profile),
                   restrictions: try c.decodeIfPresent([Int].self, forKey: .restrictions) ?? [])
+        structures = try c.decodeIfPresent([JSONValue].self, forKey: .structures)
     }
 }
 

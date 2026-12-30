@@ -2,6 +2,7 @@ package app.parchment.lib.guidance
 
 import app.parchment.lib.directions.instruction
 import app.parchment.lib.i18n.Translate
+import app.parchment.lib.offline.streets.traversed
 import app.parchment.lib.offline.streets.LocalRerouteRequest
 import app.parchment.lib.offline.streets.LocalReroute
 import app.parchment.lib.offline.streets.StreetRouter.Maneuver
@@ -63,6 +64,13 @@ fun localReroutePatch(local: LocalReroute, request: LocalRerouteRequest, segment
         put("geometry", JsonArray(local.points.map { point(it) }))
         put("instructions", JsonArray(steps))
         put("edgeSegments", JsonArray(rejoinS?.let { keptEdges(segment, request, it, local.distance) }.orEmpty()))
+        val prior = segment.raw["structures"] as? JsonArray
+        if (local.structures != null || (rejoinS != null && prior != null)) {
+            val tail = if (rejoinS == null) emptyList() else prior.orEmpty().filterIsInstance<JsonObject>().mapNotNull {
+                it.traversed(rejoinS - request.segmentStart, request.toS - request.segmentStart, local.distance)
+            }
+            put("structures", JsonArray(local.structures.orEmpty() + tail))
+        }
         put("hazards", JsonArray(emptyList()))
     }
 }

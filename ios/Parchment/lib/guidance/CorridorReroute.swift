@@ -47,7 +47,7 @@ nonisolated enum CorridorReroute {
         }
         steps += kept.map { .object($0.instruction) }
 
-        return [
+        var patch: [String: JSONValue] = [
             "mode": .string("driving"),
             "duration": .number(local.seconds + remaining),
             "distance": .number(local.distance + (rejoinS.map { request.toS - $0 } ?? 0)),
@@ -56,6 +56,14 @@ nonisolated enum CorridorReroute {
             "edgeSegments": .array(rejoinS.map { keptEdges(segment, request: request, rejoinS: $0, localDistance: local.distance) } ?? []),
             "hazards": .array([]),
         ]
+        var structures = local.structures
+        if let rejoinS, let prior = segment.raw["structures"]?.arrayValue {
+            let tail = prior.compactMap { StreetGraph.traversed($0, from: rejoinS - request.segmentStart,
+                                                                 until: request.toS - request.segmentStart, offset: local.distance) }
+            structures = (structures ?? []) + tail
+        }
+        if let structures { patch["structures"] = .array(structures) }
+        return patch
     }
 
     /// The old route's edges past the rejoin, so its speed limits and tunnels stay known without a connection.

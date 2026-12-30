@@ -59,9 +59,9 @@ final class ResselVehicle {
             map.hidePlace()
             map.readyVehicleModel(model: 1, name: pose.model.rawValue)
             map.setVehicle(vehicle: 1, model: 1, paint: ResselDrawing.number(pose.color), lon: at.lng, lat: at.lat,
-                           heading: pose.bearing, route: -1, along: 0)
+                           heading: pose.bearing, route: pose.routeMeasure != nil ? 2 : -1, along: pose.routeMeasure ?? 0)
         } else {
-            map.moveVehicle(vehicle: 1, lon: at.lng, lat: at.lat, heading: pose.bearing, route: -1, along: 0)
+            map.moveVehicle(vehicle: 1, lon: at.lng, lat: at.lat, heading: pose.bearing, route: pose.routeMeasure != nil ? 2 : -1, along: pose.routeMeasure ?? 0)
         }
     }
 }

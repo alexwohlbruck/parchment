@@ -24,6 +24,7 @@ nonisolated struct LocalReroute: Sendable {
     var rejoinS: Double?
     var distance: Double
     var seconds: Double
+    var structures: [JSONValue]?
 }
 
 /// 14i's corridor reroute: edge-based Dijkstra over a driving graph, so one-ways and turn restrictions hold.
@@ -193,7 +194,8 @@ nonisolated enum StreetReroute {
             maneuvers.append(end)
             points += aheadPoints(request.route, from: rejoin.s, to: request.toS).dropFirst()
         }
-        return LocalReroute(points: points, maneuvers: maneuvers, rejoinS: bestRejoin?.s, distance: path.distance - start.trim, seconds: cost[best])
+        return LocalReroute(points: points, maneuvers: maneuvers, rejoinS: bestRejoin?.s, distance: path.distance - start.trim, seconds: cost[best],
+                            structures: graph.pathStructures(steps, trim: start.trim))
     }
 
     /// Edges within reach of the position, entered in the direction of travel at the projected point.

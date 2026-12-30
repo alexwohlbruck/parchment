@@ -45,6 +45,20 @@ nonisolated enum ResselDrawing {
         var legs: [Leg]
         var measures: [Double] = []
         var opacity = 1.0
+        var structures: [JSONValue] = []
+        var levels: [JSONValue] = []
+
+        /// Encode only when geometry changes, leaving progress updates independent of the full line.
+        var elevatedRoute: String? {
+            guard !structures.isEmpty || !levels.isEmpty else { return nil }
+            let path: [JSONValue] = points.map { .array([.number($0.lng), .number($0.lat)]) }
+            let bands: [JSONValue] = legs.map { .object(["until": .number($0.end), "color": .string($0.color), "casing": .string($0.edge)]) }
+            var route: [String: JSONValue] = ["path": .array(path), "legs": .array(bands), "structures": .array(structures),
+                                              "levels": .array(levels), "opacity": .number(opacity), "corner": .number(0)]
+            if !measures.isEmpty { route["along"] = .array(measures.map(JSONValue.number)) }
+            guard let data = try? JSONEncoder().encode(route) else { return nil }
+            return String(decoding: data, as: UTF8.self)
+        }
 
         var places: [Double] { points.flatMap { [$0.lng, $0.lat] } }
 
@@ -61,7 +75,7 @@ nonisolated enum ResselDrawing {
                 end: GeoLine.length(segment.geometry),
                 color: TravelModeColors.segmentColor(mode: segment.mode, lineColor: segment.lineColor),
                 edge: TravelModeColors.segmentCaseColor(mode: segment.mode, lineColor: segment.lineColor)
-            )])
+            )], structures: segment.raw["structures"]?.arrayValue ?? [])
         }
     }
 
@@ -75,7 +89,8 @@ nonisolated enum ResselDrawing {
     @MainActor static func line(_ route: GuidanceRouteDrawing) -> Line? {
         guard route.points.count > 1 else { return nil }
         let ends = route.spans.dropFirst().map(\.start) + [route.length]
-        return Line(points: route.points, legs: zip(route.spans, ends).map { .init(end: $1, color: $0.color, edge: $0.caseColor) }, measures: route.measures)
+        return Line(points: route.points, legs: zip(route.spans, ends).map { .init(end: $1, color: $0.color, edge: $0.caseColor) }, measures: route.measures,
+                    structures: route.structures, levels: route.levels)
     }
 
     /// The aerial pictures under Hybrid and Aerial, or nothing for the map's own ground.

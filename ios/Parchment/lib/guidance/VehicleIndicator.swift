@@ -24,6 +24,7 @@ nonisolated struct VehiclePose: Equatable, Sendable {
     var bearing: Double
     /// Metres above the ground, on a bridge deck.
     var lift: Double
+    var routeMeasure: Double?
 }
 
 nonisolated struct VehicleChoice: Codable, Equatable, Sendable {

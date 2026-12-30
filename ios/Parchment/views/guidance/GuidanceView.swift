@@ -314,7 +314,7 @@ struct GuidanceView: View {
                     : VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - bottomObstruction, 1)))
                 let now = Date().timeIntervalSince1970
                 if let frame = camera.frame(route: route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
-                                            current: map.engine?.cameraState, lift: map.engine?.deckLift(at: puck.s) ?? 0,
+                                            current: map.engine?.cameraState, lift: map.engine?.deckLift(at: puck.s) ?? 0, routeMeasure: puck.snapped ? puck.s : nil,
                                             facing: store.facing(at: now), t: now) {
                     map.engine?.setGuidanceCamera(frame, bottomInset: bottom, duration: 0)
                     wait = max(frame.nextFrameSec, 1.0 / 60)
@@ -340,7 +340,7 @@ struct GuidanceView: View {
             if let model = choice.indicator.model {
                 map.engine?.setNavigationMarker(nil)
                 map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing,
-                                                       lift: map.engine?.deckLift(at: puck.s) ?? 0))
+                                                       lift: map.engine?.deckLift(at: puck.s) ?? 0, routeMeasure: puck.snapped ? puck.s : nil))
             } else {
                 map.engine?.setVehiclePuck(nil)
                 map.engine?.setNavigationMarker(NavigationMarkerPose(

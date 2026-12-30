@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/offline/streets/street-graph.ts`: the decoded walk and bike graph of a saved area, or a route
 /// corridor's driving graph, both directions of every edge in one adjacency list.
@@ -21,6 +22,7 @@ nonisolated final class StreetGraph: @unchecked Sendable {
     let shapeLng: [Double]
     let shapeLat: [Double]
     let names: [String]
+    let structures: [Int: [JSONValue]]?
     /// For node `n`, half-edges `adjStart[n] ..< adjStart[n + 1]` in `adjEdge`; `adjReverse` marks ones walked `to → from`.
     let adjStart: [Int]
     let adjEdge: [Int]
@@ -121,6 +123,11 @@ nonisolated final class StreetGraph: @unchecked Sendable {
         self.shapeLng = shapeLng
         self.shapeLat = shapeLat
         self.names = pkg.names
+        structures = pkg.structures.map { rows in
+            Dictionary(grouping: rows) { row in
+                row.objectValue?["edge"]?.numberValue.flatMap { Int(exactly: $0) } ?? -1
+            }
+        }
         self.adjStart = adjStart
         self.adjEdge = adjEdge
         self.adjReverse = adjReverse
@@ -293,5 +300,59 @@ nonisolated final class StreetGraph: @unchecked Sendable {
         for k in 0..<shapeCount[e] { points.append([shapeLng[shapeStart[e] + k], shapeLat[shapeStart[e] + k]]) }
         points.append([nodeLng[edgeTo[e]], nodeLat[edgeTo[e]]])
         return reverse ? points.reversed() : points
+    }
+}
+
+extension StreetGraph {
+    /// Project only the traversed piece onto the new line. Never infer an absent altitude.
+    static func traversed(_ part: JSONValue, from: Double, until: Double, offset: Double, reverse: Bool = false) -> JSONValue? {
+        guard var row = part.objectValue, let start = row["startDistance"]?.numberValue,
+              let end = row["endDistance"]?.numberValue else { return nil }
+        let lo = max(start, from), hi = min(end, until)
+        guard lo < hi else { return nil }
+        func along(_ s: Double) -> Double { offset + (reverse ? until - s : s - from) }
+        row["edge"] = nil
+        row["startDistance"] = .number(along(reverse ? hi : lo))
+        row["endDistance"] = .number(along(reverse ? lo : hi))
+        let samples = row.removeValue(forKey: "profile")?.arrayValue?.compactMap(\.arrayValue) ?? []
+        var kept: [JSONValue] = []
+        for (x, y) in zip(samples, samples.dropFirst()) {
+            guard x.count == 3, y.count == 3, let a = x[0].numberValue, let b = y[0].numberValue,
+                  a < b, b > lo, a < hi else { continue }
+            func at(_ s: Double) -> JSONValue {
+                func height(_ i: Int) -> JSONValue {
+                    if s == a { return x[i] }
+                    if s == b { return y[i] }
+                    guard let u = x[i].numberValue, let v = y[i].numberValue else { return .null }
+                    return .number(u + (v - u) * (s - a) / (b - a))
+                }
+                return .array([.number(along(s)), height(1), height(2)])
+            }
+            if kept.isEmpty { kept.append(at(max(a, lo))) }
+            kept.append(at(min(b, hi)))
+        }
+        if reverse { kept.reverse() }
+        if kept.count >= 2 { row["profile"] = .array(kept) }
+        return .object(row)
+    }
+
+    func pathStructures(_ steps: [StreetRouter.Step], approach: Double = 0, trim: Double = 0) -> [JSONValue]? {
+        guard let structures else { return nil }
+        if structures.isEmpty { return [] }
+        var result: [JSONValue] = []
+        var offset = approach
+        for (i, step) in steps.enumerated() {
+            let points = edgePoints(step.edge, reverse: false)
+            var length = 0.0
+            for (a, b) in zip(points, points.dropFirst()) { length += GeoLine.haversineMeters(a[1], a[0], b[1], b[0]) }
+            let cut = i == 0 ? min(max(trim, 0), length) : 0
+            let lo = step.reverse ? 0 : cut, hi = step.reverse ? length - cut : length
+            for part in structures[step.edge] ?? [] {
+                if let row = Self.traversed(part, from: lo, until: hi, offset: offset, reverse: step.reverse) { result.append(row) }
+            }
+            offset += length - cut
+        }
+        func start(_ part: JSONValue) -> Double { part.objectValue?["startDistance"]?.numberValue ?? 0 }
+        return result.sorted { start($0) < start($1) }
     }
 }

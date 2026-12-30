@@ -1,6 +1,7 @@
 package app.parchment.types
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 // Mirrors server/src/types/offline-package.types.ts: the per-area packages that answer search, departures and
 // directions with no connection.
@@ -93,6 +94,7 @@ data class StreetsPackage(
     val profile: String? = null,
     /** Flat records of [StreetFlags.RESTRICTION_STRIDE]: from edge, to edge, kind (0 no, 1 only). */
     val restrictions: List<Int> = emptyList(),
+    val structures: List<JsonObject>? = null,
 )
 
 object StreetFlags {

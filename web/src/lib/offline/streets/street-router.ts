@@ -1,3 +1,5 @@
+import { haversineMeters } from '@/lib/geo/geo-line'
+import type { RouteStructure, StructurePoint } from '@server/types/unified-routing.types'
 import { STREET_FLAGS } from '@/types/offline-package.types'
 import { againstOneWay, approxMeters, canTraverse, edgePoints, type StreetGraph, type StreetProfile } from './street-graph'
 
@@ -178,6 +180,33 @@ export function pathPoints(graph: StreetGraph, path: StreetPath): [number, numbe
     points.push(...(points.length ? edge.slice(1) : edge))
   }
   return points
+}
+
+/** Rebase edge profiles onto the same geometry (including the approach) used by guidance.
+ * The graph's rounded cost lengths would accumulate drift over a long trip. */
+export function pathStructures(graph: StreetGraph, path: StreetPath, points: [number, number][]): RouteStructure[] | undefined {
+  if (!graph.structures) return undefined
+  const result: RouteStructure[] = []
+  if (!path.steps.length || !graph.structures.size) return result
+  const distance = (i: number) => haversineMeters(points[i - 1][1], points[i - 1][0], points[i][1], points[i][0])
+  // points is [origin, first snapped node, ...edge vertices, destination].
+  let i = 1
+  let offset = distance(i)
+  for (const { edge, reverse } of path.steps) {
+    let length = 0
+    for (let n = 0; n <= graph.shapeCount[edge]; n++) length += distance(++i)
+    const along = (s: number) => offset + Math.max(0, Math.min(length, reverse ? length - s : s))
+    for (const structure of graph.structures.get(edge) ?? []) {
+      const startDistance = along(reverse ? structure.endDistance : structure.startDistance)
+      const endDistance = along(reverse ? structure.startDistance : structure.endDistance)
+      if (!(endDistance > startDistance)) continue
+      const profile = structure.profile?.map(([s, height, above]): StructurePoint => [along(s), height, above])
+      if (reverse) profile?.reverse()
+      result.push({ ...structure, startDistance, endDistance, ...(profile && { profile }) })
+    }
+    offset += length
+  }
+  return result.sort((a, b) => a.startDistance - b.startDistance)
 }
 
 export type TurnModifier =

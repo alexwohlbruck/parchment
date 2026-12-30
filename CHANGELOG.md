@@ -2,6 +2,8 @@
 
 ### Added
 
+* Android and Android Auto: on Ressel, zoom in to see detailed racing circuits and kart tracks. Nearby wind turbines turn briefly after you move the map.
+
 * Wear OS: trips that change mode guide all the way. The watch tells you when to park, get in your car or switch to your bike, with a tap and voice.
 * Wear OS: route choices say when a trip is park and ride or transit and bike, and drives can start with the walk to your car.
 * Android Auto: route options while you drive. Avoid highways, tolls or ferries, pick another route, or add a stop for gas, food or coffee along the way.

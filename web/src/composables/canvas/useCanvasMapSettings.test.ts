@@ -3,6 +3,7 @@ import { effectScope, nextTick, ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { useMapStore } from '@/stores/map/map.store'
 import { useCanvasMapSettings } from './useCanvasMapSettings'
+import { MapEngine } from '@/types/map.types'
 import type { CanvasMapSettings } from '@/types/canvas.types'
 
 /**
@@ -121,6 +122,9 @@ describe('useCanvasMapSettings', () => {
     canvas.close()
 
     expect(map.settings.hdRoads).toBeNull()
+    expect(map.settings.engine).toBe(MapEngine.RESSEL)
+    expect(map.hdRoads).toBe(false)
+    map.settings.engine = MapEngine.MAPLIBRE
     expect(map.hdRoads).toBe(true)
   })
 })

@@ -12,7 +12,8 @@ nonisolated struct TerrainControls: Decodable, Equatable, Sendable {
 
     struct Terrain: Decodable, Equatable, Sendable {
         var source: String
-        var exaggeration: Double
+        // Older style bundles can carry an exaggerated scale. Decks and landmarks use real metres.
+        var exaggeration: Double { 1 }
         var shading: Double?
     }
 

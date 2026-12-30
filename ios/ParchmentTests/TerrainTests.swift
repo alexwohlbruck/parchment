@@ -55,7 +55,16 @@ struct TerrainControlsTests {
             tiles: ["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],
             encoding: "terrarium", tileSize: 512, maxzoom: 15, attribution: "© Mapterhorn"
         ))
-        #expect(terrain.terrain == .init(source: "terrain-dem", exaggeration: 1, shading: 2.5))
+        #expect(terrain.terrain == .init(source: "terrain-dem", shading: 2.5))
+    }
+
+    @Test func ignoresLegacyHeightAndDoesNotRequireIt() throws {
+        for replacement in ["", #""exaggeration": 1.2,"#, #""exaggeration": 0,"#] {
+            let json = controlsJSON.replacingOccurrences(of: #""exaggeration": 1,"#, with: replacement)
+            let terrain = try TerrainControls.parse(controls: Data(json.utf8)).terrain
+            #expect(terrain.exaggeration == 1)
+            #expect(terrain.shading == 2.5)
+        }
     }
 
     @Test func readsTheExportedControls() throws {

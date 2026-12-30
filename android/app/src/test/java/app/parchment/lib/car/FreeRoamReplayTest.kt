@@ -124,4 +124,63 @@ class FreeRoamReplayTest {
         assertNull(speed.value(7.0))
         assertTrue(gate.estimate(7.0)!!.estimated)
     }
+
+    private val crossing = Road(listOf(at(-70.0, 0.0), at(70.0, 0.0)))
+
+    @Test fun aFalseRightCourseAtTheCrossingDoesNotSteerThePuckBetweenFixes() {
+        val gate = FixGate()
+        val matcher = RoadMatcher()
+        val tracker = RoamTracker()
+        val lanes = RoamLaneCenter()
+        val through = carRoad(listOf(at(0.0, -60.0), at(0.0, 60.0)), mapOf(
+            "highway" to "tertiary", "lanes" to "4", "lanes:forward" to "3",
+            "turn:lanes:forward" to "left|none|right",
+        ))!!
+        for (i in 0..8) {
+            val t = i.toDouble()
+            val course = if (i == 4) 90.0 else 0.0
+            gate.push(Fix(t, at(4.95, 5.0 * (i - 4)), 6.0, 5.0, course))
+            val track = gate.estimate(t)!!
+            val snap = matcher.match(track, listOf(crossing, through))!!
+            tracker.push(lanes.position(track, snap), track.speed, snap.bearing, t)
+            val pose = tracker.sample(t + 0.9)!!
+            assertEquals("course at $i", 0.0, pose.heading!!, 0.1)
+            assertEquals("through lane at $i", 4.95, metresBetween(origin, pose.position).first, 0.1)
+        }
+    }
+
+    @Test fun aStopAndNoisyRestartAtASplitWayWaitForActualTurnTravel() {
+        for (direction in listOf(-1.0, 0.0, 1.0)) {
+            val gate = FixGate()
+            val matcher = RoadMatcher()
+            val roads = listOf(crossing, Road(listOf(at(0.0, -50.0), origin)), Road(listOf(origin, at(0.0, 50.0))))
+            fun drive(t: Int, x: Double, y: Double, speed: Double, course: Double): Double {
+                val time = t.toDouble()
+                assertEquals(FixVerdict.Accepted, gate.push(Fix(time, at(x, y), 4.0, speed, course)))
+                val track = gate.estimate(time)!!
+                val snap = matcher.match(track, roads)!!
+                assertEquals(snap, matcher.match(track, roads))
+                return snap.bearing
+            }
+            drive(0, 0.0, -8.0, 5.0, 0.0)
+            drive(1, 0.0, -3.0, 4.0, 0.0)
+            for (i in 2..8) assertEquals(0.0, drive(i, 1.0, -1.0, 0.4, 90.0), 0.1)
+            assertEquals(0.0, drive(9, 1.0, 0.0, 4.5, 90.0), 0.1)
+            val course = (360.0 + 90.0 * direction) % 360
+            for (i in 1..3) {
+                val travel = i * 5.0
+                assertEquals(course, drive(9 + i, direction * travel, if (direction == 0.0) travel else 0.0, 5.0, course), 0.1)
+            }
+        }
+    }
+
+    @Test fun aReversalCanReturnAlongTheSameStreet() {
+        val matcher = RoadMatcher()
+        val gate = FixGate()
+        val roads = listOf(street(0.0).copy(oneway = 0))
+        gate.push(Fix(0.0, origin, 3.0, 5.0, 0.0))
+        matcher.match(gate.estimate(0.0)!!, roads)
+        gate.push(Fix(3.0, at(0.0, -6.0), 3.0, 5.0, 180.0))
+        assertEquals(180.0, matcher.match(gate.estimate(3.0)!!, roads)!!.bearing, 0.1)
+    }
 }

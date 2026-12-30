@@ -130,7 +130,7 @@ internal class RoamLaneCenter {
             return point
         }
         val heading = track.heading
-        val moving = track.speed >= 3.0 && !track.estimated && heading != null
+        val moving = track.speed >= 3.0 && !track.estimated && heading != null && abs(angleDelta(snap.bearing, heading)) <= 35.0
         val precise = moving && track.sigma in 0.01..1.5 && track.accuracy in 0.01..1.5
         val base = if (motorLanes.isEmpty()) snap.taggedRow() else motorLanes.across(snap)
         // A clipped basemap segment can end a few metres early and have a misleading final tangent.
@@ -163,7 +163,7 @@ internal class RoamLaneCenter {
                 count = 0
             }
         }
-        if ((!moving && previous == null) || (moving && abs(angleDelta(snap.bearing, heading)) > 35.0)) {
+        if (!moving && previous == null) {
             reset()
             return point
         }

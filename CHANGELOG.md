@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* Android Auto: when driving without directions, a stray GPS heading at an intersection is less likely to send the map down a side street.
+
 * Android Auto: your speed and the posted limit are easier to tell apart and stay in the corner clear of map controls.
 
 * Web: Ressel retries an interrupted download. If it still cannot start, tap Retry on the map to try again.

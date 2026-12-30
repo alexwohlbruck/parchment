@@ -31,6 +31,8 @@ data class TrackedPosition(
     val sigma: Double,
     val accuracy: Double,
     val estimated: Boolean,
+    /** Independent of the velocity update, which can pull the filtered point along a bad course. */
+    val measuredPosition: Coordinates = position,
 )
 
 data class FixGateOptions(
@@ -166,7 +168,8 @@ class FixGate(private val options: FixGateOptions = FixGateOptions()) {
         val speed = hypot(ve, vn)
         val sigma = sqrt(propagatedPp(dt))
         val accuracy = lastFix?.accuracy ?: sigma
-        return TrackedPosition(t, offset(position, ve * dt, vn * dt), speed, heading, sigma, accuracy, t - lastAcceptedAt > ESTIMATED_AFTER_SEC)
+        return TrackedPosition(t, offset(position, ve * dt, vn * dt), speed, heading, sigma, accuracy, t - lastAcceptedAt > ESTIMATED_AFTER_SEC,
+            lastFix?.position ?: position)
     }
 
     private fun plausible(fix: Fix, last: Fix): Boolean {

@@ -6,7 +6,9 @@ import app.parchment.lib.guidance.angleDelta
 import app.parchment.types.Coordinates
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.ln
+import kotlin.math.sin
 
 /** Signed metres to the right of travel, in each direction's own frame. Used only for drawing. */
 data class RoadLanes(
@@ -48,10 +50,12 @@ data class RoadMatchOptions(
  */
 class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
     private var last: RoadSnap? = null
+    private var approach: Coordinates? = null
     private var lastAt = 0.0
 
     fun reset() {
         last = null
+        approach = null
     }
 
     fun match(at: TrackedPosition, roads: List<Road>): RoadSnap? {
@@ -64,21 +68,35 @@ class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
         val course = if (moving) at.heading else previous?.bearing ?: at.heading
         val expected = previous?.let { projectLatLng(it.position, at.speed, it.bearing, at.t - lastAt) }
 
-        var best: Scored? = null
-        for (road in roads) {
-            val continues = previous != null && passesNear(road, previous.position)
-            if (!moving && !continues) continue
-            val reach = when {
-                !moving -> spread.coerceIn(options.holdRadius, options.maxRadius)
-                continues -> options.maxRadius
-                else -> radius
+        fun bestFor(course: Double?, maxAngle: Double = MAX_COURSE_ERROR): Scored? {
+            var best: Scored? = null
+            for (road in roads) {
+                val continues = previous != null && passesNear(road, previous.position)
+                if (!moving && !continues) continue
+                val reach = when {
+                    !moving -> spread.coerceIn(options.holdRadius, options.maxRadius)
+                    continues -> options.maxRadius
+                    else -> radius
+                }
+                for (i in 0 until road.points.size - 1) {
+                    val candidate = score(road, i, at.position, course, sigma, reach, expected, continues) ?: continue
+                    if (course != null && abs(angleDelta(candidate.snap.bearing, course)) > maxAngle) continue
+                    if (best == null || candidate.score > best.score) best = candidate
+                }
             }
-            for (i in 0 until road.points.size - 1) {
-                val candidate = score(road, i, at.position, course, sigma, reach, expected, continues) ?: continue
-                if (best == null || candidate.score > best.score) best = candidate
-            }
+            return best
         }
-        val match = best ?: return unsnap()
+
+        val winner = bestFor(course) ?: return unsnap()
+        // A single course can exclude the through street entirely. Compare it again on the
+        // approach bearing, including when the road is split into separate ways at the junction.
+        val turn = previous?.let { angleDelta(it.bearing, winner.snap.bearing) }
+        val through = if (turn != null && abs(turn) >= TURN_ANGLE && !departed(at, previous.bearing, turn)) {
+            bestFor(previous.bearing, THROUGH_ANGLE)
+        } else null
+        val match = through ?: winner
+        // Keep the pre-turn observation while ambiguous so slow turns accumulate real travel.
+        if (through == null && !at.estimated) approach = at.measuredPosition
         val snap = if (at.estimated && moving && previous != null) {
             pastBend(match, previous, at.position, roads) ?: match.snap
         } else match.snap
@@ -87,8 +105,23 @@ class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
         return snap
     }
 
+    private fun departed(at: TrackedPosition, from: Double, turn: Double): Boolean {
+        val start = approach ?: return true
+        if (at.estimated || at.speed < options.snapSpeed) return false
+        val (east, north) = metresBetween(start, at.measuredPosition)
+        val radians = Math.toRadians(from)
+        val right = east * cos(radians) - north * sin(radians)
+        val travel = when {
+            // A reversal can follow the same centreline without any lateral displacement.
+            abs(turn) > 135.0 -> -east * sin(radians) - north * cos(radians)
+            turn > 0 -> right
+            else -> -right
+        }
+        return travel >= at.accuracy.coerceIn(3.0, 10.0)
+    }
+
     private fun unsnap(): RoadSnap? {
-        last = null
+        reset()
         return null
     }
 
@@ -161,6 +194,8 @@ class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
         const val MAX_SIGMA = 20.0
         const val JUMP_SIGMA = 20.0
         const val JOINED_METERS = 4.0
+        const val THROUGH_ANGLE = 25.0
+        const val TURN_ANGLE = 40.0
         const val MAX_COURSE_ERROR = 60.0
     }
 }

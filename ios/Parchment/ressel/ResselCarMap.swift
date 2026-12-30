@@ -12,6 +12,7 @@ final class ResselCarMap: CarMapRenderer {
     var center: CLLocationCoordinate2D? { camera.map { .init(latitude: $0.lat, longitude: $0.lon) } }
     var orientation: (zoom: Double, pitch: Double, bearing: Double)? { camera.map { ($0.zoom, $0.pitch, $0.bearing) } }
     private let vehicle = ResselVehicle()
+    private let idleCar = ResselIdleCar()
     private let markers = ResselMarkers()
     private var scene: ResselScene?
     private var ground: String?
@@ -81,6 +82,7 @@ final class ResselCarMap: CarMapRenderer {
     func preview(_ routes: [[Coordinates]], selected: Int) {
         let count = previews
         previews = routes.count
+        if previews > 0 { idleCar.following = false }
         surface.whenOpen { map in
             for index in 0..<count { map.dropRoute(route: Int64(100 + index)) }
             let order = routes.indices.filter { $0 != selected } + (routes.indices.contains(selected) ? [selected] : [])
@@ -106,6 +108,7 @@ final class ResselCarMap: CarMapRenderer {
     }
 
     func guide(_ drawing: GuidanceRouteDrawing?) {
+        if drawing != nil, line == nil { idleCar.stop() }
         let next = drawing.flatMap { ResselDrawing.line($0) }
         let changed = next != line
         line = next
@@ -162,12 +165,9 @@ final class ResselCarMap: CarMapRenderer {
     func idle(_ fix: CLLocation?, zoom: Double, north: Bool, follow: Bool) {
         setCover(.zero)
         guard let fix else { return }
-        surface.whenOpen { map in
-            let at = fix.coordinate
-            map.showPlace(arrow: false, colour: ResselDrawing.number("#0a7aff"), ink: ResselDrawing.number("#ffffff"), estimated: false)
-            map.placeFix(lon: at.longitude, lat: at.latitude, accuracy: fix.horizontalAccuracy,
-                         speed: fix.speed >= 0 ? fix.speed : .nan, course: fix.course >= 0 ? fix.course : .nan)
-            if follow { map.jump(lon: at.longitude, lat: at.latitude, zoom: zoom, bearing: north ? 0 : max(0, fix.course), pitch: 0) }
+        surface.whenOpen { [weak self] map in
+            guard let self, self.line == nil else { return }
+            self.idleCar.update(fix, on: map, zoom: zoom, north: north, follow: follow && self.previews == 0)
         }
     }
 
@@ -178,6 +178,7 @@ final class ResselCarMap: CarMapRenderer {
 
     func pan(_ offset: CGVector) {
         let x = view.bounds.midX, y = view.bounds.midY
+        idleCar.following = false
         map?.pan(fromX: x, fromY: y, toX: x - offset.dx, toY: y - offset.dy)
     }
 }

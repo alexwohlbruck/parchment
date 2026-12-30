@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.32.0] - 2026-12-30
+
+### Changed
+
+* The web map now starts in Ressel when the server has it installed. Choose a different engine with “Choose map engine”. Your saved choice is kept.
+
 ## [0.31.6-1] - 2026-12-29
 
 ### Fixed

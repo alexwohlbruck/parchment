@@ -71,7 +71,7 @@ import { storeToRefs } from 'pinia'
 import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
 import type { ImmersiveStrategy } from '@/services/map/strategies/immersive-strategy'
 import type { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
-import { loadRessel } from '@/lib/map/ressel/load-ressel'
+import { loadRessel, resselOffered } from '@/lib/map/ressel/load-ressel'
 import { useResselAccess } from '@/services/map/ressel-access'
 import type { ResselModule } from '@/types/ressel.types'
 import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
@@ -125,6 +125,7 @@ function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
         ressel = { module, Strategy }
       },
       error => {
+        if (!resselOffered.value) return // A server without the optional module uses MapLibre.
         console.error('[map] Ressel failed to load', error)
         resselFailedToStart()
       },
@@ -242,7 +243,7 @@ function mapService() {
             }),
           onFailure: () => {
             resselFailedToStart()
-            setMapEngine(MapEngine.MAPLIBRE)
+            setMapEngine(MapEngine.MAPLIBRE, true)
           },
         })
       case MapEngine.MAPLIBRE: {
@@ -286,7 +287,7 @@ function mapService() {
   const canUseImmersiveEngine = computed(() =>
     hasWebGpu && authService.hasPermission(PermissionId.MAP_IMMERSIVE_ENGINE),
   )
-  const canUseResselEngine = useResselAccess(authService.hasPermission)
+  const canUseResselEngine = useResselAccess()
 
   /**
    * Resolve the effective engine, falling back to MapLibre when the user
@@ -309,12 +310,6 @@ function mapService() {
 
   watch(canUseImmersiveEngine, (canUse) => {
     if (!canUse && mapStore.settings.engine === MapEngine.IMMERSIVE) {
-      setMapEngine(MapEngine.MAPLIBRE)
-    }
-  })
-
-  watch(canUseResselEngine, (canUse) => {
-    if (!canUse && mapStore.settings.engine === MapEngine.RESSEL) {
       setMapEngine(MapEngine.MAPLIBRE)
     }
   })
@@ -360,7 +355,7 @@ function mapService() {
     // Fall back to MapLibre if user doesn't have premium access to Mapbox
     const effectiveEngine = resolveEngine(mapEngine)
     if (effectiveEngine !== mapEngine) {
-      mapStore.settings.engine = effectiveEngine
+      mapStore.useEngine(effectiveEngine, mapEngine === MapEngine.RESSEL)
     }
 
     // Check if we can initialize this map engine
@@ -1093,7 +1088,7 @@ function mapService() {
 
   let engineRequest = 0
 
-  function setMapEngine(mapEngine: MapEngine) {
+  function setMapEngine(mapEngine: MapEngine, temporary = false) {
     // User explicitly selecting Mapbox without premium → redirect to account billing
     if (mapEngine === MapEngine.MAPBOX && !canUseMapboxEngine.value) {
       router.push({ name: AppRoute.ACCOUNT, hash: '#plan' })
@@ -1124,7 +1119,7 @@ function mapService() {
     isMapReady.value = false // Reset map ready state
     // The new map draws the trips the old one showed.
     queuedTrips.value = trips && visibleTripIds?.size ? { trips, visibleTripIds } : waiting
-    mapStore.settings.engine = mapEngine
+    mapStore.useEngine(mapEngine, temporary)
 
     // The two engines draw different sets of projections. Carrying a
     // Mapbox-only one into MapLibre would leave the setting naming a shape the

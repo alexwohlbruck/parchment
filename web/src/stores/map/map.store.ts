@@ -31,7 +31,7 @@ const emitter = mitt<MapEvents>()
 
 const defaultSettings: MapSettings = {
   theme: MapTheme.LIGHT,
-  engine: MapEngine.MAPLIBRE,
+  engine: MapEngine.RESSEL,
   projection: MapProjection.GLOBE,
   basemap: 'standard',
   mapStyle: 'charlotte',
@@ -95,7 +95,22 @@ export const useMapStore = defineStore('map', () => {
     return mapStrategy
   }
 
-  const settings = useStorage<MapSettings>('map', { ...defaultSettings })
+  // A missing module is a fallback for this session, not a saved engine choice.
+  let temporaryMapLibre = false
+  const settings = useStorage<MapSettings>('map', { ...defaultSettings }, undefined, {
+    serializer: {
+      read: raw => JSON.parse(raw),
+      write: value => JSON.stringify(temporaryMapLibre && value.engine === MapEngine.MAPLIBRE
+        ? { ...value, engine: MapEngine.RESSEL }
+        : value),
+    },
+  })
+
+  function useEngine(engine: MapEngine, temporary = false) {
+    // Replace the object so explicitly choosing an already visible fallback is saved too.
+    temporaryMapLibre = temporary
+    settings.value = { ...settings.value, engine }
+  }
 
   /**
    * The user's own appearance settings, parked while a canvas overrides them.
@@ -133,6 +148,7 @@ export const useMapStore = defineStore('map', () => {
     settings.value.buildings3d = settings.value.objects3d ?? true
   }
   if (settings.value.objects3d === undefined) settings.value.objects3d = true
+  settings.value.engine ??= defaultSettings.engine
   settings.value.shadows ??= ShadowMode.ALWAYS
   settings.value.plantDay ??= null
   settings.value.seasons ??= true
@@ -266,6 +282,7 @@ export const useMapStore = defineStore('map', () => {
   return {
     parkedSettings,
 
+    useEngine,
     setMapStrategy,
     getMapStrategy,
     settings,

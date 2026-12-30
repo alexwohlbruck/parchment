@@ -150,6 +150,12 @@
 * Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.
 * iPhone: opening a place from the home sheet lowers the home sheet straight away instead of leaving it behind the place for a second.
 
+## [0.31.6-1] - 2026-12-29
+
+### Fixed
+
+* Driving routes follow recommended lanes more closely. Driving and cycling routes take smoother paths through turns and changes in lane layout.
+
 ## [0.31.6] - 2026-12-26
 
 ### Fixed

@@ -23,7 +23,7 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     DEVELOPMENT_TEAM: QPNGAD5BD2
     MARKETING_VERSION: "0.31.6"
-    CURRENT_PROJECT_VERSION: "10031060"
+    CURRENT_PROJECT_VERSION: "10031061"
     # 20h push: YES once Push Notifications (`aps-environment`) and `com.apple.developer.location.push` are granted
     # and added to the app's and ParchmentLocationPush's entitlements. With NO the app registers no push token.
     PARCHMENT_PUSH: "NO"

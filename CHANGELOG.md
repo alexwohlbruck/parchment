@@ -2,6 +2,8 @@
 
 ### Added
 
+* CarPlay: when driving without directions, Ressel follows the road and uses detailed lane markings where available.
+
 * Android and Android Auto: on Ressel, zoom in to see detailed racing circuits and kart tracks. Nearby wind turbines turn briefly after you move the map.
 
 * Wear OS: trips that change mode guide all the way. The watch tells you when to park, get in your car or switch to your bike, with a tap and voice.

@@ -5,6 +5,13 @@ public nonisolated enum WatchGuidanceDisplay {
     /// No state for this long while guiding: the phone is out of reach.
     public static let staleAfter: TimeInterval = 90
 
+    /// Home, deep links and the turn screen follow the same owner during a handoff.
+    public static func current(local: WatchGuidanceState?, mirrored: WatchGuidanceState?) -> WatchGuidanceState? {
+        if let local, local.active { return local }
+        guard let mirrored, mirrored.active else { return nil }
+        return mirrored
+    }
+
     public enum Card: Equatable, Sendable {
         case turn
         case handoff(HandoffKind)

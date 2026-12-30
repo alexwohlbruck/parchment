@@ -133,6 +133,8 @@
 * Web: the map no longer skips a frame while 3D buildings load.
 * Android Auto, CarPlay and iPhone: your car stays on the street you're driving on, stray GPS readings no longer throw it off, and it keeps pace through tunnels.
 * iPhone and Android: on the subway, stops count down more reliably underground. A wait at a signal no longer counts as a station, and live delays keep your arrival time right.
+* Apple Watch: when the phone comes back in range and watch battery is below 10%, the watch offers the trip back to the phone.
+* Apple Watch: reopen directions from Home or the Smart Stack when the watch is guiding, including after it takes over from your phone.
 * Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.
 * CarPlay: drag the map with your finger, and it coasts when you flick it. In Move map, Done takes you back to your buttons.
 * Wear OS: while you wait for a late bus or train, the arrival time moves with it, and progress no longer resets after a reroute.

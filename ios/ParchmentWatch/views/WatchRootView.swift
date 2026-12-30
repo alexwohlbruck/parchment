@@ -47,7 +47,7 @@ final class WatchRouter {
         case .nearby:
             path = [.nearby]
         case .guidance:
-            path = GuidanceMirrorStore.shared.isGuiding ? [.guidance] : []
+            path = WatchGuide.shared.current != nil ? [.guidance] : []
         case .home:
             guard let home = WatchContextStore.shared.context?.frequents.first(where: { $0.kind == .home }) else { return path = [] }
             path = [.route(WatchDestination(name: home.name, coordinates: home.coordinates), subtitle: nil)]
@@ -59,7 +59,7 @@ final class WatchRouter {
 
     /// The phone's Live Activity, tapped in the Smart Stack: guidance if it's running, else the departure's stop.
     func openLiveActivity() {
-        open(GuidanceMirrorStore.shared.isGuiding ? .guidance : .nearby)
+        open(WatchGuide.shared.current != nil ? .guidance : .nearby)
     }
 }
 

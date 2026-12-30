@@ -24,6 +24,12 @@ public nonisolated enum WatchGuidancePolicy {
         return percent < 10 ? .critical : percent < 20 ? .saving : .normal
     }
 
+    /// Recheck on every reconnect. The watch may already have crossed the threshold while alone.
+    public static func ownerWhenLinked(battery: Battery, retrace: Bool) -> GuidanceOwner {
+        if retrace { return .none }
+        return battery == .critical ? .phone : .watch
+    }
+
     /// The sound in force: the user's choice, else voice with headphones and taps without; saving battery drops voice.
     public static func voice(chosen: WatchVoice?, headphones: Bool, battery: Battery) -> WatchVoice {
         let voice = chosen ?? (headphones ? .all : .taps)

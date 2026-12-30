@@ -28,7 +28,7 @@ import kotlinx.serialization.json.jsonObject
 @Serializable
 data class MapSettings(
     /** The map engine chosen, for this device only: it depends on what the device can draw. */
-    val engine: String = MapEngineId.MapLibre.id,
+    val engine: String = MapEngineId.Ressel.id,
     val projection: String = MapProjection.Globe.id,
     val basemap: String = Basemap.Standard.id,
     val mapStyle: String = "charlotte",

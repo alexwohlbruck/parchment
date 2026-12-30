@@ -10,11 +10,9 @@ final class MapEngineStore {
 
     @ObservationIgnored private let settings: MapSettingsStore
     @ObservationIgnored private let built: Bool
-    @ObservationIgnored private let permitted: () -> Bool
     @ObservationIgnored private let report: () -> Void
 
     init(settings: MapSettingsStore = .shared, built: Bool = ResselEngine.factory != nil,
-         permitted: @escaping () -> Bool = { AuthStore.shared.hasPermission(.only(.mapResselEngine)) },
          report: @escaping () -> Void = {
              // At launch it would be over before the app can be seen.
              LaunchCover.whenLifted {
@@ -23,19 +21,21 @@ final class MapEngineStore {
          }) {
         self.settings = settings
         self.built = built
-        self.permitted = permitted
         self.report = report
     }
 
     /// Whether there is a choice of engine at all.
-    var isOffered: Bool { built && permitted() }
+    var isOffered: Bool { built }
 
     var current: MapEngineId {
-        .resolve(settings.engine, permitted: permitted(), built: built, failed: failed)
+        .resolve(settings.engine, built: built, failed: failed)
     }
 
     func choose(_ engine: MapEngineId) {
-        if engine == .ressel { failed = false }
+        if engine == .ressel {
+            guard built else { return }
+            failed = false
+        }
         settings.engine = engine
     }
 
@@ -44,10 +44,5 @@ final class MapEngineStore {
         failed = true
         settings.engine = .maplibre
         report()
-    }
-
-    /// Losing the permission gives up the choice, so it does not come back by itself.
-    func offerChanged(from old: Bool, to new: Bool) {
-        if old && !new && settings.engine == .ressel { settings.engine = .maplibre }
     }
 }

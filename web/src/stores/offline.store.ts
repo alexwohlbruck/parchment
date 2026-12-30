@@ -17,8 +17,6 @@ import {
 import { forgetRessel, keepRessel } from '@/services/offline/ressel-module.service'
 import { api } from '@/lib/api'
 import { setOfflineRegions } from '@/services/offline/offline-engine.service'
-import { useAuthStore } from '@/stores/auth.store'
-import { PermissionId } from '@/types/auth.types'
 import type { OfflinePackageKind } from '@/types/offline-package.types'
 import type { Bounds, OfflineLayerOption, OfflineRegion } from '@/types/offline.types'
 
@@ -36,8 +34,6 @@ export const useOfflineStore = defineStore('offline', () => {
   const persisted = ref(false)
   const supported = isOfflineStorageSupported()
 
-  const authStore = useAuthStore()
-  const mayUseRessel = computed(() => authStore.permissions.includes(PermissionId.MAP_RESSEL_ENGINE))
 
   const downloads = new Map<string, AbortController>()
   const pausedByUser = new Set<string>()
@@ -59,7 +55,6 @@ export const useOfflineStore = defineStore('offline', () => {
 
   /** Whether the Ressel engine is on this device; an area saved with it needs that to be drawn offline. */
   async function keepEngine(signal?: AbortSignal): Promise<boolean> {
-    if (!mayUseRessel.value) return true
     try {
       await keepRessel(`${api.defaults.baseURL}/proxy/barrelman`, signal)
       return true
@@ -223,7 +218,6 @@ export const useOfflineStore = defineStore('offline', () => {
   void removeExpired()
   resumeInterrupted()
   onReconnected(resumeInterrupted)
-  watch(mayUseRessel, may => may && !isOffline.value && void refreshEngine())
   useEventListener(document, 'visibilitychange', () => document.visibilityState === 'visible' && void removeExpired())
   watch(
     () =>

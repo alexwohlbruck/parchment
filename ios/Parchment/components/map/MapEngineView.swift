@@ -49,7 +49,6 @@ struct MapEngineView: View {
             if handover.shown != nil { canvas.scope.map.handOverCamera() }
             handover.want(wanted)
         }
-        .onChange(of: engines.isOffered) { engines.offerChanged(from: $0, to: $1) }
         .task(id: handover.coming) {
             guard let coming = handover.coming else { return }
             try? await Task.sleep(for: MapEngineHandover.patience)

@@ -22,17 +22,22 @@ export interface ServedModule {
   files?: { name: string; bytes: number }[]
 }
 
-/** False once the server has said that it has no module for this account. */
+/** False once the server has said that it has no module. */
 export const resselOffered = ref(true)
 
-/**
- * Asks the server where the engine's module is. Call it only for an account
- * that may use the engine; the server refuses everybody else.
- */
-export async function askForRessel(): Promise<ServedModule | undefined> {
+let pending: Promise<ServedModule | undefined> | undefined
+
+/** Share a concurrent startup probe, but allow later checks for a newer build. */
+export function askForRessel(): Promise<ServedModule | undefined> {
+  return pending ??= lookup().finally(() => { pending = undefined })
+}
+
+async function lookup(): Promise<ServedModule | undefined> {
   if (localAddress) return { path: localAddress }
   try {
     const { data } = await api.get<ServedModule>('/engines/ressel', { silent: true })
+    // A user-selected API must not be able to import code from a different origin.
+    if (!/^\/engines\/ressel\/[\w.-]+\/[\w.-]+\/ressel\.mjs$/.test(data.path)) return undefined
     resselOffered.value = true
     return data
   } catch (error) {
@@ -46,6 +51,6 @@ export async function askForRessel(): Promise<ServedModule | undefined> {
 /** Imports the engine from its own address, so it is in no bundle. */
 export async function loadRessel(): Promise<ResselModule> {
   const address = (await askForRessel())?.path
-  if (!address) throw new Error('No Ressel module for this account')
+  if (!address) throw new Error('No Ressel module')
   return import(/* @vite-ignore */ new URL(address, location.origin).href)
 }

@@ -3,46 +3,28 @@ package app.parchment.stores.map
 import app.parchment.lib.map.MapEngineId
 import app.parchment.lib.map.resolveMapEngine
 import app.parchment.stores.MapStore
-import app.parchment.types.PermissionId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
-/**
- * Which engine draws the map, by the web's rules (`map.service.ts`): MapLibre, unless the user chose Ressel, their
- * account has its permission and this build carries it ([built]). A failed start goes back to MapLibre and is not
- * tried again until Ressel is chosen again.
- */
+/** Ressel is available to everyone on builds that include it. A failed start returns to MapLibre. */
 class MapEngineStore(
     scope: CoroutineScope,
     private val mapStore: MapStore,
-    permissions: StateFlow<Set<String>>,
     built: Boolean,
     private val onFailed: () -> Unit,
 ) {
     private val failed = MutableStateFlow(false)
 
     /** Whether Ressel may be chosen; without it the choice of engine isn't shown at all. */
-    val offered: StateFlow<Boolean> = permissions
-        .map { built && PermissionId.MAP_RESSEL_ENGINE.id in it }
-        .stateIn(scope, SharingStarted.Eagerly, false)
+    val offered: StateFlow<Boolean> = MutableStateFlow(built)
 
-    val engine: StateFlow<MapEngineId> = combine(mapStore.settings, offered, failed) { settings, offered, failed ->
-        resolveMapEngine(settings.mapEngine, offered, failed)
-    }.stateIn(scope, SharingStarted.Eagerly, MapEngineId.MapLibre)
-
-    init {
-        // Permissions load after launch, so only losing the engine resets the choice, not starting without it.
-        scope.launch {
-            offered.drop(1).collect { if (!it && mapStore.settings.value.mapEngine == MapEngineId.Ressel) save(MapEngineId.MapLibre) }
-        }
-    }
+    val engine: StateFlow<MapEngineId> = combine(mapStore.settings, failed) { settings, failed ->
+        resolveMapEngine(settings.mapEngine, built, failed)
+    }.stateIn(scope, SharingStarted.Eagerly, resolveMapEngine(mapStore.settings.value.mapEngine, built, false))
 
     fun choose(engine: MapEngineId) {
         if (engine == MapEngineId.Ressel) {

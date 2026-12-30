@@ -8,11 +8,20 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ln
 
+/** Signed metres to the right of travel, in each direction's own frame. Used only for drawing. */
+data class RoadLanes(
+    val forward: List<Double>,
+    val backward: List<Double>,
+    val width: Double,
+    val forwardTurnOnly: Set<Int> = emptySet(),
+    val backwardTurnOnly: Set<Int> = emptySet(),
+)
+
 /** A drivable road's line; [oneway] is 1 along it, -1 against it, 0 both ways (OpenMapTiles' `oneway`). */
-data class Road(val points: List<Coordinates>, val oneway: Int = 0)
+data class Road(val points: List<Coordinates>, val oneway: Int = 0, val lanes: RoadLanes? = null)
 
 /** Where the car is drawn on the road it was matched to, facing along it. */
-data class RoadSnap(val position: Coordinates, val bearing: Double, val offset: Double)
+data class RoadSnap(val position: Coordinates, val bearing: Double, val offset: Double, val lanes: RoadLanes? = null, val forward: Boolean = true)
 
 private val DRIVABLE = setOf("motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "busway")
 private val OFF_STREET = setOf("parking_aisle", "driveway", "drive-through", "emergency_access")
@@ -69,7 +78,10 @@ class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
                 if (best == null || candidate.score > best.score) best = candidate
             }
         }
-        val snap = best?.snap ?: return unsnap()
+        val match = best ?: return unsnap()
+        val snap = if (at.estimated && moving && previous != null) {
+            pastBend(match, previous, at.position, roads) ?: match.snap
+        } else match.snap
         last = snap
         lastAt = at.t
         return snap
@@ -80,7 +92,30 @@ class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
         return null
     }
 
-    private class Scored(val snap: RoadSnap, val score: Double)
+    private class Scored(val snap: RoadSnap, val score: Double, val road: Road, val segment: Int, val forward: Boolean)
+
+    /**
+     * A dead-reckoned course is the old tangent. Scoring that course can keep winning at the same
+     * segment end forever, even as the car travels past it. Advance only onto the adjacent segment
+     * of that line, when there is no junction and the projection actually lies beyond the bend.
+     */
+    private fun pastBend(match: Scored, previous: RoadSnap, fix: Coordinates, roads: List<Road>): RoadSnap? {
+        val road = match.road
+        val points = road.points
+        val step = if (match.forward) 1 else -1
+        val vertex = if (match.forward) match.segment + 1 else match.segment
+        val next = points.getOrNull(vertex + step) ?: return null
+        val corner = points[vertex]
+        if (distanceMeters(match.snap.position, corner) > 0.05) return null
+        val before = project(points[vertex - step], corner, previous.position) ?: return null
+        if (distanceMeters(previous.position, before.first) > JOINED_METERS) return null
+        val (point, bearing) = project(corner, next, fix) ?: return null
+        if (abs(angleDelta(match.snap.bearing, bearing)) > 45.0) return null
+        val offset = distanceMeters(point, fix)
+        if (offset >= match.snap.offset || distanceMeters(point, corner) < 1.0) return null
+        if (roads.any { it !== road && passesNear(it, corner) }) return null
+        return match.snap.copy(position = point, bearing = bearing, offset = offset)
+    }
 
     private fun score(road: Road, i: Int, fix: Coordinates, course: Double?, sigma: Double, radius: Double, expected: Coordinates?, continues: Boolean): Scored? {
         val a = road.points[i]
@@ -99,7 +134,7 @@ class RoadMatcher(private val options: RoadMatchOptions = RoadMatchOptions()) {
             score -= 0.5 * jump * jump
         }
         if (continues) score += options.continuityBonus
-        return Scored(RoadSnap(point, direction, offset), score)
+        return Scored(RoadSnap(point, direction, offset, road.lanes, direction == along), score, road, i, direction == along)
     }
 
     /** The way a car may travel this segment closest to its course; null when neither is near it, or a one-way runs against it. */

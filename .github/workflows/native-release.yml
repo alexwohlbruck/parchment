@@ -331,8 +331,8 @@ jobs:
         run: |
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
-          # Native SDK e0e85d069 includes circuit geometry and bounded rotor motion.
-          echo "9c887607dc9040bc7cf4225c1669bcbbd680fa4b5b57357807cb7d63b23f80fc  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          # Native SDK ff876980e exposes lane centers from rendered streets.
+          echo "f7cd0353c7188ec1cc9b6f691c3d868f51cdad5c79ad22aff84e57aa014be156  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android

@@ -5,6 +5,7 @@ import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.VehicleChoice
 import app.parchment.lib.imagery.ImagerySource
+import app.parchment.lib.car.RoamRoads
 import app.parchment.lib.map.Map3d
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.mapstyle.LabelSettings
@@ -24,6 +25,7 @@ internal interface CarRenderer : AutoCloseable {
     fun fit(points: List<Coordinates>, padding: IntArray)
     fun pan(dx: Double, dy: Double)
     fun zoomBy(levels: Double)
+    suspend fun roads(at: Coordinates): RoamRoads
     fun poi(x: Float, y: Float): Pair<TappedPoi, Coordinates>?
     fun preview(routes: List<List<Coordinates>>, selected: Int)
     fun guide(route: NavRoute?)

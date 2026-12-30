@@ -72,7 +72,6 @@ data class TerrainSource(
 @Serializable
 data class TerrainSpec(
     val source: String,
-    val exaggeration: Double = 1.0,
     val shading: Double = 0.0,
 )
 

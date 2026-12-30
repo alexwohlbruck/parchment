@@ -12,7 +12,7 @@ private val CONTROLS = MapControls.parse(
      "terrain3d":{"sourceId":"terrain-dem",
       "source":{"type":"raster-dem","tiles":["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],"encoding":"terrarium",
                 "tileSize":512,"maxzoom":15,"attribution":"© Mapterhorn"},
-      "terrain":{"source":"terrain-dem","exaggeration":1,"shading":2.5}}}
+      "terrain":{"source":"terrain-dem","exaggeration":4,"shading":2.5}}}
     """.trimIndent(),
 ).terrain3d
 
@@ -47,7 +47,7 @@ class Terrain3dTest {
         assertEquals(512, CONTROLS.source.tileSize)
         assertEquals(15, CONTROLS.source.maxzoom)
         assertEquals("© Mapterhorn", CONTROLS.source.attribution)
-        assertEquals(TerrainSpec("terrain-dem", exaggeration = 1.0, shading = 2.5), CONTROLS.terrain)
+        assertEquals(TerrainSpec("terrain-dem", shading = 2.5), CONTROLS.terrain)
     }
 
     @Test

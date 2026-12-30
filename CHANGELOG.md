@@ -124,9 +124,9 @@
 
 * Web: Ressel retries an interrupted download. If it still cannot start, tap Retry on the map to try again.
 
+* iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
 * iPhone: the Ressel map stops drawing while the phone is locked, even when CarPlay stays active.
 * iPhone and iPad: Battery saver switches on at the selected percentage, and Extreme mode skips animated map flights.
-* iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
 
 * Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.
 * Cycling: hear both close turns onto a named path without repeating the name of a street beside it.

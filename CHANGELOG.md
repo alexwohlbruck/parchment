@@ -2,6 +2,16 @@
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.32.0] - 2026-12-29
+
+### Added
+
+* Ressel is the default map on the web and in native builds that include it. Use “Choose map engine” to switch back to MapLibre.
+
 * CarPlay: when driving without directions, Ressel follows the road and uses detailed lane markings where available.
 
 * Android and Android Auto: on Ressel, zoom in to see detailed racing circuits and kart tracks. Nearby wind turbines turn briefly after you move the map.

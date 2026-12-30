@@ -140,6 +140,8 @@
 * Wear OS: while you wait for a late bus or train, the arrival time moves with it, and progress no longer resets after a reroute.
 * Wear OS: the app opens again instead of closing straight away.
 * Wear OS: tiles, complications and notifications show their labels instead of placeholder text.
+* CarPlay: switching back to MapLibre keeps following your location and avoids a second location dot during guidance.
+* CarPlay: the map adjusts its frame rate as soon as battery saver turns on or off, including during a drive.
 * CarPlay: zooming in or out keeps the map following you. Only moving the map lets go.
 * CarPlay and iPhone: roundabout arrows show the exit you'll take and which way the traffic goes round, and U-turns follow the side of the road you drive on.
 * CarPlay and iPhone: leave the route, say into a parking lot, and the map shows where you really are and which way you face, then reroutes sooner.

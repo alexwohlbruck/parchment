@@ -1,3 +1,4 @@
+@preconcurrency import MapLibre
 import CarPlay
 import Foundation
 import Testing
@@ -322,6 +323,34 @@ struct CarTripsTests {
         #expect(routing["useKnownParkingLocations"] == .bool(false))
         #expect(routing["useKnownVehicleLocations"] == .bool(false))
         #expect(routing["avoidTolls"] == .bool(true))
+    }
+}
+
+@MainActor
+struct CarMapPowerTests {
+    @Test func changingSaverRepacesTheConnectedMapWithoutAnotherGesture() async throws {
+        guard MapEngineStore.shared.current == .maplibre else { return }
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let power = PowerStore(defaults: defaults)
+        let controller = CarMapController(dark: false, power: power)
+        defer { controller.tearDown() }
+        let map = try #require(controller.view.subviews.compactMap { $0 as? MLNMapView }.first)
+
+        for choice in [PowerSaver.normal, .off, .extreme, .off] {
+            // Start each transition from a different cap, even on a hot simulator.
+            map.preferredFramesPerSecond = MLNMapViewPreferredFramesPerSecond(rawValue: 15)
+            power.choice = choice
+            let expected = FrameCap.carFps(gesture: false, guiding: false, lowPower: power.saving,
+                                           thermal: ThermalTier(ProcessInfo.processInfo.thermalState),
+                                           heavy3d: MapSettingsStore.shared.terrain3d)
+            for _ in 0..<100 {
+                if map.preferredFramesPerSecond.rawValue == expected { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(map.preferredFramesPerSecond.rawValue == expected)
+        }
     }
 }
 

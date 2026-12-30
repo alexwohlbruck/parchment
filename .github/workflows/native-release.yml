@@ -372,8 +372,8 @@ jobs:
         run: |
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
-          # Native SDK ff876980e exposes lane centers from rendered streets.
-          echo "f7cd0353c7188ec1cc9b6f691c3d868f51cdad5c79ad22aff84e57aa014be156  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          # Native SDK 272fdd127 includes the detailed street and outdoor sports layers.
+          echo "d030c6662d6f6b3ab1e106dfa3ba35b7a4646158d17e9da163ab6a1ee44bb16e  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android

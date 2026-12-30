@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* CarPlay: switching back to MapLibre keeps following your location and avoids a second location dot during guidance.
+
 * CarPlay: the map adjusts its frame rate as soon as battery saver turns on or off, including during a drive.
 
 * iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.

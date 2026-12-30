@@ -42,6 +42,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private let guidanceRoute = GuidanceRouteLayers()
     private let preview = CarPreviewLayers()
     private let savedPlaces = SavedPlacesLayers()
+    private let power: PowerStore
     private let settings = MapSettingsStore.shared
     private let guidance = GuidanceStore.shared
 
@@ -80,7 +81,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     /// Any driving pace locks the car's puck to its street.
     private static let snapSpeed = 3.0
 
-    init(dark: Bool, role: Role = .main) {
+    init(dark: Bool, role: Role = .main, power: PowerStore = .shared) {
+        self.power = power
         self.dark = dark
         self.role = role
         camera = GuidanceCamera(mode: Self.guidanceMode(role))
@@ -113,7 +115,13 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         loadStyle()
         applyFrameCap()
         refit()
-        if native != nil && frameLoop == nil && previewBounds.isEmpty { recenter() }
+        // A replacement surface gets no viewDidAppear. Restore the active camera
+        // without overriding the driver's pan or fitting over a trip preview.
+        if frameLoop != nil {
+            if role != .main { camera.mode = Self.guidanceMode(native == nil ? role : .main) }
+        } else if previewBounds.isEmpty && isFollowing {
+            recenter()
+        }
     }
 
     private func syncRenderer() {
@@ -156,7 +164,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         locations.roads = { [weak map] in map?.roads(near: $0) ?? [] }
         map.locationManager = locations
         map.maximumPitch = MapCamera.maxPitch
-        map.showsUserLocation = true
+        map.showsUserLocation = frameLoop == nil
         map.zoomLevel = Self.idleZoom
         mapView = map
         install(map)
@@ -170,7 +178,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         LocationService.shared.start()
-        if !guidance.isActive { recenter() }
+        if frameLoop == nil && previewBounds.isEmpty && isFollowing { recenter() }
     }
 
     func tearDown() {
@@ -292,7 +300,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private func observeFrameCap() {
         guard observing else { return }
         withObservationTracking {
-            _ = PowerStore.shared.saving
+            _ = power.saving
             _ = settings.terrain3d
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeFrameCap() }
@@ -307,7 +315,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     private func applyFrameCap() {
         if let native {
-            let fps = FrameCap.carFps(gesture: gesturing, guiding: carSession != nil, lowPower: PowerStore.shared.saving,
+            let fps = FrameCap.carFps(gesture: gesturing, guiding: carSession != nil, lowPower: power.saving,
                                       thermal: ThermalTier(ProcessInfo.processInfo.thermalState), heavy3d: settings.terrain3d)
             native.pace(role == .main ? fps : FrameCap.carSecondaryFps)
             return
@@ -319,7 +327,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
             mapView.antialiasingSampleCount = RenderTier.carSecondary.antialiasingSamples
             return
         }
-        let lowPower = PowerStore.shared.saving
+        let lowPower = power.saving
         let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
         let fps = FrameCap.carFps(gesture: gesturing, guiding: carSession != nil, lowPower: lowPower, thermal: thermal,
                                   heavy3d: settings.terrain3d)

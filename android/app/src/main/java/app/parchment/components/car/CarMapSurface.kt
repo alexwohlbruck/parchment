@@ -16,6 +16,9 @@ import app.parchment.lib.car.RoamPose
 import app.parchment.lib.car.RoamTracker
 import app.parchment.lib.car.RoadRefresh
 import app.parchment.services.car.CarMotion
+import app.parchment.services.car.RoamLimitSource
+import app.parchment.services.car.loadLimitWays
+import app.parchment.lib.guidance.showsLimit
 import app.parchment.lib.car.RoamRoads
 import app.parchment.lib.car.RoamLaneCenter
 import app.parchment.lib.location.RoadMatcher
@@ -225,6 +228,9 @@ class CarMapSurface(
     private val laneCenter = RoamLaneCenter()
     private var roadRefresh = RoadRefresh()
     private var roadRead: Job? = null
+    private val roamLimits = RoamLimitSource(scope, { loadLimitWays(container.mapHttpClient, it) }) {
+        speedOverlay?.roamLimitKmh = it
+    }
     private val roamSprings = CameraSprings()
     private var roamZoom: Double? = null
     private var roamLoop: Job? = null
@@ -658,6 +664,9 @@ class CarMapSurface(
 
     private fun trackMotion(motion: CarMotion) {
         val snap = if (guided == null) roadMatcher.match(motion.track, nearby.roads) else null
+        if (guided == null && frames.visible && speedOverlay != null && container.navigationPreferencesStore.guidance.value.speedDisplay.showsLimit) {
+            roamLimits.update(container.serverStore.selected.value, motion.track, snap, motion.atMs)
+        } else roamLimits.clear()
         snap?.let { container.carPlanner.location.follow(motion.track, it.position, it.bearing) }
         val shown = laneCenter.position(motion.track, snap, nearby.lanes)
         roam.push(shown, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
@@ -694,6 +703,7 @@ class CarMapSurface(
     }
 
     private fun clearRoads() {
+        roamLimits.clear()
         roadRead?.cancel()
         roadRead = null
         roadRefresh = RoadRefresh()

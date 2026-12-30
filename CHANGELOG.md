@@ -97,7 +97,6 @@
 * Android: directions open at half height with your stops folded into one row, so the map and your first routes show together. Tap the row to edit stops.
 * Android: the desktop list pane opens wider, matching the web, so place names and the directions controls fit.
 * My location shows your street address unless you're inside a place, instead of naming a statue or shop nearby.
-* New offline maps are named after their neighbourhood or suburb when there is one, with the date added if another map already has that name.
 * Wear OS: the map's credits are tucked behind a small ⓘ button instead of sitting across the map.
 * iPhone and iPad: Close sits with a page's other buttons at the top, and sheets and the iPad card let more of the map show through.
 * iPhone and iPad: toolbar buttons are plain, so only the action that confirms, like Done or Save, shows in your theme colour.
@@ -126,7 +125,6 @@
 
 * Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.
 * Cycling: hear both close turns onto a named path without repeating the name of a street beside it.
-* Web: the map no longer skips a frame while 3D buildings load.
 * Android Auto, CarPlay and iPhone: your car stays on the street you're driving on, stray GPS readings no longer throw it off, and it keeps pace through tunnels.
 * iPhone and Android: on the subway, stops count down more reliably underground. A wait at a signal no longer counts as a station, and live delays keep your arrival time right.
 * Wear OS: a trip with a bus or train picks up where it was after the watch closes the app, with its departures and stops.
@@ -149,6 +147,34 @@
 * Wear OS: spoken prompts like "Keep right" are read properly instead of as code.
 * Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.
 * iPhone: opening a place from the home sheet lowers the home sheet straight away instead of leaving it behind the place for a second.
+
+## [0.32.1] - 2026-12-30
+
+### Added
+
+* Save a map area on the web to use Ressel offline.
+* Turn hillshade on or off in Ressel’s layer picker.
+* The directions API can return an elevation profile, including ascent and descent, when requested.
+
+### Changed
+
+* New offline maps use the neighbourhood or suburb name when available. If the name is already taken, the map adds the date.
+
+### Fixed
+
+* The web map no longer skips a frame while 3D buildings load.
+
+## [0.32.0] - 2026-12-30
+
+### Changed
+
+* The web map now starts in Ressel when the server has it installed. Choose a different engine with “Choose map engine”. Your saved choice is kept.
+
+## [0.31.6-1] - 2026-12-29
+
+### Fixed
+
+* Driving routes follow recommended lanes more closely. Driving and cycling routes take smoother paths through turns and changes in lane layout.
 
 ## [0.31.6] - 2026-12-26
 

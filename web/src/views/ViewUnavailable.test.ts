@@ -26,10 +26,8 @@ function setup() {
     global: {
       plugins: [createI18n({
         legacy: false,
-        locale: 'en',
-        messages: { en: { offline: { viewUnavailable: {
-          title: 'Unavailable', description: 'Save your work', guidance: 'Finish navigation', reload: 'Reload app',
-        } } } },
+        locale: 'en-US',
+        messages: { 'en-US': { offline: { viewUnavailable: { title: 'Unavailable' } } } },
       })],
     },
   })

@@ -5568,9 +5568,7 @@
     },
     "viewUnavailable": {
       "title": "Esta vista debe cargarse primero",
-      "description": "Vuelve a cargar la aplicación para abrir esta página. Guarda antes los cambios pendientes.",
-      "guidance": "Termina la navegación antes de volver a cargar esta página.",
-      "reload": "Recargar aplicación"
+      "description": "No se pudo cargar. Inténtalo de nuevo cuando vuelvas a estar en línea"
     }
   },
   "quickEdit": {

@@ -16,7 +16,24 @@ import { useConnectivity } from '@/composables/useConnectivity'
 const guidance = useGuidanceStore()
 const route = useRoute()
 const router = useRouter()
+// Browser reloads are specific to this view. The native apps have their own
+// recovery actions using the shared offline copy.
 const { t } = useI18n()
+const { t: web } = useI18n({
+  useScope: 'local',
+  messages: {
+    "en-US": {
+      "description": "Reload the app to open this page. Save any unfinished work first.",
+      "guidance": "Finish navigation before reloading this page.",
+      "reload": "Reload app"
+    },
+    "es-ES": {
+      "description": "Vuelve a cargar la aplicación para abrir esta página. Guarda antes los cambios pendientes.",
+      "guidance": "Termina la navegación antes de volver a cargar esta página.",
+      "reload": "Recargar aplicación"
+    }
+  },
+})
 const { isOffline, onReconnected } = useConnectivity()
 
 const target = computed(() => {
@@ -47,13 +64,13 @@ onReconnected(retry)
   <PanelLayout>
     <EmptyState
       :title="t('offline.viewUnavailable.title')"
-      :description="t(guidance.isActive ? 'offline.viewUnavailable.guidance' : 'offline.viewUnavailable.description')"
+      :description="web(guidance.isActive ? 'guidance' : 'description')"
       :offline="isOffline"
       class="mt-20"
       @retry="retry"
     >
       <Button v-if="!guidance.isActive" size="sm" variant="outline" @click="reload">
-        {{ t('offline.viewUnavailable.reload') }}
+        {{ web('reload') }}
       </Button>
     </EmptyState>
   </PanelLayout>

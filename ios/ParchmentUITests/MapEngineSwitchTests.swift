@@ -1,7 +1,7 @@
 import XCTest
 
 /// Chooses Ressel in the command palette, moves the map and goes back to MapLibre. Only for a project generated from
-/// `ressel.yml`, with a server whose account has `map:ressel_engine`.
+/// `ressel.yml` with the SDK available.
 nonisolated final class MapEngineSwitchTests: XCTestCase {
     @MainActor func testThereAndBack() throws {
         let app = XCUIApplication()

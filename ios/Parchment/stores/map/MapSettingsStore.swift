@@ -96,7 +96,7 @@ final class MapSettingsStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         func flag(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
-        engine = defaults.string(forKey: Key.engine).flatMap(MapEngineId.init) ?? .maplibre
+        engine = defaults.string(forKey: Key.engine).flatMap(MapEngineId.init) ?? .ressel
         basemap = defaults.string(forKey: Key.basemap).flatMap(Basemap.init) ?? .standard
         mapStyle = defaults.string(forKey: Key.mapStyle) ?? "charlotte"
         poiStyle = defaults.string(forKey: Key.poiStyle).flatMap(PoiStyle.init) ?? .badge

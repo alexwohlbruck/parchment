@@ -1,5 +1,4 @@
 import { Elysia } from 'elysia'
-import { permissions } from '../../middleware/auth.middleware'
 import { hasPermission } from '../../lib/auth/permissions'
 import { getPermissions } from '../../services/auth/permissions.service'
 import { readPass, resselModule, resselModuleFile } from '../../services/engines/ressel-module.service'
@@ -7,36 +6,32 @@ import { PermissionId } from '../../types/auth.types'
 
 const notFound = { message: 'Not found' }
 
-/** Where the experimental engine's module is, for the accounts that may use it. */
+/** The public web build, when installed on this server. */
 const address = new Elysia({ prefix: '/engines' })
-  .use(permissions(PermissionId.MAP_RESSEL_ENGINE))
   .get(
     '/ressel',
-    async ({ user, set, status }) => {
+    async ({ set, status }) => {
       set.headers['cache-control'] = 'no-store'
-      return (await resselModule(user.id)) ?? status(404, notFound)
+      return (await resselModule()) ?? status(404, notFound)
     },
     { detail: { hide: true } },
   )
 
-/**
- * The module's files. Its scripts import each other by relative address, which
- * carries no session, so the address itself holds a signed pass. The account's
- * permission is looked up again for every file.
- */
+/** Existing signed addresses still require their original account permission. */
 const files = new Elysia({ prefix: '/engines' }).get(
   '/ressel/:pass/:build/*',
   async ({ params, status }) => {
-    const userId = readPass(params.pass)
-    if (!userId || !hasPermission(await getPermissions(userId), PermissionId.MAP_RESSEL_ENGINE)) {
+    const published = params.pass === 'public'
+    const userId = published ? null : readPass(params.pass)
+    if (!published && (!userId || !hasPermission(await getPermissions(userId), PermissionId.MAP_RESSEL_ENGINE))) {
       return status(403, { message: 'Forbidden' })
     }
-    const file = await resselModuleFile(params.build, params['*'])
+    const file = await resselModuleFile(params.build, params['*'], published)
     if (!file) return status(404, notFound)
     return new Response(file.body, {
       headers: {
         'Content-Type': file.type,
-        'Cache-Control': 'private, max-age=604800, immutable',
+        'Cache-Control': `${published ? 'public' : 'private'}, max-age=604800, immutable`,
         'X-Content-Type-Options': 'nosniff',
       },
     })

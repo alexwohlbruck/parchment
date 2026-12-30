@@ -2,10 +2,9 @@
 nonisolated enum MapEngineId: String, Sendable {
     case maplibre, ressel
 
-    /// The engine to run: Ressel only for those allowed it, in an app built with it, and not after it failed to
-    /// start; MapLibre otherwise (`resolveMapEngine`).
-    static func resolve(_ requested: MapEngineId, permitted: Bool, built: Bool, failed: Bool) -> MapEngineId {
-        requested == .ressel && permitted && built && !failed ? .ressel : .maplibre
+    /// The chosen engine, with MapLibre as the fallback on builds without a working Ressel SDK.
+    static func resolve(_ requested: MapEngineId, built: Bool, failed: Bool) -> MapEngineId {
+        requested == .ressel && built && !failed ? .ressel : .maplibre
     }
 }
 

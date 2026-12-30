@@ -26,7 +26,7 @@ import app.parchment.components.map.engine.indoorMaps
 import app.parchment.components.map.engine.sceneParts
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.map.*
-import app.parchment.lib.watch.pairedScene
+import app.parchment.lib.watch.watchScene
 import app.parchment.types.Coordinates
 import app.parchment.wear.components.placeIcon
 import app.parchment.wear.container
@@ -50,7 +50,7 @@ internal fun WatchRessel(
     val context = LocalContext.current
     val phone by context.container.store.phone.collectAsStateWithLifecycle()
     val session by context.container.sessions.session.collectAsStateWithLifecycle()
-    val scene = phone?.pairedScene(session) ?: return false
+    val scene = phone.watchScene(session, context.container.signInServer) ?: return false
     if ((context.classLoader as? BaseDexClassLoader)?.findLibrary("ressel_ffi") == null) return false
     var failed by remember(scene.server) { mutableStateOf(false) }
     if (failed) return false

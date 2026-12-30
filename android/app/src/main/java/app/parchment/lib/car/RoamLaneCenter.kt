@@ -11,7 +11,6 @@ import app.parchment.lib.location.TrackedPosition
 import app.parchment.lib.location.isDrivableRoad
 import app.parchment.types.Coordinates
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sin
 
 /** A tagged vector road. Keep its original direction, including reverse one-ways. */
@@ -126,8 +125,24 @@ internal class RoamLaneCenter {
 
     fun position(track: TrackedPosition, snap: RoadSnap?, motorLanes: List<MotorLane> = emptyList()): Coordinates {
         val point = snap?.position ?: track.position
-        val row = snap?.let { if (motorLanes.isEmpty()) it.taggedRow() else motorLanes.across(it) }
-        if (snap == null || row == null) {
+        if (snap == null) {
+            reset()
+            return point
+        }
+        val heading = track.heading
+        val moving = track.speed >= 3.0 && !track.estimated && heading != null
+        val precise = moving && track.sigma in 0.01..1.5 && track.accuracy in 0.01..1.5
+        val base = if (motorLanes.isEmpty()) snap.taggedRow() else motorLanes.across(snap)
+        // A clipped basemap segment can end a few metres early and have a misleading final tangent.
+        // A precise fix can establish a lane there, but only after repeated observations of the same
+        // lane facing the measured course. Conflicting carriageways never override the road match.
+        val station = if (precise && motorLanes.isNotEmpty() && snap.offset <= 15.0)
+            snap.copy(position = track.position, bearing = heading) else null
+        val observed = station?.let { motorLanes.across(it) }?.takeIf { row ->
+            (base == null || row.group == base.group) && row.targets.any { abs(it.right) <= it.width * 0.35 }
+        }
+        val row = base ?: observed
+        if (row == null) {
             reset()
             return point
         }
@@ -148,8 +163,6 @@ internal class RoamLaneCenter {
                 count = 0
             }
         }
-        val heading = track.heading
-        val moving = track.speed >= 3.0 && !track.estimated && heading != null
         if ((!moving && previous == null) || (moving && abs(angleDelta(snap.bearing, heading)) > 35.0)) {
             reset()
             return point
@@ -158,16 +171,8 @@ internal class RoamLaneCenter {
         lastTime = track.t
         previous = snap
         group = row.group
-        val precise = moving && track.sigma in 0.01..1.5 && track.accuracy in 0.01..1.5
-        // A clipped basemap segment can pin the projection to an endpoint several metres ahead.
-        // Only accept a different station inside the same continuous group of rendered lanes.
-        val station = if (precise && row.group != null) {
-            val along = distanceMeters(point, track.position) * cos(Math.toRadians(bearingDeg(point, track.position) - snap.bearing))
-            if (abs(along) in 0.5..8.0) snap.copy(position = projectLatLng(point, along, snap.bearing, 1.0)) else null
-        } else null
-        val adjusted = station?.let { motorLanes.across(it) }?.takeIf { it.group == row.group }
-        val targets = adjusted?.targets ?: row.targets
-        val right = lateral(snap, track.position)
+        val targets = observed?.targets ?: row.targets
+        val right = if (observed != null) 0.0 else lateral(snap, track.position)
         val nearest = targets.minBy { abs(right - it.right) }.takeIf { precise && abs(right - it.right) <= it.width * 0.35 }
         if (fresh) {
             if (nearest == null || candidate != nearest.number) count = 0
@@ -179,14 +184,15 @@ internal class RoamLaneCenter {
             // Brief uncertainty should not send the marker back to a dashed line between lanes.
             // Expire unsupported choices instead of carrying them across a prolonged GPS gap.
             if (track.t - pickedAt > 5.0) picked = null
-            picked = picked?.let { old -> targets.find { it.number == old.number && it.turnOnly == old.turnOnly } }
+            picked = picked?.let { old -> row.targets.find { it.number == old.number && it.turnOnly == old.turnOnly } }
         }
         // A lone through lane is deterministic. Otherwise centre the bank of through lanes unless
         // repeated accurate fixes distinguish one. No destination means no recommended turn lane.
         val confirmed = picked
-        if (station != null && adjusted != null && confirmed != null && nearest?.number == confirmed.number) {
-            return projectLatLng(station.position, confirmed.right, snap.bearing + 90.0, 1.0)
+        if (station != null && observed != null && confirmed != null && nearest?.number == confirmed.number) {
+            return projectLatLng(station.position, nearest.right, station.bearing + 90.0, 1.0)
         }
+        if (base == null) return point
         val offset = row.targets.find { it.number == confirmed?.number }?.right
             ?: row.targets.filterNot { it.turnOnly }.takeIf { it.isNotEmpty() }?.map { it.right }?.average()
             ?: return point

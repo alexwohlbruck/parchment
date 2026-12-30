@@ -1,6 +1,8 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 import Map from '@/views/Map.vue'
+// Recovery must be available even when every lazy chunk from the previous release is gone.
+import ViewUnavailable from '@/views/ViewUnavailable.vue'
 import type { SheetMeta } from '@/types/app.types'
 
 import { AppRoute } from '@/router/app-route'
@@ -21,7 +23,7 @@ export const mapRoute: RouteRecordRaw = {
     {
       path: '/offline',
       name: AppRoute.OFFLINE,
-      component: () => import('@/views/ViewUnavailable.vue'),
+      component: ViewUnavailable,
     },
     {
       path: '/dashboard',

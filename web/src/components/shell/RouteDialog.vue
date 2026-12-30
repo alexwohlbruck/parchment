@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onUnmounted, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
@@ -9,17 +9,13 @@ const { t } = useI18n()
 
 const router = useRouter()
 
-const dialogOpen = ref(false)
-
-const stopGuard = router.beforeEach(to => {
-  dialogOpen.value = !!to.meta?.dialog
-})
-onUnmounted(stopGuard)
+// Follow the committed route, including direct links and browser history.
+// A pending or cancelled navigation must not open an empty dialog or hide Settings.
+const dialogOpen = computed(() => !!router.currentRoute.value.meta.dialog)
 
 /** Only a close the user asked for returns to the map; a link out of the dialog keeps its destination. */
 function onOpenChange(open: boolean) {
-  dialogOpen.value = open
-  if (!open) router.push({ name: AppRoute.MAP })
+  if (!open && dialogOpen.value) router.push({ name: AppRoute.MAP })
 }
 
 /**

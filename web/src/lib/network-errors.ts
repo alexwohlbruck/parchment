@@ -126,7 +126,7 @@ export function isRetriableNetworkError(kind: NetworkErrorKind): boolean {
  */
 export function isChunkLoadError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error)
-  return /dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(
+  return /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS for /i.test(
     message,
   )
 }

@@ -88,6 +88,8 @@ jobs:
           cache-to: type=gha,mode=max
 
   native-apps:
+    # Web/API patch only. Native 0.32.0 builds use separate manual dispatches.
+    if: (inputs.tag || github.ref_name) != 'v0.32.1'
     needs: [test]
     name: Native apps
     uses: ./.github/workflows/native-release.yml

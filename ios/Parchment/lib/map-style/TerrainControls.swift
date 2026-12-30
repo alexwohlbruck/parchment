@@ -28,9 +28,9 @@ nonisolated struct TerrainControls: Decodable, Equatable, Sendable {
 }
 
 extension TerrainControls.Terrain {
-    private enum CodingKeys: String, CodingKey { case source, exaggeration, shading }
+    private nonisolated enum CodingKeys: String, CodingKey { case source, exaggeration, shading }
 
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         source = try values.decode(String.self, forKey: .source)
         exaggeration = try values.decodeIfPresent(Double.self, forKey: .exaggeration) ?? 1

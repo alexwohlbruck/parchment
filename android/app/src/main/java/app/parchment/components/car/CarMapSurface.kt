@@ -16,6 +16,9 @@ import app.parchment.lib.car.RoamPose
 import app.parchment.lib.car.RoamTracker
 import app.parchment.lib.car.RoadRefresh
 import app.parchment.services.car.CarMotion
+import app.parchment.services.car.RoamLimitSource
+import app.parchment.services.car.loadLimitWays
+import app.parchment.lib.guidance.showsLimit
 import app.parchment.lib.car.RoamRoads
 import app.parchment.lib.car.RoamLaneCenter
 import app.parchment.lib.location.RoadMatcher
@@ -75,6 +78,7 @@ import app.parchment.lib.car.carPlace
 import app.parchment.lib.place.poiPartialPlace
 import app.parchment.lib.car.carFollowPadding
 import app.parchment.lib.car.carMapPadding
+import app.parchment.lib.car.carHudArea
 import app.parchment.lib.car.carSafeArea
 import app.parchment.lib.car.clusterCameraMode
 import app.parchment.lib.directions.segmentColors
@@ -224,6 +228,9 @@ class CarMapSurface(
     private val laneCenter = RoamLaneCenter()
     private var roadRefresh = RoadRefresh()
     private var roadRead: Job? = null
+    private val roamLimits = RoamLimitSource(scope, { loadLimitWays(container.mapHttpClient, it) }) {
+        speedOverlay?.roamLimitKmh = it
+    }
     private val roamSprings = CameraSprings()
     private var roamZoom: Double? = null
     private var roamLoop: Job? = null
@@ -374,7 +381,7 @@ class CarMapSurface(
             root.addView(child, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             if (!cluster) speedOverlay = CarSpeedOverlay(shown.context, container).also {
                 it.attach(root, dark)
-                it.area = carSafeArea(size.first, size.second, stable, visible)
+                it.area = carHudArea(size.first, size.second, stable, visible)
             }
             shown.setContentView(root)
             presentation = shown
@@ -443,7 +450,7 @@ class CarMapSurface(
 
     private fun reframe() {
         roamPlaced = null
-        speedOverlay?.area = followArea()
+        speedOverlay?.area = displaySize?.let { (width, height) -> carHudArea(width, height, stable, visible) }
         when {
             guided != null -> if (overview) showOverview()
             routes.isNotEmpty() -> fitPreview()
@@ -657,6 +664,9 @@ class CarMapSurface(
 
     private fun trackMotion(motion: CarMotion) {
         val snap = if (guided == null) roadMatcher.match(motion.track, nearby.roads) else null
+        if (guided == null && frames.visible && speedOverlay != null && container.navigationPreferencesStore.guidance.value.speedDisplay.showsLimit) {
+            roamLimits.update(container.serverStore.selected.value, motion.track, snap, motion.atMs)
+        } else roamLimits.clear()
         snap?.let { container.carPlanner.location.follow(motion.track, it.position, it.bearing) }
         val shown = laneCenter.position(motion.track, snap, nearby.lanes)
         roam.push(shown, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
@@ -693,6 +703,7 @@ class CarMapSurface(
     }
 
     private fun clearRoads() {
+        roamLimits.clear()
         roadRead?.cancel()
         roadRead = null
         roadRefresh = RoadRefresh()

@@ -12,8 +12,8 @@ nonisolated struct TerrainControls: Decodable, Equatable, Sendable {
 
     struct Terrain: Decodable, Equatable, Sendable {
         var source: String
-        // Older style bundles can carry an exaggerated scale. Decks and landmarks use real metres.
-        var exaggeration: Double { 1 }
+        /// Use 1× with 3D landmarks, which keep their real dimensions as the ground scales.
+        var exaggeration: Double
         var shading: Double?
     }
 
@@ -24,5 +24,16 @@ nonisolated struct TerrainControls: Decodable, Equatable, Sendable {
     static func parse(controls data: Data) throws -> TerrainControls {
         struct Controls: Decodable { var terrain3d: TerrainControls }
         return try JSONDecoder().decode(Controls.self, from: data).terrain3d
+    }
+}
+
+extension TerrainControls.Terrain {
+    private enum CodingKeys: String, CodingKey { case source, exaggeration, shading }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        source = try values.decode(String.self, forKey: .source)
+        exaggeration = try values.decodeIfPresent(Double.self, forKey: .exaggeration) ?? 1
+        shading = try values.decodeIfPresent(Double.self, forKey: .shading)
     }
 }

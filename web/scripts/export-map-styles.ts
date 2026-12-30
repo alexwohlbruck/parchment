@@ -248,7 +248,6 @@ function controlsFile() {
     terrain3d: {
       sourceId: TERRAIN_SOURCE_ID,
       source: terrainSource(),
-      // Older iOS clients require the scale field even though terrain is always life-size.
       terrain: { source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION, shading: TERRAIN_SHADING },
     },
     shading: shadingFile(),

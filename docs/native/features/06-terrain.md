@@ -9,11 +9,17 @@ The app logic clones `setMap3dTerrain` in `web/src/services/map/strategies/map-s
 - **Map setting.** A new `terrain3d` map setting, default on, is stored with the other map settings. The Map settings page that will toggle it comes later.
 - **Turning terrain on**, after every style load:
   - Add the raster-dem source from `controls.json` if it's missing.
-  - Read `source` and `shading` (2.5) from `controls.json`. Always render at 1× height, ignoring any `exaggeration` value. The exporter still writes 1 for older clients that require the field. The engine parses `shading` but doesn't draw it yet (step B6).
+  - Read `source`, `exaggeration` (default 1) and `shading` (default export 2.5) from `controls.json`. The engine parses `shading` but doesn't draw it yet (step B6).
   - Turn on `centerClampedToGround`.
 - **Turning terrain off.** Clear the terrain first, then remove the source. Order matters, as the web notes. Turn `centerClampedToGround` back off.
 - **Fine terrain.** The web's `fine-terrain://` upsampled source isn't part of this feature. Use the plain source.
 - **Attribution.** The terrain source's attribution (Mapterhorn) appears in the attribution control.
+
+## Terrain height API
+
+The map UI turns terrain on or off. MapLibre clients can set the height multiplier with `terrain3d.terrain.exaggeration` in `controls.json` or `map.setTerrain({ source: 'terrain-dem', exaggeration: 1 })` on the web. Both default to 1×. The exporter includes the value for older clients that require it.
+
+**Use 1× with 3D landmarks.** Other multipliers stretch or compress the ground while landmark models stay at their real dimensions. Buildings and bridges can appear to float or sink. If you need exaggerated relief, we recommend turning off 3D landmarks.
 
 ## Acceptance checks
 

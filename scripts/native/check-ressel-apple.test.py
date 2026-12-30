@@ -21,6 +21,10 @@ class EngineSlices(unittest.TestCase):
         framework = self.root / identifier / 'Ressel.framework'
         framework.mkdir(parents=True)
         (framework / 'Ressel').write_bytes(contents)
+        module = framework / 'Modules' / 'Ressel.swiftmodule'
+        module.mkdir(parents=True)
+        triple = arch + '-apple-ios' + ('-macabi' if variant == 'maccatalyst' else '')
+        (module / (triple + '.swiftinterface')).write_text('// swift-interface-format-version: 1.0')
         self.entries.append(dict(LibraryIdentifier=identifier, LibraryPath='Ressel.framework',
                                  SupportedPlatform='ios', SupportedArchitectures=[arch],
                                  **({'SupportedPlatformVariant': variant} if variant else {})))
@@ -44,6 +48,12 @@ class EngineSlices(unittest.TestCase):
         self.add('maccatalyst')
         for target in ('mac', 'apple', 'all', 'ios'):
             checker.check(self.root, target)
+
+    def test_missing_module(self):
+        self.add()
+        next(self.root.rglob('*.swiftinterface')).unlink()
+        with self.assertRaisesRegex(ValueError, 'Swift interface'):
+            checker.check(self.root, 'ios')
 
     def test_dynamic_framework_rejected(self):
         self.add(contents=b'wrong')

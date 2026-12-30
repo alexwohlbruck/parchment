@@ -9,7 +9,13 @@ import kotlin.math.atan2
 import kotlin.math.ln
 
 /** Signed metres to the right of travel, in each direction's own frame. Used only for drawing. */
-data class RoadLanes(val forward: List<Double>, val backward: List<Double>, val width: Double)
+data class RoadLanes(
+    val forward: List<Double>,
+    val backward: List<Double>,
+    val width: Double,
+    val forwardTurnOnly: Set<Int> = emptySet(),
+    val backwardTurnOnly: Set<Int> = emptySet(),
+)
 
 /** A drivable road's line; [oneway] is 1 along it, -1 against it, 0 both ways (OpenMapTiles' `oneway`). */
 data class Road(val points: List<Coordinates>, val oneway: Int = 0, val lanes: RoadLanes? = null)

@@ -89,10 +89,21 @@ private fun roadLanes(at: Coordinates, tags: Map<String, String>, highway: Strin
             divider -> 0.0
             else -> n / 2.0 - count
         }
-        return List(count) { i -> (start + i + 0.5) * width * side }
+        return List(count) { i -> (start + i + 0.5) * width * side }.sorted()
     }
-    return RoadLanes(centers(forward), centers(backward), width)
+    // OSM lists turn options from the left in each direction of travel. Shared through lanes remain usable.
+    fun turnOnly(direction: String, size: Int): Set<Int> {
+        val arrows = tags["turn:lanes:$direction"] ?: tags["turn:lanes"]?.takeIf { one != 0 } ?: return emptySet()
+        val fields = arrows.split('|')
+        if (fields.size != size) return emptySet()
+        return fields.indices.filterTo(mutableSetOf()) { i ->
+            fields[i].split(';').all { it.trim() in TURN_ARROWS }
+        }
+    }
+    return RoadLanes(centers(forward), centers(backward), width, turnOnly("forward", forward), turnOnly("backward", backward))
 }
+
+private val TURN_ARROWS = setOf("left", "right", "slight_left", "slight_right", "sharp_left", "sharp_right", "reverse")
 
 /** Draw only. The gate, the matcher and GPS-gap prediction always keep the unshifted road point. */
 internal class RoamLaneCenter {
@@ -174,7 +185,8 @@ internal class RoamLaneCenter {
         val data = lanes ?: return null
         val centers = if (forward) data.forward else data.backward
         if (centers.isEmpty()) return null
-        return LaneRow(null, centers.mapIndexed { index, right -> LaneTarget(index, right, data.width) })
+        val turnOnly = if (forward) data.forwardTurnOnly else data.backwardTurnOnly
+        return LaneRow(null, centers.mapIndexed { index, right -> LaneTarget(index, right, data.width, index in turnOnly) })
     }
 
     private fun lateral(snap: RoadSnap, at: Coordinates): Double =

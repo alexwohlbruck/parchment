@@ -101,4 +101,14 @@ class RoamLaneCenterTest {
         assertEquals(3.0, Replay().east(1, 3.0), 0.05)
         assertNull(carRoad(listOf(origin, at(10.0, 10.0)), mapOf("highway" to "footway")))
     }
+
+    @Test fun taggedMapLibreTurnBaysAreNotThroughLanesEvenWithWeakGps() {
+        val points = listOf(at(0.0, -500.0), at(0.0, 500.0))
+        val road = requireNotNull(carRoad(points, mapOf(
+            "highway" to "tertiary", "lanes" to "3", "lanes:forward" to "2", "lanes:backward" to "1",
+            "turn:lanes:forward" to "left|through;right", "driving_side" to "right",
+        ), divider = false))
+        assertEquals(3.3, Replay(road).east(1, 0.2, accuracy = 7.0), 0.05)
+        assertEquals(-3.3, Replay(road).east(1, -0.2, heading = 180.0, accuracy = 7.0), 0.05)
+    }
 }

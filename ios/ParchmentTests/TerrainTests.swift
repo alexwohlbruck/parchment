@@ -58,6 +58,17 @@ struct TerrainControlsTests {
         #expect(terrain.terrain == .init(source: "terrain-dem", exaggeration: 1, shading: 2.5))
     }
 
+    @Test func defaultsToTrueHeightAndHonorsExplicitScales() throws {
+        for (field, expected) in [("", 1.0), (#""exaggeration": 1.2,"#, 1.2), (#""exaggeration": 0,"#, 0.0)] {
+            let json = controlsJSON.replacingOccurrences(of: #""exaggeration": 1,"#, with: field)
+            let terrain = try TerrainControls.parse(controls: Data(json.utf8))
+            let map = FakeTerrainMap()
+            Terrain3d.apply(true, controls: terrain, to: map)
+            #expect(map.terrain?.exaggeration == expected)
+            #expect(map.terrain?.shading == 2.5)
+        }
+    }
+
     @Test func readsTheExportedControls() throws {
         let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../web/public/styles/v1/manifest.json")
         guard let data = try? Data(contentsOf: file) else { return }

@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
+
 * Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.
 * Cycling: hear both close turns onto a named path without repeating the name of a street beside it.
 * Web: the map no longer skips a frame while 3D buildings load.

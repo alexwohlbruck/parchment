@@ -93,3 +93,28 @@ describe('MapStrategy touch zoom handling', () => {
     expect(listeners.has('zoomstart')).toBe(false)
   })
 })
+
+describe('MapStrategy terrain', () => {
+  it('preserves an explicit API scale and defaults newly enabled terrain to true height', () => {
+    const strategy = new MapStrategy(document.createElement('div'), {} as never)
+    const map = {
+      getSource: vi.fn().mockReturnValue({}),
+      getTerrain: vi.fn().mockReturnValue({ source: 'terrain-dem', exaggeration: 1.2 }),
+      setTerrain: vi.fn(),
+      addSource: vi.fn(),
+      removeSource: vi.fn(),
+    }
+    strategy.mapInstance = map
+    strategy.setMap3dTerrain(true)
+    expect(map.addSource).not.toHaveBeenCalled()
+    expect(map.setTerrain).not.toHaveBeenCalled()
+    expect(map.getTerrain().exaggeration).toBe(1.2)
+    strategy.setMap3dTerrain(false)
+    expect(map.setTerrain).toHaveBeenLastCalledWith(null)
+    expect(map.removeSource).toHaveBeenCalledWith('terrain-dem')
+    map.getSource.mockReturnValue(undefined)
+    strategy.setMap3dTerrain(true)
+    expect(map.addSource).toHaveBeenCalledOnce()
+    expect(map.setTerrain).toHaveBeenLastCalledWith({ source: 'terrain-dem', exaggeration: 1 })
+  })
+})

@@ -40,6 +40,7 @@ final class PowerStore {
         UIDevice.current.isBatteryMonitoringEnabled = true
         refresh()
         let names: [Notification.Name] = [
+            UIApplication.didBecomeActiveNotification,
             .NSProcessInfoPowerStateDidChange, UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification,
         ]
         observers = names.map { name in
@@ -53,7 +54,7 @@ final class PowerStore {
         systemSaving = ProcessInfo.processInfo.isLowPowerModeEnabled || Self.forcedLowPower
         let device = UIDevice.current
         let next = device.batteryLevel < 0 || device.batteryState == .unknown
-            ? nil : BatteryState(level: Double(device.batteryLevel), charging: device.batteryState != .unplugged)
+            ? nil : BatteryState(level: device.batteryLevel, charging: device.batteryState != .unplugged)
         if next != battery { battery = next }
     }
 

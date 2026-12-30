@@ -49,6 +49,16 @@ struct ResselCanvas: UIViewRepresentable {
         private var isTracking = false
         private var isGuiding = false
         private var heatObserver: NSObjectProtocol?
+        private var visibility: MapSceneVisibility?
+
+        private final class Holder: UIView {
+            var moved: (() -> Void)?
+
+            override func didMoveToWindow() {
+                super.didMoveToWindow()
+                moved?()
+            }
+        }
         private var appliedFps: Int?
         private var gesturing = false
         private var locatesOnFix = false
@@ -89,6 +99,15 @@ struct ResselCanvas: UIViewRepresentable {
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.hear(name, about) } }
             })
             self.view = view
+            visibility = MapSceneVisibility(scene: { [weak view] in
+                let scene = view?.window?.windowScene
+                return (scene, scene?.activationState == .foregroundActive || scene?.activationState == .foregroundInactive)
+            }, display: { [weak view] visible in
+                guard let map = view?.map else { return }
+                map.show(visible: visible)
+                // Finish the last frame before iOS suspends this scene.
+                if !visible { _ = map.stats() }
+            })
             heatObserver = NotificationCenter.default.addObserver(
                 forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
             ) { [weak self] _ in
@@ -97,6 +116,7 @@ struct ResselCanvas: UIViewRepresentable {
             // Nothing is loaded before the map knows where to look.
             let camera = store.initialCamera
             view.whenOpen { [weak self] map in
+                self?.visibility?.reconcile()
                 map.jump(lon: camera.longitude, lat: camera.latitude, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch)
                 map.setLanguage(languages: Locale.preferredLanguages.prefix(2).joined(separator: ","))
                 self?.showOwnPlace()
@@ -104,7 +124,8 @@ struct ResselCanvas: UIViewRepresentable {
             if [.authorizedWhenInUse, .authorizedAlways].contains(LocationService.shared.authorization) { LocationService.shared.start() }
             followLocation()
 
-            let holder = UIView()
+            let holder = Holder()
+            holder.moved = { [weak self] in self?.visibility?.reconcile() }
             view.translatesAutoresizingMaskIntoConstraints = false
             holder.addSubview(view)
             let credit = creditButton()
@@ -159,6 +180,7 @@ struct ResselCanvas: UIViewRepresentable {
         func close() {
             if let heatObserver { NotificationCenter.default.removeObserver(heatObserver) }
             heatObserver = nil
+            visibility = nil
             appliedFps = nil
             news = nil
             view = nil

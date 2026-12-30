@@ -7,6 +7,7 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
@@ -21,6 +22,14 @@ fun Style?.readRoads(at: Coordinates, onRead: (List<Road>) -> Unit) {
     val source = this?.getSourceAs<VectorSource>(BASEMAP_SOURCE) ?: return onRead(emptyList())
     val bounds = LatLngBounds.from(at.lat + SEARCH_LAT, at.lng + SEARCH_LNG, at.lat - SEARCH_LAT, at.lng - SEARCH_LNG)
     source.querySourceFeaturesAsync(arrayOf(ROAD_TILES), bounds, null) { features -> onRead(features.flatMap(::roads)) }
+}
+
+/** The native renderer returns the same OpenMapTiles features as GeoJSON, with bounds in west/south/east/north order. */
+internal fun nativeRoads(at: Coordinates, query: (String, DoubleArray) -> String): List<Road> {
+    val bounds = doubleArrayOf(at.lng - SEARCH_LNG, at.lat - SEARCH_LAT, at.lng + SEARCH_LNG, at.lat + SEARCH_LAT)
+    val json = query(ROAD_TILES, bounds)
+    if (json.isBlank()) return emptyList()
+    return FeatureCollection.fromJson(json).features().orEmpty().flatMap(::roads)
 }
 
 private fun roads(feature: Feature): List<Road> {

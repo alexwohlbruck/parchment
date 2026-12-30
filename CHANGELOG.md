@@ -162,6 +162,8 @@
 
 ### Fixed
 
+* Web: Ressel retries an interrupted download. If it still cannot start, tap Retry on the map to try again.
+
 * Web: Settings opens reliably from a direct link. If an update leaves a page unavailable, you can reload it after saving your work.
 
 * The web map no longer skips a frame while 3D buildings load.

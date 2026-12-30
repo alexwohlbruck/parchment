@@ -62,3 +62,38 @@ describe('useResselAccess', () => {
     expect(canUse.value).toBe(true)
   })
 })
+
+describe('Ressel startup recovery', () => {
+  it('checks the current build again and bypasses a rejected import', async () => {
+    const next = '/engines/ressel/public/new/ressel.mjs'
+    get.mockResolvedValueOnce({ data: { path } }).mockResolvedValueOnce({ data: { path: next } })
+    const load = vi.fn().mockRejectedValueOnce(new TypeError('network')).mockResolvedValueOnce('loaded')
+    expect(await loadRessel(load)).toBe('loaded')
+    expect(load).toHaveBeenCalledTimes(2)
+    const url = new URL(load.mock.calls[1][0])
+    expect(url.origin).toBe(location.origin)
+    expect(url.pathname).toBe(next)
+    expect(url.searchParams.has('retry')).toBe(true)
+  })
+
+  it('stops after one retry on a persistent module failure', async () => {
+    const load = vi.fn().mockRejectedValue(new Error('offline'))
+    await expect(loadRessel(load)).rejects.toThrow('offline')
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not import from a cross-origin refresh', async () => {
+    get.mockResolvedValueOnce({ data: { path } }).mockResolvedValueOnce({ data: { path: 'https://other.invalid/ressel.mjs' } })
+    const load = vi.fn().mockRejectedValue(new Error('failed'))
+    await expect(loadRessel(load)).rejects.toThrow('failed')
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('recovers from a single 502 on discovery', async () => {
+    get.mockRejectedValueOnce({ response: { status: 502 } })
+    const load = vi.fn().mockResolvedValue('loaded')
+    await expect(loadRessel(load)).resolves.toBe('loaded')
+    expect(load).toHaveBeenCalledOnce()
+    expect(get).toHaveBeenCalledTimes(2)
+  })
+})

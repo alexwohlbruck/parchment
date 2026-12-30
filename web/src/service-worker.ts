@@ -36,7 +36,7 @@ import { ExpirationPlugin } from 'workbox-expiration'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import type { RouteHandlerCallbackOptions } from 'workbox-core/types'
 import { OFFLINE_CACHE, offlineCacheKey, toSavedResponse } from './lib/offline/offline-cache-key'
-import { RESSEL_CACHE, isModuleFile, keptKey } from './lib/map/ressel/kept-module'
+import { isModuleFile, serveModuleFile } from './lib/map/ressel/kept-module'
 import { CACHED_AT_HEADER, isFreshTile, stampCachedAt } from './lib/offline/tile-freshness'
 
 declare let self: ServiceWorkerGlobalScope
@@ -184,19 +184,9 @@ registerRoute(
   ),
 )
 
-// The experimental engine's module, kept only on devices of accounts that saved an
-// area with it. The server decides whenever it can be reached.
 registerRoute(
-  ({ url }) => isModuleFile(url.pathname),
-  async ({ request }) => {
-    try {
-      return await fetch(request)
-    } catch (error) {
-      const kept = await caches.match(keptKey(request.url), { cacheName: RESSEL_CACHE })
-      if (kept) return kept
-      throw error
-    }
-  },
+  ({ url, sameOrigin }) => sameOrigin && isModuleFile(url.pathname),
+  ({ request }) => serveModuleFile(request),
 )
 
 // Tiles from anywhere else, such as a custom layer's own server, only ever

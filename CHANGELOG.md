@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* Android Auto: your speed and the posted limit are easier to tell apart and stay in the corner clear of map controls.
+
 * Web: Ressel retries an interrupted download. If it still cannot start, tap Retry on the map to try again.
 
 * Web: Settings opens reliably from a direct link. If an update leaves a page unavailable, you can reload it after saving your work.

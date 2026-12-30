@@ -16,7 +16,8 @@ import app.parchment.lib.car.RoamPose
 import app.parchment.lib.car.RoamTracker
 import app.parchment.lib.car.RoadRefresh
 import app.parchment.services.car.CarMotion
-import app.parchment.lib.location.Road
+import app.parchment.lib.car.RoamRoads
+import app.parchment.lib.car.RoamLaneCenter
 import app.parchment.lib.location.RoadMatcher
 import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.FollowFrame
@@ -219,7 +220,8 @@ class CarMapSurface(
     private var follow = GuidanceFollowCamera()
     private val roam = RoamTracker()
     private val roadMatcher = RoadMatcher()
-    private var roads: List<Road> = emptyList()
+    private var nearby = RoamRoads()
+    private val laneCenter = RoamLaneCenter()
     private var roadRefresh = RoadRefresh()
     private var roadRead: Job? = null
     private val roamSprings = CameraSprings()
@@ -654,9 +656,10 @@ class CarMapSurface(
     }
 
     private fun trackMotion(motion: CarMotion) {
-        val snap = if (guided == null) roadMatcher.match(motion.track, roads) else null
+        val snap = if (guided == null) roadMatcher.match(motion.track, nearby.roads) else null
         snap?.let { container.carPlanner.location.follow(motion.track, it.position, it.bearing) }
-        roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
+        val shown = laneCenter.position(motion.track, snap, nearby.lanes)
+        roam.push(shown, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
     }
 
     /** The first fix can arrive before the renderer opens or while the host hides its surface. */
@@ -670,19 +673,19 @@ class CarMapSurface(
         val renderer = native
         if ((renderer == null && style == null) || roadRead?.isActive == true) return
         val window = roadRefresh
-        if (!window.due(at, android.os.SystemClock.elapsedRealtime(), roads.isEmpty())) return
+        if (!window.due(at, android.os.SystemClock.elapsedRealtime(), nearby.roads.isEmpty())) return
         if (renderer != null) {
             roadRead = scope.launch { acceptRoads(renderer.roads(at)) }
         } else {
             val current = style
             val revision = window.revision
-            current.readRoads(at) { if (style === current && roadRefresh === window && revision == window.revision) acceptRoads(it) }
+            current.readRoads(at) { if (style === current && roadRefresh === window && revision == window.revision) acceptRoads(RoamRoads(it)) }
         }
     }
 
-    private fun acceptRoads(lines: List<Road>) {
-        val first = roads.isEmpty() && lines.isNotEmpty()
-        roads = lines
+    private fun acceptRoads(lines: RoamRoads) {
+        val first = nearby.roads.isEmpty() && lines.roads.isNotEmpty()
+        nearby = lines
         // Match the latest fresh fix immediately. Never advance dead reckoning twice for the same sample.
         if (!first) return
         val motion = container.carPlanner.location.motion.value ?: return
@@ -693,7 +696,8 @@ class CarMapSurface(
         roadRead?.cancel()
         roadRead = null
         roadRefresh = RoadRefresh()
-        roads = emptyList()
+        nearby = RoamRoads()
+        laneCenter.reset()
         roadMatcher.reset()
     }
 

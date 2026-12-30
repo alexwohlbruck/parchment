@@ -1,5 +1,7 @@
 package app.parchment.components.map
 
+import app.parchment.lib.car.MotorLane
+import app.parchment.lib.car.carRoad
 import app.parchment.lib.location.Road
 import app.parchment.lib.location.isDrivableRoad
 import app.parchment.types.Coordinates
@@ -26,11 +28,38 @@ internal fun nativeRoads(at: Coordinates, query: (String, DoubleArray) -> String
     }
 }
 
+/** Each motor lane is already oriented in its allowed direction. Never use partial rows. */
+internal fun nativeMotorLanes(at: Coordinates, query: (DoubleArray) -> String): List<MotorLane> {
+    val bounds = doubleArrayOf(at.lng - ROAD_SEARCH_LNG, at.lat - ROAD_SEARCH_LAT, at.lng + ROAD_SEARCH_LNG, at.lat + ROAD_SEARCH_LAT)
+    val json = query(bounds)
+    if (json.isBlank()) return emptyList()
+    return try {
+        val features = FeatureCollection.fromJson(json).features().orEmpty()
+        // A truncated row could make an arbitrary lane look like the only one available.
+        if (features.size >= 1024) return emptyList()
+        features.mapNotNull { feature ->
+            val group = feature.string("group")?.takeIf { it.isNotBlank() } ?: return emptyList()
+            val lane = feature.string("lane")?.toIntOrNull()?.takeIf { it in 0..31 } ?: return emptyList()
+            val width = feature.string("width")?.toDoubleOrNull()?.takeIf { it in 2.0..5.0 } ?: return emptyList()
+            val turn = feature.string("turnOnly")?.toBooleanStrictOrNull() ?: return emptyList()
+            val points = (feature.geometry() as? LineString)?.coordinates() ?: return emptyList()
+            if (points.size < 2 || !points.reaches(bounds)) return@mapNotNull null
+            MotorLane(group, lane, width, turn, points.map(Point::toCoordinates))
+        }
+    } catch (_: RuntimeException) {
+        emptyList()
+    }
+}
+
 internal fun roads(feature: Feature): List<Road> = roads(feature, null)
 
 private fun roads(feature: Feature, bounds: DoubleArray?): List<Road> {
     if (!isDrivableRoad(feature.string("class"), feature.string("service"))) return emptyList()
     val oneway = feature.string("oneway")?.toDoubleOrNull()?.toInt() ?: 0
+    val tags = if (feature.hasProperty("lanes") || feature.hasProperty("lanes:forward")) {
+        feature.properties()?.entrySet()?.filter { it.value.isJsonPrimitive }?.associate { it.key to it.value.asString }
+            ?.plus("highway" to (feature.string("subclass") ?: feature.string("class").orEmpty()))
+    } else null
     val lines = when (val geometry = feature.geometry()) {
         is LineString -> listOf(geometry.coordinates())
         is MultiLineString -> geometry.coordinates()
@@ -38,7 +67,11 @@ private fun roads(feature: Feature, bounds: DoubleArray?): List<Road> {
     }
     return lines.mapNotNull { line ->
         if (line.size < 2 || bounds != null && !line.reaches(bounds)) null
-        else Road(line.map(Point::toCoordinates), oneway)
+        else {
+            val points = line.map(Point::toCoordinates)
+            val lanes = tags?.let { carRoad(points, it, divider = bounds != null)?.lanes }
+            Road(points, oneway, lanes)
+        }
     }
 }
 

@@ -6,6 +6,7 @@ import app.parchment.types.Coordinates
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.maplibre.geojson.Feature
 import org.junit.Test
 
 class RoadFeaturesTest {
@@ -38,6 +39,28 @@ class RoadFeaturesTest {
             ]}"""
         }
         assertEquals(listOf(Coordinates(35.1, -80.8), Coordinates(35.3, -80.8)), roads.single().points)
+    }
+
+    @Test fun renderedLanesPreserveGroupDirectionAndTurnRestrictions() {
+        val response = """{"type":"FeatureCollection","more":false,"features":[
+            {"type":"Feature","properties":{"group":"road-N","lane":0,"width":3.3,"class":"tertiary","oneway":1,"turnOnly":true},"geometry":{"type":"LineString","coordinates":[[-80.8,35.199],[-80.8,35.201]]}}
+        ]}"""
+        val lane = nativeMotorLanes(car) { response }.single()
+        assertEquals("road-N", lane.group)
+        assertEquals(0, lane.lane)
+        assertEquals(3.3, lane.width, 1e-6)
+        assertTrue(lane.turnOnly)
+        assertEquals(Coordinates(35.199, -80.8), lane.points.first())
+        assertTrue(nativeMotorLanes(car) { response.replace("3.3", "-1") }.isEmpty())
+        assertTrue(nativeMotorLanes(car) { "" }.isEmpty())
+    }
+
+    @Test fun mapLibreUsesTaggedCarriagewayWidthAndItsOwnCenterline() {
+        val feature = Feature.fromJson("""{"type":"Feature","properties":{"class":"tertiary","lanes":4,"lanes:forward":3,
+            "lanes:backward":1,"width":14,"driving_side":"right"},"geometry":{"type":"LineString","coordinates":[[-80.8,35.199],[-80.8,35.201]]}}""")
+        val lanes = requireNotNull(roads(feature).single().lanes)
+        assertEquals(listOf(-1.75, 1.75, 5.25), lanes.forward)
+        assertEquals(listOf(5.25), lanes.backward)
     }
 
     @Test fun noTilesOrInvalidResponseLeavesTheGpsFixAlone() {

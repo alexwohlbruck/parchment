@@ -75,4 +75,25 @@ class MotorLaneReplayTest {
         val fork = listOf(lane("main", 0, 1.65), lane("exit", 0, -1.65))
         assertEquals(0.0, Drive().east(1, 0.0, fork), 0.05)
     }
+
+    @Test fun holdAProvenThroughLaneAcrossBriefNoiseAndRenumberingButExpireIt() {
+        val drive = Drive()
+        val initial = listOf(lane("first", 0, -1.65), lane("first", 1, 1.65))
+        val changed = listOf(lane("new", 0, -4.95, turn = true), lane("new", 1, -1.65), lane("new", 2, 1.65))
+        for (t in 1..3) drive.east(t, 1.65, initial)
+        assertEquals(1.65, drive.east(4, -0.4, initial, accuracy = 6.0), 0.05)
+        assertEquals(1.65, drive.east(5, 0.0, changed, accuracy = 6.0), 0.05)
+        for (t in 6..8) assertEquals(1.65, drive.east(t, 0.0, changed, estimated = true), 0.05)
+        assertEquals(0.0, drive.east(9, 0.0, changed, estimated = true), 0.05)
+    }
+
+    @Test fun aWayBoundaryDiscardsPartialTurnLaneEvidence() {
+        val drive = Drive()
+        drive.east(1, 8.25, hawthorne)
+        drive.east(2, 8.25, hawthorne)
+        val renamed = hawthorne.map { it.copy(group = it.group + "-new") }
+        assertEquals(4.95, drive.east(3, 8.25, renamed), 0.05)
+        assertEquals(4.95, drive.east(4, 8.25, renamed), 0.05)
+        assertEquals(8.25, drive.east(5, 8.25, renamed), 0.05)
+    }
 }

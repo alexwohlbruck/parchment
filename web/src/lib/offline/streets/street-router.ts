@@ -195,7 +195,12 @@ export function pathStructures(graph: StreetGraph, path: StreetPath, points: [nu
   for (const { edge, reverse } of path.steps) {
     let length = 0
     for (let n = 0; n <= graph.shapeCount[edge]; n++) length += distance(++i)
-    const along = (s: number) => offset + Math.max(0, Math.min(length, reverse ? length - s : s))
+    // Graph coordinates round to microdegrees while profile endpoints round to decimetres.
+    // Join a full span to its vertex in both directions, without extending a partial crossing.
+    const along = (s: number) => {
+      const station = s > 0 && Math.abs(s - length) <= 0.2 ? length : s
+      return offset + Math.max(0, Math.min(length, reverse ? length - station : station))
+    }
     for (const structure of graph.structures.get(edge) ?? []) {
       const startDistance = along(reverse ? structure.endDistance : structure.startDistance)
       const endDistance = along(reverse ? structure.startDistance : structure.endDistance)

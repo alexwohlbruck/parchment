@@ -163,3 +163,21 @@ struct GuidancePeekTests {
         #expect(panels.detent == .height(panels.peek))
     }
 }
+
+struct GuidanceElevationTests {
+    @Test func placesRideHeightsAfterApproach() throws {
+        let first = NavSegmentInput(mode: "walking", geometry: [CorridorFixture.at(0, 0), CorridorFixture.at(0, 100)])
+        var ride = NavSegmentInput(mode: "transit", geometry: [CorridorFixture.at(0, 100), CorridorFixture.at(0, 200)])
+        ride.structures = [.object([
+            "kind": .string("bridge"), "startDistance": .number(10), "endDistance": .number(60),
+            "profile": .array([.array([.number(10), .number(40), .number(5)]), .array([.number(60), .number(45), .number(9)])]),
+        ])]
+        let route = NavRoute([first, ride])
+        let drawing = GuidanceRouteDrawing(route: route, travelledMeters: 0)
+        let bridge = try #require(drawing.structures.first)
+        let start = try #require(bridge["startDistance"]?.numberValue)
+        #expect(abs(start - 110) < 0.2)
+        #expect(bridge["profile"]?.arrayValue?.first == .array([.number(start), .number(40), .number(5)]))
+        #expect(ride.structures.first?["startDistance"] == .number(10))
+    }
+}

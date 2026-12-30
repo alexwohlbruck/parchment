@@ -305,10 +305,15 @@ nonisolated final class StreetGraph: @unchecked Sendable {
 
 extension StreetGraph {
     /// Project only the traversed piece onto the new line. Never infer an absent altitude.
-    static func traversed(_ part: JSONValue, from: Double, until: Double, offset: Double, reverse: Bool = false) -> JSONValue? {
+    static func traversed(_ part: JSONValue, from: Double, until: Double, offset: Double, reverse: Bool = false, edgeLength: Double? = nil) -> JSONValue? {
+        // The package quantizes vertex coordinates and profile measures independently.
+        func station(_ s: Double) -> Double {
+            guard let edgeLength, s > 0, abs(s - edgeLength) <= 0.2 else { return s }
+            return edgeLength
+        }
         guard var row = part.objectValue, let start = row["startDistance"]?.numberValue,
               let end = row["endDistance"]?.numberValue else { return nil }
-        let lo = max(start, from), hi = min(end, until)
+        let lo = max(start, from), hi = min(station(end), until)
         guard lo < hi else { return nil }
         func along(_ s: Double) -> Double { offset + (reverse ? until - s : s - from) }
         row["edge"] = nil
@@ -317,8 +322,9 @@ extension StreetGraph {
         let samples = row.removeValue(forKey: "profile")?.arrayValue?.compactMap(\.arrayValue) ?? []
         var kept: [JSONValue] = []
         for (x, y) in zip(samples, samples.dropFirst()) {
-            guard x.count == 3, y.count == 3, let a = x[0].numberValue, let b = y[0].numberValue,
-                  a < b, b > lo, a < hi else { continue }
+            guard x.count == 3, y.count == 3, let a = x[0].numberValue, let endSample = y[0].numberValue else { continue }
+            let b = station(endSample)
+            guard a < b, b > lo, a < hi else { continue }
             func at(_ s: Double) -> JSONValue {
                 func height(_ i: Int) -> JSONValue {
                     if s == a { return x[i] }
@@ -348,7 +354,7 @@ extension StreetGraph {
             let cut = i == 0 ? min(max(trim, 0), length) : 0
             let lo = step.reverse ? 0 : cut, hi = step.reverse ? length - cut : length
             for part in structures[step.edge] ?? [] {
-                if let row = Self.traversed(part, from: lo, until: hi, offset: offset, reverse: step.reverse) { result.append(row) }
+                if let row = Self.traversed(part, from: lo, until: hi, offset: offset, reverse: step.reverse, edgeLength: length) { result.append(row) }
             }
             offset += length - cut
         }

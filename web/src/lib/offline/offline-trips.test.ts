@@ -50,6 +50,18 @@ describe('offline street elevations', () => {
     expect(route(false, []).structures).toEqual([])
   })
 
+  it('joins full edges when coordinate rounding puts a tiny gap between profiles', () => {
+    const parts = [0, 1].map(edge => ({
+      edge, kind: 'bridge' as const, ways: [77], startDistance: 0, endDistance: 111.1,
+      profile: [[0, 20, 5], [111.1, 20, 5]] as [number, number, number][],
+    }))
+    for (const reverse of [false, true]) {
+      const [first, second] = route(reverse, parts).structures!
+      expect(first.endDistance).toBe(second.startDistance)
+      expect(first.profile!.at(-1)![0]).toBe(second.profile![0][0])
+    }
+  })
+
   it('accounts for snap and preceding edges and reverses the profile without mutating the package', () => {
     const structures: NonNullable<typeof pkg.structures> = [
       { edge: 1, kind: 'bridge', ways: [77], startDistance: 5, endDistance: 45, profile: [[5, 22, 3], [45, 24, 5]] },

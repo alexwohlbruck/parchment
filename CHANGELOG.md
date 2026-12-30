@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* Web: Ressel retries an interrupted download. If it still cannot start, tap Retry on the map to try again.
+
 * iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
 
 * Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.

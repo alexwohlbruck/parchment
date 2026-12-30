@@ -103,13 +103,8 @@ let ressel: { module: ResselModule; Strategy: typeof ResselStrategy } | undefine
 /** Set when Ressel did not load or start, so the map falls back to MapLibre until it is chosen again. */
 let resselFailed = false
 
-function resselFailedToStart() {
-  resselFailed = true
-  toast.error(translate('palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed'))
-}
-
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
-function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
+function loadMapEngine(mapEngine: MapEngine, onFailure: () => void): Promise<void> | undefined {
   if (mapEngine === MapEngine.MAPBOX && !mapboxStrategyClass) {
     return import('@/services/map/strategies/mapbox-strategy').then(m => {
       mapboxStrategyClass = m.MapboxStrategy
@@ -128,7 +123,7 @@ function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
       error => {
         if (!resselOffered.value) return // A server without the optional module uses MapLibre.
         console.error('[map] Ressel failed to load', error)
-        resselFailedToStart()
+        onFailure()
       },
     )
   }
@@ -210,6 +205,21 @@ function mapService() {
       }
     }
   })
+
+  function resselFailedToStart() {
+    resselFailed = true
+    ressel = undefined
+    toast.error(translate('palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed'), {
+      id: 'ressel-start',
+      force: true,
+      action: {
+        label: translate('general.retry'),
+        onClick: () => {
+          if (mapContainer?.isConnected && resselFailed) setMapEngine(MapEngine.RESSEL)
+        },
+      },
+    })
+  }
 
   function getMapStrategy(
     container: string | HTMLElement,
@@ -347,7 +357,7 @@ function mapService() {
   ): MapStrategy | null | Promise<MapStrategy | null> {
     mapContainer = container as HTMLElement
 
-    const loading = loadMapEngine(resolveEngine(mapEngine))
+    const loading = loadMapEngine(resolveEngine(mapEngine), resselFailedToStart)
     if (loading) {
       const generation = mapGeneration
       return loading.then(() =>
@@ -1112,7 +1122,7 @@ function mapService() {
     // another engine is asked for in the meantime.
     const request = ++engineRequest
     if (mapEngine === MapEngine.RESSEL) resselFailed = false
-    const loading = loadMapEngine(mapEngine)
+    const loading = loadMapEngine(mapEngine, resselFailedToStart)
     if (loading) {
       void loading.then(() => {
         if (request !== engineRequest) return

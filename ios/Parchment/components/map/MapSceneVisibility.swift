@@ -19,8 +19,10 @@ final class MapSceneVisibility {
         self.display = display
         for name in [UIScene.didEnterBackgroundNotification, UIScene.willEnterForegroundNotification, UIScene.didActivateNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let sender = note.object as AnyObject? else { return }
+                let senderID = ObjectIdentifier(sender)
                 MainActor.assumeIsolated {
-                    guard let self, let own = self.scene().owner, (note.object as AnyObject?) === own else { return }
+                    guard let self, let own = self.scene().owner, senderID == ObjectIdentifier(own) else { return }
                     self.display(name != UIScene.didEnterBackgroundNotification && !self.appBackground())
                 }
             })

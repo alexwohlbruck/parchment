@@ -11,7 +11,7 @@ struct CarSpeedPanel: View {
         if guidesCar {
             if let readout = SpeedPanel.readout(store) { SpeedSigns(readout: readout) }
         } else if GuidanceSettingsStore.shared.guidance.speedDisplay.showsSpeedometer {
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
+            SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { _ in
                 if let readout = idleReadout { SpeedSigns(readout: readout) }
             }
         }

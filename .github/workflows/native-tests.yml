@@ -87,7 +87,9 @@ jobs:
 
   ios:
     name: iOS unit tests
-    runs-on: xcode-27
+    # The simulator tests support the standard macOS image. Keep the
+    # release workflow on its pinned SDK and allow testing that image here too.
+    runs-on: ${{ vars.IOS_TEST_RUNNER || 'macos-26' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
@@ -121,6 +123,7 @@ jobs:
         if: steps.engine.outputs.ready == 'true'
         working-directory: ios
         run: |
+          xcodebuild -version
           # The iPhone 17 Pro the README tests on, else the newest runtime's last iPhone.
           device=$(xcrun simctl list devices available -j \
             | jq -r '[.devices | to_entries | sort_by(.key | [scan("[0-9]+") | tonumber])[]

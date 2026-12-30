@@ -25,6 +25,14 @@ fun carFollowPadding(width: Int, height: Int, area: CarArea, focal: Double): Int
     return intArrayOf(area.left, top, (width - area.right).coerceAtLeast(0), bottom)
 }
 
+/** The HUD follows the currently visible corner. Stable bounds reserve room for hidden controls too. */
+fun carHudArea(width: Int, height: Int, stable: CarArea?, visible: CarArea?): CarArea {
+    val current = visible?.takeIf {
+        maxOf(0, it.left) < minOf(width, it.right) && maxOf(0, it.top) < minOf(height, it.bottom)
+    }
+    return carSafeArea(width, height, null, current ?: stable)
+}
+
 /** Host controls can appear after the navigation card. Honour both rectangles and discard stale bounds on resize. */
 fun carSafeArea(width: Int, height: Int, stable: CarArea?, visible: CarArea?): CarArea {
     val full = CarArea(0, 0, width, height)

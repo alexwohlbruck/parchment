@@ -75,6 +75,7 @@ import app.parchment.lib.car.carPlace
 import app.parchment.lib.place.poiPartialPlace
 import app.parchment.lib.car.carFollowPadding
 import app.parchment.lib.car.carMapPadding
+import app.parchment.lib.car.carHudArea
 import app.parchment.lib.car.carSafeArea
 import app.parchment.lib.car.clusterCameraMode
 import app.parchment.lib.directions.segmentColors
@@ -374,7 +375,7 @@ class CarMapSurface(
             root.addView(child, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             if (!cluster) speedOverlay = CarSpeedOverlay(shown.context, container).also {
                 it.attach(root, dark)
-                it.area = carSafeArea(size.first, size.second, stable, visible)
+                it.area = carHudArea(size.first, size.second, stable, visible)
             }
             shown.setContentView(root)
             presentation = shown
@@ -443,7 +444,7 @@ class CarMapSurface(
 
     private fun reframe() {
         roamPlaced = null
-        speedOverlay?.area = followArea()
+        speedOverlay?.area = displaySize?.let { (width, height) -> carHudArea(width, height, stable, visible) }
         when {
             guided != null -> if (overview) showOverview()
             routes.isNotEmpty() -> fitPreview()

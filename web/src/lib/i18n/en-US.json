@@ -5568,7 +5568,9 @@
     },
     "viewUnavailable": {
       "title": "This view needs to load first",
-      "description": "It couldn't be loaded. Try again once you're back online"
+      "description": "Reload the app to open this page. Save any unfinished work first.",
+      "guidance": "Finish navigation before reloading this page.",
+      "reload": "Reload app"
     }
   },
   "quickEdit": {

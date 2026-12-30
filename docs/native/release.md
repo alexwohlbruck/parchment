@@ -19,7 +19,16 @@ Actions → Variables). Before turning it on:
 3. Make sure the App Store Connect app `app.parchment` and the Play app `app.parchment` both exist. They do already,
    from the retired Tauri apps.
 
-`NATIVE_PLAY_TRACK` (a variable) overrides the Play track, `internal` by default.
+The Ressel build requires the `RESSEL_ANDROID_URL` and `RESSEL_APPLE_URL` secrets for the respective platforms.
+Provide direct HTTPS downloads accessible to the existing CI identity. Pin the Android AAR digest in the workflow
+and the lowercase SHA-256 of the Apple zip in the `RESSEL_APPLE_SHA256` repository variable. The zip must contain
+`Ressel.xcframework/` at its root. The app links a static arm64 iOS framework, and the Mac build requires a separate
+arm64 Catalyst slice. The phone includes CarPlay and the watch companion. The companion does not link the iOS SDK.
+Use `platforms=ios` for an iOS-only SDK. The release runner defaults to `macos-26`. To pin another image and Xcode
+installation set `IOS_RELEASE_RUNNER` and `IOS_RELEASE_DEVELOPER_DIR`.
+
+Tagged native releases require Ressel. Android Ressel builds are restricted to Play internal testing. Leave
+`NATIVE_PLAY_TRACK` unset or set to `internal`. The Actions artifact store never receives Ressel bundles.
 
 ## Testing builds
 
@@ -27,7 +36,10 @@ To send a branch to testers without a release, run **Native Release** from the A
 `gh workflow run native-release.yml --ref <branch> -f upload=true`). It builds the same apps, uploads the iPhone and
 Mac apps to TestFlight, where the Internal group gets every build, and the phone and Wear OS apps to Play's `internal`
 and `wear:internal` tracks. It never submits anything for review. Leave `upload` off to build and sign everything
-without uploading; `platforms` narrows it to `apple` or `android`. Testing builds don't need `NATIVE_RELEASE`.
+without uploading. Select `platforms=android` for both Play tracks or `phone` or `wear` for a single upload. The
+Android job always verifies both bundles. Select `apple`, `ios` or `mac` for the corresponding Apple builds.
+A dispatch on a release tag retains its version and release notes. A branch dispatch uses testing versions.
+Testing builds do not need `NATIVE_RELEASE`. Clear `ressel` only for a MapLibre-only comparison build.
 
 ## Versions
 

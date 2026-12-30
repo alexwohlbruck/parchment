@@ -18,34 +18,34 @@ on:
         type: boolean
         default: false
       ressel:
-        description: Build private Ressel for Android and Wear OS (internal phone upload only)
+        description: Include the pinned Ressel SDK for each selected platform
         type: boolean
-        default: false
+        default: true
       platforms:
-        description: Which apps to build (apple is iOS and Mac)
+        description: Which apps to release (android includes Wear, apple includes Mac)
         type: choice
-        options: [all, apple, ios, mac, android]
+        options: [all, apple, ios, mac, android, phone, wear]
         default: all
 
 permissions:
   contents: read
 
 env:
-  TESTING: ${{ github.event_name == 'workflow_dispatch' }}
+  RESSEL: ${{ github.event_name != 'workflow_dispatch' || inputs.ressel }}
+  TESTING: ${{ github.event_name == 'workflow_dispatch' && github.ref_type != 'tag' }}
   UPLOAD: ${{ github.event_name != 'workflow_dispatch' || inputs.upload }}
-  RELEASE_TAG: ${{ inputs.tag || format('testing-{0}', github.run_number) }}
+  RELEASE_TAG: ${{ inputs.tag || github.ref_type == 'tag' && github.ref_name || format('testing-{0}', github.run_number) }}
 
 jobs:
   ios:
     name: Native iOS and Mac to TestFlight
-    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && inputs.platforms != 'android' && !inputs.ressel
-    runs-on: xcode-27
+    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && !contains(fromJSON('["android","phone","wear"]'), inputs.platforms)
+    runs-on: ${{ vars.IOS_RELEASE_RUNNER || 'macos-26' }}
     # Each run creates and revokes the team's CI development certificate, so Apple builds go one at a time.
     concurrency:
       group: native-apple-signing
       cancel-in-progress: false
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       ASC_KEY_ID: ${{ secrets.APPLE_API_KEY }}
       ASC_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER }}
       ASC_KEY_PATH: ${{ github.workspace }}/../asc/AuthKey.p8
@@ -54,8 +54,14 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - name: Check the pinned Xcode
+      - name: Check the release Xcode
+        env:
+          RELEASE_XCODE: ${{ vars.IOS_RELEASE_DEVELOPER_DIR }}
         run: |
+          if [ -n "$RELEASE_XCODE" ]; then
+            export DEVELOPER_DIR="$RELEASE_XCODE"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
           xcodebuild -version || { ls -d /Applications/Xcode*.app; exit 1; }
 
       - id: engine
@@ -76,6 +82,31 @@ jobs:
           brew install xcodegen
           cd server && bun install --frozen-lockfile
           cd ../web && bun install --frozen-lockfile
+
+      - name: Connect to the private engine store
+        if: env.RESSEL == 'true'
+        uses: tailscale/github-action@780049a30b6ff5c378a9e7b389d15ece7a204888 # v4.1.3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Fetch the pinned Apple engine
+        if: env.RESSEL == 'true'
+        env:
+          ENGINE_URL: ${{ secrets.RESSEL_APPLE_URL }}
+          ENGINE_SHA256: ${{ vars.RESSEL_APPLE_SHA256 }}
+          PLATFORMS: ${{ inputs.platforms || 'all' }}
+        run: |
+          python3 -B scripts/native/check-ressel-apple.test.py
+          [[ "$ENGINE_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Missing Apple SDK pin"; exit 1; }
+          sdk=$(mktemp -d "$RUNNER_TEMP/engine.XXXXXX")
+          echo "ENGINE_DIR=$sdk" >> "$GITHUB_ENV"
+          curl --proto '=https' --fail --silent --max-time 120 "$ENGINE_URL" -o "$sdk/apple.zip"
+          echo "$ENGINE_SHA256  $sdk/apple.zip" | shasum -a 256 --check
+          ditto -x -k "$sdk/apple.zip" "$sdk"
+          python3 scripts/native/check-ressel-apple.py "$sdk/Ressel.xcframework" "$PLATFORMS"
+          echo "PARCHMENT_RESSEL=$sdk/Ressel.xcframework" >> "$GITHUB_ENV"
 
       - name: Install the App Store Connect key
         env:
@@ -132,7 +163,13 @@ jobs:
 
       - name: Generate the Xcode project
         working-directory: ios
-        run: xcodegen generate
+        run: |
+          if [ "$RESSEL" = true ]; then
+            xcodegen generate --spec ressel.yml
+            grep -q 'Ressel.xcframework' Parchment.xcodeproj/project.pbxproj
+          else
+            xcodegen generate
+          fi
 
       - name: Write the export options
         working-directory: ios
@@ -237,6 +274,7 @@ jobs:
       - name: Remove the key
         if: always()
         run: |
+          if [ -n "${ENGINE_DIR:-}" ]; then rm -rf "$ENGINE_DIR"; fi
           rm -f "$ASC_KEY_PATH"
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
 
@@ -245,8 +283,11 @@ jobs:
     if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && !contains(fromJSON('["apple","ios","mac"]'), inputs.platforms)
     env:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-      RESSEL: ${{ github.event_name == 'workflow_dispatch' && inputs.ressel }}
       PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && 'internal' || vars.NATIVE_PLAY_TRACK || 'internal' }}
+    # The two form factors share one version-code sequence.
+    concurrency:
+      group: native-android-signing
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -271,7 +312,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-disabled: ${{ inputs.ressel == true }}
+          cache-disabled: ${{ env.RESSEL == 'true' }}
 
       - name: Install web dependencies
         run: |
@@ -383,7 +424,7 @@ jobs:
           cat play-release-notes/whatsnew-en-US
 
       - name: Upload to Google Play
-        if: env.UPLOAD == 'true'
+        if: env.UPLOAD == 'true' && inputs.platforms != 'wear'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -397,7 +438,7 @@ jobs:
 
       # The watch app shares the phone's listing on its own form-factor track.
       - name: Upload the Wear OS app to Google Play
-        if: env.UPLOAD == 'true' && env.RESSEL != 'true'
+        if: env.UPLOAD == 'true' && inputs.platforms != 'phone'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}

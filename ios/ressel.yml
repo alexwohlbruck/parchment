@@ -1,5 +1,4 @@
-# The app with the experimental Ressel engine, for our own devices only. The engine is not public: the library is a
-# local file, and nothing built from this spec goes to TestFlight or the App Store.
+# Link the compiled Ressel SDK. CI verifies the exact package and required device slices before signing.
 #   PARCHMENT_RESSEL=/path/to/Ressel.xcframework xcodegen generate --spec ressel.yml
 include:
   - project.yml

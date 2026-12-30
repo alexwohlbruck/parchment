@@ -219,6 +219,7 @@ class CarMapSurface(
     private var roads: List<Road> = emptyList()
     private var roadsAt: Coordinates? = null
     private var roadsReadAt = 0L
+    private var roadRead: Job? = null
     private val roamSprings = CameraSprings()
     private var roamZoom: Double? = null
     private var roamLoop: Job? = null
@@ -402,6 +403,7 @@ class CarMapSurface(
     }
 
     private fun detachView() {
+        clearRoads()
         stopGuidance()
         native?.close()
         native = null
@@ -636,9 +638,8 @@ class CarMapSurface(
             }
             location.motion.filterNotNull().collect { motion ->
                 val snap = if (guided == null) roadMatcher.match(motion.track, roads) else null
-                if (guided != null) roadMatcher.reset()
                 snap?.let { location.follow(motion.track, it.position, it.bearing) }
-                refreshRoads(motion.position)
+                if (guided == null) refreshRoads(motion.position)
                 roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
             }
             return@launch
@@ -652,12 +653,28 @@ class CarMapSurface(
 
     /** Re-reads the streets around the car once it has moved on, or as more tiles load. */
     private fun refreshRoads(at: Coordinates) {
-        val now = System.currentTimeMillis()
+        val renderer = native
+        if ((renderer == null && style == null) || roadRead?.isActive == true) return
+        val now = android.os.SystemClock.elapsedRealtime()
         val from = roadsAt
-        if (from != null && distanceMeters(from, at) < ROADS_REREAD_METERS && now - roadsReadAt < ROADS_REREAD_MS) return
+        val interval = if (roads.isEmpty()) ROADS_RETRY_MS else ROADS_REREAD_MS
+        if (from != null && distanceMeters(from, at) < ROADS_REREAD_METERS && now - roadsReadAt < interval) return
         roadsAt = at
         roadsReadAt = now
-        style.readRoads(at) { roads = it }
+        if (renderer != null) {
+            roadRead = scope.launch { roads = renderer.roads(at) }
+        } else {
+            val current = style
+            current.readRoads(at) { if (style === current && roadsAt === at) roads = it }
+        }
+    }
+
+    private fun clearRoads() {
+        roadRead?.cancel()
+        roadRead = null
+        roadsAt = null
+        roads = emptyList()
+        roadMatcher.reset()
     }
 
     private val roaming get() = !cluster && guided == null && roam.sample(nowSec()) != null
@@ -843,6 +860,7 @@ class CarMapSurface(
     /** Draws the guided route and follows the vehicle while a session runs; back to the idle map when it ends. */
     fun setGuiding(route: NavRoute?) {
         if (route == guided) return
+        clearRoads()
         val started = guided == null && route != null
         stopGuidance()
         guided = route
@@ -1098,6 +1116,7 @@ class CarMapSurface(
         const val COAST_TICK_MS = 1_000L
         const val ROADS_REREAD_METERS = 120.0
         const val ROADS_REREAD_MS = 5_000L
+        const val ROADS_RETRY_MS = 1_000L
         const val FLING_MS = 300L
         const val LANE_LOOK_NS = 500_000_000L
         /** Google Maps' idle tilt in 3D, gentler than guidance's. */

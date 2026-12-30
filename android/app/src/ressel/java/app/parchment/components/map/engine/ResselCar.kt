@@ -5,10 +5,12 @@ import android.os.Handler
 import android.os.Looper
 import app.parchment.AppContainer
 import app.parchment.components.car.CarRenderer
+import app.parchment.components.map.nativeRoads
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.VehicleChoice
 import app.parchment.lib.imagery.ImagerySource
+import app.parchment.lib.location.Road
 import app.parchment.lib.map.Map3d
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.ShadowMode
@@ -20,6 +22,8 @@ import dev.ressel.ResselApp
 import dev.ressel.ResselMap
 import dev.ressel.ResselSetup
 import dev.ressel.ResselView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -132,6 +136,16 @@ private class ResselCar(context: Context, private val container: AppContainer, c
         map?.pan(x, y, x + dx / scale, y + dy / scale)
     }
     override fun zoomBy(levels: Double) { map?.zoomAt(view.width / (2 * scale), view.height / (2 * scale), levels) }
+    override suspend fun roads(at: Coordinates): List<Road> {
+        val engine = map ?: return emptyList()
+        // Resolve the view on the main thread, then read its loaded tiles and decode the lines off it.
+        return withContext(Dispatchers.Default) {
+            nativeRoads(at) { layer, bounds ->
+                engine.features("basemap", layer, bounds, """["==",["geometry-type"],"LineString"]""", 1024L)
+            }
+        }
+    }
+
     override fun poi(x: Float, y: Float): Pair<TappedPoi, Coordinates>? {
         val engine = map ?: return null
         val at = engine.groundAt(x / scale, y / scale)

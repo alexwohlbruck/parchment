@@ -89,7 +89,12 @@ case "${1:-}" in
         if [ "${2:-}" = "--plain" ]; then
             # Bytes over-count multibyte characters, so the cut errs short of the limit, never over.
             section latest | drop_empty_sections | trim | plain \
-                | LC_ALL=C awk -v max="${3:-0}" '{ if (max && n + length($0) + 1 > max) exit; print; n += length($0) + 1 }'
+                | LC_ALL=C awk -v max="${3:-0}" '
+                    # Drain the full stream. An early exit sends SIGPIPE to a long changelog under pipefail.
+                    done { next }
+                    max && n + length($0) + 1 > max { done = 1; next }
+                    { print; n += length($0) + 1 }
+                '
         else
             section latest | drop_empty_sections | trim
         fi

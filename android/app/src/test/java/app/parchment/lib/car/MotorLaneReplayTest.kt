@@ -96,4 +96,19 @@ class MotorLaneReplayTest {
         assertEquals(4.95, drive.east(4, 8.25, renamed), 0.05)
         assertEquals(8.25, drive.east(5, 8.25, renamed), 0.05)
     }
+
+    @Test fun aClippedBaseRoadCanOnlyShiftAlongAConfirmedContinuousLane() {
+        val roadEnd = at(0.0, 15.0)
+        val clipped = Road(listOf(roadEnd, at(0.0, 500.0)))
+        val lane = lane("eastbound", 0, 1.65)
+        val roadMatcher = RoadMatcher()
+        val center = RoamLaneCenter()
+        for (t in 1..3) {
+            val track = TrackedPosition(t.toDouble(), at(1.65, 7.0 + t), 5.0, 0.0, 1.0, 1.0, false)
+            val snap = requireNotNull(roadMatcher.match(track, listOf(clipped)))
+            val shown = center.position(track, snap, listOf(lane))
+            assertEquals(15.0, metresBetween(origin, snap.position).second, 0.05)
+            assertEquals(if (t < 3) 15.0 else 10.0, metresBetween(origin, shown).second, 0.05)
+        }
+    }
 }

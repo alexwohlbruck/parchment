@@ -11,6 +11,7 @@ import app.parchment.lib.location.TrackedPosition
 import app.parchment.lib.location.isDrivableRoad
 import app.parchment.types.Coordinates
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 
 /** A tagged vector road. Keep its original direction, including reverse one-ways. */
@@ -157,11 +158,18 @@ internal class RoamLaneCenter {
         lastTime = track.t
         previous = snap
         group = row.group
-        val targets = row.targets
+        val precise = moving && track.sigma in 0.01..1.5 && track.accuracy in 0.01..1.5
+        // A clipped basemap segment can pin the projection to an endpoint several metres ahead.
+        // Only accept a different station inside the same continuous group of rendered lanes.
+        val station = if (precise && row.group != null) {
+            val along = distanceMeters(point, track.position) * cos(Math.toRadians(bearingDeg(point, track.position) - snap.bearing))
+            if (abs(along) in 0.5..8.0) snap.copy(position = projectLatLng(point, along, snap.bearing, 1.0)) else null
+        } else null
+        val adjusted = station?.let { motorLanes.across(it) }?.takeIf { it.group == row.group }
+        val targets = adjusted?.targets ?: row.targets
+        val right = lateral(snap, track.position)
+        val nearest = targets.minBy { abs(right - it.right) }.takeIf { precise && abs(right - it.right) <= it.width * 0.35 }
         if (fresh) {
-            val precise = moving && track.sigma in 0.01..1.5 && track.accuracy in 0.01..1.5
-            val right = lateral(snap, track.position)
-            val nearest = targets.minBy { abs(right - it.right) }.takeIf { precise && abs(right - it.right) <= it.width * 0.35 }
             if (nearest == null || candidate != nearest.number) count = 0
             candidate = nearest?.number
             if (nearest != null && ++count >= 3) {
@@ -175,8 +183,12 @@ internal class RoamLaneCenter {
         }
         // A lone through lane is deterministic. Otherwise centre the bank of through lanes unless
         // repeated accurate fixes distinguish one. No destination means no recommended turn lane.
-        val offset = picked?.right
-            ?: targets.filterNot { it.turnOnly }.takeIf { it.isNotEmpty() }?.map { it.right }?.average()
+        val confirmed = picked
+        if (station != null && adjusted != null && confirmed != null && nearest?.number == confirmed.number) {
+            return projectLatLng(station.position, confirmed.right, snap.bearing + 90.0, 1.0)
+        }
+        val offset = row.targets.find { it.number == confirmed?.number }?.right
+            ?: row.targets.filterNot { it.turnOnly }.takeIf { it.isNotEmpty() }?.map { it.right }?.average()
             ?: return point
         return projectLatLng(point, offset, snap.bearing + 90.0, 1.0)
     }

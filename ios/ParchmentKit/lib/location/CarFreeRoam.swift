@@ -50,6 +50,9 @@ public nonisolated final class CarFreeRoam {
 
     private func place(at t: Double, scene: CarRoadScene?) {
         guard var track = gate.estimate(t) else { return }
+        // The gate has a grace period before it starts dead reckoning. Even that first
+        // interpolated frame is not a GPS observation and cannot confirm a lane change.
+        if t > latest { track.estimated = true }
         let snap = matcher.match(track, roads: scene?.roads ?? [])
         if let snap, track.estimated { gate.follow(t, position: snap.position, bearing: snap.bearing) }
         track.position = center.position(track, snap: snap, lanes: scene?.lanes ?? [])

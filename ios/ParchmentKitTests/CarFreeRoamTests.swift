@@ -80,6 +80,8 @@ struct CarFreeRoamTests {
         let shown = try #require(car.pose)
         #expect(abs(east(shown.position) - 2.15) < 0.1)
         #expect(!car.receive(fix, scene: scene))
+        #expect(car.coast(at: 12, scene: scene))
+        #expect(car.pose?.estimated == true)
         #expect(car.coast(at: 13, scene: scene))
         #expect(car.pose?.estimated == true)
         #expect(!car.coast(at: 22, scene: scene))

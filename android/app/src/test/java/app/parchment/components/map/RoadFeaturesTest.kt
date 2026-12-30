@@ -29,6 +29,17 @@ class RoadFeaturesTest {
         assertEquals(0.0, snap.bearing, 1e-4)
     }
 
+    @Test fun groupedFeaturesKeepOnlyLocalLinesIncludingCrossingsWithBothEndsOutside() {
+        val roads = nativeRoads(car) { _, _ ->
+            """{"type":"FeatureCollection","features":[
+                {"type":"Feature","properties":{"class":"minor"},"geometry":{"type":"MultiLineString","coordinates":[
+                    [[-80.7,35.199],[-80.7,35.201]], [[-80.8,35.1],[-80.8,35.3]], [[-80.9,35.4],[-80.7,35.4]]
+                ]}}
+            ]}"""
+        }
+        assertEquals(listOf(Coordinates(35.1, -80.8), Coordinates(35.3, -80.8)), roads.single().points)
+    }
+
     @Test fun noTilesOrInvalidResponseLeavesTheGpsFixAlone() {
         for (reply in listOf("", "{", """{"type":"FeatureCollection","features":[]}""")) {
             assertTrue(nativeRoads(car) { _, _ -> reply }.isEmpty())

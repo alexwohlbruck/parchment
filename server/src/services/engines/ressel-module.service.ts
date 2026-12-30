@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { lstat, readdir, readFile, stat } from 'node:fs/promises'
 import { relative, resolve } from 'node:path'
 
 /**
@@ -48,7 +48,10 @@ async function readOrNull(path: string) {
   return readFile(path).catch(() => null)
 }
 
-const typeOf = (path: string) => CONTENT_TYPES[path.split('.').pop() ?? '']
+function typeOf(path: string) {
+  const extension = path.split('.').pop() ?? ''
+  return path.includes('.') && Object.hasOwn(CONTENT_TYPES, extension) ? CONTENT_TYPES[extension] : undefined
+}
 
 const isServed = (parts: string[]) => parts.length <= 2 && parts.every(part => NAME.test(part)) && !!typeOf(parts.join('/'))
 
@@ -68,18 +71,33 @@ async function filesOf(build: string) {
   return Promise.all(names.sort().map(async name => ({ name, bytes: (await stat(resolve(root, name))).size })))
 }
 
-/** The build in use, addressed for this user, or null when the server has none. */
-export async function resselModule(userId: string): Promise<ResselModule | null> {
+/** Only the current build is published. A staged or retired build stays private. */
+async function currentBuild() {
   const build = (await readOrNull(resolve(moduleDir(), 'current')))?.toString().trim()
   if (!build || !NAME.test(build)) return null
-  if (!(await Bun.file(resolve(moduleDir(), build, ENTRY)).exists())) return null
-  return { path: `/engines/ressel/${signPass(userId)}/${build}/${ENTRY}`, files: await filesOf(build) }
+  const root = resolve(moduleDir(), build)
+  if (!(await lstat(root).catch(() => null))?.isDirectory()) return null
+  return (await lstat(resolve(root, ENTRY)).catch(() => null))?.isFile() ? build : null
+}
+
+export async function resselModule(): Promise<ResselModule | null> {
+  const build = await currentBuild()
+  if (!build) return null
+  return { path: `/engines/ressel/public/${build}/${ENTRY}`, files: await filesOf(build) }
 }
 
 /** One file of a build, such as `ressel.mjs` or `fonts/name.ttf`. */
-export async function resselModuleFile(build: string, path: string) {
+export async function resselModuleFile(build: string, path: string, publishedOnly = true) {
   const parts = path.split('/')
   if (!NAME.test(build) || !isServed(parts)) return null
-  const body = await readOrNull(resolve(moduleDir(), build, ...parts))
-  return body && { body, type: typeOf(path) }
+  if (publishedOnly && build !== await currentBuild()) return null
+  let file = resolve(moduleDir(), build)
+  for (const part of parts) {
+    file = resolve(file, part)
+    const entry = await lstat(file).catch(() => null)
+    if (!entry || entry.isSymbolicLink()) return null
+  }
+  const body = await readOrNull(file)
+  const type = typeOf(path)
+  return body && type ? { body, type } : null
 }

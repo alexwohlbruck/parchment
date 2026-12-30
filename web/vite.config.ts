@@ -261,6 +261,13 @@ export default defineConfig({
     exclude: ['maplibre-gl', '@artembobkin/immersive-map'],
   },
   server: {
+    // Keep worker and module imports on the page origin, as in the published app.
+    proxy: {
+      '/engines/ressel/': {
+        target: process.env.VITE_SERVER_ORIGIN || 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
     port: parseInt(process.env.VITE_PORT || '5173'),
     // Branch previews (scripts/preview.sh) are reached through `tailscale
     // serve`, which terminates TLS on a tailnet hostname and proxies here.

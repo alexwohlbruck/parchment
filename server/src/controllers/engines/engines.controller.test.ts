@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createTestApp, req } from '../../test/app'
@@ -56,14 +56,23 @@ describe('GET /engines/ressel', () => {
     ])
   })
 
-  test('answers only an account with the permission', async () => {
+  test('serves the same published build without an account or engine permission', async () => {
     await install('a1b2')
-    expect(await modulePath()).toMatch(/^\/engines\/ressel\/[^/]+\/a1b2\/ressel\.mjs$/)
-
-    allow(...Object.values(PermissionId).filter(id => id !== PermissionId.MAP_RESSEL_ENGINE))
-    expect((await req(app).get('/engines/ressel')).status).toBe(403)
+    allow()
+    expect(await modulePath()).toBe('/engines/ressel/public/a1b2/ressel.mjs')
     setAuthUser(null)
-    expect((await req(app).get('/engines/ressel')).status).toBe(401)
+    expect((await req(app).get(await modulePath())).status).toBe(200)
+  })
+
+  test('does not publish old builds, source maps or linked files', async () => {
+    await install('a1b2')
+    const old = await modulePath()
+    await install('c3d4')
+    await symlink(join(dir, 'secret.js'), join(dir, 'modules', 'c3d4', 'link.js'))
+    const entry = await modulePath()
+    for (const path of [old, entry + '.map', entry.replace('ressel.mjs', 'link.js')]) {
+      expect((await req(app).get(path)).status).toBe(404)
+    }
   })
 
   test('takes up a new build without a restart', async () => {
@@ -86,20 +95,21 @@ describe('GET /engines/ressel/:pass/:build/*', () => {
       const res = await req(app).get(entry.replace('ressel.mjs', file))
       expect(res.status).toBe(200)
       expect(res.headers.get('content-type')).toBe(type)
-      expect(res.headers.get('cache-control')).toBe('private, max-age=604800, immutable')
+      expect(res.headers.get('cache-control')).toBe('public, max-age=604800, immutable')
     }
   })
 
   test('stops serving once the permission is taken away', async () => {
     await install('a1b2')
-    const entry = await modulePath()
+    const entry = (await modulePath()).replace('public', signPass(TEST_USER.id))
+    expect((await req(app).get(entry)).status).toBe(200)
     allow()
     expect((await req(app).get(entry)).status).toBe(403)
   })
 
   test('refuses a forged pass and serves nothing else', async () => {
     await install('a1b2')
-    const entry = await modulePath()
+    const entry = (await modulePath()).replace('public', signPass(TEST_USER.id))
     const pass = entry.split('/')[3]
     const [, expires, signature] = pass.split('.')
     const other = Buffer.from('someone-else').toString('base64url')

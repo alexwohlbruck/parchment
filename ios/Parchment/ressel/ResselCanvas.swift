@@ -307,7 +307,8 @@ struct ResselCanvas: UIViewRepresentable {
             for (name, layer) in layers where drawnLayers[name] != layer { draw(layer, name, on: map) }
             for name in drawnLayers.keys where layers[name] == nil && !Self.isSelection(name) { draw(nil, name, on: map) }
             for (id, line) in lines where drawnLines[id] != line {
-                map.setRoute(route: id, places: line.places, along: line.measures, legs: line.legNumbers, levels: [], corner: 0, beside: 0)
+                if let json = line.elevatedRoute { map.putRoute(route: id, what: json) }
+                else { map.setRoute(route: id, places: line.places, along: line.measures, legs: line.legNumbers, levels: [], corner: 0, beside: 0) }
             }
             for id in drawnLines.keys where lines[id] == nil { map.dropRoute(route: id) }
             drawnLines = lines
@@ -553,17 +554,17 @@ struct ResselCanvas: UIViewRepresentable {
 
         func setNavigationMarker(_ pose: NavigationMarkerPose?) {
             guard let pose else { return endPose() }
-            show(at: pose.position, heading: pose.heading, color: pose.color, estimated: pose.estimated)
+            show(at: pose.position, heading: pose.heading, color: pose.color, estimated: pose.estimated, measure: pose.routeMeasure)
         }
 
         func setVehiclePuck(_ pose: VehiclePose?) {
             if let map { vehicle.draw(pose, on: map) }
         }
 
-        private func show(at point: Coordinates, heading: Double?, color: String, estimated: Bool) {
+        private func show(at point: Coordinates, heading: Double?, color: String, estimated: Bool, measure: Double?) {
             guard let map else { return }
             map.showPlace(arrow: true, colour: ResselDrawing.number(color), ink: ResselDrawing.number("#ffffff"), estimated: estimated)
-            map.placePose(lon: point.lng, lat: point.lat, heading: heading ?? .nan, route: -1, along: 0)
+            map.placePose(lon: point.lng, lat: point.lat, heading: heading ?? .nan, route: measure != nil && drawnLines[LineId.guidance] != nil ? LineId.guidance : -1, along: measure ?? 0)
         }
 
         private func endPose() {

@@ -3,6 +3,8 @@ package app.parchment.lib.offline.streets
 import app.parchment.lib.offline.search.approxMeters
 import app.parchment.types.StreetFlags
 import app.parchment.types.StreetsPackage
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -31,6 +33,7 @@ class StreetGraph(pkg: StreetsPackage) {
     private val shapeLng: DoubleArray
     private val shapeLat: DoubleArray
     val names: List<String> = pkg.names
+    internal val structures = pkg.structures?.groupBy { (it["edge"] as? JsonPrimitive)?.intOrNull }
 
     /** For node `n`, half-edges `adjStart[n] until adjStart[n + 1]` in [adjEdge]; [adjReverse] marks ones walked `to → from`. */
     val adjStart: IntArray

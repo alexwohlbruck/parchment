@@ -11,6 +11,7 @@ import app.parchment.lib.offline.streets.StreetRouter.Maneuver
 import app.parchment.lib.offline.streets.StreetRouter.Step
 import app.parchment.types.Coordinates
 import app.parchment.types.StreetFlags
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -41,6 +42,7 @@ data class LocalReroute(
     val rejoinS: Double?,
     val distance: Double,
     val seconds: Double,
+    val structures: List<JsonObject>? = null,
 )
 
 /** Port of 14i's corridor reroute: edge-based Dijkstra over a driving graph, so one-ways and turn restrictions hold. */
@@ -202,7 +204,7 @@ object StreetReroute {
             maneuvers += end.copy(type = if (modifier == "straight") "continue" else "turn", modifier = modifier)
             points += aheadPoints(request.route, rejoin.s, request.toS).drop(1)
         }
-        return LocalReroute(points, maneuvers, rejoin?.s, distance, seconds)
+        return LocalReroute(points, maneuvers, rejoin?.s, distance, seconds, graph.pathStructures(steps, trim = start.trim))
     }
 
     /** Edges within reach of the position, entered in the direction of travel at the projected point. */

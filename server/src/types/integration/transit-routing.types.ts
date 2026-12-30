@@ -1,3 +1,4 @@
+import type { RouteStructure } from '../unified-routing.types'
 import type { EntrancePurpose } from '../../lib/transit/entrance-choice'
 import type { StationGuidance } from '../station-guidance.types'
 import type { TransitPriority } from '../../lib/transit/request-gate'
@@ -139,6 +140,7 @@ export interface TransitLeg extends StationGuidance {
   duration: number
   distance: number
   geometry?: { type: 'LineString'; coordinates: [number, number][] }
+  structures?: RouteStructure[]
   transitLeg: boolean
   routeShortName?: string
   routeLongName?: string

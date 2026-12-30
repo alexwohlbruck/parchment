@@ -11,10 +11,10 @@ import {
   type StreetGraph,
   type StreetProfile,
 } from './streets/street-graph'
-import { pathManeuvers, pathPoints, shortestPath, STREET_SPEED, travelTimes, type StreetPath } from './streets/street-router'
+import { pathManeuvers, pathPoints, pathStructures, shortestPath, STREET_SPEED, travelTimes, type StreetPath } from './streets/street-router'
 import { arrivalAt, departureAt, timetableEnd, type Timetable } from './transit/timetable'
 import { planJourneys, type Journey, type JourneyLeg } from './transit/raptor'
-import type { Coordinate, RouteInstruction } from '@server/types/unified-routing.types'
+import type { Coordinate, RouteInstruction, RouteStructure } from '@server/types/unified-routing.types'
 import type {
   Mode,
   SelectedMode,
@@ -76,6 +76,7 @@ function regionFor(regions: OfflineRegionData[], a: Coordinate, b: Coordinate, t
 }
 
 interface StreetLeg {
+  structures?: RouteStructure[]
   points: [number, number][]
   distance: number
   duration: number
@@ -115,7 +116,7 @@ function fromPath(graph: StreetGraph, path: StreetPath, from: Coordinate, to: Co
       streetName: m.streetName,
     }),
   )
-  return { points, distance, duration: distance / STREET_SPEED[profile], instructions }
+  return { points, distance, duration: distance / STREET_SPEED[profile], instructions, structures: pathStructures(graph, path, points) }
 }
 
 function streetSegment(leg: StreetLeg, mode: Mode, start: number, from: Coordinate, to: Coordinate): TripSegment {
@@ -130,6 +131,7 @@ function streetSegment(leg: StreetLeg, mode: Mode, start: number, from: Coordina
     duration: leg.duration,
     distance: leg.distance,
     geometry: leg.points.map(toCoordinate),
+    ...(leg.structures && { structures: leg.structures }),
     instructions: leg.instructions,
   }
 }

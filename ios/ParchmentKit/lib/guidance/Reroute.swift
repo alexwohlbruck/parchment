@@ -29,6 +29,7 @@ public nonisolated enum Reroute {
     /// A segment with `fresh`'s fields over its own, less what was drawn from its old geometry.
     public static func merge(_ segment: TimelineSegment, _ fresh: [String: JSONValue]) -> TimelineSegment {
         var merged = segment
+        merged.raw["structures"] = nil
         merged.raw["laneGeometry"] = nil
         merged.raw["lanePlan"] = nil
         merged.raw.merge(fresh) { _, new in new }

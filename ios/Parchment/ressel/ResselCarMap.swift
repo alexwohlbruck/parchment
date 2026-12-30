@@ -115,7 +115,8 @@ final class ResselCarMap: CarMapRenderer {
         surface.whenOpen { map in
             if let next, let drawing {
                 if changed {
-                    map.setRoute(route: 2, places: next.places, along: next.measures, legs: next.legNumbers, levels: [], corner: 0, beside: 0)
+                    if let json = next.elevatedRoute { map.putRoute(route: 2, what: json) }
+                    else { map.setRoute(route: 2, places: next.places, along: next.measures, legs: next.legNumbers, levels: [], corner: 0, beside: 0) }
                 }
                 map.setProgress(route: 2, along: drawing.travelled)
             } else if changed {
@@ -135,13 +136,13 @@ final class ResselCarMap: CarMapRenderer {
         guard let map else { return }
         let at = puck.position
         if let model = choice.indicator.model {
-            vehicle.draw(VehiclePose(model: model, color: choice.color, position: at, bearing: puck.bearing, lift: 0), on: map)
+            vehicle.draw(VehiclePose(model: model, color: choice.color, position: at, bearing: puck.bearing, lift: 0, routeMeasure: puck.snapped && line != nil ? puck.s : nil), on: map)
         } else {
             clearVehicle()
             map.showPlace(arrow: true, colour: ResselDrawing.number(choice.color), ink: ResselDrawing.number("#ffffff"), estimated: puck.estimated)
             // A diverging fix still has a route measure for progress. Its
             // position is already resolved by GuidanceEngine, as on the phone.
-            map.placePose(lon: at.lng, lat: at.lat, heading: heading, route: -1, along: 0)
+            map.placePose(lon: at.lng, lat: at.lat, heading: heading, route: puck.snapped && line != nil ? 2 : -1, along: puck.s)
         }
         if line != nil { map.setProgress(route: 2, along: puck.s) }
     }

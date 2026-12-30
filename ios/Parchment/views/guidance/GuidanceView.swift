@@ -340,12 +340,12 @@ struct GuidanceView: View {
             if let model = choice.indicator.model {
                 map.engine?.setNavigationMarker(nil)
                 map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing,
-                                                       lift: map.engine?.deckLift(at: puck.s) ?? 0))
+                                                       lift: map.engine?.deckLift(at: puck.s) ?? 0, routeMeasure: puck.snapped ? puck.s : nil))
             } else {
                 map.engine?.setVehiclePuck(nil)
                 map.engine?.setNavigationMarker(NavigationMarkerPose(
                     position: puck.position, heading: store.facing(at: Date().timeIntervalSince1970)?.bearing,
-                    color: choice.color, estimated: puck.estimated, lift: map.engine?.deckLift(at: puck.s) ?? 0
+                    color: choice.color, estimated: puck.estimated, lift: map.engine?.deckLift(at: puck.s) ?? 0, routeMeasure: puck.snapped ? puck.s : nil
                 ))
             }
             try? await Task.sleep(for: .seconds(max(budget.minFrameSec, 1.0 / 60)))

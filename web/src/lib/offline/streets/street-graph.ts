@@ -1,3 +1,4 @@
+import type { RouteStructure } from '@server/types/unified-routing.types'
 import { STREET_EDGE_STRIDE, STREET_FLAGS, type StreetsPackage } from '@/types/offline-package.types'
 
 const SCALE = 1e6
@@ -20,6 +21,7 @@ export interface StreetGraph {
   shapeLng: Float64Array
   shapeLat: Float64Array
   names: string[]
+  structures?: Map<number, RouteStructure[]>
   /** For node `n`, half-edges `adjStart[n] .. adjStart[n+1]` in `adjEdge`; `adjReverse` marks ones walked `to → from`. */
   adjStart: Uint32Array
   adjEdge: Uint32Array
@@ -98,7 +100,18 @@ export function decodeStreetGraph(pkg: StreetsPackage): StreetGraph {
     else cells.set(key, [n])
   }
 
+  const structures = pkg.structures && new Map<number, RouteStructure[]>()
+  if (structures && pkg.structures) {
+    for (const { edge, ...structure } of pkg.structures) {
+      if (!Number.isInteger(edge) || edge < 0 || edge >= edgeCount) continue
+      const list = structures.get(edge) ?? []
+      list.push(structure)
+      structures.set(edge, list)
+    }
+  }
+
   return {
+    structures,
     nodeLng, nodeLat, edgeFrom, edgeTo, edgeLength, edgeFlags, edgeName,
     shapeStart, shapeCount, shapeLng, shapeLat, names: pkg.names,
     adjStart, adjEdge, adjReverse, cells, bounds: pkg.bounds,

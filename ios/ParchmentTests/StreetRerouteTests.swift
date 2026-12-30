@@ -160,3 +160,34 @@ struct StreetRerouteTests {
         #expect(median < 250, "median \(median) ms")
     }
 }
+
+struct StreetStructureTests {
+    private let bridge: JSONValue = .object([
+        "edge": .number(0), "kind": .string("bridge"), "startDistance": .number(20), "endDistance": .number(80),
+        "profile": .array([.array([.number(20), .number(12), .null]), .array([.number(80), .number(24), .number(8)])]),
+    ])
+
+    @Test func reverseCutRetainsKnownHeightsOnly() throws {
+        let cut = try #require(StreetGraph.traversed(bridge, from: 50, until: 90, offset: 3, reverse: true))
+        #expect(cut["edge"] == nil)
+        #expect(cut["startDistance"] == .number(13))
+        #expect(cut["endDistance"] == .number(43))
+        #expect(cut["profile"]?.arrayValue?.first == .array([.number(13), .number(24), .number(8)]))
+        #expect(cut["profile"]?.arrayValue?.last == .array([.number(43), .number(18), .null]))
+        #expect(StreetGraph.traversed(bridge, from: 80, until: 95, offset: 0) == nil)
+    }
+
+    @Test func reversedCorridorKeepsEdgeAlignment() throws {
+        var pkg = CorridorFixture.pkg()
+        let path = [StreetRouter.Step(edge: 0, reverse: true)]
+        #expect(StreetGraph(pkg).pathStructures(path) == nil)
+        pkg.structures = []
+        #expect(StreetGraph(pkg).pathStructures(path) == [])
+        pkg.structures = [bridge]
+        let part = try #require(StreetGraph(pkg).pathStructures(path, approach: 5, trim: 10)?.first)
+        let start = try #require(part["startDistance"]?.numberValue)
+        let end = try #require(part["endDistance"]?.numberValue)
+        #expect(abs(start - 115) < 0.2)
+        #expect(abs(end - 175) < 0.2)
+    }
+}

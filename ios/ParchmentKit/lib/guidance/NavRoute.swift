@@ -101,6 +101,7 @@ public nonisolated struct NavSegmentInput: Equatable, Sendable {
     /// Lane plans keyed by instruction index.
     public var lanePlans: [Int: LanePlan] = [:]
     public var laneGeometry: MeasuredLine?
+    public var structures: [JSONValue] = []
 
     public init(mode: String, lineColor: String? = nil, geometry: [Coordinates] = [], duration: Double? = nil, waitSeconds: Double? = nil, instructions: [NavInstruction] = [], edgeSegments: [NavEdge] = [], drivingSide: DrivingSide? = nil, entranceCorner: String? = nil, hazards: [RouteHazard] = [], lanePlans: [Int: LanePlan] = [:]) {
         self.mode = mode
@@ -185,6 +186,7 @@ public nonisolated struct NavSegment: Equatable, Sendable {
     public var endDistance: Double
     /// Planned seconds on the move, waits left out.
     public var movingSec: Double?
+    public var structures: [JSONValue] = []
 }
 
 /// A polyline indexed by route distance: `cumulative[i]` is the distance along the route at `points[i]`.
@@ -264,7 +266,7 @@ nonisolated extension NavRoute {
             segments.append(NavSegment(
                 index: segmentIndex, mode: input.mode, lineColor: input.lineColor, entranceCorner: input.entranceCorner,
                 startDistance: startDistance, endDistance: offset,
-                movingSec: input.duration.map { max(0, $0 - (input.waitSeconds ?? 0)) }
+                movingSec: input.duration.map { max(0, $0 - (input.waitSeconds ?? 0)) }, structures: input.structures
             ))
 
             let from = max(0, firstNew - 1)
@@ -479,6 +481,7 @@ nonisolated extension NavSegmentInput {
                 plan["instruction"]?.numberValue.map { (Int($0), LanePlan(json: plan)) }
             }, uniquingKeysWith: { first, _ in first })
         )
+        structures = raw["structures"]?.arrayValue ?? []
         laneGeometry = DriveLine.decode(raw["laneGeometry"])
         self = withBoardingStep(departureStop: segment.transitDetails?["departureStop"]?["name"]?.stringValue)
     }

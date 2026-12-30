@@ -16,6 +16,8 @@ struct GuidanceRouteDrawing: Equatable {
     var measures: [Double]
     var length: Double
     var spans: [Span]
+    var structures: [JSONValue]
+    var levels: [JSONValue]
     /// Metres travelled.
     var travelled: Double
     /// Another way being offered, drawn faded under the route.
@@ -31,6 +33,14 @@ struct GuidanceRouteDrawing: Equatable {
         points = line.points
         measures = line.cumulative
         length = route.length
+        structures = route.segments.flatMap { leg in
+            leg.structures.compactMap { StreetGraph.traversed($0, from: 0, until: leg.endDistance - leg.startDistance, offset: leg.startDistance) }
+        }
+        levels = route.edges.compactMap { edge in
+            guard edge.endDistance > edge.startDistance, edge.roadEnvironment == "bridge" || edge.roadEnvironment == "tunnel" else { return nil }
+            return .object(["from": .number(edge.startDistance), "until": .number(edge.endDistance),
+                            "on": .string(edge.roadEnvironment == "bridge" ? "bridge" : "ground")])
+        }
         spans = route.segments.map {
             Span(start: $0.startDistance, color: TravelModeColors.segmentColor(mode: $0.mode, lineColor: $0.lineColor),
                  caseColor: TravelModeColors.segmentCaseColor(mode: $0.mode, lineColor: $0.lineColor))

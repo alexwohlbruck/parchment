@@ -3,6 +3,7 @@ package app.parchment.lib.offline
 import app.parchment.lib.offline.search.PackagePlaces
 import app.parchment.lib.offline.search.approxMeters
 import app.parchment.lib.offline.streets.StreetGraph
+import app.parchment.lib.offline.streets.pathStructures
 import app.parchment.lib.offline.streets.StreetGraph.Profile
 import app.parchment.lib.offline.streets.StreetRouter
 import app.parchment.lib.offline.transit.Raptor
@@ -63,7 +64,7 @@ object OfflineTrips {
         return (if (transit) covering.firstOrNull { it.timetable != null } else covering.firstOrNull { it.graph != null }) ?: covering.firstOrNull()
     }
 
-    private class StreetLeg(val points: List<Coordinates>, val distance: Double, val duration: Double, val instructions: List<JsonElement>)
+    private class StreetLeg(val points: List<Coordinates>, val distance: Double, val duration: Double, val instructions: List<JsonElement>, val structures: List<JsonObject>? = null)
 
     /** A street route between two points, or a straight line on foot where no street reaches them. */
     private fun streetLeg(graph: StreetGraph?, from: Coordinates, to: Coordinates, profile: Profile): StreetLeg? {
@@ -92,7 +93,8 @@ object OfflineTrips {
                 },
             )
         }
-        return StreetLeg(listOf(from) + inner + listOf(to), distance, distance / StreetRouter.speed(profile), instructions)
+        val structures = graph.pathStructures(path.steps, approach = inner.firstOrNull()?.let { meters(from, it) } ?: 0.0)
+        return StreetLeg(listOf(from) + inner + listOf(to), distance, distance / StreetRouter.speed(profile), instructions, structures)
     }
 
     private fun streetSegment(leg: StreetLeg, mode: String, start: Double, from: Coordinates, to: Coordinates): Segment = linkedMapOf(
@@ -102,7 +104,7 @@ object OfflineTrips {
         "startTime" to str(iso(start)), "endTime" to str(iso(start + leg.duration)),
         "duration" to num(leg.duration), "distance" to num(leg.distance),
         "geometry" to JsonArray(leg.points.map(::coordinate)), "instructions" to JsonArray(leg.instructions),
-    )
+    ).apply { leg.structures?.let { put("structures", JsonArray(it)) } }
 
     private fun candidate(input: List<Segment>, requestId: String?, transfers: Int = 0, now: Instant): Segment {
         val segments = input.mapIndexed { i, s -> s.apply { put("segmentIndex", num(i)) } }

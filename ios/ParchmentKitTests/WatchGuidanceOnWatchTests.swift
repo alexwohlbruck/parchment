@@ -87,6 +87,15 @@ struct WatchGuidancePolicyTests {
         #expect(WatchGuidancePolicy.minFixInterval(mode: "walking", battery: .normal) == nil)
     }
 
+    @Test func reconnectRechecksTheBatteryBeforeClaimingGuidance() {
+        let threshold = WatchGuidancePolicy.battery(percent: 10)
+        let critical = WatchGuidancePolicy.battery(percent: 9)
+        #expect(WatchGuidancePolicy.ownerWhenLinked(battery: threshold, retrace: false) == .watch)
+        #expect(WatchGuidancePolicy.ownerWhenLinked(battery: critical, retrace: false) == .phone)
+        #expect(WatchGuidancePolicy.ownerWhenLinked(battery: critical, retrace: true) == GuidanceOwner.none)
+        #expect(WatchGuidancePolicy.ownerWhenLinked(battery: .normal, retrace: true) == GuidanceOwner.none)
+    }
+
     @Test func guideOnDefaultsToTheWatchOnFootAndByBike() {
         #expect(WatchGuidancePolicy.defaultOwner("walking") == .watch)
         #expect(WatchGuidancePolicy.defaultOwner("biking") == .watch)

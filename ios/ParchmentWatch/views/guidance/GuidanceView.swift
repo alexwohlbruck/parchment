@@ -15,7 +15,7 @@ struct GuidanceView: View {
     }()
 
     var body: some View {
-        if let state = local.state ?? mirror.state {
+        if let state = WatchGuide.shared.current {
             if state.arrived {
                 ArrivedPage(state: state)
             } else {

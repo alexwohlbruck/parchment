@@ -330,7 +330,11 @@ final class WatchLinkService: NSObject {
     }
 
     private func sendNow(_ message: [String: Any], over session: WCSession) {
-        if session.isReachable { session.sendMessage(message, replyHandler: nil) } else { sendApplicationContext() }
+        if session.isReachable {
+            session.sendMessage(message, replyHandler: nil, errorHandler: Self.fallBack)
+        } else {
+            sendApplicationContext()
+        }
     }
 
     /// A message the watch didn't take goes by the application context instead. Called on WatchConnectivity's queue.
@@ -350,6 +354,8 @@ final class WatchLinkService: NSObject {
         guard let session, let message = try? WatchMessage.guidance(state).encoded() else { return }
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil, errorHandler: Self.fallBack)
+            // The watch reads the last application context on launch, even after a successful live End.
+            if !state.active { sendApplicationContext() }
         } else {
             sendApplicationContext()
         }

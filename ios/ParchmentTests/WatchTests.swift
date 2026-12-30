@@ -193,6 +193,19 @@ struct WatchCueTests {
 }
 
 struct WatchGuidanceDisplayTests {
+    @Test func directionsStayAvailableAcrossTakeoverAndEnd() {
+        let phone = guidance()
+        var watch = phone
+        watch.distance = "40 m"
+        let ended = WatchGuidanceState.ended(at: .now)
+        #expect(WatchGuidanceDisplay.current(local: nil, mirrored: phone) == phone)
+        #expect(WatchGuidanceDisplay.current(local: watch, mirrored: phone) == watch)
+        #expect(WatchGuidanceDisplay.current(local: watch, mirrored: nil) == watch)
+        #expect(WatchGuidanceDisplay.current(local: watch, mirrored: ended) == watch)
+        #expect(WatchGuidanceDisplay.current(local: nil, mirrored: ended) == nil)
+        #expect(WatchGuidanceDisplay.current(local: nil, mirrored: nil) == nil)
+    }
+
     @Test func cardFollowsTheStage() {
         var state = guidance()
         #expect(WatchGuidanceDisplay.card(state) == .turn)

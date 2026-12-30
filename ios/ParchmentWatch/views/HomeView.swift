@@ -6,7 +6,7 @@ struct HomeView: View {
     @State private var router = WatchRouter.shared
     @State private var contexts = WatchContextStore.shared
     @State private var times = TravelTimesStore.shared
-    @State private var mirror = GuidanceMirrorStore.shared
+    @State private var guide = WatchGuide.shared
     @State private var session = WatchSessionStore.shared
     @State private var nearby = NearbyStore.shared
     @State private var leaveBy = LeaveByStore.shared
@@ -21,7 +21,7 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                 }
                 Section {
-                    if let state = mirror.state {
+                    if let state = guide.current {
                         NavigationLink(value: WatchPage.guidance) { GuidanceRow(state: state) }
                     }
                     if let context = contexts.context {
@@ -90,7 +90,7 @@ struct HomeView: View {
             times.refresh(context, api: session.api)
             leaveBy.refresh(context, api: session.api)
         }
-        .onChange(of: mirror.isGuiding) { _, guiding in
+        .onChange(of: guide.current != nil) { _, guiding in
             if !guiding, router.path.last == .guidance { router.home() }
         }
     }
@@ -159,7 +159,7 @@ struct HomeView: View {
     }
 }
 
-/// Home's guidance row: the next turn while the phone guides.
+/// Home's guidance row: the next turn from the watch or phone.
 private struct GuidanceRow: View {
     let state: WatchGuidanceState
 

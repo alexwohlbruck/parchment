@@ -122,6 +122,7 @@
 
 ### Fixed
 
+* Apple Watch: when the phone comes back in range and watch battery is below 10%, the watch offers the trip back to the phone.
 * Apple Watch: reopen directions from Home or the Smart Stack when the watch is guiding, including after it takes over from your phone.
 
 * iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.

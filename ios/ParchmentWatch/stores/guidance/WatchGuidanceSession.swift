@@ -111,16 +111,18 @@ final class WatchGuidanceSession {
             saveSnapshot()
         }
         isTrailWalk = nav.map(TrailWalk.matches) ?? false
-        updateBattery()
+        updateBattery(starting: true)
         location.start(mode: mode)
         #if DEBUG
         replayIfAsked()
         #endif
         Task { await WatchNotifications.prepareCues() }
+        // Publish before returning so clearing the phone mirror during takeover never closes the turn screen.
+        tick()
         ticker = Task { [weak self] in
             while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
                 self?.tick()
-                try? await Task.sleep(for: .seconds(1))
             }
         }
         log.debug("guiding on the watch: \(next.segments.count) segments, took over \(tookOver)")
@@ -382,13 +384,13 @@ final class WatchGuidanceSession {
 
     // MARK: Battery and cadence
 
-    private func updateBattery() {
+    private func updateBattery(starting: Bool = false) {
         let level = WKInterfaceDevice.current().batteryLevel
         let next = WatchGuidancePolicy.battery(percent: level < 0 ? nil : Int((level * 100).rounded()))
         defer { refreshVoice() }
         guard next != battery else { return }
         battery = next
-        if next == .critical { WatchGuide.shared.batteryCritical() }
+        if !starting, next == .critical { WatchGuide.shared.batteryCritical() }
     }
 
     /// The phone's `GpsCadence`, with walking slowed to a fix every 4 s while saving battery.

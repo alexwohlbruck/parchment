@@ -16,6 +16,10 @@ final class WatchGuide {
     private var mirror: GuidanceMirrorStore { .shared }
     private var link: PhoneLink { .shared }
 
+    var current: WatchGuidanceState? {
+        WatchGuidanceDisplay.current(local: session.state, mirrored: mirror.state)
+    }
+
     /// Start guides here when no phone is in reach, or when *Guide on* says this watch for the mode.
     func guidesHere(_ mode: String) -> Bool {
         !link.isReachable || WatchGuidanceSettings.shared.guideOn(mode) == .watch
@@ -25,7 +29,7 @@ final class WatchGuide {
         mirror.clear()
         session.start(trip, muted: muted, at: along)
         BacktrackStore.shared.guidanceStarted(mode: session.mode, retrace: trip.retrace, trailWalk: session.isTrailWalk)
-        if link.isReachable, !trip.retrace { claim() }
+        if link.isReachable { syncOwnership() }
     }
 
     /// A trip cut short by a relaunch carries on where the watch is now, as the phone resumes its own.
@@ -52,13 +56,22 @@ final class WatchGuide {
         takeOver?.cancel()
         takeOver = nil
         if reachable {
-            if session.isActive, session.trip?.retrace != true { claim() }
+            syncOwnership()
         } else if mirror.isGuiding {
             takeOver = Task {
                 try? await Task.sleep(for: .seconds(WatchGuidancePolicy.takeOverAfter))
                 guard !Task.isCancelled else { return }
                 takeOverFromPhone()
             }
+        }
+    }
+
+    private func syncOwnership() {
+        guard let trip = session.trip else { return }
+        switch WatchGuidancePolicy.ownerWhenLinked(battery: session.battery, retrace: trip.retrace) {
+        case .watch: claim()
+        case .phone: batteryCritical()
+        case .none: break
         }
     }
 

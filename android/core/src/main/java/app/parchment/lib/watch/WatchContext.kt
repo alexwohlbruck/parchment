@@ -88,7 +88,7 @@ data class WatchFriend(
     val avatarImage: String? get() = avatarKey?.let { "avatar-$handle" }
 }
 
-/** Sent only when the phone has resolved both the account permission and the engine choice. */
+/** Sent when the phone uses Ressel. An absent scene on a paired phone means MapLibre. */
 @Serializable
 data class WatchMapScene(
     val server: String,
@@ -108,4 +108,18 @@ fun WatchContext.pairedScene(session: WatchSession?): WatchMapScene? {
     val handle = account?.handle ?: return null
     if (session == null || session.handle != handle) return null
     return mapScene?.takeIf { it.server.trimEnd('/') == session.server.trimEnd('/') }
+}
+
+/** A standalone watch has its own defaults. Never borrow another account's server or appearance. */
+fun WatchContext?.watchScene(session: WatchSession?, defaultServer: String): WatchMapScene? {
+    if (this == null) {
+        return WatchMapScene(
+            server = session?.server ?: defaultServer, theme = "charlotte",
+            terrain = true, buildings = true, trees = true, shadows = true,
+        )
+    }
+    if (account == null && session == null) {
+        return mapScene?.takeIf { it.server.trimEnd('/') == defaultServer.trimEnd('/') }
+    }
+    return pairedScene(session)
 }

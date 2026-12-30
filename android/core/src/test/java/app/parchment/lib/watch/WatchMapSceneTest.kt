@@ -15,4 +15,20 @@ class WatchMapSceneTest {
         assertNull(context.copy(mapScene = null).pairedScene(session))
         assertEquals(scene, WatchCodec.context(WatchCodec.context(context))?.pairedScene(session))
     }
+
+    @Test fun standaloneWatchUsesResselWithoutAHostedAccount() {
+        val unpaired: WatchContext? = null
+        assertEquals("https://public.example", unpaired.watchScene(null, "https://public.example")?.server)
+        assertEquals(session.server, unpaired.watchScene(session, "https://public.example")?.server)
+    }
+
+    @Test fun pairedWatchHonoursMapLibreAndNeverInheritsAnUnrelatedScene() {
+        val guest = context.copy(account = null)
+        assertEquals(scene, guest.watchScene(null, session.server))
+        assertNull(guest.watchScene(null, "https://other.example"))
+        assertNull(context.watchScene(null, session.server))
+        assertNull(context.watchScene(session.copy(handle = "other"), session.server))
+        assertNull(context.copy(mapScene = null).watchScene(session, session.server))
+        assertNull(guest.copy(mapScene = null).watchScene(null, session.server))
+    }
 }

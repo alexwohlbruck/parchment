@@ -100,10 +100,10 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         view = UIView()
         syncRenderer()
         observe()
+        observeFrameCap()
         if role == .main { addSpeedPanel() }
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(powerOrHeatChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
-        center.addObserver(self, selector: #selector(powerOrHeatChanged), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+        center.addObserver(self, selector: #selector(heatChanged), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
     }
 
     private func install(_ surface: UIView) {
@@ -287,8 +287,21 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     // MARK: Frame rate
 
+    // Observe the effective saver, including manual and battery-triggered changes.
+    // Keep this separate from the puck observer so we don't re-pace on every fix.
+    private func observeFrameCap() {
+        guard observing else { return }
+        withObservationTracking {
+            _ = PowerStore.shared.saving
+            _ = settings.terrain3d
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeFrameCap() }
+        }
+        applyFrameCap()
+    }
+
     // Posted off the main thread; an isolated @objc target would trap before hopping.
-    @objc nonisolated private func powerOrHeatChanged() {
+    @objc nonisolated private func heatChanged() {
         DispatchQueue.main.async { [weak self] in self?.applyFrameCap() }
     }
 

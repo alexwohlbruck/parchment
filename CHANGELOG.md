@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* CarPlay: the map adjusts its frame rate as soon as battery saver turns on or off, including during a drive.
+
 * iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
 
 * Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.

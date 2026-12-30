@@ -14,7 +14,8 @@ import app.parchment.components.map.readRoadGlyphs
 import app.parchment.components.map.readRoads
 import app.parchment.lib.car.RoamPose
 import app.parchment.lib.car.RoamTracker
-import app.parchment.lib.geo.distanceMeters
+import app.parchment.lib.car.RoadRefresh
+import app.parchment.services.car.CarMotion
 import app.parchment.lib.location.Road
 import app.parchment.lib.location.RoadMatcher
 import app.parchment.lib.guidance.CameraMode
@@ -172,7 +173,9 @@ class CarMapSurface(
         if (frames.visible) {
             applyFrameCap()
             power.addThermalStatusListener(carContext.mainExecutor, heatListener)
+            primeRoads()
         } else {
+            clearRoads()
             power.removeThermalStatusListener(heatListener)
         }
     }
@@ -217,8 +220,7 @@ class CarMapSurface(
     private val roam = RoamTracker()
     private val roadMatcher = RoadMatcher()
     private var roads: List<Road> = emptyList()
-    private var roadsAt: Coordinates? = null
-    private var roadsReadAt = 0L
+    private var roadRefresh = RoadRefresh()
     private var roadRead: Job? = null
     private val roamSprings = CameraSprings()
     private var roamZoom: Double? = null
@@ -356,6 +358,7 @@ class CarMapSurface(
                     if (!cluster) drawSavedPlaces()
                     if (overview) showOverview()
                     native?.show(frames.visible)
+                    primeRoads()
                 }
             }, failed = {
                 if (presentation === shown) {
@@ -501,6 +504,7 @@ class CarMapSurface(
             clickableLayers = canvas.clickableLayers
             map.setStyle(Style.Builder().fromJson(canvas.json)) { loaded ->
                 style = loaded
+                primeRoads()
                 loadedStyle = LoadedStyle(loaded, canvas)
                 layerGroups = basemap.layerGroups
                 look.styleLoaded(loaded, canvas, layerVisibility(basemap.layerGroups), map3d().buildings)
@@ -637,10 +641,8 @@ class CarMapSurface(
                 }
             }
             location.motion.filterNotNull().collect { motion ->
-                val snap = if (guided == null) roadMatcher.match(motion.track, roads) else null
-                snap?.let { location.follow(motion.track, it.position, it.bearing) }
-                if (guided == null) refreshRoads(motion.position)
-                roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
+                trackMotion(motion)
+                if (guided == null && frames.visible) refreshRoads(motion.position)
             }
             return@launch
         }
@@ -651,28 +653,46 @@ class CarMapSurface(
         }
     }
 
-    /** Re-reads the streets around the car once it has moved on, or as more tiles load. */
+    private fun trackMotion(motion: CarMotion) {
+        val snap = if (guided == null) roadMatcher.match(motion.track, roads) else null
+        snap?.let { container.carPlanner.location.follow(motion.track, it.position, it.bearing) }
+        roam.push(snap?.position ?: motion.position, motion.speed, snap?.bearing ?: motion.heading, motion.atMs / 1000.0)
+    }
+
+    /** The first fix can arrive before the renderer opens or while the host hides its surface. */
+    private fun primeRoads() {
+        if (cluster || !frames.visible || guided != null) return
+        clearRoads()
+        container.carPlanner.location.motion.value?.let { refreshRoads(it.position) }
+    }
+
     private fun refreshRoads(at: Coordinates) {
         val renderer = native
         if ((renderer == null && style == null) || roadRead?.isActive == true) return
-        val now = android.os.SystemClock.elapsedRealtime()
-        val from = roadsAt
-        val interval = if (roads.isEmpty()) ROADS_RETRY_MS else ROADS_REREAD_MS
-        if (from != null && distanceMeters(from, at) < ROADS_REREAD_METERS && now - roadsReadAt < interval) return
-        roadsAt = at
-        roadsReadAt = now
+        val window = roadRefresh
+        if (!window.due(at, android.os.SystemClock.elapsedRealtime(), roads.isEmpty())) return
         if (renderer != null) {
-            roadRead = scope.launch { roads = renderer.roads(at) }
+            roadRead = scope.launch { acceptRoads(renderer.roads(at)) }
         } else {
             val current = style
-            current.readRoads(at) { if (style === current && roadsAt === at) roads = it }
+            val revision = window.revision
+            current.readRoads(at) { if (style === current && roadRefresh === window && revision == window.revision) acceptRoads(it) }
         }
+    }
+
+    private fun acceptRoads(lines: List<Road>) {
+        val first = roads.isEmpty() && lines.isNotEmpty()
+        roads = lines
+        // Match the latest fresh fix immediately. Never advance dead reckoning twice for the same sample.
+        if (!first) return
+        val motion = container.carPlanner.location.motion.value ?: return
+        if (!motion.track.estimated && System.currentTimeMillis() - motion.atMs in 0L..1_000L) trackMotion(motion)
     }
 
     private fun clearRoads() {
         roadRead?.cancel()
         roadRead = null
-        roadsAt = null
+        roadRefresh = RoadRefresh()
         roads = emptyList()
         roadMatcher.reset()
     }
@@ -877,6 +897,7 @@ class CarMapSurface(
             loop = null
             recenter()
             startRoam()
+            primeRoads()
             return
         }
         roamLoop?.cancel()
@@ -1114,9 +1135,6 @@ class CarMapSurface(
         const val MOVE_MS = 800
         const val FLING_DAMPING = 8f
         const val COAST_TICK_MS = 1_000L
-        const val ROADS_REREAD_METERS = 120.0
-        const val ROADS_REREAD_MS = 5_000L
-        const val ROADS_RETRY_MS = 1_000L
         const val FLING_MS = 300L
         const val LANE_LOOK_NS = 500_000_000L
         /** Google Maps' idle tilt in 3D, gentler than guidance's. */

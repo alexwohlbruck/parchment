@@ -9,7 +9,7 @@ The app logic clones `setMap3dTerrain` in `web/src/services/map/strategies/map-s
 - **Map setting.** A new `terrain3d` map setting, default on, is stored with the other map settings. The Map settings page that will toggle it comes later.
 - **Turning terrain on**, after every style load:
   - Add the raster-dem source from `controls.json` if it's missing.
-  - Set terrain from `controls.json`: `source`, `exaggeration` 1 and `shading` 2.5. The engine parses `shading` but doesn't draw it yet (step B6).
+  - Read `source` and `shading` (2.5) from `controls.json`. Always render at 1× height, ignoring any `exaggeration` value. The exporter still writes 1 for older clients that require the field. The engine parses `shading` but doesn't draw it yet (step B6).
   - Turn on `centerClampedToGround`.
 - **Turning terrain off.** Clear the terrain first, then remove the source. Order matters, as the web notes. Turn `centerClampedToGround` back off.
 - **Fine terrain.** The web's `fine-terrain://` upsampled source isn't part of this feature. Use the plain source.

@@ -122,6 +122,7 @@
 
 ### Fixed
 
+* iPhone and iPad: Battery saver switches on at the selected percentage, and Extreme mode skips animated map flights.
 * iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
 
 * Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.

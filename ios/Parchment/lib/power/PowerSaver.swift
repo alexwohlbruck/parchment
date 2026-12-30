@@ -12,8 +12,9 @@ nonisolated enum PowerSaver: String, CaseIterable, Comparable, Sendable {
     /// The level the battery calls for; `nil` when the device won't say.
     static func fromBattery(_ auto: PowerSaverAuto, _ battery: BatteryState?) -> PowerSaver {
         guard auto.enabled, let battery, !battery.charging else { return .off }
-        if battery.level <= auto.extremeAt { return .extreme }
-        if battery.level <= auto.normalAt { return .normal }
+        // Compare at UIDevice precision. Widening 20% to Double puts it just above 0.2.
+        if battery.level <= Float(auto.extremeAt) { return .extreme }
+        if battery.level <= Float(auto.normalAt) { return .normal }
         return .off
     }
 
@@ -40,6 +41,6 @@ nonisolated struct PowerSaverAuto: Codable, Equatable, Sendable {
 }
 
 nonisolated struct BatteryState: Equatable, Sendable {
-    var level: Double
+    var level: Float
     var charging: Bool
 }

@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.derivedStateOf
@@ -84,6 +85,7 @@ import app.parchment.components.place.gallery.PhotoViewerOverlay
 import app.parchment.components.place.gallery.PhotoViewerState
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.coversMapEnd
 import app.parchment.components.map.contextmenu.MapContextMenuHost
 import app.parchment.components.map.layers.LayersSheet
 import app.parchment.components.map.layers.LayersTab
@@ -97,6 +99,7 @@ import app.parchment.components.sheet.rememberBottomSheetState
 import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.components.shell.nav.DesktopShell
 import app.parchment.components.shell.nav.rememberDesktopShellState
+import app.parchment.components.shell.nav.rememberNavigationState
 import app.parchment.components.shell.LocalShellStart
 import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.LayersPreview
@@ -111,6 +114,7 @@ import app.parchment.components.vehicles.VehiclePickBanner
 import app.parchment.components.vehicles.VehiclePickCrosshair
 import app.parchment.components.vehicles.VehiclePickPlaceButton
 import app.parchment.components.guidance.GuidanceResumeOffer
+import app.parchment.components.watch.WatchGuidingBanner
 import androidx.compose.animation.core.animateDpAsState
 import app.parchment.components.guidance.RETURN_BAR_INSET
 import app.parchment.components.guidance.rememberGuidanceResumeOffer
@@ -173,6 +177,7 @@ fun MapScreen(
 
     val desktop = LocalLayoutMode.current == LayoutMode.Desktop && !publicOnly
     val shell = rememberDesktopShellState(LocalScreenLayout.current.widthDp, LocalLaunchOptions.current.sidebar)
+    val navigation = rememberNavigationState { navigator.contentStack }
     var shellEnd by remember { mutableStateOf(0.dp) }
     if (!desktop) shellEnd = 0.dp
 
@@ -197,7 +202,8 @@ fun MapScreen(
         val tabletopMapBottom = screen.mapBottom?.let { with(LocalDensity.current) { it.dp.toPx() } }
         LaunchedEffect(dashboardState, containerHeight, desktop) {
             if (desktop) return@LaunchedEffect run { mapCanvasState.bottomInset = 0 }
-            snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt() }.collect { mapCanvasState.bottomInset = it }
+            // A hidden dashboard keeps its last peek, which a rotation can leave below the new container.
+            snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt().coerceAtLeast(0) }.collect { mapCanvasState.bottomInset = it }
         }
         LaunchedEffect(contentState, desktop) {
             if (desktop) return@LaunchedEffect snapshotFlow { navigator.contentStack.isNotEmpty() && shell.panelShown }.collect { mapCanvasState.contentSheetAtRest = it }
@@ -263,7 +269,8 @@ fun MapScreen(
             return@BoxWithConstraints
         }
         val resumeOffer = rememberGuidanceResumeOffer()
-        val offerInset by animateDpAsState(if (resumeOffer.shown) RETURN_BAR_INSET else 0.dp, label = "resumeOffer")
+        val watchGuiding by LocalAppContainer.current.watchLink.watchGuiding.collectAsStateWithLifecycle()
+        val offerInset by animateDpAsState(if (resumeOffer.shown || watchGuiding) RETURN_BAR_INSET else 0.dp, label = "resumeOffer")
         val topBar = LocalTopBarInset.current
         TrackerMarkers(mapCanvasState)
         DeviceMarkers(mapCanvasState)
@@ -316,12 +323,14 @@ fun MapScreen(
             chrome
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp + topBar + offerInset, end = CONTROL_MARGIN),
+                .padding(top = 8.dp + topBar + offerInset, end = CONTROL_MARGIN)
+                .then(if (zoomShown) Modifier.coversMapEnd(mapCanvasState) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (zoomShown) ZoomControl(mapCanvasState)
             CompassControl(mapCanvasState)
+            if (mapCanvasState.controlsAtTop && !wide && tabletopMapBottom == null) MapControls(mapCanvasState) { layersOpen = true }
         }
         // The web's desktop corners on the wide layout: street view, layers and locate at the bottom end.
         if (chromeVisible && wide) Column(
@@ -343,11 +352,11 @@ fun MapScreen(
         ) {
             MapControls(mapCanvasState) { layersOpen = true }
         }
-        if (chromeVisible && !wide && tabletopMapBottom == null) Column(
+        if (chromeVisible && !wide && tabletopMapBottom == null && !mapCanvasState.controlsAtTop) Column(
             chrome
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
-                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift + mapCanvasState.controlsLift),
+                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             MapControls(mapCanvasState) { layersOpen = true }
@@ -379,9 +388,17 @@ fun MapScreen(
                 .padding(top = 8.dp + topBar, start = 12.dp + mapStart, end = 12.dp)
                 .widthIn(max = 560.dp),
         )
+        WatchGuidingBanner(
+            chrome
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 8.dp + topBar, start = 12.dp + mapStart, end = 12.dp)
+                .widthIn(max = 560.dp),
+        )
         if (desktop) {
             DesktopShell(
                 shell,
+                navigation,
                 navigator,
                 routeContent = routeContent,
                 onMapStart = { shellEnd = it },
@@ -389,7 +406,7 @@ fun MapScreen(
                 initialSearch = initialSearch,
             )
         } else {
-            MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
+            MobileNavigation(dashboardState, navigation, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
         }
 
         val shown = if (contentOpen) content else lastContent.routes
@@ -410,8 +427,9 @@ fun MapScreen(
                     LocalSheetPeek provides { route, peek -> measuredPeeks[contentEntryKey(route)] = peek },
                     LocalSheetLower provides { if (contentState.detent == SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Half) } },
                     LocalSheetRaise provides { if (contentState.detent != SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Full) } },
+                    LocalSheetFull provides (contentState.detent == SheetDetent.Full || contentState.offsets.half == contentState.offsets.full),
                 ) {
-                ContentNavDisplay(shown, navigator::back, routeContent)
+                ContentNavDisplay(shown, navigation.contentViews, navigator::back, routeContent)
                 }
             }
         }
@@ -535,6 +553,9 @@ val LocalSheetLower = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** Raises the content sheet to full height, as a focused composer does. */
 val LocalSheetRaise = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Whether the content sheet rests at full height; outside a phone's sheet there is no shorter height. */
+val LocalSheetFull = compositionLocalOf { true }
 
 /** One step up from the peek, like the web's default snap index. */
 private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half

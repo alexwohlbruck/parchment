@@ -26,6 +26,7 @@ import {
   PresetFilter,
   combinePresetFilters,
   derivePresetFilter,
+  interleaveUnique,
   mergeNearest,
 } from '../../lib/search/preset-filters'
 import {
@@ -399,5 +400,24 @@ export async function searchAlongRoute(
     )
   }
 
-  return await capability.searchAlongRoute(route, options)
+  const run = (categories: string[] | undefined, filterTags: Record<string, string> = {}) => {
+    const tags = { ...filterTags, ...options.tags }
+    return capability.searchAlongRoute(route, {
+      ...options,
+      categories,
+      tags: Object.keys(tags).length ? tags : undefined,
+    })
+  }
+
+  if (!options.categories?.length) return run(undefined)
+
+  const filters = combinePresetFilters(options.categories.flatMap(derivePresetFilters))
+  if (filters.length === 1 && filters[0].categoryIds.length) {
+    return run(filters[0].categoryIds, filters[0].filterTags)
+  }
+  const lists = await Promise.all(filters.map(async ({ categoryIds, filterTags }) => {
+    if (categoryIds.length) return run(categoryIds, filterTags)
+    return (await run(undefined, filterTags)).filter(isDestination)
+  }))
+  return interleaveUnique(lists).slice(0, options.limit ?? 20)
 }

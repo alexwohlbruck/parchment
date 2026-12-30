@@ -19,7 +19,7 @@ import { useConnectivity } from '@/composables/useConnectivity'
 import { useOfflineStore } from '@/stores/offline.store'
 import { useAppStore } from '@/stores/app.store'
 import { useMapService } from '@/services/map/map.service'
-import { reverseGeocode } from '@/services/search/geocoding.service'
+import { nameOfflineArea } from '@/services/offline/area-name.service'
 import { sampleTileBytes, sampleUrl } from '@/services/offline/tile-sample.service'
 import { resselModuleBytes } from '@/services/offline/ressel-module.service'
 import { planRegion } from '@/lib/offline/region-plan'
@@ -33,7 +33,6 @@ import type { Bounds, OfflineLayerOption } from '@/types/offline.types'
 
 /** Past this many tiles a download takes too long and too much space. */
 const MAX_TILES = 30_000
-const NAME_TIMEOUT_MS = 3000
 const SAMPLE_DEBOUNCE_MS = 500
 
 /** Editing an area when set; saving a new one otherwise. */
@@ -186,15 +185,10 @@ const optionName = (o: OfflineLayerOption) => {
   return o.name
 }
 
-async function regionName(b: Bounds): Promise<string> {
-  const lookup = reverseGeocode({ lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2, limit: 1 })
-    .then(r => {
-      const address = r.results?.[0]?.address?.value
-      return address?.locality || address?.neighborhood || address?.region || null
-    })
-    .catch(() => null)
-  const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), NAME_TIMEOUT_MS))
-  return (await Promise.race([lookup, timeout])) ?? t('offlineMaps.new.defaultName')
+function newAreaName(b: Bounds) {
+  const center = { lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2 }
+  const taken = offlineStore.regions.map(r => r.name)
+  return nameOfflineArea(center, taken, { fallback: t('offlineMaps.new.defaultName'), locale: locale.value })
 }
 
 async function save() {
@@ -204,7 +198,7 @@ async function save() {
   const input = { bounds: area, options: chosen.value, packages: packages.value, keepUntil: keepUntil.value, ressel: forRessel.value }
   try {
     if (editing) await offlineStore.editRegion(editing.id, input)
-    else await offlineStore.createRegion({ name: await regionName(area), ...input })
+    else await offlineStore.createRegion({ name: await newAreaName(area), ...input })
     router.replace({ name: AppRoute.OFFLINE_MAPS })
   } finally {
     saving.value = false

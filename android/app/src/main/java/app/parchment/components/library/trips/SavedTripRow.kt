@@ -1,5 +1,6 @@
 package app.parchment.components.library.trips
 
+import androidx.compose.ui.platform.LocalConfiguration
 import app.parchment.components.ui.RowMenuState
 import app.parchment.components.ui.rememberRowMenuState
 import app.parchment.components.ui.rowMenuAnchor
@@ -38,7 +39,6 @@ import app.parchment.types.SavedTrip
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 /** `SavedTripCard` as a compact two-line row: the trip's day and times, or why it can't be read. Leg chips are 14b's. */
@@ -48,7 +48,7 @@ fun SavedTripRow(trip: SavedTrip, onOpen: (() -> Unit)?, modifier: Modifier = Mo
     val context = LocalContext.current
     val body = trip.body
     val whenText = if (body == null) t("library.trips.unreadable") else {
-        val locale = Locale.getDefault()
+        val locale = LocalConfiguration.current.locales[0]
         val start = Instant.parse(body.startTime)
         val day = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale).format(start.atZone(ZoneId.systemDefault()))
         "$day · ${formatTimeRange(start, Instant.parse(body.endTime), DateFormat.is24HourFormat(context))}"

@@ -1,5 +1,6 @@
 package app.parchment.components.map.controls
 
+import app.parchment.components.ui.floatingContainer
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -20,7 +21,7 @@ fun MapControlButton(
         onClick = onClick,
         modifier = modifier.focusOutline(shape),
         shape = shape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.floatingContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp, pressedElevation = 3.dp),
         content = content,

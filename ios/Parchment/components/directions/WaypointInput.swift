@@ -30,6 +30,7 @@ struct WaypointInput: View {
 
     private static let markerColumn: CGFloat = 20
     private static let swapColumn: CGFloat = 44
+    private static let swapSize: CGFloat = 32
     private static let rowHeight: CGFloat = 44
 
     struct LegRow: Equatable {
@@ -46,13 +47,13 @@ struct WaypointInput: View {
                 if index < legRows.count, let leg = legRows[index] { legRow(leg) }
             }
             if let onAddStop {
-                Divider().padding(.leading, Self.markerColumn + 24)
+                Divider().padding(.leading, Self.markerColumn + 12).padding(.trailing, Self.swapColumn)
                 addStop(onAddStop)
             }
         }
         .padding(.leading, 12)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
+        .clipShape(.rect(cornerRadius: InsetCard.cornerRadius, style: .continuous))
         .onChange(of: focus) { _, focus in if focused != focus { focused = focus } }
         .onChange(of: focused) { _, focused in if focus != focused { focus = focused } }
     }
@@ -115,7 +116,7 @@ struct WaypointInput: View {
     }
 
     private func menu(_ index: Int, waypoint: Waypoint) -> some View {
-        Menu {
+        MoreMenu(height: Self.rowHeight) {
             if let onTime, waypoint.point != nil || waypoint.timeConstraint != nil {
                 let hasTime = index == 0 ? hasDeparture : waypoint.timeConstraint != nil
                 Button(hasTime ? "directions.waypointTime.editTime" : "directions.waypointTime.setTime", systemImage: "clock") {
@@ -128,13 +129,7 @@ struct WaypointInput: View {
             Divider()
             Button("general.clear", systemImage: waypoints.count > 2 ? "minus.circle" : "xmark.circle") { onClear(index) }
                 .disabled(waypoints.count <= 2 && waypoint.point == nil && text(index).isEmpty)
-        } label: {
-            Image(systemName: "ellipsis")
-                .foregroundStyle(.secondary)
-                .frame(width: 32, height: Self.rowHeight)
-                .contentShape(.rect)
         }
-        .accessibilityLabel(Text("general.more"))
     }
 
     /// The leg arriving at a stop: its chips and times, or what it's waiting for. The active one is marked.
@@ -201,7 +196,7 @@ struct WaypointInput: View {
                      shape: .circle)
         } else {
             Circle()
-                .fill(Color(.systemBackground))
+                .fill(Color.knockout)
                 .strokeBorder(.primary.opacity(0.6), lineWidth: 1.5)
                 .frame(width: 16, height: 16)
         }
@@ -221,13 +216,11 @@ struct WaypointInput: View {
             onSwap(index)
         } label: {
             Image(systemName: "arrow.up.arrow.down")
-                .font(.body.weight(.medium))
+                .font(.subheadline.weight(.semibold))
                 .rotationEffect(.degrees(swapTurns[index, default: 0]))
-                .frame(width: Self.swapColumn, height: Self.swapColumn)
-                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .glassCircleButton(size: Self.swapSize)
+        .frame(width: Self.swapColumn)
         .accessibilityLabel(Text("directions.swap"))
     }
 }

@@ -25,7 +25,7 @@ nonisolated enum Anchors {
     private static let salience: [AnchorKind: Double] = [
         .trafficSignals: 3, .stop: 3, .tunnel: 2.5, .giveWay: 2, .railCrossing: 2, .bridge: 2, .overpass: 2, .intersection: 1,
     ]
-    private static let relationWeight: [Anchor.Relation: Double] = [.at: 2, .after: 1, .past: 0.5]
+    private static let relationWeight: [Anchor.Relation: Double] = [.at: 2, .before: 2, .after: 1, .past: 0.5]
     private static let controls: Set<String> = ["traffic_signals", "stop", "give_way"]
     private static let walkingTurns: Set<ManeuverKind> = [.left, .right, .sharpLeft, .sharpRight]
 
@@ -115,6 +115,15 @@ nonisolated enum Anchors {
         return beyond ? nil : Anchor(kind: .intersection, relation: .past, s: next)
     }
 
+    /// On foot, a turn at a signalled corner says which side of the light: crossing the street ahead first, or not.
+    private static func cornerLight(_ step: NavStep, _ light: Anchor?) -> Anchor? {
+        // A street crossed after turning already says the order.
+        guard walkingTurns.contains(step.instruction.kind), step.crossing?.first != false else { return nil }
+        let atLight: Anchor.Relation? = light?.relation == .at ? (step.crossing?.first == true ? .after : .before) : nil
+        guard let side = step.lightSide.map({ $0 == .after ? Anchor.Relation.after : .before }) ?? atLight else { return nil }
+        return Anchor(kind: .trafficSignals, relation: side, corner: true, s: light?.s ?? step.startDistance)
+    }
+
     /// The most salient unambiguous landmark for `step`, seen from route distance `from`.
     static func landmark(_ route: NavRoute, _ step: NavStep, from: Double, speed: Double, mode: String) -> Anchor? {
         let turn = step.startDistance
@@ -124,11 +133,10 @@ nonisolated enum Anchors {
         }
         let walking = mode == "walking"
 
-        // A walker passes a light at every corner, so only the one they turn at, unless crossing at it says so already.
+        // A walker passes a light at every corner, so only the one they turn at.
         let light = lightAnchor(positions("traffic_signals"), from: from, turn: turn, reach: reach)
-        let walkerSkipsLight = light?.relation != .at || step.crossing?.signals == true || !walkingTurns.contains(step.instruction.kind)
         var candidates: [Anchor?] = [
-            walking && walkerSkipsLight ? nil : light,
+            walking ? cornerLight(step, light) : light,
             walking ? nil : pointAnchor(.stop, positions("stop"), from: from, turn: turn, reach: reach),
             walking ? nil : pointAnchor(.giveWay, positions("give_way"), from: from, turn: turn, reach: reach),
             pointAnchor(.railCrossing, positions("rail_crossing"), from: from, turn: turn, reach: reach),

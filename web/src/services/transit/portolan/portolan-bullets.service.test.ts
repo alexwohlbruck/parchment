@@ -125,6 +125,24 @@ describe('telling two agencies apart by mode', () => {
   })
 })
 
+describe('telling two railroads apart by name', () => {
+  beforeEach(() => {
+    resetPortolanBullets([NYC])
+    setPortolanRouteIndex('northeast-corridor', {
+      'f1:3': { label: 'Oyster Bay Branch', color: '00AF3F', mode: 'regional' },
+      'f2:3': { label: 'New Haven', color: 'EE0034', mode: 'regional' },
+    })
+  })
+
+  test('a numbered train takes its line by long name', () => {
+    expect(bulletFor('3', BROOKLYN.lat, BROOKLYN.lng, 2, ['6502', 'New Haven'])?.label).toBe('New Haven')
+  })
+
+  test('no name that agrees is no answer', () => {
+    expect(bulletFor('3', BROOKLYN.lat, BROOKLYN.lng, 2, ['6502'])).toBeNull()
+  })
+})
+
 describe('a trip’s lines', () => {
   const CHARLOTTE = { feed: 'charlotte-region', maxzoom: 18, bounds: [-81, 35, -80.6, 35.4] }
   const UPTOWN = { lat: 35.22, lng: -80.84 }

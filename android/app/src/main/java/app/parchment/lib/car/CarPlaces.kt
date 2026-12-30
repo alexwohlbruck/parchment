@@ -9,38 +9,37 @@ import app.parchment.types.Coordinates
 
 // The car's Places list (14h-a): Frequents, Recents, then Saved places, each left out when empty.
 
-/** A place the car can route to. */
-data class CarPlace(val id: String, val title: String, val subtitle: String?, val coordinates: Coordinates)
+/** A place the car can route to, with the POI icon the phone shows for it. */
+data class CarPlace(
+    val id: String,
+    val title: String,
+    val subtitle: String?,
+    val coordinates: Coordinates,
+    val frequentType: String? = null,
+    val icon: CarPlaceIcon? = null,
+)
+
+/** A glyph from [pack], coloured by its [category]'s palette entry, or by a saved place's own [color]. */
+data class CarPlaceIcon(val icon: String, val pack: String, val category: String? = null, val color: String? = null)
 
 data class CarCollection(val id: String, val name: String)
-
-enum class CarLibrary { SignedOut, Locked, Open }
 
 sealed interface CarPlacesSection {
     data class Frequents(val places: List<CarPlace>) : CarPlacesSection
     data class Recents(val places: List<CarPlace>) : CarPlacesSection
     data class Collections(val collections: List<CarCollection>) : CarPlacesSection
-    /** One line in place of Frequents and Saved places, or of everything when there's nothing yet. */
-    data class Message(val text: String) : CarPlacesSection
 }
 
+/** The library's sections only once it opens; recents are on the device either way. */
 fun carPlacesSections(
-    library: CarLibrary,
+    libraryOpen: Boolean,
     frequents: List<CarPlace>,
     recents: List<CarPlace>,
     collections: List<CarCollection>,
-    t: Translate,
-): List<CarPlacesSection> {
-    val sections = buildList {
-        when (library) {
-            CarLibrary.SignedOut -> add(CarPlacesSection.Message(t("guidance.car.browse.signedOut")))
-            CarLibrary.Locked -> add(CarPlacesSection.Message(t("guidance.car.browse.libraryLocked")))
-            CarLibrary.Open -> if (frequents.isNotEmpty()) add(CarPlacesSection.Frequents(frequents))
-        }
-        if (recents.isNotEmpty()) add(CarPlacesSection.Recents(recents))
-        if (library == CarLibrary.Open && collections.isNotEmpty()) add(CarPlacesSection.Collections(collections))
-    }
-    return sections.ifEmpty { listOf(CarPlacesSection.Message(t("guidance.car.browse.empty"))) }
+): List<CarPlacesSection> = buildList {
+    if (libraryOpen && frequents.isNotEmpty()) add(CarPlacesSection.Frequents(frequents))
+    if (recents.isNotEmpty()) add(CarPlacesSection.Recents(recents))
+    if (libraryOpen && collections.isNotEmpty()) add(CarPlacesSection.Collections(collections))
 }
 
 /** Home, Work, School, then custom frequents in their saved order. */
@@ -57,6 +56,8 @@ fun carPlace(bookmark: Bookmark, t: Translate): CarPlace {
         title = chip.labelKey?.let { t(it) } ?: chip.title ?: bookmark.name,
         subtitle = bookmark.address?.takeIf { it.isNotBlank() },
         coordinates = Coordinates(bookmark.lat, bookmark.lng),
+        frequentType = bookmark.frequentType,
+        icon = CarPlaceIcon(bookmark.icon, bookmark.iconPack, color = bookmark.iconColor),
     )
 }
 
@@ -67,5 +68,6 @@ fun carRecents(entries: List<RecentPlaceEntry>): List<CarPlace> =
         .mapNotNull { entry ->
             val lat = entry.lat ?: return@mapNotNull null
             val lng = entry.lng ?: return@mapNotNull null
-            CarPlace(entry.id, entry.title, entry.subtitle?.takeIf { it.isNotBlank() }, Coordinates(lat, lng))
+            val icon = entry.icon?.let { CarPlaceIcon(it, entry.iconPack ?: "lucide", entry.category) }
+            CarPlace(entry.id, entry.title, entry.subtitle?.takeIf { it.isNotBlank() }, Coordinates(lat, lng), icon = icon)
         }

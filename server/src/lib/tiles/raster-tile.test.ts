@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { negotiateRasterFormat, parseRasterTile, rasterTilePath } from './raster-tile'
+import { negotiateRasterFormat, parseRasterTile, rasterAttribution, rasterCredits, rasterTilePath } from './raster-tile'
 
 const params = { version: 'a1b2c3d4e5f6', variant: 'watch-dark', scale: '2', z: '15', x: '9650', file: '12318.webp' }
 
@@ -38,4 +38,18 @@ describe('negotiateRasterFormat', () => {
 
 test('rasterTilePath', () => {
   expect(rasterTilePath({ version: 'v2', variant: 'watch-light', scale: 1, z: 3, x: 1, y: 2 }, 'png')).toBe('/tiles/raster/v2/watch-light/1/3/1/2.png')
+})
+
+describe('rasterCredits', () => {
+  test('credits the terrain only when the outdoors variants are offered', () => {
+    expect(rasterCredits(['watch-light'])).toEqual(['© OpenStreetMap contributors', '© MapTiler'])
+    expect(rasterCredits(['watch-light', 'outdoors-dark'])).toEqual(['© OpenStreetMap contributors', '© MapTiler', '© Mapterhorn'])
+  })
+})
+
+describe('rasterAttribution', () => {
+  test('credits Mapterhorn only when the topographic map is offered', () => {
+    expect(rasterAttribution(['watch-light', 'watch-dark'])).toBe('© OpenStreetMap contributors')
+    expect(rasterAttribution(['watch-light', 'outdoors-light-ft'])).toBe('© OpenStreetMap contributors, © Mapterhorn')
+  })
 })

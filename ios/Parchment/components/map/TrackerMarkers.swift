@@ -4,7 +4,8 @@ import ParchmentKit
 import UIKit
 
 /// `tracker-locations-layer.ts` as annotation views: a disc plate with the vehicle's glyph for each active vehicle with a
-/// location, while the Trackers layer is on. Nothing moves, so a view changes only when its vehicle does.
+/// location, while the Trackers layer is on and neither guidance nor a collection has the map. Nothing moves, so a view
+/// changes only when its vehicle does.
 @MainActor
 final class TrackerMarkers {
     private weak var mapView: MLNMapView?
@@ -35,7 +36,7 @@ final class TrackerMarkers {
 
     private func observe() {
         let vehicles = withObservationTracking {
-            LayersStore.shared.isTrackersLayerVisible ? VehiclesStore.shared.activeVehicles.filter { $0.lastKnownLocation != nil } : []
+            LayersStore.shared.isTrackersLayerVisible && !PersonalMarkers.areHidden ? VehiclesStore.shared.activeVehicles.filter { $0.lastKnownLocation != nil } : []
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }

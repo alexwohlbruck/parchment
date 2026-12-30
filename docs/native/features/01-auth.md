@@ -60,8 +60,11 @@ Server endpoints are in `server/src/controllers/auth/auth.controller.ts`.
 
 **Account menu.** The dashboard's account button becomes a native menu, as on the web:
 
-- Header with the user's name and email, and their picture or initials.
+- Header with the user's name and email, and their picture or initials. With an OpenStreetMap account connected, its contribution count (`profileMenu.osmContributions`, `osmChangesetCount`, refreshed through `GET integrations/osm/profile` on open) links to the OSM profile.
+- **Shortcuts** (`profileMenu.shortcuts`) only while a hardware keyboard is attached: iPad and Mac open a searchable list of 24c's shortcuts (`HotkeysSheet`); Android calls `requestShowKeyboardShortcuts()`, the system's helper.
+- **Docs** and **API docs** (`profileMenu.docs`, `.apiDocs`) open `docs.parchment.app` and `/api` in the in-app browser.
 - "Settings".
+- **What's new** (`profileMenu.whatsNew`): the latest GitHub release's title, else `profileMenu.fullChangelog`, opening the release in the in-app browser (`GitHubReleasesService`, as `github-releases.service.ts`).
 - "Sign out" asks for confirmation, then sends `DELETE auth/sessions` and returns to sign-in.
 
 Signed out, the account button is never shown, because the sign-in screen covers the app.

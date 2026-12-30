@@ -42,18 +42,14 @@ struct NoteDetailView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let note, account.isConnected || account.isConnectOffered { composer(note) }
             }
-            .navigationTitle(t("notes.noteTitle", ["id": id]))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+            .pageBar(title: Text(verbatim: t("notes.noteTitle", ["id": id]))) {
                 if let note {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("notes.viewOnOsm", systemImage: "arrow.up.forward.square") {
-                            openURL(account.osmWebURL.appending(path: "note/\(note.id)"))
-                        }
+                    Button("notes.viewOnOsm", systemImage: "arrow.up.forward.square") {
+                        openURL(account.osmWebURL.appending(path: "note/\(note.id)"))
                     }
                 }
-                SheetCloseRoom()
             }
+            .navigationBarTitleDisplayMode(.inline)
             .task(id: id) { await load() }
             .onDisappear {
                 if map.selectedPlace?.owner == route { map.selectedPlace = nil }
@@ -62,40 +58,46 @@ struct NoteDetailView: View {
 
     private var thread: some View {
         List {
-            if loading {
-                ForEach(0..<2, id: \.self) { _ in
-                    NoteCommentRow(comment: OsmNoteComment(date: "", user: "Placeholder name", text: "A comment of about this length, over two lines"))
-                        .redacted(reason: .placeholder)
-                }
-            } else if let note {
-                Section {
-                    HStack(spacing: 10) {
-                        NoteBadgeIcon(closed: note.status == .closed)
-                        Text(verbatim: t("notes.noteTitle", ["id": String(note.id)])).font(.title3.bold())
-                        Spacer(minLength: 8)
-                        Text(note.status == .open ? "notes.open" : "notes.closed")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(note.status == .open ? Color.green : .secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(note.status == .open ? AnyShapeStyle(Color.green.opacity(0.15)) : AnyShapeStyle(.fill.tertiary),
-                                        in: Capsule())
+            Group {
+                if loading {
+                    ForEach(0..<2, id: \.self) { _ in
+                        NoteCommentRow(comment: OsmNoteComment(date: "", user: "Placeholder name", text: "A comment of about this length, over two lines"))
+                            .redacted(reason: .placeholder)
                     }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
-                Section {
-                    ForEach(Array(note.comments.enumerated()), id: \.offset) { _, comment in
-                        NoteCommentRow(comment: comment)
-                            .listRowBackground(comment.isBareAction ? Color.clear : nil)
+                } else if let note {
+                    Section {
+                        HStack(spacing: 10) {
+                            NoteBadgeIcon(closed: note.status == .closed)
+                            Text(verbatim: t("notes.noteTitle", ["id": String(note.id)])).font(.title3.bold())
+                            Spacer(minLength: 8)
+                            ContentActionsMenu(target: .note(note), reportTitle: String(localized: "moderation.reportNote"))
+                            Text(note.status == .open ? "notes.open" : "notes.closed")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(note.status == .open ? Color.green : .secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(note.status == .open ? AnyShapeStyle(Color.green.opacity(0.15)) : AnyShapeStyle(.fill.tertiary),
+                                            in: Capsule())
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     }
+                    Section {
+                        ForEach(Array(note.comments.filter { !BlocksStore.shared.isBlocked($0.uid.map(AuthorKey.osm)) }.enumerated()),
+                                id: \.offset) { _, comment in
+                            NoteCommentRow(comment: comment)
+                                .listRowBackground(PlatterFill().opacity(comment.isBareAction ? 0 : 1))
+                        }
+                    }
+                } else {
+                    ContentUnavailableView("quickEdit.loadErrorTitle", systemImage: "exclamationmark.triangle")
+                        .listRowBackground(Color.clear)
                 }
-            } else {
-                ContentUnavailableView("quickEdit.loadErrorTitle", systemImage: "exclamationmark.triangle")
-                    .listRowBackground(Color.clear)
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
@@ -105,7 +107,7 @@ struct NoteDetailView: View {
     private func composer(_ note: OsmNote) -> some View {
         VStack(spacing: 10) {
             if !account.isConnected {
-                OsmConnectButton().buttonStyle(.bordered).frame(maxWidth: .infinity)
+                OsmConnectButton().actionButton().frame(maxWidth: .infinity)
             } else if note.status == .open {
                 TextField("notes.commentPlaceholder", text: $text, axis: .vertical)
                     .lineLimit(2...6)
@@ -113,16 +115,16 @@ struct NoteDetailView: View {
                     .padding(.vertical, 9)
                     .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 18))
                 HStack(spacing: 10) {
-                    actionButton(.close, trimmed.isEmpty ? "notes.resolve" : "notes.commentAndResolve", "checkmark.circle", prominent: false) {
+                    noteAction(.close, trimmed.isEmpty ? "notes.resolve" : "notes.commentAndResolve", "checkmark.circle", prominent: false) {
                         try await NotesService.shared.close(note.id, text: trimmed.nilIfEmpty)
                     }
-                    actionButton(.comment, "notes.comment", "paperplane", prominent: true) {
+                    noteAction(.comment, "notes.comment", "paperplane", prominent: true) {
                         try await NotesService.shared.comment(note.id, text: trimmed)
                     }
                     .disabled(trimmed.isEmpty)
                 }
             } else {
-                actionButton(.reopen, "notes.reopen", "arrow.counterclockwise", prominent: false) {
+                noteAction(.reopen, "notes.reopen", "arrow.counterclockwise", prominent: false) {
                     try await NotesService.shared.reopen(note.id, text: trimmed.nilIfEmpty)
                 }
             }
@@ -135,7 +137,7 @@ struct NoteDetailView: View {
     }
 
     @ViewBuilder
-    private func actionButton(_ action: Action, _ title: LocalizedStringKey, _ symbol: String, prominent: Bool,
+    private func noteAction(_ action: Action, _ title: LocalizedStringKey, _ symbol: String, prominent: Bool,
                               run: @escaping () async throws -> OsmNote) -> some View {
         let button = Button { Task { await send(action, run) } } label: {
             Group {
@@ -144,7 +146,7 @@ struct NoteDetailView: View {
             .frame(maxWidth: .infinity)
         }
         .disabled(sending != nil)
-        if prominent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
+        button.actionButton(prominent ? .primary : .secondary)
     }
 
     private func send(_ action: Action, _ run: () async throws -> OsmNote) async {

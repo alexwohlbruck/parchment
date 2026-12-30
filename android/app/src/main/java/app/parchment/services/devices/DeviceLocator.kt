@@ -3,7 +3,6 @@ package app.parchment.services.devices
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
-import android.os.PowerManager
 import app.parchment.lib.devices.RequestFix
 import app.parchment.lib.friends.FriendLocation
 import app.parchment.lib.friends.LocationData
@@ -15,6 +14,7 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import com.google.android.gms.tasks.Task
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import app.parchment.ParchmentApp
 
 /** Fixes for reports and requests. A report never starts a location session of its own; a request takes one fix. */
 object DeviceLocator {
@@ -38,8 +38,8 @@ object DeviceLocator {
             .getOrNull()
     }
 
-    /** Battery Saver means no high-accuracy fixes for requests and a smaller budget. */
-    fun saving(context: Context) = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    /** Battery saver means no high-accuracy fixes for requests and a smaller budget. */
+    fun saving(context: Context) = (context.applicationContext as ParchmentApp).container.powerStore.saving.value
 
     /**
      * Steps 2–4 of *The device's answer*: the cache when it will do, else one fix under the budget. [still] and [moving]

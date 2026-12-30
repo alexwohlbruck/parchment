@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Parchment
+import ParchmentKit
 
 private func annotation(_ tool: AnnotationTool, _ positions: [[Double]], _ extra: [String: JSONValue] = [:]) -> CanvasAnnotation {
     var json: [String: JSONValue] = ["id": "an-test0001", "tool": .string(tool.rawValue),

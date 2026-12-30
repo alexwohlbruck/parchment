@@ -19,8 +19,16 @@ object StreetRouter {
     /** Shorter stretches between two of the same street fold into it, as a jog across a junction. */
     const val JOG_METRES = 20.0
 
-    /** Metres per second. */
-    fun speed(profile: Profile) = if (profile == Profile.Walking) 1.35 else 4.5
+    /** Metres per second; for driving, the fastest default road speed, which keeps the A* heuristic admissible. */
+    fun speed(profile: Profile) = when (profile) {
+        Profile.Walking -> 1.35
+        Profile.Cycling -> 4.5
+        Profile.Driving -> 105 / 3.6
+    }
+
+    /** Seconds to travel edge [e]; cyclists' cost factors are preferences, a driver's is the road's speed. */
+    fun edgeSeconds(graph: StreetGraph, e: Int, profile: Profile): Double =
+        if (profile == Profile.Driving) graph.driveSeconds(e) else graph.edgeLength[e] / speed(profile)
 
     data class Step(val edge: Int, val reverse: Boolean)
 
@@ -38,6 +46,7 @@ object StreetRouter {
     )
 
     private fun costFactor(flags: Int, profile: Profile): Double {
+        if (profile == Profile.Driving) return 1.0
         if (profile == Profile.Walking) {
             if (flags and StreetFlags.STEPS != 0) return 1.3
             return if (flags and StreetFlags.BUSY != 0) 1.05 else 1.0
@@ -98,9 +107,10 @@ object StreetRouter {
         val via = IntArray(nodes) { -1 }
         val done = BooleanArray(nodes)
         val speed = speed(profile)
+        val factor = if (profile == Profile.Driving) 1.0 else MIN_COST_FACTOR
         fun heuristic(n: Int): Double {
             target ?: return 0.0
-            return approxMeters(graph.nodeLng[n], graph.nodeLat[n], graph.nodeLng[target], graph.nodeLat[target]) * MIN_COST_FACTOR / speed
+            return approxMeters(graph.nodeLng[n], graph.nodeLat[n], graph.nodeLng[target], graph.nodeLat[target]) * factor / speed
         }
         val heap = MinHeap()
         cost[source] = 0.0
@@ -116,7 +126,7 @@ object StreetRouter {
                 if (!graph.canTraverse(e, reverse, profile, walkBike)) continue
                 val next = if (reverse) graph.edgeFrom[e] else graph.edgeTo[e]
                 val pushed = if (walkBike && graph.againstOneWay(e, reverse)) WALK_BIKE_FACTOR else 1.0
-                val c = cost[n] + graph.edgeLength[e] * costFactor(graph.edgeFlags[e], profile) * pushed / speed
+                val c = cost[n] + edgeSeconds(graph, e, profile) * costFactor(graph.edgeFlags[e], profile) * pushed
                 if (c >= cost[next]) continue
                 if (maxCost != null && c > maxCost) continue
                 cost[next] = c
@@ -138,9 +148,11 @@ object StreetRouter {
             n = if (reverse) graph.edgeTo[edge] else graph.edgeFrom[edge]
         }
         steps.reverse()
-        val distance = steps.sumOf { graph.edgeLength[it.edge] }
-        return Path(steps, distance, distance / speed(profile))
+        return path(graph, steps, profile)
     }
+
+    fun path(graph: StreetGraph, steps: List<Step>, profile: Profile): Path =
+        Path(steps, steps.sumOf { graph.edgeLength[it.edge] }, steps.sumOf { edgeSeconds(graph, it.edge, profile) })
 
     fun shortestPath(graph: StreetGraph, source: Int, target: Int, profile: Profile): Path? {
         if (source == target) return Path(emptyList(), 0.0, 0.0)
@@ -167,7 +179,7 @@ object StreetRouter {
         return points
     }
 
-    private fun bearing(a: DoubleArray, b: DoubleArray): Double {
+    fun bearing(a: DoubleArray, b: DoubleArray): Double {
         val rad = PI / 180
         val y = sin((b[0] - a[0]) * rad) * cos(b[1] * rad)
         val x = cos(a[1] * rad) * sin(b[1] * rad) - sin(a[1] * rad) * cos(b[1] * rad) * cos((b[0] - a[0]) * rad)
@@ -187,7 +199,9 @@ object StreetRouter {
         }
     }
 
-    private class Run(val steps: MutableList<Step>, val name: Int, var distance: Double, val stairs: Boolean)
+    private class Run(val steps: MutableList<Step>, val name: Int, var distance: Double, val stairs: Boolean) {
+        var seconds = 0.0
+    }
 
     /** One maneuver wherever the street name changes. */
     fun maneuvers(graph: StreetGraph, path: Path, profile: Profile): List<Maneuver> {
@@ -197,12 +211,14 @@ object StreetRouter {
         for (step in path.steps) {
             val name = graph.edgeName[step.edge]
             val last = runs.lastOrNull()
-            if (last != null && last.name == name && last.stairs == isSteps(step)) {
+            val run = if (last != null && last.name == name && last.stairs == isSteps(step)) {
                 last.steps += step
                 last.distance += graph.edgeLength[step.edge]
+                last
             } else {
-                runs += Run(mutableListOf(step), name, graph.edgeLength[step.edge], isSteps(step))
+                Run(mutableListOf(step), name, graph.edgeLength[step.edge], isSteps(step)).also { runs += it }
             }
+            run.seconds += edgeSeconds(graph, step.edge, profile)
         }
         var i = 1
         while (i < runs.size - 1) {
@@ -212,6 +228,7 @@ object StreetRouter {
             if (run.distance < JOG_METRES && prev.name == next.name && prev.name >= 0 && !run.stairs) {
                 prev.steps += run.steps + next.steps
                 prev.distance += run.distance + next.distance
+                prev.seconds += run.seconds + next.seconds
                 runs.removeAt(i + 1)
                 runs.removeAt(i)
             } else {
@@ -226,9 +243,9 @@ object StreetRouter {
             }
             runs[i + 1].steps.addAll(0, runs[i].steps)
             runs[i + 1].distance += runs[i].distance
+            runs[i + 1].seconds += runs[i].seconds
             runs.removeAt(i)
         }
-        val speed = speed(profile)
         val out = mutableListOf<Maneuver>()
         var previousEnd: List<DoubleArray>? = null
         for (run in runs) {
@@ -239,7 +256,7 @@ object StreetRouter {
                 modifier = modifier,
                 streetName = if (run.name >= 0) graph.names[run.name] else null,
                 steps = if (run.stairs) true else null,
-                lng = points[0][0], lat = points[0][1], distance = run.distance, duration = run.distance / speed,
+                lng = points[0][0], lat = points[0][1], distance = run.distance, duration = run.seconds,
             )
             previousEnd = points.takeLast(2)
         }

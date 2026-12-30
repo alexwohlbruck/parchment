@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `useTripListAdvice`: each result's advice line, the crossover tip, and when a leave-now list re-plans.
 nonisolated enum TripListAdvice {

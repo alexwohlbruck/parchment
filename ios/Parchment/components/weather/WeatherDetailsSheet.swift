@@ -45,9 +45,7 @@ struct WeatherDetailsSheet: View {
             .navigationSubtitle(Text("weather.subtitle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .close) { dismiss() }
-                }
+                CloseItem { dismiss() }
             }
         }
         .presentationDetents([.medium, .large])

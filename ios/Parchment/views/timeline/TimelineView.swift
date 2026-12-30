@@ -12,25 +12,20 @@ struct TimelineView: View {
     private let auth = AuthStore.shared
     private let app = AppStore.shared
     @Environment(MapStore.self) private var map
+    @Environment(WindowScope.self) private var scope
 
     var body: some View {
         content
-            .navigationTitle("timeline.title")
-            .toolbar {
-                if isActive && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("locationRecording.timelineEntry", systemImage: "record.circle") {
-                                router.push(.behavior(section: "location-history"))
-                            }
-                        } label: {
-                            Label("general.more", systemImage: "ellipsis")
-                        }
+            .pageBar(title: Text("timeline.title")) {
+                EmptyView()
+            } overflow: {
+                if gate == .open && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
+                    Button("locationRecording.timelineEntry", systemImage: "record.circle") {
+                        router.push(.behavior(section: "location-history"))
                     }
                 }
-                SheetCloseRoom()
             }
-            .task(id: integrations.isLocationHistoryActive) { start() }
+            .task(id: gate) { start() }
             .onChange(of: store.drawing) { _, drawing in
                 if let points = drawing?.points, !points.isEmpty { map.fit(points, maxZoom: 15) }
             }
@@ -38,44 +33,56 @@ struct TimelineView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if !hasAccess {
-            unavailable("subscription.upgradeBanner.title", "subscription.upgradeBanner.description", systemImage: "lock")
-        } else if !isActive {
+        switch gate {
+        case .locked:
+            LockedFeatureView(tier: .basic)
+        case .waiting:
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .noIntegration:
             ContentUnavailableView {
                 Label("timeline.noIntegration.title", systemImage: "clock.arrow.circlepath")
             } description: {
                 Text("timeline.noIntegration.description") + Text(verbatim: "\n\n") + Text("timeline.noIntegration.details").foregroundStyle(.tertiary)
             } actions: {
                 Button("timeline.noIntegration.configure") { router.push(.integrations(capability: "locationHistory")) }
-                    .buttonStyle(.borderedProminent)
+                    .actionButton(.primary)
             }
-        } else {
+        case .open:
             list
         }
     }
 
     private var list: some View {
         List {
-            Section {
-                VStack(spacing: 12) {
-                    TimelineRangeBar(range: store.range, onShift: shift, onPickDay: pickDay)
-                    TimelinePresetPicker(selected: TimelineRanges.matchingPreset(store.range)) { store.setRange(TimelineRanges.preset($0)) }
-                    if !store.dailyStats.isEmpty {
-                        DailyDistanceChart(stats: store.dailyStats, range: store.range, units: app.unitSystem, onPick: pickDay)
-                            .padding(.top, 4)
+            Group {
+                Section {
+                    VStack(spacing: 12) {
+                        TimelineRangeBar(range: store.range, onShift: shift, onPickDay: pickDay)
+                        TimelinePresetPicker(selected: TimelineRanges.matchingPreset(store.range)) { store.setRange(TimelineRanges.preset($0)) }
+                        if !store.dailyStats.isEmpty {
+                            DailyDistanceChart(stats: store.dailyStats, range: store.range, units: app.unitSystem, onPick: pickDay)
+                                .padding(.top, 4)
+                        }
+                        if !store.entries.isEmpty {
+                            TimelineTotals(summary: TimelineDays.summarize(store.entries), units: app.unitSystem)
+                        }
                     }
-                    if !store.entries.isEmpty {
-                        TimelineTotals(summary: TimelineDays.summarize(store.entries), units: app.unitSystem)
-                    }
+                    .listRowSeparator(.hidden)
                 }
-                .listRowSeparator(.hidden)
+                daySections(TimelineDays.group(store.entries, rangeStart: store.range.start))
+                Section {
+                    status
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
             }
-            daySections(TimelineDays.group(store.entries, rangeStart: store.range.start))
+            .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
-        .overlay(alignment: .bottom) { status.padding(.bottom, 80) }
         .animation(.smooth, value: store.entries.map(\.id))
     }
 
@@ -97,9 +104,16 @@ struct TimelineView: View {
     @ViewBuilder private func row(_ entry: LocationHistoryEntry, dayKey: String) -> some View {
         switch entry {
         case .stop(let stop):
-            TimelineStopRow(stop: stop, dayKey: dayKey) { map.frame(.fly(stop.coordinate, zoom: 16)) }
+            TimelineStopRow(stop: stop, dayKey: dayKey) { open(stop) }
         case .segment(let segment):
             TimelineSegmentRow(segment: segment, dayKey: dayKey, units: app.unitSystem)
+        }
+    }
+
+    private func open(_ stop: LocationHistoryStop) {
+        switch TimelineStopTarget.resolve(stop, bookmark: SavedPlacesStore().bookmark(id:)) {
+        case .place(let place, let route): scope.places.open(place, route: route)
+        case .point(let point): map.frame(.fly(point, zoom: 16))
         }
     }
 
@@ -123,7 +137,7 @@ struct TimelineView: View {
             ProgressView()
         } else if let failure = store.failure {
             if failure == .noAccess {
-                unavailable("subscription.upgradeBanner.title", "subscription.upgradeBanner.description", systemImage: "lock")
+                LockedFeatureView(tier: .basic)
             } else {
                 ContentUnavailableView {
                     Label("timeline.loadFailed", systemImage: "clock.arrow.circlepath")
@@ -138,24 +152,22 @@ struct TimelineView: View {
         }
     }
 
-    private func unavailable(_ title: String, _ description: String, systemImage: String) -> some View {
-        let tier = t("settings.billing.plan.basic")
-        return ContentUnavailableView(t(title, ["tier": tier]), systemImage: systemImage, description: Text(verbatim: t(description, ["tier": tier])))
-    }
-
     // MARK: Behaviour
 
     private var hasAccess: Bool {
         isFixture || auth.permissions.isEmpty || auth.hasPermission(.only(.locationSharing))
     }
 
-    private var isActive: Bool { isFixture || integrations.isLocationHistoryActive }
+    private var gate: TimelineGate {
+        TimelineGate.of(hasAccess: hasAccess, integrationsSettled: integrations.isSettled,
+                        locationHistoryActive: isFixture || integrations.isLocationHistoryActive)
+    }
 
     private func start() {
         #if DEBUG
         if isFixture { return store.showFixture(TimelineFixture.history) }
         #endif
-        guard hasAccess, isActive else { return store.clear() }
+        guard gate == .open else { return store.clear() }
         if case .timeline(let day) = route, let range = TimelineRanges.day(query: day) {
             store.setRange(range)
         } else {

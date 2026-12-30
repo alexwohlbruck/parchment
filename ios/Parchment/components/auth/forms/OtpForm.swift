@@ -55,8 +55,7 @@ struct OtpForm: View {
                 Button(action: onCancel) {
                     Text("auth.otp.cancel").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
-                .tint(.secondary)
+                .actionButton()
 
                 Button(action: submit) {
                     ZStack {
@@ -65,7 +64,7 @@ struct OtpForm: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .disabled(!codeComplete || submitting)
             }
             .controlSize(.large)

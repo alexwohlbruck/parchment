@@ -1,8 +1,15 @@
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAbortController } from '@/composables/useAbortController'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { routeAhead } from '@/lib/guidance/nav-route'
-import { searchAhead, type AheadResult } from '@/services/guidance/route-search.service'
+import { serverRouteMode } from '@/lib/directions/travel-mode'
+import {
+  fetchAlongRouteCategories,
+  searchAhead,
+  type AheadResult,
+} from '@/services/guidance/route-search.service'
+import type { AlongRouteCategories } from '@server/types/route-search.types'
 
 /** Searches the route still ahead. */
 export function useAheadSearch() {
@@ -11,6 +18,13 @@ export function useAheadSearch() {
   const results = shallowRef<AheadResult[]>([])
   const loading = ref(false)
   const failed = ref(false)
+  const { locale } = useI18n()
+  const byMode = shallowRef<AlongRouteCategories | null>(null)
+  const categories = computed(() => byMode.value?.[serverRouteMode(guidance.travelMode) ?? 'driving'] ?? [])
+
+  watch(locale, async (language) => {
+    byMode.value = await fetchAlongRouteCategories(language).catch(() => null)
+  }, { immediate: true })
 
   async function search(params: { query?: string; categories?: string[] }) {
     const route = guidance.followed
@@ -34,5 +48,5 @@ export function useAheadSearch() {
     }
   }
 
-  return { results, loading, failed, search }
+  return { categories, results, loading, failed, search }
 }

@@ -8,6 +8,10 @@ struct IntegrationCatalogView: View {
     let scope: IntegrationScope
     var capability: String?
     var focus: String?
+    /// Leads the list, as onboarding's header does.
+    var header: AnyView?
+    /// Listed first, in the order the filters leave them.
+    var pinned: (String) -> Bool = { _ in false }
 
     @State private var definitions: [IntegrationDefinition] = []
     @State private var records: [ConfiguredIntegration] = []
@@ -26,7 +30,8 @@ struct IntegrationCatalogView: View {
     }
 
     private var shown: [IntegrationEntry] {
-        IntegrationCatalog.apply(filters, to: scoped) { t("settings.integrations.descriptions.\($0.id)") }
+        let entries = IntegrationCatalog.apply(filters, to: scoped) { t("settings.integrations.descriptions.\($0.id)") }
+        return entries.filter { pinned($0.integration.id) } + entries.filter { !pinned($0.integration.id) }
     }
 
     private var canConfigure: Bool { AdminAccess.canConfigure(scope, granted: auth.permissions) }
@@ -36,7 +41,10 @@ struct IntegrationCatalogView: View {
     }
 
     var body: some View {
-        List {
+        GroupedList {
+            if let header {
+                Section { header }.listRowBackground(Color.clear)
+            }
             if !degradedNames.isEmpty {
                 Section { degradedBanner }
             }
@@ -58,7 +66,7 @@ struct IntegrationCatalogView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $filters.query, prompt: Text("settings.integrations.searchPlaceholder"))
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            BarItem(placement: .topBarTrailing) {
                 filterMenu
                 sortMenu
             }

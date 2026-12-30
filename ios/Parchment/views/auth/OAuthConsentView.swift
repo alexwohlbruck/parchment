@@ -22,9 +22,7 @@ struct OAuthConsentView: View {
             content
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("oauthConsent.cancel", action: cancel).disabled(approving)
-                    }
+                    CancelItem(title: "oauthConsent.cancel", disabled: approving, action: cancel)
                 }
         }
         .task(id: query) { await load() }
@@ -40,7 +38,7 @@ struct OAuthConsentView: View {
                 Text("oauthConsent.invalidDescription")
             }
         } else if let request {
-            Form {
+            GroupedForm {
                 Section {
                     header(request)
                         .listRowBackground(Color.clear)

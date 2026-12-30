@@ -59,7 +59,8 @@ import {
 import { leadTrip } from '@/lib/directions/mode-estimates'
 import { rotationSnapBearing, rotationSnapTargets } from '@/lib/map/camera/rotation-snap'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
-import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
+import { boxFillsView, tripsBounds } from '@/lib/directions/trip-bounds'
+import type { LatLngBounds } from '@/lib/geo/map-bounds'
 import type { TripsResponse } from '@/types/directions.types'
 import { useThemeStore } from '@/stores/theme.store'
 import { usePowerStore } from '@/stores/power.store'
@@ -102,13 +103,8 @@ let ressel: { module: ResselModule; Strategy: typeof ResselStrategy } | undefine
 /** Set when Ressel did not load or start, so the map falls back to MapLibre until it is chosen again. */
 let resselFailed = false
 
-function resselFailedToStart() {
-  resselFailed = true
-  toast.error(translate('palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed'))
-}
-
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
-function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
+function loadMapEngine(mapEngine: MapEngine, onFailure: () => void): Promise<void> | undefined {
   if (mapEngine === MapEngine.MAPBOX && !mapboxStrategyClass) {
     return import('@/services/map/strategies/mapbox-strategy').then(m => {
       mapboxStrategyClass = m.MapboxStrategy
@@ -127,7 +123,7 @@ function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
       error => {
         if (!resselOffered.value) return // A server without the optional module uses MapLibre.
         console.error('[map] Ressel failed to load', error)
-        resselFailedToStart()
+        onFailure()
       },
     )
   }
@@ -156,10 +152,14 @@ function mapService() {
   const integrationsStore = useIntegrationsStore()
   const themeStore = useThemeStore()
   const authService = useAuthService()
+  const photorealisticRefused = ref(false)
   const imageryStack = computed(() =>
     resolveImageryStack(
       mapStore.settings.satelliteImagery ?? [],
-      availableImagery(layersStore.layers, authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D)),
+      availableImagery(
+        layersStore.layers,
+        authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D) && !photorealisticRefused.value,
+      ),
     ),
   )
   const { layers } = storeToRefs(layersStore)
@@ -205,6 +205,21 @@ function mapService() {
       }
     }
   })
+
+  function resselFailedToStart() {
+    resselFailed = true
+    ressel = undefined
+    toast.error(translate('palette.commands.chooseMapEngine.arguments.engine.values.ressel.failed'), {
+      id: 'ressel-start',
+      force: true,
+      action: {
+        label: translate('general.retry'),
+        onClick: () => {
+          if (mapContainer?.isConnected && resselFailed) setMapEngine(MapEngine.RESSEL)
+        },
+      },
+    })
+  }
 
   function getMapStrategy(
     container: string | HTMLElement,
@@ -342,7 +357,7 @@ function mapService() {
   ): MapStrategy | null | Promise<MapStrategy | null> {
     mapContainer = container as HTMLElement
 
-    const loading = loadMapEngine(resolveEngine(mapEngine))
+    const loading = loadMapEngine(resolveEngine(mapEngine), resselFailedToStart)
     if (loading) {
       const generation = mapGeneration
       return loading.then(() =>
@@ -415,6 +430,10 @@ function mapService() {
   }
 
   function bindMapEvents() {
+    bindMapEvent('imagery:refused', () => {
+      photorealisticRefused.value = true
+    })
+
     bindMapEvent('load', async () => {
       onMapLoad()
     })
@@ -831,6 +850,8 @@ function mapService() {
     mapStrategy?.setShadowMode(shadows.value)
     mapStrategy?.setPlantDay(plantDay.value)
     mapStrategy?.setSeasons(mapStore.settings.seasons ?? true)
+    mapStrategy?.setHillshade(mapStore.settings.hillshade ?? true)
+    mapStrategy?.setSunByTime(mapStore.settings.sunByTime ?? true)
     mapStrategy?.setHdRoads(mapStore.hdRoads)
     mapStrategy?.setIndoorMaps(mapStore.settings.indoorMaps)
   }
@@ -1101,7 +1122,7 @@ function mapService() {
     // another engine is asked for in the meantime.
     const request = ++engineRequest
     if (mapEngine === MapEngine.RESSEL) resselFailed = false
-    const loading = loadMapEngine(mapEngine)
+    const loading = loadMapEngine(mapEngine, resselFailedToStart)
     if (loading) {
       void loading.then(() => {
         if (request !== engineRequest) return
@@ -1202,6 +1223,8 @@ function mapService() {
   watch(shadows, mode => mapStrategy?.setShadowMode(mode))
   watch(plantDay, day => mapStrategy?.setPlantDay(day))
   watch(() => mapStore.settings.seasons, value => mapStrategy?.setSeasons(value ?? true))
+  watch(() => mapStore.settings.hillshade, value => mapStrategy?.setHillshade(value ?? true))
+  watch(() => mapStore.settings.sunByTime, value => mapStrategy?.setSunByTime(value ?? true))
   watch(
     () => powerStore.saver === 'extreme',
     value => mapStrategy?.setRoadsOnly(value),
@@ -1531,21 +1554,24 @@ function mapService() {
    * and other obstructing components, then unprojects the corners to
    * geographic coordinates. Falls back to full viewport bounds.
    */
+  /** The area the sheet and panels leave visible, in the map container's pixels. */
+  function visibleContainerArea() {
+    const viewportArea = appStore.visibleMapArea
+    if (!viewportArea || !viewportArea.width || !viewportArea.height) return null
+    // `unproject` reads container-relative pixels, and the obstruction
+    // bounds are viewport-relative — on desktop the sidebar sits between
+    // the two origins.
+    return mapContainer
+      ? toContainerRect(viewportArea, mapContainer.getBoundingClientRect())
+      : viewportArea
+  }
+
   function getVisibleBounds(): MapBounds | null {
     const map = mapStrategy?.mapInstance
     if (!map?.unproject) return mapStrategy?.getBounds() || null
 
-    const viewportArea = appStore.visibleMapArea
-    if (!viewportArea || !viewportArea.width || !viewportArea.height) {
-      return mapStrategy?.getBounds() || null
-    }
-
-    // `unproject` reads container-relative pixels, and the obstruction
-    // bounds are viewport-relative — on desktop the sidebar sits between
-    // the two origins.
-    const visibleArea = mapContainer
-      ? toContainerRect(viewportArea, mapContainer.getBoundingClientRect())
-      : viewportArea
+    const visibleArea = visibleContainerArea()
+    if (!visibleArea) return mapStrategy?.getBounds() || null
 
     // Unproject the four corners of the visible area rect (pixel → lng/lat)
     const nw = map.unproject([visibleArea.x, visibleArea.y])
@@ -1562,7 +1588,23 @@ function mapService() {
     if (!mapStrategy?.setTrips(trips, visibleTripIds)) return
     const bounds = tripsBounds(trips, visibleTripIds)
     // Hovering down the list, the trips between the same two places mostly fit the view already; refitting each one swings the camera.
-    if (bounds && !boundsFillView(bounds, getVisibleBounds())) fitBounds(bounds, { duration: 1000 })
+    if (bounds && !isFramed(bounds)) fitBounds(bounds, { duration: 1000 })
+  }
+
+  /** The visible map already holds `bounds`, spanning at least `fill` of it one way or the other. */
+  function isFramed(bounds: LatLngBounds, fill?: number): boolean {
+    const map = mapStrategy?.mapInstance
+    const view = visibleContainerArea()
+    if (!map?.project || !view) return false
+    const corners = [
+      [bounds.minLng, bounds.minLat], [bounds.maxLng, bounds.minLat],
+      [bounds.minLng, bounds.maxLat], [bounds.maxLng, bounds.maxLat],
+    ].map(([lng, lat]) => map.project([lng, lat]))
+    const xs = corners.map(p => p.x)
+    const ys = corners.map(p => p.y)
+    const x = Math.min(...xs)
+    const y = Math.min(...ys)
+    return boxFillsView({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, view, fill)
   }
 
   /**
@@ -1664,6 +1706,7 @@ function mapService() {
     flyTo,
     jumpTo,
     fitBounds,
+    isFramed,
     setMapEngine,
     setMapProjection,
     toggle3dTerrain,

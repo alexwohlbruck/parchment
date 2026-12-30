@@ -3,7 +3,9 @@ package app.parchment.components.sheet
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import app.parchment.components.ui.LocalPageTransitionScope
@@ -13,15 +15,16 @@ import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
 import app.parchment.router.sheet
 
-/** The content views stacked in a sheet or the side panel, with shared axis X and predictive back between them. */
+/** The content views stacked in a sheet or the side panel, with shared axis X and predictive back between them; [states] outlives either. */
 @Composable
-fun ContentNavDisplay(shown: List<Route>, onBack: () -> Unit, routeContent: @Composable (Route) -> Unit) {
+fun ContentNavDisplay(shown: List<Route>, states: SaveableStateHolder, onBack: () -> Unit, routeContent: @Composable (Route) -> Unit) {
     val axis = rememberSharedAxisX()
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             NavDisplay(
                 backStack = shown,
                 onBack = onBack,
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(states)),
                 sharedTransitionScope = this,
                 transitionSpec = { axis.forward() },
                 popTransitionSpec = { axis.backward() },

@@ -29,8 +29,11 @@ final class SearchService {
     /// saved areas' places, minus ids already listed.
     func searchLocally(_ query: String, near center: Coordinates, saved: [LocalSearch.SavedPlace], recents: [RecentPlaceEntry],
                        limit: Int = LocalSearch.limit) async -> [AutocompleteResult] {
-        if let words = LocalSearch.parseWhat3words(query) {
-            if let point = try? await WhatFreeWordsService.shared.encoder().coordinates(words) { return [LocalSearch.what3wordsResult(words, at: point)] }
+        let dotted = LocalSearch.parseWhat3words(query)
+        if let words = dotted ?? LocalSearch.parseSpacedWhat3words(query),
+           let point = try? await WhatFreeWordsService.shared.encoder().coordinates(words),
+           dotted != nil || LocalSearch.isNearMap(point, center) {
+            return [LocalSearch.what3wordsResult(words, at: point)]
         }
         var results = LocalSearch.autocomplete(query, saved: saved, recents: recents, center: center, limit: limit)
         if results.first?.id.hasPrefix("coords/") == true { return results }

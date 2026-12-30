@@ -263,6 +263,20 @@ describe('GuidanceEngine when the GPS signal degrades', () => {
     expect(engine.sample(120)!.s - WALK * 60).toBeLessThan(8)
   })
 
+  test('leaving a walk faster than walking pace goes off route, not to the later leg it nears', () => {
+    const route = buildNavRoute([{ mode: 'walking', geometry: polyline([[0, 600], [90, 250], [180, 500]]) }])
+    const engine = new GuidanceEngine(route)
+    walkTo(engine, route, 200)
+    const from = pointAt(route, WALK * 200)
+    for (let t = 202; t <= 210; t += 2) {
+      engine.pushFix({ t, position: projectLatLng(from, 20 * (t - 200), 90, 1), accuracy: 5, speed: null, heading: null })
+    }
+    const puck = engine.sample(210)!
+    expect(engine.isOffRoute).toBe(true)
+    expect(puck.snapped).toBe(false)
+    expect(puck.s).toBeLessThan(600)
+  })
+
   test('coasting without sensors stops short of the next maneuver', () => {
     const route = buildNavRoute([cityDrive()])
     const engine = new GuidanceEngine(route)

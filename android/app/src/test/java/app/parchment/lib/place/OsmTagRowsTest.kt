@@ -24,6 +24,16 @@ class OsmTagRowsTest {
         assertEquals("0", metric.value("level", "0").first)
     }
 
+    @Test fun `numbers floors from the chosen ground floor`() {
+        val oneBased = OsmTagFormatter(t, metric = true, floors = FloorNumbering.OneBased, locale = Locale.US)
+        assertEquals("1", oneBased.value("level", "0").first)
+        assertEquals("0", oneBased.value("level", "-1").first)
+        assertEquals("3", oneBased.value("level", "2;3").first)
+        assertEquals("Mezzanine", oneBased.value("level", "mezzanine").first)
+        assertEquals("0", oneBased.value("capacity", "0").first)
+        assertNull(FloorNumbering.ZeroBased.level("3"))
+    }
+
     @Test fun `falls back to English labels when untranslated`() {
         assertEquals("Parking Type", metric.label("bicycle_parking"))
     }

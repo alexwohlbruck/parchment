@@ -1,7 +1,12 @@
+import { ref } from 'vue'
+
 type MapTimeListener = (fixed: Date | null) => void
 
 let fixed: Date | null = null
 const listeners = new Set<MapTimeListener>()
+
+/** Whether the map on screen has a time of its own to set, so that a chosen one shows even without a temporal layer. */
+export const mapHasTime = ref(false)
 
 /** The instant temporal layers draw: the chosen time, or the clock while none is chosen. */
 export function mapTime(): Date {

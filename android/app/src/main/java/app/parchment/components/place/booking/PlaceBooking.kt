@@ -1,5 +1,11 @@
 package app.parchment.components.place.booking
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.DropdownChip
 import android.text.format.DateFormat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,19 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -111,7 +112,7 @@ fun PlaceBooking(place: Place, openUrl: (String) -> Unit, modifier: Modifier = M
     val comparing = priced || offers.loading
     val labels = PlanLabels(t, kind, Locale.forLanguageTag(locale))
 
-    OutlinedCard(modifier.fillMaxWidth()) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Header(kind, tags, comparing, t)
             if (kind != BookingKind.Ahead && links.isNotEmpty()) {
@@ -200,12 +201,7 @@ internal fun Caption(text: String) {
 private fun <T> PlanChip(label: String, options: List<T>, selected: T, optionLabel: (T) -> String, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(
-            selected = false,
-            onClick = { open = true },
-            label = { Text(label) },
-            trailingIcon = { Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
-        )
+        DropdownChip(label, onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(

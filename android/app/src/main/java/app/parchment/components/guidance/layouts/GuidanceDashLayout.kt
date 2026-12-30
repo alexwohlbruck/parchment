@@ -1,5 +1,6 @@
 package app.parchment.components.guidance.layouts
 
+import app.parchment.components.ui.baseContainer
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
@@ -105,7 +106,7 @@ fun GuidanceDashLayout(
                         if (expanded) collapse { onExpandedChange(false); true } else expand { onExpandedChange(true); true }
                     },
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.baseContainer,
                 tonalElevation = 1.dp,
                 shadowElevation = 3.dp,
             ) { sheet() }

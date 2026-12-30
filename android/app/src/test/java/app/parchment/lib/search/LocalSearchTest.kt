@@ -3,6 +3,7 @@ package app.parchment.lib.search
 import app.parchment.lib.recents.RecentPlaceEntry
 import app.parchment.types.Coordinates
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +50,19 @@ class LocalSearchTest {
         assertEquals("filled.count.soap", LocalSearch.parseWhat3words("///Filled.Count.Soap"))
         assertEquals("filled.count.soap", LocalSearch.parseWhat3words("https://w3w.co/filled.count.soap"))
         assertNull(LocalSearch.parseWhat3words("coffee"))
+    }
+
+    @Test fun `reads three plain words as a what3words address`() {
+        assertEquals("normal.ground.faster", LocalSearch.parseSpacedWhat3words(" Normal  ground FASTER "))
+        for (query in listOf("normal ground", "normal ground faster deli", "350 5th ave", "filled.count.soap")) {
+            assertNull(LocalSearch.parseSpacedWhat3words(query))
+        }
+    }
+
+    @Test fun `trusts plain words only near the map`() {
+        val brooklyn = Coordinates(40.7, -73.95)
+        assertTrue(LocalSearch.isNearMap(Coordinates(40.673445, -73.952734), brooklyn))
+        assertFalse(LocalSearch.isNearMap(Coordinates(27.633638, 103.297586), brooklyn))
     }
 
     @Test fun `builds a place that still matches its bookmark`() {

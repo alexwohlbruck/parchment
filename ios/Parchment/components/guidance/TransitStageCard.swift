@@ -111,7 +111,7 @@ struct TransitStageCard: View {
                 Button(action: onGotOff) {
                     Text("guidance.transit.gotOff").font(.subheadline.weight(.semibold)).padding(.horizontal, 4).frame(minHeight: 30)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .buttonBorderShape(.capsule)
                 .tint(.white)
             }
@@ -124,7 +124,7 @@ struct TransitStageCard: View {
                         Text(verbatim: line.isEmpty ? t("guidance.transit.nextDeparture") : t("guidance.transit.nextLine", ["line": line]))
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
                     }
-                    .buttonStyle(.glassProminent)
+                    .actionButton(.primary)
                     .buttonBorderShape(.capsule)
                     .tint(.white.opacity(0.9))
                     .foregroundStyle(Self.urgentFill)
@@ -177,7 +177,7 @@ struct TransitStageCard: View {
         Button(action: onAnotherWay) {
             Text("guidance.transit.anotherRoute").font(.headline).frame(maxWidth: .infinity, minHeight: 36)
         }
-        .buttonStyle(.bordered)
+        .actionButton()
         .buttonBorderShape(.capsule)
         .tint(.white)
     }

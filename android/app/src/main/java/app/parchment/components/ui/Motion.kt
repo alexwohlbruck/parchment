@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
+import android.content.ContentResolver
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ContentTransform
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.parchment.lib.power.PowerSaver
 
 /**
  * M3's shared axis X (00c): a 30 dp slide with a fade, on the theme's expressive springs. With Reduce Motion ([reduced])
@@ -72,12 +74,22 @@ fun rememberSharedAxisX(): SharedAxisX {
     return SharedAxisX(slide, scheme.defaultSpatialSpec(), scheme.defaultEffectsSpec(), reduced)
 }
 
-/** Reduce Motion on Android: animations turned off in the developer or accessibility settings. */
+/** Reduce Motion on Android: animations turned off in the developer or accessibility settings, or by extreme battery saver. */
 @Composable
 fun rememberReduceMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
-    return remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val saver = LocalPowerSaver.current
+    val systemOff = remember(resolver) { animationsOff(resolver) }
+    return systemOff || saver == PowerSaver.Extreme
 }
+
+/** [rememberReduceMotion] outside composition. */
+fun reduceMotion(resolver: ContentResolver, saver: PowerSaver) = animationsOff(resolver) || saver == PowerSaver.Extreme
+
+private fun animationsOff(resolver: ContentResolver) = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+/** The battery saver level in effect, provided beside the app container. */
+val LocalPowerSaver = compositionLocalOf { PowerSaver.Off }
 
 /** The layout shared elements move within; null where there's none, such as a dialog. */
 @OptIn(ExperimentalSharedTransitionApi::class)

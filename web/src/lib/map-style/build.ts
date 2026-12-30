@@ -542,6 +542,13 @@ export function buildMapStyle(options: BasemapStyleOptions): StyleSpecification 
   } as StyleSpecification
 }
 
+/** Where no imagery has loaded: dark like the photographs around it, in either theme. */
+const SATELLITE_GROUND_LAYER = {
+  id: 'Satellite ground',
+  type: 'background',
+  paint: { 'background-color': '#1c1d1b' },
+} as const satisfies StyleSpecification['layers'][number]
+
 /**
  * Satellite / hybrid: the user's imagery stack, with the basemap's labels over
  * it in hybrid mode. The photographed streets are the street lines.
@@ -562,7 +569,7 @@ export function buildSatelliteStyle(
 
   const stack = imageryStyle(imagery)
   const sources: StyleSpecification['sources'] = { ...stack.sources }
-  const layers: StyleSpecification['layers'] = [...stack.layers]
+  const layers: StyleSpecification['layers'] = [SATELLITE_GROUND_LAYER, ...stack.layers]
 
   if (hybrid) {
     sources[SOURCE] = vectorSource(tileServerUrl)

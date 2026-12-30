@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mapHasTime, setMapTime } from '@/services/map/map-time.service'
 import { ResselStrategy } from '@/services/map/strategies/ressel-strategy'
 import type { ImagerySource } from '@/lib/imagery/imagery-stack'
 import { poiBadgeName } from '@/lib/map-style/poi-badge'
@@ -251,6 +252,7 @@ describe('ResselStrategy', () => {
     strategy.setPoiLabels(false)
     strategy.setRoadLabels(true)
     strategy.setMap3dObjects(false)
+    strategy.setHillshade(false)
     strategy.setShadowMode(ShadowMode.OFF)
     strategy.setMap3dTerrain(false)
     strategy.setMapProjection(MapProjection.MERCATOR)
@@ -262,8 +264,44 @@ describe('ResselStrategy', () => {
       dark: false,
       terrain: false,
       shape: 'flat',
-      show: { trees: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
+      show: { trees: false, shading: false, shadows: false, names: expect.objectContaining({ food: false, roads: true }) },
     }))
+  })
+
+  it('hands the time over, and keeps the old light when asked', async () => {
+    const engine = fakeEngine()
+    const time = { set: vi.fn(async () => true) }
+    Object.assign(engine.map, { time })
+    const chosen = new Date('2026-06-21T18:00:00Z')
+    setMapTime(chosen)
+    stops.push(() => setMapTime(null))
+    const strategy = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    const last = () => (engine.map.setLook.mock.calls as any[]).at(-1)[0]
+    expect(time.set.mock.calls).toEqual([[chosen]])
+    expect(last()).toMatchObject({ light: 'time', seasons: false })
+    expect(mapHasTime.value).toBe(true)
+
+    setMapTime(null)
+    expect(time.set).toHaveBeenLastCalledWith(null)
+    strategy.setSunByTime(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(last().light).toBeNull()
+
+    strategy.destroy()
+    expect(mapHasTime.value).toBe(false)
+    setMapTime(chosen)
+    expect(time.set).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens with the old light, and tells an engine without a time nothing of it', async () => {
+    const engine = fakeEngine()
+    create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(engine.map.setLook).toHaveBeenLastCalledWith(expect.not.objectContaining({ light: expect.anything() }))
+    expect(mapHasTime.value).toBe(false)
+    create(engine.module, undefined, { settings: { sunByTime: false } })
+    expect(engine.options().look).toMatchObject({ light: null })
   })
 
   it('opens with the chosen photos, and follows the basemap and the stack', async () => {

@@ -1,3 +1,4 @@
+import ParchmentKit
 /// The web's `sync-scope.ts` over JSON values; nil is an absent value.
 nonisolated enum SyncScope {
     /// `target` with the value at each dot path taken from `source`; an empty path takes all of `source`.

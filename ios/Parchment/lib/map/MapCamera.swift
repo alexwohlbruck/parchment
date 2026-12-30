@@ -27,6 +27,9 @@ nonisolated struct MapCamera: Equatable, Sendable {
 
     static func settledPitch(_ pitch: Double) -> Double { abs(pitch) > tiltEpsilon ? pitch : 0 }
 
+    /// The bearing in [0, 360): the engine keeps its current heading when given a negative one.
+    static func engineHeading(_ bearing: Double) -> Double { GridOrientation.normalized(bearing) }
+
     /// `lat,lng,zoom[,bearing,pitch]`, or nil for anything else.
     init?(argument: String) {
         let parts = argument.split(separator: ",", omittingEmptySubsequences: false)

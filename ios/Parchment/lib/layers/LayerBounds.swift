@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Where a layer's data is (`lib/layers/editor/bounds.ts`), so the editor can fly to it once.
 nonisolated enum LayerBounds {

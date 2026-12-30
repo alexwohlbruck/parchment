@@ -106,6 +106,12 @@ struct TransitDeparturesTests {
         #expect(TransitDepartures.countdown(tomorrow, now: now, locale: us).hasPrefix("Tomorrow "))
     }
 
+    @Test func anInstantInTheDepartureTimeIsTakenAsIs() {
+        var dep = run(at: nil)
+        dep.departureTime = "2026-12-12T06:47:00Z"
+        #expect(TransitDepartures.departureDate(dep, now: now) == utc("2026-12-12T06:47:00Z"))
+    }
+
     @Test func bareTimeIsTodayOrTomorrow() {
         var dep = run(at: nil)
         dep.departureTime = "20:10:00"

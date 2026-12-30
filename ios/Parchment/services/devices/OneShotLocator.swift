@@ -69,7 +69,7 @@ extension OneShotLocator {
             now: now,
             cached: cached.map { .init(at: $0.timestamp, accuracy: $0.horizontalAccuracy, speed: $0.speed >= 0 ? $0.speed : nil) },
             still: knownStill ?? motion?.still ?? false, activityMoving: motion?.moving ?? false,
-            saving: ProcessInfo.processInfo.isLowPowerModeEnabled, budget: ledger.budget)
+            saving: PowerStore.shared.saving, budget: ledger.budget)
         switch RequestFix.decide(context) {
         case .cached:
             return cached

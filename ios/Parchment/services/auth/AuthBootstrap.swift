@@ -46,7 +46,7 @@ final class AuthBootstrap {
                                         CollectionKeysStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, AskHistoryStore.shared, RoutesStore.shared,
                                         SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared,
-                                        LocationRecordingStore.shared]
+                                        LocationRecordingStore.shared, BlocksStore.shared]
         for member in members { scope.register(member) }
         auth.onPasskeySignIn = { IdentityStore.shared.queueAutoUnlock($0) }
         PreferencesStore.shared.follow(auth)
@@ -151,6 +151,7 @@ final class AuthBootstrap {
         }
         Task { await palette.refreshIfStale() }
         Task { await VehiclesStore.shared.refresh() }
+        Task { await BlocksStore.shared.refresh() }
         Task {
             await IdentityStore.shared.initialized()
             guard FriendsStore.shared.canReadSocial, IdentityStore.shared.status == .ready else { return }

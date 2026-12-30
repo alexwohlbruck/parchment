@@ -12,6 +12,7 @@ nonisolated struct TerrainControls: Decodable, Equatable, Sendable {
 
     struct Terrain: Decodable, Equatable, Sendable {
         var source: String
+        /// Use 1× with 3D landmarks, which keep their real dimensions as the ground scales.
         var exaggeration: Double
         var shading: Double?
     }
@@ -23,5 +24,16 @@ nonisolated struct TerrainControls: Decodable, Equatable, Sendable {
     static func parse(controls data: Data) throws -> TerrainControls {
         struct Controls: Decodable { var terrain3d: TerrainControls }
         return try JSONDecoder().decode(Controls.self, from: data).terrain3d
+    }
+}
+
+extension TerrainControls.Terrain {
+    private nonisolated enum CodingKeys: String, CodingKey { case source, exaggeration, shading }
+
+    nonisolated init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        source = try values.decode(String.self, forKey: .source)
+        exaggeration = try values.decodeIfPresent(Double.self, forKey: .exaggeration) ?? 1
+        shading = try values.decodeIfPresent(Double.self, forKey: .shading)
     }
 }

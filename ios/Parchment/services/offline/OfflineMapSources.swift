@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The inputs of `LayerOptions.build`, read from the app's own state rather than a live map: the style as the map
 /// substitutes it, the sources it adds at runtime, the layers, and the font stacks of every map style.

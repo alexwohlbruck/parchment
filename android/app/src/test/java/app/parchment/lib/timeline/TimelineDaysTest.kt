@@ -55,8 +55,8 @@ class TimelineDaysTest {
     @Test
     fun `maps every mode to its sentence`() {
         assertEquals(
-            listOf("driving", "driving", "driving", "cycling", "transit", "walking", "walking"),
-            listOf("driving", "motorcycle", "truck", "cycling", "transit", "walking", "ferry").map { TimelineSegmentMode.of(it).key },
+            listOf("driving", "driving", "driving", "cycling", "transit", "flight", "walking", "unknown", "unknown"),
+            listOf("driving", "motorcycle", "truck", "cycling", "transit", "flight", "walking", "unknown", "ferry").map { TimelineSegmentMode.of(it).key },
         )
     }
 

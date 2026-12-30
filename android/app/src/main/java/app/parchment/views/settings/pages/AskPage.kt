@@ -1,25 +1,25 @@
 package app.parchment.views.settings.pages
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.DestructiveTextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -121,12 +121,8 @@ fun AskPage(route: Route, onBack: () -> Unit) {
                         leading = icon("Trash2"),
                         below = {
                             Row(Modifier.padding(top = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { navigator.navigate(Route.Ask()) }) { Text(t("settings.ask.history.see")) }
-                                OutlinedButton(
-                                    onClick = { confirmingClear = true },
-                                    enabled = threads.isNotEmpty(),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                ) { Text(t("settings.ask.history.clear.action")) }
+                                FilledTonalButton(onClick = { navigator.navigate(Route.Ask()) }) { Text(t("settings.ask.history.see")) }
+                                DestructiveTextButton(t("settings.ask.history.clear.action"), onClick = { confirmingClear = true }, enabled = threads.isNotEmpty())
                             }
                         },
                     ),

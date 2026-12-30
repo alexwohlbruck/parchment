@@ -3,6 +3,7 @@ package app.parchment.components.map
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -10,6 +11,7 @@ import app.parchment.lib.mapmarker.PlaceMark
 import app.parchment.lib.mapmarker.markerImageId
 import app.parchment.lib.mapstyle.basemapPoiLook
 import app.parchment.lib.recents.RECENT_PLACES_TOGGLE_ID
+import app.parchment.lib.recents.RecentPlaceEntry
 import app.parchment.lib.recents.buildRecentPlacesGeoJSON
 import app.parchment.lib.recents.recentPlaceMarkerSpec
 import app.parchment.lib.recents.selectRecentPlaceMarkers
@@ -31,22 +33,13 @@ private const val SELECTED_PIN = "selected-poi"
 /** The last 15 places opened, as faint badges from z12, minus saved places and the open one. Signed in only. */
 @Composable
 internal fun RecentPlacesEffect(state: MapCanvasState) {
-    val container = LocalAppContainer.current
     val context = LocalContext.current
-    val entries by container.recentsStore.places.entries.collectAsStateWithLifecycle()
-    val bookmarks by container.bookmarksStore.bookmarks.collectAsStateWithLifecycle()
-    val points by container.privatePointsStore.points.collectAsStateWithLifecycle()
-    val overrides by container.layersStore.layerVisibility.collectAsStateWithLifecycle()
-    val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
-    val palette by container.categoryPaletteStore.palette.collectAsStateWithLifecycle()
-    val place by container.placeStore.state.collectAsStateWithLifecycle()
+    val palette by LocalAppContainer.current.categoryPaletteStore.palette.collectAsStateWithLifecycle()
+    val shown = rememberRecentPlaces(state)
 
-    LaunchedEffect(state.loadedStyle, entries, bookmarks, points, overrides, signedIn, palette, place.place?.id, state.quietBasemap) {
+    LaunchedEffect(state.loadedStyle, shown, palette) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val style = loaded.style
-        val visible = signedIn && !state.quietBasemap && (overrides[RECENT_PLACES_TOGGLE_ID] ?: true)
-        val saved = bookmarks.map { it.externalIds } + points.values.flatten().map { it.externalIds }
-        val shown = if (visible) selectRecentPlaceMarkers(entries.reversed(), saved, place.place?.id) else emptyList()
         if (shown.isEmpty()) {
             style.removeLayer(LAYER)
             style.removeSource(SOURCE)
@@ -79,6 +72,24 @@ internal fun RecentPlacesEffect(state: MapCanvasState) {
             PropertyFactory.textOpacity(interpolate(linear(), zoom(), stop(12, 0), stop(13, 1))),
         ).apply { minZoom = 12f }
         style.ensureLayer(layer, listOf("bookmarks-circles-internal", "collection-markers-internal", SELECTED_PIN))
+    }
+}
+
+/** The recent places to draw, the last one opened first. */
+@Composable
+internal fun rememberRecentPlaces(state: MapCanvasState): List<RecentPlaceEntry> {
+    val container = LocalAppContainer.current
+    val entries by container.recentsStore.places.entries.collectAsStateWithLifecycle()
+    val bookmarks by container.bookmarksStore.bookmarks.collectAsStateWithLifecycle()
+    val points by container.privatePointsStore.points.collectAsStateWithLifecycle()
+    val overrides by container.layersStore.layerVisibility.collectAsStateWithLifecycle()
+    val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
+    val place by container.placeStore.state.collectAsStateWithLifecycle()
+
+    return remember(entries, bookmarks, points, overrides, signedIn, place.place?.id, state.quietBasemap) {
+        val visible = signedIn && !state.quietBasemap && (overrides[RECENT_PLACES_TOGGLE_ID] ?: true)
+        val saved = bookmarks.map { it.externalIds } + points.values.flatten().map { it.externalIds }
+        if (visible) selectRecentPlaceMarkers(entries.reversed(), saved, place.place?.id) else emptyList()
     }
 }
 

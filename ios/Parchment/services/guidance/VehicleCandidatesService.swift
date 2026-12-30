@@ -31,6 +31,9 @@ final class VehicleCandidatesService {
                 var lat: Double
                 var lng: Double
                 var at: String
+                var stopId: String?
+                var status: String?
+                var estimated: Bool?
             }
 
             var tripId: String
@@ -64,6 +67,15 @@ final class VehicleCandidatesService {
         }
     }
 
+    static func stopStatus(_ wire: String?) -> VehicleStopStatus? {
+        switch wire {
+        case "STOPPED_AT": .stoppedAt
+        case "INCOMING_AT": .incomingAt
+        case "IN_TRANSIT_TO": .inTransitTo
+        default: nil
+        }
+    }
+
     /// The candidate runs for `ride`, or nil when it can't be looked up; `earliestMs` widens the search earlier.
     func candidates(for segment: TimelineSegment, earliestMs: Double? = nil) async -> CandidateSet? {
         let ride = TransitSegmentInput(segment)
@@ -85,7 +97,12 @@ final class VehicleCandidatesService {
                 textColor: c.route.textColor, routeType: c.route.type?.planner, headsign: c.headsign, departureMs: departure,
                 scheduledMs: c.scheduledDepartureTime.flatMap(ms), realTime: c.realTime,
                 calls: c.calls.compactMap { call in ms(call.time).map { VehicleCall(stop: call.stopId, timeMs: $0) } },
-                position: c.position.flatMap { p in ms(p.at).map { VehicleFix(position: Coordinates(lat: p.lat, lng: p.lng), atMs: $0) } }
+                position: c.position.flatMap { p in
+                    ms(p.at).map {
+                        VehicleFix(position: Coordinates(lat: p.lat, lng: p.lng), atMs: $0, stop: p.stopId, status: Self.stopStatus(p.status),
+                                   estimated: p.estimated == true)
+                    }
+                }
             )
         }, known: data.stops)
     }

@@ -1,5 +1,8 @@
 package app.parchment.views.ask
 
+import app.parchment.components.ui.baseContainer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,17 +22,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -291,7 +292,7 @@ private fun Locked(title: String?, description: String) {
         Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (container.openRouterConnect.isOffered(server)) Button(onClick = { navigator.navigate(Route.ConnectOpenRouter()) }) { Text(t("ask.connect.action")) }
-            OutlinedButton(onClick = { navigator.navigate(Route.Integrations(focus = "openrouter")) }) { Text(t("ask.locked.addKey")) }
+            FilledTonalButton(onClick = { navigator.navigate(Route.Integrations(focus = "openrouter")) }) { Text(t("ask.locked.addKey")) }
         }
     }
 }
@@ -361,7 +362,7 @@ private fun Composer(
     Box(
         Modifier
             .offset { IntOffset(0, -hidden().roundToInt()) }
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(MaterialTheme.colorScheme.baseContainer)
             .navigationBarsPadding()
             .imePadding(),
     ) {

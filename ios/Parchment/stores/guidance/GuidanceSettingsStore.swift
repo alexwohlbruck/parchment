@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Turn-by-turn and voice settings on this device (`guidance-preferences`, `speech-preferences`), in the shape 11b
 /// syncs as `navigation.guidance` and `navigation.speech`.

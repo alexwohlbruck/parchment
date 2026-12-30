@@ -1,5 +1,7 @@
 package app.parchment.lib.onboarding
 
+import app.parchment.lib.layers.ConfiguredIntegration
+import app.parchment.types.IntegrationDefinition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,6 +20,26 @@ class OnboardingStepsTest {
             listOf("welcome", "profile", "theme", "recovery-key", "openstreetmap"),
             OnboardingStep.steps(needsKeys = true, passkeysOffered = false).map { it.id },
         )
+    }
+
+    @Test
+    fun integrationsComeLastForASubscriber() {
+        assertEquals(
+            listOf("welcome", "profile", "theme", "openstreetmap", "integrations"),
+            OnboardingStep.steps(needsKeys = false, passkeysOffered = true, integrationsOffered = true).map { it.id },
+        )
+        assertEquals(OnboardingAction.Finish, OnboardingStep.Integrations.action(isLast = true, osmConnected = false))
+    }
+
+    @Test
+    fun onlyUnconfiguredFreeIntegrationsAreSetUp() {
+        fun definition(id: String) = IntegrationDefinition(id, id, configSchema = "", capabilities = listOf("search"))
+        val toConfigure = OnboardingIntegrations.toConfigure(
+            listOf(definition("nominatim"), definition("wikidata"), definition("google")),
+            listOf(ConfiguredIntegration(integrationId = "wikidata")),
+        )
+        assertEquals(listOf("nominatim"), toConfigure.map { it.id })
+        assertEquals(mapOf("host" to "https://nominatim.openstreetmap.org"), OnboardingIntegrations.DEFAULT_CONFIGS["nominatim"])
     }
 
     @Test

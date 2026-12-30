@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A feed's per-class width and opacity matches (`modeExprs`), from its `style.json`.
 nonisolated struct ModeStyle: Equatable, Sendable {

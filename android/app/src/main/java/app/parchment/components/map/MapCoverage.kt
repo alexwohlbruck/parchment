@@ -1,5 +1,7 @@
 package app.parchment.components.map
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,4 +20,16 @@ fun Modifier.coversMapBottom(canvas: MapCanvasState, cap: Int = Int.MAX_VALUE): 
     val owner = remember { Any() }
     DisposableEffect(canvas, owner) { onDispose { canvas.uncover(owner) } }
     onGloballyPositioned { canvas.cover(owner, (view.height - it.boundsInRoot().top).roundToInt().coerceIn(0, cap)) }
+}
+
+/** Reports how far this element reaches in from the map's end edge, so fits keep routes out from under it. */
+fun Modifier.coversMapEnd(canvas: MapCanvasState): Modifier = composed {
+    val view = LocalView.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val owner = remember { Any() }
+    DisposableEffect(canvas, owner) { onDispose { canvas.uncoverEnd(owner) } }
+    onGloballyPositioned {
+        val bounds = it.boundsInRoot()
+        canvas.coverEnd(owner, (if (rtl) bounds.right else view.width - bounds.left).roundToInt().coerceAtLeast(0))
+    }
 }

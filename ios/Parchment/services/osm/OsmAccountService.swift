@@ -31,8 +31,29 @@ final class OsmAccountService {
     }
 
     var avatarURL: URL? {
-        IntegrationsStore.shared.records.first { $0.integrationId == OsmConnectService.integrationId }?
-            .config?["osmProfileImageUrl"]?.stringValue.flatMap(URL.init(string:))
+        osmRecord?.config?["osmProfileImageUrl"]?.stringValue.flatMap(URL.init(string:))
+    }
+
+    /// The account's edit count, as the server last read it from OpenStreetMap (`osmChangesetCount`).
+    var changesetCount: Int? {
+        osmRecord?.config?["osmChangesetCount"]?.numberValue.map { Int($0) }
+    }
+
+    /// The account's public profile, which the web's account menu links to.
+    var profileURL: URL? {
+        displayName?.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"]))
+            .flatMap { URL(string: "https://www.openstreetmap.org/user/\($0)") }
+    }
+
+    /// `GET /integrations/osm/profile` has the server re-read the account; the configured list then picks it up.
+    func refreshProfile() async {
+        guard osmRecord != nil else { return }
+        let _: JSONValue? = try? await api.get("integrations/osm/profile")
+        await OsmConnectService(api: api).refresh(server: ServerStore.shared.selected)
+    }
+
+    private var osmRecord: ConfiguredIntegration? {
+        IntegrationsStore.shared.records.first { $0.integrationId == OsmConnectService.integrationId }
     }
 
     var isConnectOffered: Bool { OsmConnectService.isOffered(server: ServerStore.shared.selected) }

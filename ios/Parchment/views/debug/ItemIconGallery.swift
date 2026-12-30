@@ -47,7 +47,7 @@ struct ItemIconGallery: View {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(uiColor: .systemBackground))
+        .surfaceBackground()
     }
 
     private func row(_ title: String, @ViewBuilder content: () -> some View) -> some View {

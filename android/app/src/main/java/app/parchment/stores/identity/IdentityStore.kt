@@ -121,8 +121,12 @@ class IdentityStore(
 
     /** The bootstrap step (`initialize` and `verifyAndSyncKeys`): revocation, then reconciling keys. */
     suspend fun refresh() {
-        if (fixtureSeed != null) return
         val account = account ?: return
+        // A fixture seed is trusted as is: the identity is read, but never checked for revocation or re-registered.
+        if (fixtureSeed != null) {
+            fetchIdentity(account)
+            return finishLoading()
+        }
         loading = true
         publish()
         val identity = fetchIdentity(account) ?: return finishLoading()

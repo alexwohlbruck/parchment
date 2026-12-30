@@ -1,7 +1,12 @@
 package app.parchment.components.library.layers
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.runtime.NavEntry
 import app.parchment.components.ui.BackCommit
@@ -35,10 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,10 +79,10 @@ fun LayerStoreDialog(onDismiss: () -> Unit) {
     val dismissBack = rememberPredictiveBack(enabled = open == null, commit = BackCommit.Exit, onBack = onDismiss)
 
     Dialog(onDismissRequest = { if (openId != null) openId = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
+        PageScaffold(
             modifier = Modifier.predictiveBackPage(dismissBack),
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(open?.name ?: t("layers.store.title"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         IconButton(onClick = { if (open != null) openId = null else onDismiss() }) {
@@ -141,7 +143,7 @@ private fun Notice(text: String) {
 /** `LayerStoreCard`: icon with a check once added, name, two lines of description, the layer count and Add. */
 @Composable
 private fun StoreCard(item: LayerStoreItem, onOpen: (LayerStoreItem) -> Unit) {
-    OutlinedCard(onClick = { onOpen(item) }, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = { onOpen(item) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AddedIcon(item, ItemIconSize.Md)
             Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -22,7 +22,7 @@ struct MeasureExportActions: View {
                         .opacity(saving ? 0 : 1)
                         .overlay { if saving { ProgressView() } }
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .disabled(saving)
                 Menu {
                     Section("geoFile.export") {
@@ -33,7 +33,7 @@ struct MeasureExportActions: View {
                 } label: {
                     Label("geoFile.export", systemImage: "square.and.arrow.up").labelStyle(.iconOnly).padding(.horizontal, 6)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .accessibilityLabel(Text("geoFile.export"))
             }
             .controlSize(.large)

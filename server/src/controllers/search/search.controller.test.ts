@@ -351,6 +351,25 @@ describe('POST /search/category', () => {
     expect(res.body.fieldDefinitions).toEqual([])
   })
 
+  test('gives trails their length and climb', async () => {
+    const point = { value: { type: 'point', center: { lat: 35, lng: -80 } } }
+    searchByCategory.mockResolvedValueOnce([
+      { id: 'relation/1', geometry: point, tags: { route: 'hiking', distance: '12.8', ascent: '140' } },
+      { id: 'node/2', geometry: point, tags: { highway: 'trailhead' } },
+    ] as any)
+
+    const res = await req(app).post('/search/category', { body: { presetId: 'group/trails', bounds } })
+
+    expect(res.body.results[0].trail).toEqual({ value: { length: 12800, ascent: 140 } })
+    expect(res.body.results[1].trail).toBeUndefined()
+  })
+
+  test('leaves other categories without a trail', async () => {
+    searchByCategory.mockResolvedValueOnce([{ id: 'p1', tags: { distance: '3' } }] as any)
+    const res = await req(app).post('/search/category', { body: { presetId: 'known-preset', bounds } })
+    expect(res.body.results[0].trail).toBeUndefined()
+  })
+
   test('reports hasMore when a full page came back', async () => {
     searchByCategory.mockResolvedValueOnce(
       Array.from({ length: 30 }, (_, i) => ({ id: `p${i}` })),

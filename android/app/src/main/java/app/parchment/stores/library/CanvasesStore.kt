@@ -14,6 +14,7 @@ import app.parchment.services.storage.AccountScoped
 import app.parchment.services.storage.AccountSession
 import app.parchment.services.system.AppStrings
 import app.parchment.stores.HistoryStore
+import app.parchment.types.CollectionScheme
 import app.parchment.types.SavedCanvas
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -32,6 +33,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import app.parchment.lib.sync.isOfflineId
+import app.parchment.lib.sync.replaceOfflineRow
+import app.parchment.lib.sync.newOfflineId
 import app.parchment.stores.SyncStore
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -144,7 +147,8 @@ class CanvasesStore(
             Log.w(TAG, "Couldn't seal canvas $id", e)
             return BodySave.Failed
         }
-        if (connectivity?.isOffline == true) return saveLocally(canvas, body, payload)
+        // Offline, or not on the server yet: the save waits behind its queued create.
+        if (connectivity?.isOffline == true || isOfflineId(id)) return saveLocally(canvas, body, payload)
         return try {
             upsert(service.putBody(session.server, userId, canvas, payload, body))
             BodySave.Saved
@@ -222,7 +226,25 @@ class CanvasesStore(
     suspend fun create(draft: CanvasDraft): SavedCanvas? {
         val session = session ?: return null
         return try {
-            service.create(session.server, session.account.userId, draft).also(::upsert)
+            val online: suspend () -> SavedCanvas = { service.create(session.server, session.account.userId, draft).also(::upsert) }
+            sync?.queueing(online) {
+                // Its envelope derives from the id the server mints, so the whole create waits for a connection.
+                val local = SavedCanvas(
+                    id = newOfflineId(), userId = session.account.userId, scheme = draft.scheme, name = draft.name,
+                    description = draft.description, icon = draft.icon, iconColor = draft.iconColor, body = emptyCanvasBody(),
+                    createdAt = isoString(System.currentTimeMillis()), updatedAt = isoString(System.currentTimeMillis()),
+                )
+                val payload = buildJsonObject {
+                    put("tempId", local.id)
+                    put("params", buildJsonObject {
+                        put("metadata", draftJson(draft))
+                        put("scheme", draft.scheme)
+                    })
+                }
+                sync.enqueue(CREATE, payload, strings.t("offline.sync.labels.create", mapOf("name" to displayName(local))))
+                upsert(local)
+                local
+            } ?: online()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -432,13 +454,35 @@ class CanvasesStore(
 
     // Queued writes (21e)
 
+    /** `canvas:create`: the real create, then the offline id swapped for the server's everywhere it's held. */
+    suspend fun replayCreate(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        val tempId = payload.jsonObject["tempId"]?.jsonPrimitive?.content ?: return
+        val params = payload.jsonObject["params"]?.jsonObject ?: return
+        val scheme = params["scheme"]?.jsonPrimitive?.content ?: CollectionScheme.SERVER_KEY
+        val draft = draftFrom(params["metadata"]?.jsonObject ?: return, scheme)
+        val created = service.create(session.server, session.account.userId, draft)
+        ctx.mapId(tempId, created.id)
+        if (session !== this.session) return
+        _canvases.value = replaceOfflineRow(_canvases.value, tempId, created) { it.id }
+        if (_editingId.value == tempId) _editingId.value = created.id
+        if (tempId in _activeIds.value) writeActive(_activeIds.value.map { if (it == tempId) created.id else it })
+        session.persist("canvas") {
+            repository?.remove(tempId)
+            repository?.upsert(created)
+        }
+    }
+
+    fun rollbackCreate(payload: JsonElement) {
+        payload.jsonObject["tempId"]?.jsonPrimitive?.content?.let(::remove)
+    }
+
     suspend fun replayUpdate(payload: JsonElement, ctx: MutationContext) {
         val session = session ?: return
         val id = ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return)
         val fields = payload.jsonObject["metadata"]?.jsonObject ?: return
         val current = get(id) ?: return
-        fun text(key: String) = (fields[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        val draft = CanvasDraft(text("name").orEmpty(), text("description"), text("icon") ?: "Map", text("iconColor") ?: "iris", current.scheme)
+        val draft = draftFrom(fields, current.scheme)
         val renamed = service.rename(session.server, session.account.userId, current, draft)
         if (session === this.session) upsert(renamed)
     }
@@ -452,6 +496,11 @@ class CanvasesStore(
     fun rollbackRestore(snapshot: JsonElement?) {
         val previous = (snapshot as? JsonObject)?.let { runCatching { canvasJson.decodeFromJsonElement(SavedCanvas.serializer(), it) }.getOrNull() } ?: return
         upsert(previous)
+    }
+
+    private fun draftFrom(fields: JsonObject, scheme: String): CanvasDraft {
+        fun text(key: String) = (fields[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return CanvasDraft(text("name").orEmpty(), text("description"), text("icon") ?: "Map", text("iconColor") ?: "iris", scheme)
     }
 
     private fun draftJson(draft: CanvasDraft) = buildJsonObject {

@@ -7,6 +7,7 @@ import SwiftUI
 /// Start and Preview are 14e's.
 struct TripDetailView: View {
     @Environment(Router.self) private var router
+    @Environment(\.surface) private var surface
     let route: AppRoute
 
     @State private var stored: TripOption?
@@ -65,14 +66,11 @@ struct TripDetailView: View {
                 gone
             }
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .presentationBackground(Color(.systemBackground))
-        .navigationTitle(trip.map { _ in SavedTrips.title(request) } ?? "")
-        .toolbarTitleDisplayMode(.inline)
-        .toolbar {
+        .pinnedHeader()
+        .pageBar(title: Text(verbatim: trip.map { _ in SavedTrips.title(request) } ?? "")) {
             if let trip { actions(trip) }
-            SheetCloseRoom()
         }
+        .toolbarTitleDisplayMode(.inline)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
             updatePeek()
@@ -141,16 +139,6 @@ struct TripDetailView: View {
 
     // MARK: Onward leg (14d)
 
-    /// The leg after the active one while it waits for the rider to say when they leave, and where it goes.
-    private var onwardLeg: (leg: Int, place: String)? {
-        let legs = store.legs
-        let next = legs.activeLeg + 1
-        guard legs.isActive, next < legs.plans.count, legs.plans[next].status == .waiting else { return nil }
-        let stops = store.filledStops
-        guard next + 1 < stops.count else { return nil }
-        return (next, Waypoints.label(stops[next + 1]))
-    }
-
     private func onwardCard(_ onward: (leg: Int, place: String)) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "arrow.turn.down.right")
@@ -166,11 +154,11 @@ struct TripDetailView: View {
                 store.legs.activeLeg = onward.leg
                 router.back()
             }
-            .buttonStyle(.bordered)
+            .actionButton()
             .controlSize(.small)
         }
         .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
     }
 
     // MARK: Live transit
@@ -203,9 +191,7 @@ struct TripDetailView: View {
     /// Fits the trip and its stops above the sheet, unless the map already shows them well (14's framing).
     private func frame(_ trip: TripOption) {
         guard let bounds = TripBounds.bounds(lines: trip.segments.map(\.geometry), stops: store.filledStops.compactMap(\.point)) else { return }
-        let cover = min(map.contentSheetCover, map.screenHeight / 2)
-        guard !TripBounds.fillsView(bounds, view: map.engine?.visibleBounds(sheetCover: cover)) else { return }
-        map.engine?.frame(.fit(bounds, maxZoom: 19, duration: 1), sheetCover: cover)
+        map.frame(bounds, maxZoom: 19)
     }
 
     private func stripSegments(_ trip: TripOption) -> [StripSegment] {
@@ -268,9 +254,9 @@ struct TripDetailView: View {
         if query.pt != pt { router.setQuery(shared, for: route) }
     }
 
-    @ToolbarContentBuilder
-    private func actions(_ trip: TripOption) -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+    @ViewBuilder
+    private func actions(_ trip: TripOption) -> some View {
+        Group {
             if let link, link.key == savedKey(trip) {
                 ShareLink(item: link.url, subject: Text(verbatim: title), message: Text(verbatim: title)) {
                     Label("general.share", systemImage: "square.and.arrow.up")
@@ -323,7 +309,7 @@ struct TripDetailView: View {
                     await transit.tick(trip, prefs: prefs, now: context.date, start: store.trips?.waypoints.first?.coordinate)
                 }
         }
-        .background(Color(.systemBackground))
+        .background(surface.page)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
             heroHeight = $0
             updatePeek()
@@ -379,7 +365,7 @@ struct TripDetailView: View {
                 Button { preview(trip, leg: leg) } label: {
                     Label("guidance.preview.action", systemImage: "map").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
             } else {
@@ -388,7 +374,7 @@ struct TripDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .tint(.green)
@@ -453,7 +439,7 @@ struct TripDetailView: View {
                 premium: auth.hasPermission(.only(.premiumNavigation)),
                 live: liveContext(trip)
             ))
-            if let onward = onwardLeg { onwardCard(onward) }
+            if let onward = store.onwardLeg { onwardCard(onward) }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -508,17 +494,16 @@ struct TripDetailView: View {
             } label: {
                 Label("directions.tripPage.planAgain", systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.bordered)
+            .actionButton()
         }
         .padding(.top, 24)
     }
 
     /// The peek is the hero under the sheet's bar.
     private func updatePeek() {
-        let half = map.screenHeight / 2
-        guard half > 0, navigationInset > 0, heroHeight > 0 else { return }
-        let bottom = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.bottom ?? 0
-        let peek = min((navigationInset + heroHeight + 8 - bottom).rounded(), half - 24)
+        guard map.screenHeight > 0, navigationInset > 0, heroHeight > 0 else { return }
+        let peek = SheetPeek.height(content: navigationInset + heroHeight + 8, bottomInset: UIApplication.shared.windowBottomInset,
+                                    screenHeight: map.screenHeight, usesCard: map.isWide)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }
 }

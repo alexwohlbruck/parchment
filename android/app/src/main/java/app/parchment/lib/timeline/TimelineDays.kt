@@ -21,16 +21,18 @@ data class TimelineSummary(val places: Int = 0, val distance: Double = 0.0, val 
 
 data class TimelineDay(val key: String, val entries: List<LocationHistoryEntry>, val summary: TimelineSummary)
 
-/** The sentence a trip reads as: driving, motorcycle and truck drive; anything unknown walks. */
+/** The sentence a trip reads as: driving, motorcycle and truck drive; anything unknown travels. */
 enum class TimelineSegmentMode(val key: String) {
-    Driving("driving"), Cycling("cycling"), Transit("transit"), Walking("walking");
+    Driving("driving"), Cycling("cycling"), Transit("transit"), Flight("flight"), Walking("walking"), Unknown("unknown");
 
     companion object {
         fun of(mode: String) = when (mode) {
             "driving", "motorcycle", "truck" -> Driving
             "cycling", "biking" -> Cycling
             "transit" -> Transit
-            else -> Walking
+            "flight" -> Flight
+            "walking" -> Walking
+            else -> Unknown
         }
     }
 }

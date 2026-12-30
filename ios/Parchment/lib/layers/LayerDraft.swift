@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/layers/editor/draft.ts`: the editable shape of a custom layer and the conversions either side of it.
 /// Keys the editor has no control for ride in `extra`, so a round trip never loses them.

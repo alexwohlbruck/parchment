@@ -17,12 +17,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +46,9 @@ fun TaskDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(title) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_close), contentDescription = t("general.close")) }
@@ -60,7 +58,7 @@ fun TaskDialog(
             },
             bottomBar = {
                 if (bottomBar != null) {
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(color = MaterialTheme.colorScheme.baseContainer) {
                         Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.widthIn(max = 560.dp).fillMaxWidth()) { bottomBar() }
                         }

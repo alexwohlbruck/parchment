@@ -1,0 +1,15 @@
+# Link the compiled Ressel SDK. CI verifies the exact package and required device slices before signing.
+#   PARCHMENT_RESSEL=/path/to/Ressel.xcframework xcodegen generate --spec ressel.yml
+include:
+  - project.yml
+name: Parchment
+targets:
+  Parchment:
+    sources:
+      - path: Parchment/ressel
+    dependencies:
+      - framework: ${PARCHMENT_RESSEL}
+        embed: false
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) RESSEL

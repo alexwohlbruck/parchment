@@ -44,7 +44,7 @@ class IdentityService(private val api: ApiClient) {
         api.patch("users/me/alias", buildJsonObject { put("alias", alias) }.toString(), server)
 
     suspend fun isAliasAvailable(server: String, alias: String): Boolean =
-        api.get<AliasAvailability>("users/alias/check?alias=${URLEncoder.encode(alias, Charsets.UTF_8)}", server).available
+        api.get<AliasAvailability>("users/alias/check?alias=${URLEncoder.encode(alias, Charsets.UTF_8.name())}", server).available
 
     /** Made on first request; the same for this device until "Sign out other devices" rotates it. */
     suspend fun wrapSecret(server: String, deviceId: String): ByteArray =
@@ -71,6 +71,6 @@ class IdentityService(private val api: ApiClient) {
     }
 
     suspend fun markSlotUsed(server: String, credentialId: String) {
-        api.send("POST", "users/me/wrapped-keys/${URLEncoder.encode(credentialId, Charsets.UTF_8)}/used", server = server)
+        api.send("POST", "users/me/wrapped-keys/${URLEncoder.encode(credentialId, Charsets.UTF_8.name())}/used", server = server)
     }
 }

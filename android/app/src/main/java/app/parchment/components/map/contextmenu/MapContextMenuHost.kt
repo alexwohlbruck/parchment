@@ -152,7 +152,7 @@ fun MapContextMenuHost(canvas: MapCanvasState, sheetState: BottomSheetState, onM
             addPlace = { act { navigator.navigate(Route.QuickEditNew(it.lat, it.lng)) } },
             copy = { value -> act { copyText(context, value.value, t(value.message)) } },
             viewIn = { service ->
-                val zoom = canvas.map?.cameraPosition?.zoom ?: DEFAULT_ZOOM
+                val zoom = canvas.zoom ?: DEFAULT_ZOOM
                 act { openExternally(context, externalMapUrl(service, it, zoom)) }
             },
             edit = { editor -> act { openInAppBrowser(context, mapEditorUrl(editor, it)) } },

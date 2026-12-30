@@ -16,7 +16,7 @@ struct TrackerList: View {
                     Text("lookout.trackers.empty")
                 } actions: {
                     Button("lookout.trackers.addVehicles", systemImage: "gearshape") { router.push(.navigationSettings(section: "vehicles")) }
-                        .buttonStyle(.borderedProminent)
+                        .actionButton(.primary)
                 }
             }
             .listRowBackground(Color.clear)
@@ -80,7 +80,7 @@ struct VehicleDisc: View {
 
     var body: some View {
         LucideGlyph(name: Vehicles.icon(vehicle.type), size: size * 0.45)
-            .foregroundStyle(filled ? Color(.systemBackground) : .secondary)
+            .foregroundStyle(filled ? Color.knockout : .secondary)
             .frame(width: size, height: size)
             .background(filled ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.fill.tertiary), in: Circle())
     }
@@ -99,7 +99,7 @@ struct VehiclePickBanner: View {
                 Spacer(minLength: 8)
                 Button("general.cancel", systemImage: "xmark") { VehiclesStore.shared.cancelPick() }
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .buttonBorderShape(.circle)
             }
         }

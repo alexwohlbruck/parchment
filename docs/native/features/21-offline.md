@@ -27,7 +27,7 @@ Ship 21b, then 21c, then 21d. 21e needs only 13a and 13c and can ship first. 21f
 | Satellite and hybrid imagery offline | Esri and Google forbid bulk saving. The web excludes them (`NO_BULK_HOSTS`, `NO_BULK_PROXIES`) and so do the apps. |
 | 3D landmark and bridge models offline (`/proxy/barrelman/landmarks/models/*`, `bridges/models/*`) | The fork's object layers fetch them outside any style source, so no region can carry them. The web doesn't save them either. |
 | Photorealistic 3D, street view imagery, live vehicles, live departures | Live or licensed data. |
-| Driving directions offline | The street package carries only foot and bike access (`STREET_FLAGS`). The web plans no driving offline. |
+| Driving directions offline | Saved areas' street packages carry only foot and bike access (`STREET_FLAGS`), and the web plans no driving offline. Driving *reroutes* work offline inside the active route's corridor ([14i](14i-corridor-reroute.md)). |
 | Automatic suggested areas (home, upcoming trips), "Optimize storage" | Neither the web nor its copy has them. See *Open questions*. |
 | Flushing the queue in the background | 13a's open question 13. Queued writes wait for the next foreground with a network, as on the web. |
 

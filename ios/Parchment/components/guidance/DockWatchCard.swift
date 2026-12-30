@@ -29,13 +29,13 @@ struct DockWatchCard: View {
                         Text(verbatim: t("guidance.docks.switchTo", ["station": alternative.name]))
                             .font(.subheadline.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity, minHeight: 32)
                     }
-                    .buttonStyle(.glassProminent)
+                    .actionButton(.primary)
                     .tint(.blue)
                     .disabled(docks.isSwitching)
                     Button(action: docks.dismiss) {
                         Text("guidance.docks.keep").font(.subheadline.weight(.semibold)).padding(.horizontal, 6).frame(minHeight: 32)
                     }
-                    .buttonStyle(.glass)
+                    .actionButton()
                 }
                 .buttonBorderShape(.capsule)
             }
@@ -177,7 +177,7 @@ struct DockPanel: View {
             .font(.headline)
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.glassProminent)
+        .actionButton(.primary)
         .buttonBorderShape(.capsule)
         .tint(.blue)
         .disabled(picking != nil)

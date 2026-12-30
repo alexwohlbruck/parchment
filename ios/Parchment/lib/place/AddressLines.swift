@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// Port of `web/src/lib/place/address-lines.ts`.
 nonisolated enum AddressLines {
     /// The first line: the street, or a formatted address given on its own.

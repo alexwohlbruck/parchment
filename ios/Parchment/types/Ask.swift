@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The server's Ask contract (`server/src/types/ask.types.ts`).
 nonisolated struct AskQuota: Codable, Equatable, Sendable {

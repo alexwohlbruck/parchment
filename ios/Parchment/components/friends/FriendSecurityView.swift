@@ -14,7 +14,7 @@ struct FriendSecurityView: View {
     private var record: FriendKeyPinsStore.Record? { pins.record(for: friend.friendHandle) }
 
     var body: some View {
-        Form {
+        GroupedForm {
             if record?.status != .mismatch, let number = safetyNumber {
                 Section {
                     Text(verbatim: number)

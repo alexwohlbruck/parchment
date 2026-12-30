@@ -107,6 +107,7 @@ class RoutePathTest {
         "/settings/integrations?capability=locationHistory" to Route.Integrations(capability = "locationHistory"),
         "/settings/integrations?integration=dawarich" to Route.Integrations(focus = "dawarich"),
         "/settings/system-integrations" to Route.SystemIntegrations,
+        "/settings/reports" to Route.Reports,
         "/settings/developer" to Route.Developer,
     )
 

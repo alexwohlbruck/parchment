@@ -340,11 +340,16 @@ export class GlobeSky implements CustomLayerInterface {
     gl.bindVertexArray(null)
   }
 
-  onRemove(_map: Map, context: WebGLRenderingContext | WebGL2RenderingContext) {
-    const gl = context as WebGL2RenderingContext
+  /** Stops the clock. A style swap or a closed map drops the layer without `onRemove`, so the owner calls this then. */
+  detach() {
     clearInterval(this.skyTimer)
     this.skyTimer = undefined
     document.removeEventListener('visibilitychange', this.refreshSky)
+  }
+
+  onRemove(_map: Map, context: WebGLRenderingContext | WebGL2RenderingContext) {
+    const gl = context as WebGL2RenderingContext
+    this.detach()
     this.moon.dispose(gl)
     this.lights.dispose(gl)
     this.galaxy.dispose(gl)

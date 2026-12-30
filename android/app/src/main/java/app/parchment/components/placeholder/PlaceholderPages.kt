@@ -1,5 +1,7 @@
 package app.parchment.components.placeholder
 
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +17,8 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,9 +83,9 @@ fun ImmersivePlaceholder(title: String, route: Route) {
 @Composable
 fun PagePlaceholder(title: String, route: Route) {
     val navigator = LocalAppNavigator.current
-    Scaffold(
+    PageScaffold(
         topBar = {
-            TopAppBar(
+            PageTopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = navigator::home) {

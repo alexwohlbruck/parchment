@@ -36,10 +36,10 @@ final class TransitRouteLayers {
     private var dark = false
     private var overlay: TransitRouteOverlay?
 
-    func attach(to style: MLNStyle, styleJSON: String?, dark: Bool) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts, dark: Bool) {
         self.style = style
         self.dark = dark
-        anchor = SelectedPlaceLayers.slotAnchors(styleJSON)["route"]
+        anchor = styleFacts.slots["route"]
         draw()
     }
 

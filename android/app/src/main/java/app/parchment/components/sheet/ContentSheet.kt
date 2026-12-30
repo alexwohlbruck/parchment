@@ -92,7 +92,7 @@ fun ContentSheet(
                 canGoBack = canGoBack,
                 onBack = onBack,
                 onClose = onClose,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 12.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 4.dp),
             )
         }
     }

@@ -1,9 +1,10 @@
 # Releasing the native apps
 
 The native iOS and Android apps ship from the same release as everything else. `deploy.sh` stamps their versions,
-merging `dev` into `main` tags the release, and `release.yml` calls `native-release.yml`. That workflow builds both
-apps, signs them, and uploads them to TestFlight and the Play internal track, using the release's CHANGELOG section
-as the notes.
+merging `dev` into `main` tags the release, and `release.yml` calls `native-release.yml`. That workflow builds the
+iPhone app (with its watch app and extensions), the Mac Catalyst app, and the Android phone and Wear OS apps, signs
+them, and uploads them to TestFlight and the Play internal track, using the release's CHANGELOG section as the notes.
+The Wear OS bundle goes to Play's `wear:` form-factor track of the same name.
 
 Pull requests that touch `ios/`, `android/`, the web's i18n JSON or the string export run `native-tests.yml`: the
 native strings check, the Android unit tests and lint, and the iOS unit tests.
@@ -13,13 +14,32 @@ native strings check, the Android unit tests and lint, and the iOS unit tests.
 The release jobs are off until the repository variable `NATIVE_RELEASE` is `true` (Settings → Secrets and variables →
 Actions → Variables). Before turning it on:
 
-1. Publish a release of the MapLibre Native fork and pin it (below). Until then the PR checks skip the builds with a
-   warning, and the release jobs fail.
+1. Publish a release of the MapLibre Native fork and pin it (below). Done: `parchment-v13.8.0-transit.1-terrain.57`.
 2. Add the secrets below.
 3. Make sure the App Store Connect app `app.parchment` and the Play app `app.parchment` both exist. They do already,
    from the retired Tauri apps.
 
-`NATIVE_PLAY_TRACK` (a variable) overrides the Play track, `internal` by default.
+The Ressel build requires the `RESSEL_ANDROID_URL` and `RESSEL_APPLE_URL` secrets for the respective platforms.
+Provide direct HTTPS downloads accessible to the existing CI identity. Pin the Android AAR digest in the workflow
+and the lowercase SHA-256 of the Apple zip in the `RESSEL_APPLE_SHA256` repository variable. The zip must contain
+`Ressel.xcframework/` at its root. The app links a static arm64 iOS framework, and the Mac build requires a separate
+arm64 Catalyst slice. The phone includes CarPlay and the watch companion. The companion does not link the iOS SDK.
+Use `platforms=ios` for an iOS-only SDK. The release runner defaults to `macos-26`. To pin another image and Xcode
+installation set `IOS_RELEASE_RUNNER` and `IOS_RELEASE_DEVELOPER_DIR`.
+
+Tagged native releases require Ressel. Android Ressel builds are restricted to Play internal testing. Leave
+`NATIVE_PLAY_TRACK` unset or set to `internal`. The Actions artifact store never receives Ressel bundles.
+
+## Testing builds
+
+To send a branch to testers without a release, run **Native Release** from the Actions tab (or
+`gh workflow run native-release.yml --ref <branch> -f upload=true`). It builds the same apps, uploads the iPhone and
+Mac apps to TestFlight, where the Internal group gets every build, and the phone and Wear OS apps to Play's `internal`
+and `wear:internal` tracks. It never submits anything for review. Leave `upload` off to build and sign everything
+without uploading. Select `platforms=android` for both Play tracks or `phone` or `wear` for a single upload. The
+Android job always verifies both bundles. Select `apple`, `ios` or `mac` for the corresponding Apple builds.
+A dispatch on a release tag retains its version and release notes. A branch dispatch uses testing versions.
+Testing builds do not need `NATIVE_RELEASE`. Clear `ressel` only for a MapLibre-only comparison build.
 
 ## Versions
 
@@ -31,10 +51,15 @@ Actions → Variables). Before turning it on:
 | `ios/project.yml` | `CURRENT_PROJECT_VERSION` | `10028111` |
 | `android/app/build.gradle.kts` | `versionName` | `0.28.11-1` |
 | `android/app/build.gradle.kts` | `versionCode` | `10028111` |
+| `android/wear/build.gradle.kts` | `versionName` | `0.28.11-1` |
+| `android/wear/build.gradle.kts` | `versionCode` | `20028111` (the phone's plus 10,000,000) |
 
 The build number is `major·100000 + minor·1000 + patch·10 + hotfix` plus 10,000,000, and always at least one above
-the number already stamped. The offset keeps every native build above the builds the retired Tauri apps uploaded to
-`app.parchment` on both stores, which used the formula without it.
+the number already stamped. CI treats that as a floor: `scripts/native/build-number.ts` raises it to one above the
+highest build App Store Connect or Play already holds, so testing builds and releases share one increasing sequence.
+Testing builds keep the stamped marketing version, and add `-testing.<run>` to Android's `versionName`. The offset keeps every native build above the builds the retired Tauri apps uploaded to
+`app.parchment` on both stores, which used the formula without it. Play needs a distinct version code for each bundle
+in one app, so the Wear OS app adds another 10,000,000.
 
 ## The map engine
 
@@ -43,7 +68,10 @@ Both apps link our MapLibre Native fork (`alexwohlbruck/maplibre-native`). Local
 `scripts/native/fetch-maplibre-native.sh` and the `.github/actions/maplibre-native` action, which caches it by version.
 
 The version is `maplibre` in `android/gradle/libs.versions.toml`, and it picks the fork release tagged
-`parchment-v<version>`. The local default, `13.8.0-parchment.dev`, can't be downloaded.
+`parchment-v<version>`. It is pinned to the engine's terrain releases: `13.8.0-transit.1-terrain.51` is the first
+(`parchment-v13.8.0-transit.1-terrain.51`). A fork build without `VERSION_NAME` publishes `13.8.0-parchment.dev`, which
+the app no longer reads: to try an unreleased engine locally, build it with `VERSION_NAME` set to the pinned version, or
+pin `13.8.0-parchment.dev` while you work (it can't be downloaded, so CI skips the builds).
 
 ### What the fork must publish
 
@@ -73,6 +101,20 @@ Then set `maplibre = "13.8.0-parchment.1"` in `libs.versions.toml`. To build loc
 the fork with that `VERSION_NAME`, or download the release into the sibling checkout with
 `scripts/native/fetch-maplibre-native.sh all ../maplibre-native`.
 
+## What each build leaves out
+
+- **CarPlay:** `scripts/strip-carplay.sh` removes the CarPlay scenes from the built Info.plist unless
+  `PARCHMENT_CARPLAY` is `YES`, which only Simulator builds set. Once Apple grants
+  `com.apple.developer.carplay-maps`, add it to the app's entitlements and set `PARCHMENT_CARPLAY: "YES"` for every
+  SDK.
+- **Push:** `PARCHMENT_PUSH` and `PARCHMENT_LOCATION_PUSH` stay `NO` until the capabilities are on the App IDs.
+- **Location push:** the app doesn't embed `ParchmentLocationPush` until Apple grants
+  `com.apple.developer.location.push`; re-add it to the app's dependencies in `ios/project.yml` then.
+
+Every target that calls a required-reason API (UserDefaults, file dates, disk space, uptime) carries a
+`PrivacyInfo.xcprivacy`; add the reason there when code starts using another one. Encryption is declared in
+Info.plist (`ITSAppUsesNonExemptEncryption`, see [`store/export-compliance.md`](store/export-compliance.md)).
+
 ## Secrets
 
 Add these under Settings → Secrets and variables → Actions → Secrets.
@@ -81,11 +123,15 @@ Add these under Settings → Secrets and variables → Actions → Secrets.
 
 | Secret | What it is |
 |---|---|
-| `ASC_KEY_ID` | The App Store Connect API key's ID. Falls back to `APPLE_API_KEY` |
-| `ASC_ISSUER_ID` | The key's issuer ID. Falls back to `APPLE_API_ISSUER` |
-| `ASC_KEY_P8` | The key file's contents, `-----BEGIN PRIVATE KEY-----` and all. Falls back to `APPLE_API_KEY_CONTENT` |
-| `IOS_SIGNING_P12_BASE64` | Optional. A `.p12` of the team's Apple Development and Apple Distribution identities, base64 |
-| `IOS_SIGNING_P12_PASSWORD` | The password set when exporting that `.p12` |
+| `APPLE_API_KEY` | The App Store Connect API key's ID |
+| `APPLE_API_ISSUER` | The key's issuer ID |
+| `APPLE_API_KEY_CONTENT` | The key file's contents, `-----BEGIN PRIVATE KEY-----` and all |
+| `APPLE_CERTIFICATE_BASE64` | A `.p12` of the team's Apple Distribution identity, base64 |
+| `APPLE_CERTIFICATE_PASSWORD` | The password set when exporting that `.p12` |
+
+Automatic signing archives with a development identity before export re-signs for distribution. CI makes one per run
+with `scripts/native/development-certificate.ts` and revokes it when the job ends, so no development `.p12` is stored.
+`APPLE_MACOS_CERTIFICATE_*` holds a Developer ID identity from the retired Tauri app; the App Store builds don't use it.
 
 **The API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → generate a
 key with the **Admin** role. Admin lets Xcode create provisioning profiles and use cloud-managed distribution
@@ -97,7 +143,9 @@ the "Apple Development" and "Apple Distribution" certificates for team QPNGAD5BD
 them as one `.p12` with a password, then `base64 -i Certificates.p12 | pbcopy`.
 
 The archive signs with automatic signing, creating profiles for the app and its extensions (`app.parchment`,
-`.kit`, `.widgets`, `.share`, `.location-push`, `.notification-service`). Each of those App IDs must exist with its
+`.kit`, `.widgets`, `.share`, `.location-push`, `.notification-service`, `.watchkitapp`,
+`.watchkitapp.widgets`), for iOS and for Mac Catalyst. The Mac upload is a signed installer package, so the `.p12` should
+also hold a "Mac Installer Distribution" identity. Each of those App IDs must exist with its
 capabilities (App Groups `group.app.parchment`, Associated Domains, Keychain Sharing) in Certificates, Identifiers &
 Profiles. Xcode registers missing ones, but a capability that needs Apple's approval, such as CarPlay navigation or
 location push, has to be granted first.
@@ -133,7 +181,8 @@ production" if `NATIVE_PLAY_TRACK` is ever `production`) for the app.
 
 ## Release notes
 
-Both stores get the newest released section of `CHANGELOG.md` as plain text, through `scripts/changelog.sh latest
+Testing builds say which branch and commit they came from; TestFlight's notes add the `[Unreleased]` section.
+Releases get the newest released section of `CHANGELOG.md` as plain text, through `scripts/changelog.sh latest
 --plain <limit>`, which keeps whole lines within the limit:
 
 - TestFlight's "What to Test", 4000 characters, set after upload by `scripts/native/testflight-notes.ts` through the

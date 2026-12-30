@@ -1,5 +1,8 @@
 package app.parchment.components.sharing
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +13,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +62,7 @@ internal fun GeneralAccessSection(collection: Collection, busy: Boolean, snackba
             return@Column
         }
         val url = sharing.linkUrl(collection)
-        OutlinedCard(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                     Icon(
@@ -76,7 +78,7 @@ internal fun GeneralAccessSection(collection: Collection, busy: Boolean, snackba
                     }
                 }
                 if (url == null) {
-                    OutlinedButton(onClick = { run { sharing.createLink(collection) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(onClick = { run { sharing.createLink(collection) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                         Text(t("sharing.generalAccess.restricted.enableAction"))
                     }
                 } else {
@@ -84,7 +86,7 @@ internal fun GeneralAccessSection(collection: Collection, busy: Boolean, snackba
                         Text(url, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = {
                                 try {
                                     copyText(context, url, strings.t("sharing.publicLink.copied"))

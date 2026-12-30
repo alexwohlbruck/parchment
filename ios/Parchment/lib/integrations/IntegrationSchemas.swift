@@ -3,7 +3,7 @@ import ParchmentKit
 
 /// One field of an integration's config form, ported from the web's `config-schemas.ts`.
 nonisolated struct IntegrationField: Hashable, Sendable {
-    enum Kind: Hashable, Sendable { case text, url, secret, choice([String]) }
+    enum Kind: Hashable, Sendable { case text, url, secret, choice([String]), model }
 
     let key: String
     let kind: Kind
@@ -47,7 +47,10 @@ nonisolated enum IntegrationSchemas {
         ],
         "serpapiSchema": [secret("apiKey")],
         "liteapiSchema": [secret("apiKey"), url("whitelabelUrl", https: true)],
-        "openrouterSchema": [secret("apiKey"), text("model", required: false)],
+        "openrouterSchema": [
+            secret("apiKey"), IntegrationField(key: "model", kind: .model, required: false),
+            IntegrationField(key: "reasoningEffort", kind: .choice(["minimal", "low", "medium", "high"]), required: false, defaultValue: "minimal"),
+        ],
         "quackbackSchema": [secret("widgetSecret", required: false), url("url"), secret("apiKey")],
         "nominatimSchema": [url("host", default: "https://nominatim.openstreetmap.org")],
         "overpassSchema": [url("host", default: "https://overpass-api.de/api/interpreter")],

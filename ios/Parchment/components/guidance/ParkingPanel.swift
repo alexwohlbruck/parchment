@@ -115,14 +115,11 @@ struct ParkingOfferCard: View {
             Button(action: onFind) {
                 Text("guidance.parking.find").font(.headline).padding(.horizontal, 6).frame(minHeight: 36)
             }
-            .buttonStyle(.glassProminent)
+            .actionButton(.primary)
             .buttonBorderShape(.capsule)
             .tint(.blue)
-            Button(action: onDismiss) {
-                Image(systemName: "xmark").font(.subheadline.weight(.semibold)).frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("guidance.parking.dismiss"))
+            CloseButton(action: onDismiss)
+                .accessibilityLabel(Text("guidance.parking.dismiss"))
         }
         .padding(.leading, 12)
         .padding(.trailing, 4)

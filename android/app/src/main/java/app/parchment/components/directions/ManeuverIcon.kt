@@ -21,12 +21,20 @@ import app.parchment.lib.directions.MANEUVER_FAINT_OPACITY
 import app.parchment.lib.directions.MANEUVER_ICON_SIZE
 import app.parchment.lib.directions.MANEUVER_ICON_STROKE
 import app.parchment.lib.directions.ManeuverKind
-import app.parchment.lib.directions.maneuverIcon
+import app.parchment.lib.directions.ROUNDABOUT_CENTER_X
+import app.parchment.lib.directions.ROUNDABOUT_CENTER_Y
+import app.parchment.lib.guidance.ManeuverLook
+import androidx.compose.ui.text.font.FontWeight
 
 /** The web's `ManeuverIcon`: the turn arrow drawn from the shared path data, with a roundabout's exit number inside. */
 @Composable
-fun ManeuverIcon(kind: ManeuverKind, modifier: Modifier = Modifier, exit: Int? = null, tint: Color = LocalContentColor.current) {
-    val glyph = remember(kind) { maneuverIcon(kind) }
+fun ManeuverIcon(kind: ManeuverKind, modifier: Modifier = Modifier, exit: Int? = null, tint: Color = LocalContentColor.current) =
+    ManeuverIcon(ManeuverLook(kind, exit = exit), modifier, tint)
+
+/** A step's icon as driven: a roundabout drawn round to its exit, a U-turn toward the road's middle. */
+@Composable
+fun ManeuverIcon(look: ManeuverLook, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    val glyph = remember(look) { look.glyph }
     val paths = remember(glyph) { PathParser().parsePathString(glyph.d).toPath() to glyph.faint?.let { PathParser().parsePathString(it).toPath() } }
     val measurer = rememberTextMeasurer()
     Canvas(modifier) {
@@ -39,9 +47,9 @@ fun ManeuverIcon(kind: ManeuverKind, modifier: Modifier = Modifier, exit: Int? =
             paths.second?.let { drawPath(it, tint.copy(alpha = tint.alpha * MANEUVER_FAINT_OPACITY), style = stroke) }
             drawPath(paths.first, tint, style = stroke)
         }
-        if (kind == ManeuverKind.Roundabout && exit != null) {
-            val text = measurer.measure(exit.toString(), TextStyle(fontSize = (5 * unit).toSp(), color = tint))
-            drawText(text, topLeft = Offset(12 * unit - text.size.width / 2f, 11.5f * unit - text.size.height * 0.75f))
+        look.ringLabel?.let { label ->
+            val text = measurer.measure(label, TextStyle(fontSize = (5 * unit).toSp(), fontWeight = FontWeight.Bold, color = tint))
+            drawText(text, topLeft = Offset(ROUNDABOUT_CENTER_X * unit - text.size.width / 2f, ROUNDABOUT_CENTER_Y * unit - text.size.height / 2f))
         }
     }
 }

@@ -77,9 +77,7 @@ struct AboutView: View {
             .navigationTitle("about.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
+                CloseItem { dismiss() }
             }
             .navigationDestination(for: Page.self) { page in
                 switch page {
@@ -160,7 +158,7 @@ private struct AboutBackdrop: View {
                                      startPoint: .top, endPoint: .bottom))
                 .accessibilityHidden(true)
         }
-        .background(Color(.systemGroupedBackground))
+        .surfaceBackground()
         .clipped()
         .ignoresSafeArea()
     }
@@ -186,7 +184,7 @@ private struct AboutSocialLinks: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 48)
                 }
-                .buttonStyle(.bordered)
+                .actionButton()
                 .buttonBorderShape(.roundedRectangle(radius: 12))
                 .tint(.primary)
             }

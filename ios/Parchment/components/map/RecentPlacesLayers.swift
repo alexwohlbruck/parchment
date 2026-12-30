@@ -10,14 +10,14 @@ final class RecentPlacesLayers {
     private static let minZoom = 12.0
 
     private weak var style: MLNStyle?
-    private var styleJSON: String?
+    private var look: BasemapPoiLook?
     private var dark = false
     private var entries: [RecentPlaceEntry] = []
     private var badges: Set<String> = []
 
-    func attach(to style: MLNStyle, styleJSON: String?, dark: Bool) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts, dark: Bool) {
         self.style = style
-        self.styleJSON = styleJSON
+        look = styleFacts.poiLook
         self.dark = dark
         badges = []
         if let layer = style.layer(withIdentifier: Self.layerId) { style.removeLayer(layer) }
@@ -63,7 +63,7 @@ final class RecentPlacesLayers {
 
     private func layer(_ source: MLNSource) -> MLNSymbolStyleLayer {
         let layer = SearchResultsLayers.poiLabelLayer(identifier: Self.layerId, source: source,
-                                                      look: BasemapPoiLook.resolve(styleJSON: styleJSON), dark: dark)
+                                                      look: look, dark: dark)
         layer.predicate = nil
         layer.minimumZoomLevel = Float(Self.minZoom)
         layer.iconImageName = NSExpression(forKeyPath: "badge")

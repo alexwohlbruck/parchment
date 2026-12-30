@@ -164,3 +164,32 @@ describe('border welcomes', () => {
     expect(heard(new Announcer(route, null), route)).toEqual([])
   })
 })
+
+test('the short connector from Baldwin names the greenway once and keeps both turns', () => {
+  const geometry = [
+    [-80.836071, 35.206852], [-80.83611, 35.206857], [-80.83616, 35.206863],
+    [-80.836195, 35.20682], [-80.836231, 35.206799], [-80.836299, 35.206784],
+    [-80.836367, 35.206419], [-80.83637, 35.206402],
+  ].map(([lng, lat]) => ({ lng, lat }))
+  const route = buildNavRoute([{
+    mode: 'cycling', geometry,
+    instructions: [
+      { type: 'start', text: '', coordinate: geometry[0], distance: 8.223, duration: 2.467 },
+      { type: 'turn', modifier: 'left', text: '', coordinate: geometry[2], distance: 16.203, duration: 4.861, streetName: 'South Kings Drive', streetNameSource: 'geometry' },
+      { type: 'turn', modifier: 'left', text: '', coordinate: geometry[5], distance: 43.023, duration: 8.604, streetName: 'Little Sugar Creek Greenway' },
+      { type: 'destination', text: '', coordinate: geometry[7], distance: 0, duration: 0 },
+    ],
+    edgeSegments: [
+      { startDistance: 0, endDistance: 3.6, roadClass: 'footway', crossing: 'uncontrolled', crossingName: 'Baldwin Avenue' },
+      { startDistance: 3.6, endDistance: 24.426, roadClass: 'footway', streetName: 'South Kings Drive', streetNameSource: 'geometry' },
+      { startDistance: 24.426, endDistance: 67.45, roadClass: 'cycleway' },
+    ],
+  }])
+  const prompt: Announcement = { kind: 'maneuver', phase: 'now', step: route.steps[1], distance: 8, then: route.steps[2] }
+  for (const premium of [true, false]) {
+    expect(speechFor(prompt, source(route), premium, false, t)).toBe('Turn left, then left again onto Little Sugar Creek Greenway')
+    expect(speechFor(prompt, source(route), premium, false, tEs)).toContain('de nuevo a la izquierda')
+  }
+  route.edges[1].crossing = 'traffic_signals'
+  expect(speechFor(prompt, source(route), false, false, t)).toContain('South Kings Drive')
+})

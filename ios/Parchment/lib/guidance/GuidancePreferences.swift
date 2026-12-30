@@ -4,16 +4,6 @@ import ParchmentKit
 // The web's `lib/guidance/guidance-preferences.ts` and the speech half of `lib/preferences/navigation-preferences.ts`.
 // Stored values overlay the defaults key by key, so keys added since the account last saved take their default.
 
-nonisolated enum SoundMode: String, CaseIterable, Equatable, Sendable {
-    case all, alerts, silent
-
-    /// The mode the sound button moves to next.
-    var next: SoundMode {
-        let all = Self.allCases
-        return all[(all.firstIndex(of: self)! + 1) % all.count]
-    }
-}
-
 nonisolated enum SpeedDisplay: String, CaseIterable, Equatable, Sendable {
     case both, limit, speedometer, none
 }
@@ -27,6 +17,10 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     var speedDisplay = SpeedDisplay.both
     var adaptiveSpeech = true
     var vehicle = VehicleIndicators.defaultPreferences
+    /// The Apple Watch taps the wrist at turns (31c).
+    var watchHaptics = true
+    /// The Apple Watch reminds the user when Leave by says to go (31d).
+    var watchLeaveBy = false
     /// Stored keys this port doesn't read yet, kept so saving doesn't drop them.
     var unread: [String: JSONValue] = [:]
 
@@ -35,13 +29,16 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     static func merge(_ stored: JSONValue?) -> GuidancePreferences {
         var prefs = GuidancePreferences()
         guard let root = stored?.objectValue else { return prefs }
-        let known: Set<String> = ["cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "vehicle"]
+        let known: Set<String> = ["cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "vehicle",
+                                  "watchHaptics", "watchLeaveBy"]
         if let mode = root["cameraMode"]?.stringValue.flatMap(CameraMode.init(rawValue:)) { prefs.cameraMode = mode }
         if let mode = root["bearingMode"]?.stringValue.flatMap(BearingMode.init(rawValue:)) { prefs.bearingMode = mode }
         if let sound = root["sound"]?.objectValue { prefs.sound = canonicalSound(sound) }
         if let value = root["autoSwitchDocks"]?.boolValue { prefs.autoSwitchDocks = value }
         if let display = root["speedDisplay"]?.stringValue.flatMap(SpeedDisplay.init(rawValue:)) { prefs.speedDisplay = display }
         if let value = root["adaptiveSpeech"]?.boolValue { prefs.adaptiveSpeech = value }
+        if let value = root["watchHaptics"]?.boolValue { prefs.watchHaptics = value }
+        if let value = root["watchLeaveBy"]?.boolValue { prefs.watchLeaveBy = value }
         for (key, value) in root["vehicle"]?.objectValue ?? [:] {
             guard let mode = PuckMode(rawValue: key), let stored = value.objectValue else { continue }
             let indicator = stored["indicator"]?.stringValue.flatMap(VehicleIndicator.init(rawValue:))
@@ -68,6 +65,8 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
             "autoSwitchDocks": .bool(autoSwitchDocks),
             "speedDisplay": .string(speedDisplay.rawValue),
             "adaptiveSpeech": .bool(adaptiveSpeech),
+            "watchHaptics": .bool(watchHaptics),
+            "watchLeaveBy": .bool(watchLeaveBy),
             "vehicle": .object(Dictionary(uniqueKeysWithValues: vehicle.map {
                 ($0.key.rawValue, JSONValue.object(["indicator": .string($0.value.indicator.rawValue), "color": .string($0.value.color)]))
             })),
@@ -89,26 +88,21 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     }
 }
 
-nonisolated struct SpeechPreferences: Equatable, Sendable {
-    var rate = 1.0
-    /// Voice id per locale; absent or empty picks automatically.
-    var voices: [String: String] = [:]
-
-    static let defaults = SpeechPreferences()
-
-    static func merge(_ stored: JSONValue?) -> SpeechPreferences {
-        var prefs = SpeechPreferences()
-        guard let root = stored?.objectValue else { return prefs }
-        if let rate = root["rate"]?.numberValue { prefs.rate = rate }
-        if let voices = root["voices"]?.objectValue { prefs.voices = voices.compactMapValues(\.stringValue) }
-        return prefs
-    }
-
-    var json: JSONValue {
-        .object(["rate": .number(rate), "voices": .object(voices.mapValues { .string($0) })])
-    }
-
-    func voice(for locale: String) -> String? {
-        voices[locale]?.nilIfEmpty
+nonisolated extension SpeechDelivery {
+    /// What to say for an announcement due now, or nil when the sound mode for `travelMode` keeps it quiet.
+    static func utterance(
+        _ announcement: Announcement,
+        text: String,
+        travelMode: String,
+        steps: [NavStep],
+        s: Double,
+        speed: Double,
+        preferences: GuidancePreferences,
+        speech: SpeechPreferences
+    ) -> Utterance? {
+        guard isSpoken(preferences.soundMode(for: travelMode), announcement) else { return nil }
+        let available = windowSec(announcement, steps: steps, s: s, speed: speed, adaptive: preferences.adaptiveSpeech)
+        let (rate, maxAgeSec) = delivery(text, baseRate: speech.rate, availableSec: available)
+        return Utterance(text: text, rate: rate, maxAgeSec: maxAgeSec, urgent: isUrgent(announcement), isAlert: announcement.isAlert)
     }
 }

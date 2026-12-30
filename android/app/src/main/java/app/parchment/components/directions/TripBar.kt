@@ -100,8 +100,9 @@ fun TripBar(
         }
         rides.forEach { seg ->
             RideBadge(scale(seg.startTime.toEpochMilli()), scale(rideEnd(seg)), marker?.value?.toDouble()) {
-                if (seg.mode == "transit" && !seg.lineName.isNullOrEmpty()) {
-                    RouteBullet(seg.lineName, seg.lineColor, seg.lineTextColor, shape = seg.lineShape)
+                val line = seg.lineName
+                if (seg.mode == "transit" && !line.isNullOrEmpty()) {
+                    RouteBullet(line, seg.lineColor, seg.lineTextColor, shape = seg.lineShape)
                 } else {
                     LucideIcon(getSegmentIcon(seg.mode, seg.routeType), 14.dp, tint = cssColor(getTravelModeColor(seg.mode)))
                 }

@@ -1,6 +1,7 @@
 package app.parchment.components.map.markers
 
 import android.graphics.Bitmap
+import android.util.DisplayMetrics
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
@@ -11,6 +12,7 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
+import kotlin.math.roundToInt
 
 // The web's UserLocationMarker.vue drawn as map images: the navigation disc and arrow, its fallback dot, the blue
 // dot and its compass beam. Sizes are the web's CSS pixels as dp.
@@ -21,8 +23,10 @@ private const val NAV_PAD = 8f
 private const val SHADOW = 0x4D000000
 private const val ESTIMATED_SHADOW = 0x33000000
 
+/** Stamped with [density], which the map reads as the image's pixel ratio; a head unit's differs from the phone's. */
 private fun bitmap(sizeDp: Float, density: Float, heightDp: Float = sizeDp) =
     Bitmap.createBitmap((sizeDp * density).toInt().coerceAtLeast(1), (heightDp * density).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        .apply { this.density = (density * DisplayMetrics.DENSITY_DEFAULT).roundToInt() }
 
 /** A colour with its saturation scaled as CSS `saturate()` does. */
 private fun saturate(color: Int, amount: Float): Int {

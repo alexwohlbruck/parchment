@@ -22,7 +22,7 @@ struct OfferCard: View {
             Button(action: onAccept) {
                 Text("guidance.alternatives.switch").font(.headline).padding(.horizontal, 6).frame(minHeight: 36)
             }
-            .buttonStyle(.glassProminent)
+            .actionButton(.primary)
             .buttonBorderShape(.capsule)
             .tint(.green)
             CountdownCloseButton(countdown: countdown, action: onDismiss)

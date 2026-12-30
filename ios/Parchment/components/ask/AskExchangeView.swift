@@ -29,7 +29,7 @@ struct AskExchangeView: View {
                     Text(verbatim: exchange.error ?? "")
                 } actions: {
                     Button("ask.retry") { actions.retry(exchange) }
-                        .buttonStyle(.bordered)
+                        .actionButton()
                         .controlSize(.small)
                 }
                 .padding(.vertical, -12)
@@ -37,6 +37,14 @@ struct AskExchangeView: View {
             if !exchange.text.isEmpty {
                 AskAnswerText(text: exchange.text, names: exchange.places.map { $0.place.name?.value ?? $0.place.placeType?.value ?? "" },
                               reveals: exchange.status == .running)
+                if exchange.status == .done {
+                    HStack {
+                        Spacer()
+                        ContentActionsMenu(target: .askAnswer(id: "ask-\(exchange.id.uuidString)", text: exchange.text,
+                                                              question: exchange.question),
+                                           reportTitle: String(localized: "moderation.reportAnswer"))
+                    }
+                }
             }
             if let trip = exchange.trip, let plan = exchange.plan { AskTripCard(trip: trip, plan: plan) }
             if let route = exchange.route { AskRouteCard(saved: route) }
@@ -51,7 +59,7 @@ struct AskExchangeView: View {
                         PlaceRow(place: draft.place).disabled(true).padding(.horizontal, 12).padding(.vertical, 8)
                     }
                 }
-                .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+                .insetCard(cornerRadius: 16)
             }
             if !exchange.places.isEmpty {
                 AskPlaceCards(citations: exchange.places, browsing: $browsing)
@@ -119,7 +127,7 @@ struct AskExchangeView: View {
                             } label: {
                                 Label(WebLink.siteName(source.url), systemImage: "globe")
                             }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                             .buttonBorderShape(.capsule)
                             .controlSize(.small)
                             .disabled(url == nil)

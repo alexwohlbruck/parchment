@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 @testable import Parchment
 @testable import ParchmentKit
 import Testing
@@ -102,7 +103,9 @@ struct KeyRotationTests {
                                          encryptedData: sealed.ciphertext, nonce: sealed.nonce)
         var garbled = incoming
         garbled.id = "i2"
-        garbled.encryptedData = sealed.ciphertext.replacingOccurrences(of: "A", with: "B")
+        var corrupted = try #require(Data(base64Encoded: sealed.ciphertext))
+        corrupted[0] ^= 0xFF
+        garbled.encryptedData = corrupted.base64EncodedString()
         let rows = KeyRotation.incomingShares([incoming, garbled], oldPrivateKey: keys(oldSeed).encryptionPrivateKey,
                                               newPrivateKey: keys(newSeed).encryptionPrivateKey,
                                               senderKeys: ["bob@here": keys(friendSeed).encryptionPublicKey])

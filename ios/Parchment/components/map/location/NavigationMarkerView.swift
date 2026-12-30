@@ -10,6 +10,7 @@ struct NavigationMarkerPose: Equatable {
     var color: String
     var estimated: Bool
     var lift: Double = 0
+    var routeMeasure: Double?
 }
 
 nonisolated final class NavigationMarkerAnnotation: MLNPointAnnotation {}

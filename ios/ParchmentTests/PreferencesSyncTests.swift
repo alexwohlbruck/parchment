@@ -77,7 +77,7 @@ struct PreferencesSyncTests {
         #expect(theme.accentColor == .teal && theme.colorScheme == .dark)
         #expect(map.basemap == .satellite && map.mapStyle == "cupertino" && !map.roadLabels && map.gridSnapMode == .all)
         #expect(map.projection == .globe)
-        #expect(app.homeSheetStart == .library && app.unitSystem == .imperial)
+        #expect(app.homeSheetStart == .library && app.unitSystem == .imperial && app.floorNumbering == .oneBased)
         #expect(appearances.chosen == ["default:group:cycling": "comfort"])
         #expect(saved.bodies.isEmpty)
     }

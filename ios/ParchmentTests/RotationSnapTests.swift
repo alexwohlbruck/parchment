@@ -1,5 +1,6 @@
 @testable import Parchment
 @testable import ParchmentKit
+import CoreGraphics
 import Testing
 
 struct RotationSnapTests {
@@ -70,5 +71,14 @@ struct RotationSnapTests {
         #expect(MapCamera.settledBearing(359.8) == 0)
         #expect(MapCamera.settledBearing(12) == 12)
         #expect(MapCamera.settledPitch(0.2) == 0)
+    }
+
+    @Test func dragsWestOfNorthReachTheEngineAsPositiveHeadings() {
+        let westward = PointerDrag.orientation(.rotate, from: (0, 0), translation: CGPoint(x: -20, y: 0))
+        #expect(MapCamera.engineHeading(westward.bearing) == 350)
+        #expect(MapCamera.engineHeading(-370) == 350)
+        #expect(MapCamera.engineHeading(370) == 10)
+        #expect(MapCamera.engineHeading(360) == 0)
+        #expect(MapCamera.engineHeading(42) == 42)
     }
 }

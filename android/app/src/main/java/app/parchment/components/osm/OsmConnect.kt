@@ -1,20 +1,20 @@
 package app.parchment.components.osm
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -98,5 +98,5 @@ fun OsmConnectButton(prominent: Boolean, modifier: Modifier = Modifier) {
     val label: @Composable () -> Unit = {
         if (opening) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(t("quickEdit.connectAction"))
     }
-    if (prominent) Button(connect, modifier, enabled = !opening) { label() } else OutlinedButton(connect, modifier, enabled = !opening) { label() }
+    if (prominent) Button(connect, modifier, enabled = !opening) { label() } else FilledTonalButton(connect, modifier, enabled = !opening) { label() }
 }

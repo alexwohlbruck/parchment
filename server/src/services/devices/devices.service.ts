@@ -6,6 +6,9 @@ import { encryptedLocations } from '../../schema/location.schema'
 import { isNonceNewer } from '../../lib/location/location-nonce'
 import { closeSessions } from '../realtime/registry.service'
 import { emit } from '../realtime/emit'
+import { pushTokens } from '../../schema/push-tokens.schema'
+import { sendWithTokens } from '../push/push.service'
+import { logger } from '../../lib/logger'
 import type {
   Device,
   DeviceFormFactor,
@@ -128,7 +131,7 @@ export async function registerDevice(
   // The partial unique index settles a race between two first devices.
   const claimed = await db
     .insert(devices)
-    .values({ ...values, isPrimary: !(await primaryDevice(userId)) })
+    .values({ ...values, isPrimary: input.formFactor !== 'watch' && !(await primaryDevice(userId)) })
     .onConflictDoNothing()
     .returning()
   const row =
@@ -147,9 +150,13 @@ export async function registerDevice(
  * are dropped without `location:cleared`, so markers stay put until the new
  * primary's first update, which a fresh replay nonce clock can't refuse.
  */
-export async function makePrimary(userId: string, sessionId: string): Promise<DeviceRow | null> {
+export async function makePrimary(
+  userId: string,
+  sessionId: string,
+): Promise<DeviceRow | 'watch' | null> {
   const device = await deviceForSession(sessionId)
   if (!device || device.userId !== userId) return null
+  if (device.formFactor === 'watch') return 'watch'
   if (device.isPrimary) return device
 
   const { previous, current } = await db.transaction(async (tx) => {
@@ -176,11 +183,13 @@ export async function makePrimary(userId: string, sessionId: string): Promise<De
 export async function removeDevice(userId: string, deviceId: string): Promise<boolean> {
   const device = await getDevice(userId, deviceId)
   if (!device) return false
+  const revoked = await watchesToTell([device])
   await db
     .delete(sessions)
     .where(and(eq(sessions.id, device.sessionId), eq(sessions.userId, userId)))
   closeSessions([device.sessionId])
   emitRemoved([device])
+  tellRevoked(revoked)
   return true
 }
 
@@ -197,27 +206,50 @@ export async function removeCurrentDevice(userId: string, sessionId: string): Pr
 /** Call before deleting sessions so their devices' removal reaches the user's other sessions. */
 export async function forgetSessionDevices(sessionIds: string[]): Promise<void> {
   if (sessionIds.length === 0) return
-  const removed = await db
-    .delete(devices)
-    .where(inArray(devices.sessionId, sessionIds))
-    .returning()
+  const where = inArray(devices.sessionId, sessionIds)
+  const revoked = await watchesToTell(await db.select().from(devices).where(where))
+  const removed = await db.delete(devices).where(where).returning()
   emitRemoved(removed)
+  tellRevoked(revoked)
 }
 
 /** As `forgetSessionDevices`, for every session of the user but one. */
 export async function forgetUserDevices(userId: string, exceptSessionId?: string): Promise<void> {
-  const removed = await db
-    .delete(devices)
-    .where(
-      exceptSessionId
-        ? and(eq(devices.userId, userId), ne(devices.sessionId, exceptSessionId))
-        : eq(devices.userId, userId),
-    )
-    .returning()
+  const where = exceptSessionId
+    ? and(eq(devices.userId, userId), ne(devices.sessionId, exceptSessionId))
+    : eq(devices.userId, userId)
+  const revoked = await watchesToTell(await db.select().from(devices).where(where))
+  const removed = await db.delete(devices).where(where).returning()
   emitRemoved(removed)
+  tellRevoked(revoked)
 }
 
-export type ReportResult = 'stored' | 'replayed' | 'no-device'
+type RevokedWatch = { device: DeviceRow; tokens: (typeof pushTokens.$inferSelect)[] }
+
+/** A watch's push tokens, read before its row (and with it the tokens) is deleted. */
+async function watchesToTell(rows: DeviceRow[]): Promise<RevokedWatch[]> {
+  const watches = rows.filter((row) => row.formFactor === 'watch')
+  if (watches.length === 0) return []
+  const tokens = await db
+    .select()
+    .from(pushTokens)
+    .where(inArray(pushTokens.deviceId, watches.map((w) => w.id)))
+  return watches.map((device) => ({
+    device,
+    tokens: tokens.filter((t) => t.userId === device.userId && t.deviceId === device.id),
+  }))
+}
+
+/** A silent `sessionRevoked` push, so a closed watch app wipes itself at once. */
+function tellRevoked(watches: RevokedWatch[]) {
+  for (const { device, tokens } of watches) {
+    void sendWithTokens(device, tokens, { type: 'sessionRevoked' }).catch((err) =>
+      logger.warn({ err: (err as Error).message }, 'sessionRevoked push failed'),
+    )
+  }
+}
+
+export type ReportResult = 'stored' | 'replayed' | 'no-device' | 'watch'
 
 export async function reportLocation(
   userId: string,
@@ -227,6 +259,7 @@ export async function reportLocation(
 ): Promise<ReportResult> {
   const device = await deviceForSession(sessionId)
   if (!device || device.userId !== userId) return 'no-device'
+  if (device.formFactor === 'watch') return 'watch'
   if (device.locationNonce && !isNonceNewer(nonce, device.locationNonce)) return 'replayed'
 
   const now = new Date()

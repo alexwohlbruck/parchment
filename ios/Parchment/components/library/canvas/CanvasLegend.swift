@@ -1,17 +1,19 @@
 import ParchmentKit
 import SwiftUI
 
-/// `CanvasLegend.vue`: a glass card at the map's top leading corner while the editor shows a layer coloured or sized
-/// by its data, folding to a chip it remembers. It starts folded on a phone.
+/// `CanvasLegend.vue`: a glass card at the map's top leading corner for every data layer that shows, folding to a chip
+/// it remembers. It starts folded at compact width.
 struct CanvasLegend: View {
-    @AppStorage("parchment-canvas-legend-collapsed") private var folded = true
+    @AppStorage("parchment-canvas-legend-collapsed") private var storedFold: Bool?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var folded: Bool { storedFold ?? (sizeClass == .compact) }
     private let map = CanvasMapStore.shared
 
     var body: some View {
-        let layers = ((map.editor ?? map.publicCanvas).map { DataLegend.visibleDataLayers($0.body) } ?? []).filter(DataLegend.explains)
+        let layers = ((map.editor ?? map.publicCanvas).map { DataLegend.visibleDataLayers($0.body) } ?? [])
         if !layers.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Button { withAnimation(.snappy) { folded.toggle() } } label: {
+                Button { withAnimation(.snappy) { storedFold = !folded } } label: {
                     HStack(spacing: 6) {
                         Text("canvases.legend.title").font(.footnote.weight(.semibold))
                         Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).rotationEffect(.degrees(folded ? -90 : 0))
@@ -29,7 +31,8 @@ struct CanvasLegend: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .frame(maxWidth: 220, alignment: .leading)
-            .glassEffect(.regular, in: .rect(cornerRadius: 16))
+            .fixedSize(horizontal: true, vertical: false)
+            .glassEffect(.regular, in: .rect(cornerRadius: folded ? 22 : 16))
         }
     }
 

@@ -93,7 +93,7 @@ const headerBullet = computed(() => {
   const r = route.value
   const first = displayStops.value[0]
   if (!r || !first) return null
-  return bulletFor(r.routeId, first.lat, first.lng, r.routeType, r.routeShortName || r.routeLongName)
+  return bulletFor(r.routeId, first.lat, first.lng, r.routeType, [r.routeShortName, r.routeLongName])
 })
 
 const runningAt = computed(() => store.runningAtStops)

@@ -52,6 +52,7 @@ import app.parchment.views.settings.pages.NavigationPage
 import app.parchment.views.settings.pages.PasskeysPage
 import app.parchment.views.settings.pages.PermissionDetail
 import app.parchment.views.settings.pages.PermissionsPage
+import app.parchment.views.settings.pages.ReportsPage
 import app.parchment.views.settings.pages.RoleDetail
 import app.parchment.views.settings.pages.RolesPage
 import app.parchment.views.settings.pages.SessionsPage
@@ -110,6 +111,7 @@ fun RouteContent(route: Route) {
         is Route.Connections -> ConnectionsPage(route, navigator::navigate, back)
         is Route.Integrations -> IntegrationCatalog(IntegrationScope.USER, navigator::navigate, back, route.capability, route.focus)
         Route.SystemIntegrations -> IntegrationCatalog(IntegrationScope.SYSTEM, navigator::navigate, back)
+        Route.Reports -> ReportsPage(back)
         Route.Developer -> DeveloperPage(back)
         is Route.Note -> NoteDetail(route)
         is Route.NoteCreate -> CreateNote(route)

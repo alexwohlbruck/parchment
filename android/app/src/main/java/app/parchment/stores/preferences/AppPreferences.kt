@@ -17,6 +17,7 @@ import app.parchment.services.preferences.PreferencesService
 import app.parchment.stores.AppStore
 import app.parchment.stores.AuthStore
 import app.parchment.stores.ColorSchemePreference
+import app.parchment.lib.place.FloorNumbering
 import app.parchment.stores.HomeSheetStart
 import app.parchment.stores.LayerAppearanceStore
 import app.parchment.stores.MapSettings
@@ -60,7 +61,10 @@ private val THEME_FIELDS: Validators = mapOf(
     "colorScheme" to oneOf(ColorSchemePreference.entries.map { it.id }),
 )
 
-private val GENERAL_FIELDS: Validators = mapOf("homeSheetStart" to oneOf(HomeSheetStart.entries.map { it.id }))
+private val GENERAL_FIELDS: Validators = mapOf(
+    "homeSheetStart" to oneOf(HomeSheetStart.entries.map { it.id }),
+    "floorNumbering" to oneOf(FloorNumbering.entries.map { it.id }),
+)
 
 private val UNIT_SYSTEMS = UnitSystem.entries.map { it.id }
 
@@ -112,7 +116,7 @@ class AppPreferences(
         sections = listOf(
             SyncedSection(THEME, ::readTheme, ::applyTheme),
             SyncedSection(MAP, { syncedMap(mapValidators, map.settings.value) }, ::applyMap),
-            SyncedSection(GENERAL, { JsonObject(mapOf("homeSheetStart" to JsonPrimitive(app.homeSheetStart.value.id))) }, ::applyGeneral),
+            SyncedSection(GENERAL, ::readGeneral, ::applyGeneral),
             SyncedSection(LAYER_APPEARANCES, { JsonObject(layerAppearances.chosen.value.mapValues { JsonPrimitive(it.value) }) }, ::applyLayerAppearances),
             SyncedSection(SECURITY, { identity.state.value.let { RecoverySecurity(it.wordsSavedFor, it.remindAfter) }.toJson() }, ::applySecurity),
             SyncedSection(UNIT_SYSTEM, { JsonPrimitive(app.unitSystem.value.id) }, ::applyUnitSystem),
@@ -134,6 +138,7 @@ class AppPreferences(
         watch(theme.accent, THEME)
         watch(map.settings, MAP)
         watch(app.homeSheetStart, GENERAL)
+        watch(app.floorNumbering, GENERAL)
         watch(layerAppearances.chosen, LAYER_APPEARANCES)
         watch(app.unitSystem, UNIT_SYSTEM)
         watch(identity.state.map { it.wordsSavedFor to it.remindAfter }.distinctUntilChanged(), SECURITY)
@@ -214,8 +219,14 @@ class AppPreferences(
         map.update { current -> storedJson.decodeFromJsonElement(MapSettings.serializer(), JsonObject(mapJson(current) + valid)) }
     }
 
+    private fun readGeneral() = JsonObject(
+        mapOf("homeSheetStart" to JsonPrimitive(app.homeSheetStart.value.id), "floorNumbering" to JsonPrimitive(app.floorNumbering.value.id)),
+    )
+
     private fun applyGeneral(remote: JsonElement?) {
-        pickValid(GENERAL_FIELDS, remote).string("homeSheetStart")?.let(HomeSheetStart::from)?.let(app::setHomeSheetStart)
+        val valid = pickValid(GENERAL_FIELDS, remote)
+        valid.string("homeSheetStart")?.let(HomeSheetStart::from)?.let(app::setHomeSheetStart)
+        valid.string("floorNumbering")?.let(FloorNumbering::from)?.let(app::setFloorNumbering)
     }
 
     private fun applyLayerAppearances(remote: JsonElement?) {

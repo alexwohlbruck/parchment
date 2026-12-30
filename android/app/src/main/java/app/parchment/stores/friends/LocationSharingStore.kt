@@ -1,5 +1,7 @@
 package app.parchment.stores.friends
 
+import app.parchment.lib.friends.LocationData
+import app.parchment.services.system.lastKnownLocation
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -233,7 +235,10 @@ class LocationSharingStore(
      * Saves a share once location is allowed. Returns false when it wasn't saved. Asking for Always is the caller's
      * next step, after this returns, so it never holds sharing up.
      */
-    suspend fun share(friend: Friendship, duration: ShareDuration): Boolean {
+    suspend fun share(friend: Friendship, duration: ShareDuration): Boolean = share(friend, duration.expiry()?.toEpochMilli())
+
+    /** [expiresAtMs] null shares until turned off. */
+    suspend fun share(friend: Friendship, expiresAtMs: Long?): Boolean {
         readPermission()
         if (_permission.value == SharingPermission.Denied) {
             _locationDenied.value = true
@@ -243,13 +248,13 @@ class LocationSharingStore(
         val session = session ?: return false
         if (fixture != null) {
             fixture = fixture.orEmpty().filterNot { Handle.same(it.friendHandle, friend.friendHandle) } +
-                ShareConfig(friend.friendHandle, true, duration.expiry()?.toEpochMilli()?.let(::isoString))
+                ShareConfig(friend.friendHandle, true, expiresAtMs?.let(::isoString))
             return true
         }
         val key = Handle.canonical(friend.friendHandle)
         _saving.update { it + key }
         try {
-            service.share(session.server, friend.friendHandle, duration.expiry()?.toEpochMilli()?.let(::isoString))
+            service.share(session.server, friend.friendHandle, expiresAtMs?.let(::isoString))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -295,6 +300,18 @@ class LocationSharingStore(
 
     /** After trusting new keys, so the friend gets a fresh position at once. */
     fun broadcastNow() = broadcaster.broadcastNow()
+
+    /**
+     * The latest fix to these friends now, whether or not the broadcaster runs: Share arrival sends even when friends
+     * otherwise see the user only on request.
+     */
+    suspend fun send(handles: List<String>) {
+        val fix = broadcaster.latest ?: lastKnownLocation(context)?.let { LocationData(it.latitude, it.longitude, it.accuracy.toDouble(), timestamp = it.time.toDouble()) }
+            ?: return
+        val chosen = handles.map(Handle::canonical).toSet()
+        val targets = recipients().filter { Handle.canonical(it.handle) in chosen }
+        if (targets.isNotEmpty()) runCatching { broadcaster.sendOnce(fix, targets) }
+    }
 
     /** A boot or a sticky restart: waits for the account, then shares if a cached share is still on. True when it does. */
     suspend fun resumeInBackground(): Boolean {

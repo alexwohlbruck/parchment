@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Parchment
+import ParchmentKit
 
 /// The web's `geo-read.test.ts`.
 struct GeoReadTests {

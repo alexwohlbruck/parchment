@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/facing.ts`: which way the traveller faces. On foot the phone's compass leads; on a bike it
 // leads only while they dawdle; anyone heading against the route shows their course.

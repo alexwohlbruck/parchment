@@ -3,6 +3,7 @@ package app.parchment.wear.views
 import app.parchment.lib.api.ApiException
 import app.parchment.lib.api.NetworkErrorKind
 import app.parchment.lib.api.NetworkException
+import app.parchment.lib.watch.VoiceMode
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchContext
 import app.parchment.lib.watch.WatchDestination
@@ -14,6 +15,7 @@ import app.parchment.wear.lib.directions.RoutePlan
 import app.parchment.wear.lib.directions.TravelMode
 import app.parchment.wear.services.auth.DeviceCode
 import app.parchment.wear.services.auth.DeviceCodeOutcome
+import app.parchment.wear.services.auth.EmailResult
 import app.parchment.wear.services.auth.SessionGrant
 import app.parchment.wear.services.location.Here
 import app.parchment.wear.stores.WatchStore
@@ -92,6 +94,33 @@ class SignInViewModelTest {
         failing.back()
         assertEquals(SignInState.Idle, failing.state.value)
     }
+
+    private fun emailModel(scope: kotlinx.coroutines.CoroutineScope, send: EmailResult, verify: (String) -> EmailResult) =
+        SignInViewModel(scope, { null }, {}, { code }, { DeviceCodeOutcome.Expired }, {}, { send }, { _, entered -> verify(entered) })
+
+    @Test
+    fun anEmailedCodeSignsInAndAWrongOneAsksAgain() = runTest {
+        val tried = mutableListOf<String>()
+        val model = emailModel(this, EmailResult.Ok) { entered -> tried += entered; if (entered == "12345678") EmailResult.Ok else EmailResult.WrongCode }
+        model.emailEntered("  magellan@parchment.test ")
+        advanceUntilIdle()
+        assertEquals(SignInState.EmailCode("magellan@parchment.test"), model.state.value)
+        model.codeEntered("1111 1111")
+        advanceUntilIdle()
+        assertEquals(SignInState.EmailCode("magellan@parchment.test", wrong = true), model.state.value)
+        model.codeEntered("1234 5678")
+        advanceUntilIdle()
+        assertEquals(SignInState.Idle, model.state.value)
+        assertEquals(listOf("11111111", "12345678"), tried)
+    }
+
+    @Test
+    fun anUnknownAddressSaysSo() = runTest {
+        val model = emailModel(this, EmailResult.NoAccount) { EmailResult.Ok }
+        model.emailEntered("nobody@parchment.test")
+        advanceUntilIdle()
+        assertEquals(SignInState.NoAccount, model.state.value)
+    }
 }
 
 class HomeViewModelTest {
@@ -154,7 +183,7 @@ class RouteViewModelTest {
     @Test
     fun plansInTheInitialModeAndReplansOnAnother() = runTest {
         val modes = mutableListOf<TravelMode>()
-        val model = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, mode -> modes += mode; plan }, { _, _ -> null })
+        val model = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, mode -> modes += mode; listOf(plan) }, { _, _ -> null })
         advanceUntilIdle()
         assertEquals(plan, model.ui.value.plan)
         model.select(TravelMode.Transit)
@@ -168,7 +197,7 @@ class RouteViewModelTest {
 
     @Test
     fun noRouteAndNoConnectionAreTold() = runTest {
-        val none = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> null }, { _, _ -> null })
+        val none = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> emptyList() }, { _, _ -> null })
         val offline = RouteViewModel(this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> throw NetworkException(NetworkErrorKind.entries.first()) }, { _, _ -> null })
         advanceUntilIdle()
         assertEquals(RouteError.NoRoute, none.ui.value.error)
@@ -178,20 +207,68 @@ class RouteViewModelTest {
     @Test
     fun startSendsTheDestinationAndModeToThePhone() = runTest {
         var sent: Pair<WatchDestination, String>? = null
-        val model = RouteViewModel(this, place, TravelMode.Biking, { Here(1.0, 2.0) }, { _, _, _, _ -> plan }) { d, m -> sent = d to m; WatchReply(true) }
+        val model = RouteViewModel(this, place, TravelMode.Biking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan) }, { d, m -> sent = d to m; WatchReply(true) })
         advanceUntilIdle()
         assertEquals(StartOutcome.Started, model.start())
         assertEquals(WatchDestination("Home", 40.0, -73.0, "h") to "biking", sent)
     }
 
     @Test
+    fun startGuidesTheChosenRoute() = runTest {
+        val slower = plan.copy(durationSeconds = 1_020.0, via = "Tryon St")
+        var started: RoutePlan? = null
+        val model = RouteViewModel(
+            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan, slower) }, { _, _ -> null },
+            guidesHere = { true }, startHere = { p, _ -> started = p; true },
+        )
+        advanceUntilIdle()
+        model.choose(1)
+        model.choose(5)
+        assertEquals(StartOutcome.Started, model.start())
+        assertEquals(slower, started)
+        model.select(TravelMode.Driving)
+        advanceUntilIdle()
+        assertEquals(0, model.ui.value.selected)
+    }
+
+    @Test
     fun aPhoneThatCantStartOrIsntThereNeedsThePhone() = runTest {
-        val refused = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> plan }) { _, _ -> WatchReply(false, WatchError.needsPhone) }
-        val away = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> plan }) { _, _ -> null }
-        val failed = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> plan }) { _, _ -> WatchReply(false, WatchError.failed) }
+        val refused = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> listOf(plan) }, { _, _ -> WatchReply(false, WatchError.needsPhone) })
+        val away = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> listOf(plan) }, { _, _ -> null })
+        val failed = RouteViewModel(this, place, TravelMode.Walking, { null }, { _, _, _, _ -> listOf(plan) }, { _, _ -> WatchReply(false, WatchError.failed) })
         assertEquals(StartOutcome.NeedsPhone, refused.start())
         assertEquals(StartOutcome.NeedsPhone, away.start())
         assertEquals(StartOutcome.Failed, failed.start())
+    }
+}
+
+class RouteStartHereTest {
+    private val place = WatchPlace("h", "Home", 40.0, -73.0, kind = "home")
+    private val plan = RoutePlan(840.0, null, null, emptyList(), null, emptyList())
+
+    @Test
+    fun startGuidesOnTheWatchWhenItShouldAndNeverAsksThePhone() = runTest {
+        var started: Pair<RoutePlan, String>? = null
+        var asked = false
+        val model = RouteViewModel(
+            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan) }, { _, _ -> asked = true; null },
+            guidesHere = { it == "walking" },
+            startHere = { p, name -> started = p to name; true },
+        )
+        advanceUntilIdle()
+        assertEquals(StartOutcome.Started, model.start())
+        assertEquals(plan to "Home", started)
+        assertFalse(asked)
+    }
+
+    @Test
+    fun startOnTheWatchWaitsForPreciseLocation() = runTest {
+        val model = RouteViewModel(
+            this, place, TravelMode.Walking, { Here(1.0, 2.0) }, { _, _, _, _ -> listOf(plan) }, { _, _ -> null },
+            guidesHere = { true }, startHere = { _, _ -> true }, preciseLocation = { false },
+        )
+        advanceUntilIdle()
+        assertEquals(StartOutcome.NeedsLocation, model.start())
     }
 }
 
@@ -210,10 +287,29 @@ class GuidanceViewModelTest {
     @Test
     fun muteAndEndSendThePhonesOwnCommands() = runTest {
         val sent = mutableListOf<WatchCommand>()
-        val model = GuidanceViewModel(this) { sent += it; WatchReply(true) }
+        val model = GuidanceViewModel(this, { sent += it; WatchReply(true) })
         model.setMuted(true)
         model.end()
         advanceUntilIdle()
         assertEquals(listOf(WatchCommand.SetMuted(true), WatchCommand.EndGuidance), sent)
+    }
+
+    @Test
+    fun whileTheWatchGuidesMuteAndEndStayOnTheWatch() = runTest {
+        val sent = mutableListOf<WatchCommand>()
+        val calls = mutableListOf<String>()
+        val local = object : GuidanceViewModel.LocalControls {
+            override val active = true
+            override fun toggleMute() { calls += "mute" }
+            override fun end() { calls += "end" }
+            override fun setVoice(voice: VoiceMode) { calls += voice.name }
+        }
+        val model = GuidanceViewModel(this, { sent += it; WatchReply(true) }, local)
+        model.setMuted(true)
+        model.setVoice(VoiceMode.all)
+        model.end()
+        advanceUntilIdle()
+        assertEquals(listOf("mute", "all", "end"), calls)
+        assertTrue(sent.isEmpty())
     }
 }

@@ -2,7 +2,7 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 import { db } from '../../db'
 import { lucia } from '../../lucia'
 import { sessions } from '../../schema/sessions.schema'
-import { companionUserAgent, type CompanionDevice } from '../../lib/auth/companion-device'
+import { companionDevice, companionUserAgent, type CompanionDevice } from '../../lib/auth/companion-device'
 import { publicSessionId } from '../../lib/auth/public-session-id'
 import { endSessions } from './user-sessions.service'
 
@@ -19,14 +19,15 @@ export interface CompanionSessionGrant {
 
 /**
  * Whether this session may sign a watch in: a full session of the user's own,
- * not itself a watch's. Scoped API and OAuth tokens have no session row.
+ * not itself a watch's (paired or signed in on its own). Scoped API and OAuth
+ * tokens have no session row.
  */
 async function canParent(userId: string, parentSessionId: string): Promise<boolean> {
   const [parent] = await db
-    .select({ userId: sessions.userId, parentSessionId: sessions.parentSessionId })
+    .select({ userId: sessions.userId, parentSessionId: sessions.parentSessionId, userAgent: sessions.userAgent })
     .from(sessions)
     .where(eq(sessions.id, parentSessionId))
-  return parent?.userId === userId && parent.parentSessionId === null
+  return parent?.userId === userId && parent.parentSessionId === null && !companionDevice(parent.userAgent)
 }
 
 /** A session for a paired watch, child of the caller's; replaces any earlier one for the same watch. */

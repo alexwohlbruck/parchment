@@ -36,9 +36,7 @@ struct LayerStoreSheet: View {
                 LayerStoreDetail(templateId: item.templateId, edits: edits)
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.close", systemImage: "xmark") { dismiss() }
-                }
+                CloseItem { dismiss() }
             }
         }
     }
@@ -56,7 +54,7 @@ private struct LayerStoreCard: View {
                 .overlay(alignment: .bottomTrailing) {
                     if item.added {
                         Image(systemName: "checkmark.circle.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(Theme.primary)
-                            .background(Color(.systemBackground), in: .circle).offset(x: 4, y: 4)
+                            .background(Color.knockout, in: .circle).offset(x: 4, y: 4)
                     }
                 }
             Text(verbatim: item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -69,7 +67,7 @@ private struct LayerStoreCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard(cornerRadius: 16)
         .contentShape(.rect(cornerRadius: 16))
     }
 }
@@ -87,7 +85,7 @@ private struct LayerStoreAddButton: View {
         } else {
             Button("layers.store.add", systemImage: "plus") { Task { await edits.add(item) } }
                 .font(.caption.weight(.medium))
-                .buttonStyle(.bordered)
+                .actionButton()
                 .controlSize(.small)
                 .disabled(edits.adding.contains(item.templateId))
         }

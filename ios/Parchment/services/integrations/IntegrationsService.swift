@@ -12,6 +12,7 @@ protocol IntegrationsService: Sendable {
     func delete(_ id: String) async throws
     func dependents(_ id: String) async throws -> [IntegrationDependent]
     func test(_ integrationId: String, config: [String: String]) async throws -> IntegrationTestResult
+    func openRouterModels() async throws -> [LanguageModelOption]
 }
 
 nonisolated struct IntegrationCreate: Encodable, Sendable {
@@ -47,4 +48,6 @@ struct LiveIntegrationsService: IntegrationsService {
     func test(_ integrationId: String, config: [String: String]) async throws -> IntegrationTestResult {
         try await api.post("integrations/test", body: Test(integrationId: integrationId, config: config))
     }
+
+    func openRouterModels() async throws -> [LanguageModelOption] { try await api.get("integrations/openrouter/models") }
 }

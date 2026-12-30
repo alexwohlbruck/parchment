@@ -26,6 +26,7 @@ private struct NewWindowGestures: ViewModifier {
             content
                 .gesture(CommandClick { WindowOpener.open(route) })
                 .onDrag { WindowOpener.itemProvider(for: route) }
+                .accessibilityAction(named: Text("general.openInNewWindow")) { WindowOpener.open(route) }
         } else {
             content
         }
@@ -42,8 +43,9 @@ struct CommandClick: UIGestureRecognizerRepresentable {
         return recognizer
     }
 
+    /// Accessibility activates a view through its gesture too, with no ⌘ held: that must not open a window.
     func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
-        if recognizer.state == .ended { action() }
+        if recognizer.state == .ended, recognizer.modifierFlags.contains(.command) { action() }
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }

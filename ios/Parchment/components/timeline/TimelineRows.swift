@@ -83,21 +83,25 @@ struct TimelineSegmentRow: View {
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [ride?.label ?? title, detail].joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [ride?.label ?? flight?.label ?? title, detail].joined(separator: ", ")))
     }
 
     private var ride: TimelineRide? { TimelineRide(segment) }
 
+    private var flight: TimelineFlight? { TimelineFlight(segment) }
+
+    private var isFlight: Bool { TimelineSegmentMode(segment.mode) == .flight }
+
     private var distance: String { TimelineDays.formatDistance(segment.distance, units: units) }
 
     private var title: String {
-        ride?.stations ?? t("timeline.modes.\(TimelineSegmentMode(segment.mode).rawValue)", ["distance": distance])
+        ride?.stations ?? flight?.stations ?? t("timeline.modes.\(TimelineSegmentMode(segment.mode).rawValue)", ["distance": distance])
     }
 
     private var detail: String {
         guard let start = ISODate.parse(segment.startTime) else { return "" }
         let time = "\(TimelineDays.startLabel(start, dayKey: dayKey)) · \(TimelineFormat.duration(segment.duration))"
-        return ride == nil ? time : "\(time) · \(distance)"
+        return ride == nil && !isFlight ? time : "\(time) · \(distance)"
     }
 }
 

@@ -52,6 +52,7 @@ struct CanvasEditorView: View {
         default:
             stack(editor)
                 .toolbar { toolbar(editor) }
+                .declaresSheetClose()
                 .sheet(item: Binding(get: { editor.exported.map(ExportedFile.init) }, set: { if $0 == nil { editor.exported = nil } })) { file in
                     ActivityView(url: file.url, title: editor.title).presentationDetents([.medium, .large])
                 }
@@ -66,40 +67,44 @@ struct CanvasEditorView: View {
     private func stack(_ editor: CanvasEditorStore) -> some View {
         ScrollViewReader { proxy in
         List {
-            if let inspected = editor.inspected {
-                CanvasFeatureCallout(feature: inspected.feature) { editor.closeCallout() }
-            }
-            Section {
-                HStack {
-                    Text("canvases.stack.title").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    Spacer()
-                    Button { editor.addGroup() } label: { Image(systemName: "folder.badge.plus") }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(Text("canvases.groups.add"))
-                    Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: { Image(systemName: "plus") }
-                        .accessibilityLabel(Text("canvases.add.trigger"))
-                        .padding(.leading, 12)
+            Group {
+                if let inspected = editor.inspected {
+                    CanvasFeatureCallout(feature: inspected.feature) { editor.closeCallout() }
                 }
-                .listRowSeparator(.hidden)
-                .accessibilityAddTraits(.isHeader)
-                if editor.entries.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("canvases.stack.empty")
-                            Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
+                Section {
+                    if editor.entries.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("canvases.stack.empty")
+                                Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: {
+                                Label("canvases.add.trigger", systemImage: "plus")
+                            }
+                            .actionButton()
                         }
-                        Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: {
-                            Label("canvases.add.trigger", systemImage: "plus")
-                        }
-                        .buttonStyle(.bordered)
+                        .padding(.vertical, 6)
+                    } else {
+                        CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
                     }
-                    .padding(.vertical, 6)
-                } else {
-                    CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
+                } header: {
+                    HStack {
+                        Text("canvases.stack.title")
+                        Spacer()
+                        Menu {
+                            Button("canvases.groups.add", systemImage: "folder.badge.plus") { editor.addGroup() }
+                            CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople)
+                        } label: {
+                            Image(systemName: "plus").imageScale(.large).frame(width: 44, height: 44).contentShape(.rect)
+                        }
+                        .accessibilityLabel(Text("canvases.add.trigger"))
+                    }
                 }
             }
+            .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
+        .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
         .onChange(of: editor.freshId) { _, id in
             guard let id else { return }
@@ -127,16 +132,16 @@ struct CanvasEditorView: View {
     @ToolbarContentBuilder
     private func toolbar(_ editor: CanvasEditorStore) -> some ToolbarContent {
         ToolbarItem(placement: .principal) { CanvasEditorHeader(editor: editor) }
-        if let canvas = editor.canvas {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    CanvasEditorMenu(editor: editor, canvas: canvas, actions: actions)
-                } label: {
-                    Label("general.more", systemImage: "ellipsis")
-                }
-            }
+        BarItem(placement: .topBarTrailing) {
+            Button("canvases.toolbar.undoEdit", systemImage: "arrow.uturn.backward") { editor.undo() }
+                .disabled(!editor.canUndo)
+            Button("canvases.toolbar.redoEdit", systemImage: "arrow.uturn.forward") { editor.redo() }
+                .disabled(!editor.canRedo)
         }
-        SheetCloseRoom()
+        if let canvas = editor.canvas {
+            OverflowItems { CanvasEditorMenu(editor: editor, canvas: canvas, actions: actions) }
+        }
+        SheetCloseItem()
     }
 }
 
@@ -185,7 +190,7 @@ private struct CanvasEditorHeader: View {
             .font(.system(size: 9, weight: .semibold))
             .foregroundStyle(color)
             .padding(2)
-            .background(.background, in: .circle)
+            .background(Color.knockout, in: .circle)
             .symbolEffect(.pulse, isActive: editor.status == .saving)
             .accessibilityLabel(Text(label))
             .accessibilityAddTraits(.updatesFrequently)
@@ -260,9 +265,7 @@ private struct CanvasFeatureCallout: View {
             HStack {
                 Text(verbatim: feature.title ?? "").font(.headline).foregroundStyle(.primary).textCase(nil)
                 Spacer()
-                Button(action: close) { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(Text("canvases.inspect.close"))
+                ClearButton(label: "canvases.inspect.close", action: close)
             }
         }
     }

@@ -4,7 +4,8 @@ import ParchmentKit
 import UIKit
 
 /// `device-locations-layer.ts` as annotation views: the user's other devices as disc plates with the device glyph,
-/// with the Friends layer, while the Devices tab is open, or for the device whose page is open.
+/// with the Friends layer, while the Devices tab is open, or for the device whose page is open; never under guidance or a
+/// collection.
 @MainActor
 final class DeviceMarkers {
     private weak var mapView: MLNMapView?
@@ -38,7 +39,8 @@ final class DeviceMarkers {
         let (markers, now) = withObservationTracking {
             let store = DevicesStore.shared
             let showAll = store.listOpen || (LayersStore.shared.isFriendsLayerVisible && FriendsStore.shared.canReadSocial)
-            return (Devices.markers(store.devices, showAll: showAll, openDeviceId: store.openDeviceId), LocationSharingStore.shared.tick)
+            let markers = PersonalMarkers.areHidden ? [] : Devices.markers(store.devices, showAll: showAll, openDeviceId: store.openDeviceId)
+            return (markers, LocationSharingStore.shared.tick)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }

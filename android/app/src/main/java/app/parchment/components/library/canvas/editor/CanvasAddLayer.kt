@@ -57,21 +57,21 @@ private val ADD_GROUPS = listOf(
     "canvases.add.groups.data" to listOf("sources" to "Database", "style" to "PenLine"),
 )
 
-/** The stack's Add a layer button and its menu (`addMenuItems`), in two labelled sections. */
+/** The stack's one Add button: its menu (`addMenuItems`) in two labelled sections, then New group. */
 @Composable
-fun AddLayerButton(choose: (String) -> Unit) {
+fun AddLayerButton(choose: (String) -> Unit, addGroup: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val label = t("canvases.add.trigger")
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = label }) {
             LucideIcon("Plus", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AddLayerMenu(open, { open = false }, choose)
+        AddLayerMenu(open, { open = false }, choose, addGroup)
     }
 }
 
 @Composable
-fun AddLayerMenu(open: Boolean, dismiss: () -> Unit, choose: (String) -> Unit) {
+fun AddLayerMenu(open: Boolean, dismiss: () -> Unit, choose: (String) -> Unit, addGroup: (() -> Unit)? = null) {
     DropdownMenu(expanded = open, onDismissRequest = dismiss) {
         ADD_GROUPS.forEachIndexed { i, (title, options) ->
             if (i > 0) HorizontalDivider()
@@ -83,6 +83,14 @@ fun AddLayerMenu(open: Boolean, dismiss: () -> Unit, choose: (String) -> Unit) {
                     onClick = { dismiss(); choose(option) },
                 )
             }
+        }
+        addGroup?.let { add ->
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(t("canvases.groups.add")) },
+                leadingIcon = { LucideIcon("FolderPlus", 20.dp, tint = LocalContentColor.current) },
+                onClick = { dismiss(); add() },
+            )
         }
     }
 }

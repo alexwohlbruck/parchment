@@ -52,6 +52,7 @@ nonisolated enum OfflineTrips {
         var distance: Double
         var duration: Double
         var instructions: [JSONValue]
+        var structures: [JSONValue]?
     }
 
     /// A street route between two points, or a straight line on foot where no street reaches them.
@@ -75,16 +76,19 @@ nonisolated enum OfflineTrips {
             if let street = m.streetName { row["streetName"] = .string(street) }
             return .object(row)
         }
-        return StreetLeg(points: [from] + inner + [to], distance: distance, duration: distance / StreetRouter.speed(profile), instructions: instructions)
+        return StreetLeg(points: [from] + inner + [to], distance: distance, duration: distance / StreetRouter.speed(profile), instructions: instructions,
+                         structures: graph.pathStructures(path.steps, approach: inner.first.map { meters(from, $0) } ?? 0))
     }
 
     private static func streetSegment(_ leg: StreetLeg, mode: String, start: Double, from: Coordinates, to: Coordinates) -> [String: JSONValue] {
-        ["segmentIndex": .number(0), "legIndex": .number(0), "mode": .string(mode),
+        var result: [String: JSONValue] = ["segmentIndex": .number(0), "legIndex": .number(0), "mode": .string(mode),
          "start": .object(["location": coordinate(from), "type": .string("origin")]),
          "end": .object(["location": coordinate(to), "type": .string("destination")]),
          "startTime": .string(iso(start)), "endTime": .string(iso(start + leg.duration)),
          "duration": .number(leg.duration), "distance": .number(leg.distance),
          "geometry": .array(leg.points.map(coordinate)), "instructions": .array(leg.instructions)]
+        if let structures = leg.structures { result["structures"] = .array(structures) }
+        return result
     }
 
     private static func candidate(_ input: [[String: JSONValue]], requestId: String?, transfers: Int = 0, now: Date) -> [String: JSONValue] {

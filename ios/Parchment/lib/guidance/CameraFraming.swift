@@ -11,6 +11,15 @@ nonisolated enum CameraMode: String, CaseIterable, Equatable, Sendable {
 
     /// The order the camera button steps through.
     static let cycle: [CameraMode] = [.follow3d, .headingUp, .northUp]
+
+    /// The camera button's symbol for this view.
+    var systemImage: String {
+        switch self {
+        case .follow3d: "cube"
+        case .headingUp: "location.north.circle"
+        case .northUp: "location.north.line"
+        }
+    }
 }
 
 nonisolated enum BearingMode: String, CaseIterable, Equatable, Sendable {

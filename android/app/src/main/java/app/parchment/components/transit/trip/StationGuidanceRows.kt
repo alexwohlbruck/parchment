@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.parchment.components.directions.cssColor
+import app.parchment.components.ui.HoverTooltip
 import app.parchment.components.ui.DisclosureContent
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.rememberChevronRotation
@@ -79,20 +80,25 @@ private fun EntranceRow(text: String, exit: Boolean, elevator: Boolean) {
 /** `TransferChip.vue`: the kind of change, then its time and how it's made. */
 @Composable
 private fun TransferChip(transfer: StationTransfer, writer: StationGuidanceWriter) {
+    val t = rememberTranslate()
     val (kind, parts) = writer.transferParts(transfer)
+    val estimated = if (transfer.isEstimate) t("directions.station.estimated") else null
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        Modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-            .clearAndSetSemantics { contentDescription = (listOf(kind) + parts).joinToString(", ") },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        LucideIcon("ArrowLeftRight", 12.dp, tint = muted)
-        Text(kind, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
-        parts.forEach { Text("· $it", style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = muted, maxLines = 1) }
+    val chip = @Composable {
+        Row(
+            Modifier
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+                .clearAndSetSemantics { contentDescription = (listOf(kind) + parts + listOfNotNull(estimated)).joinToString(", ") },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            LucideIcon("ArrowLeftRight", 12.dp, tint = muted)
+            Text(kind, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            parts.forEach { Text("· $it", style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = muted, maxLines = 1) }
+        }
     }
+    if (estimated != null) HoverTooltip(estimated, below = true, content = chip) else chip()
 }
 
 /** `StationWalkSteps.vue`: a walk inside a station, its steps behind a disclosure, else the signs to follow. */

@@ -132,3 +132,52 @@ struct DeckLiftTests {
         #expect(abs(spans[1].start - 100) < 1 && abs(spans[1].end - 200) < 1)
     }
 }
+
+struct GuidancePeekTests {
+    @Test func thePeekHugsTheSummary() {
+        let panels = GuidancePanels()
+        panels.fitPeek(summaryHeight: 60.67)
+        #expect(panels.peek == 86)
+        #expect(panels.detent == .height(86))
+    }
+
+    @Test func aTallerSummaryGrowsThePeek() {
+        let panels = GuidancePanels()
+        panels.fitPeek(summaryHeight: 60)
+        panels.fitPeek(summaryHeight: 110)
+        #expect(panels.peek == 135)
+    }
+
+    @Test func theDashCardHugsTheSameSummary() {
+        let panels = GuidancePanels()
+        panels.fitPeek(summaryHeight: 60.67)
+        #expect(panels.dashPeek == 85)
+    }
+
+    @Test func refittingKeepsAnOpenPanelOpen() {
+        let panels = GuidancePanels()
+        panels.open(.steps)
+        panels.fitPeek(summaryHeight: 110)
+        #expect(panels.detent == .medium)
+        panels.close()
+        #expect(panels.detent == .height(panels.peek))
+    }
+}
+
+struct GuidanceElevationTests {
+    @Test func placesRideHeightsAfterApproach() throws {
+        let first = NavSegmentInput(mode: "walking", geometry: [CorridorFixture.at(0, 0), CorridorFixture.at(0, 100)])
+        var ride = NavSegmentInput(mode: "transit", geometry: [CorridorFixture.at(0, 100), CorridorFixture.at(0, 200)])
+        ride.structures = [.object([
+            "kind": .string("bridge"), "startDistance": .number(10), "endDistance": .number(60),
+            "profile": .array([.array([.number(10), .number(40), .number(5)]), .array([.number(60), .number(45), .number(9)])]),
+        ])]
+        let route = NavRoute([first, ride])
+        let drawing = GuidanceRouteDrawing(route: route, travelledMeters: 0)
+        let bridge = try #require(drawing.structures.first)
+        let start = try #require(bridge["startDistance"]?.numberValue)
+        #expect(abs(start - 110) < 0.2)
+        #expect(bridge["profile"]?.arrayValue?.first == .array([.number(start), .number(40), .number(5)]))
+        #expect(ride.structures.first?["startDistance"] == .number(10))
+    }
+}

@@ -8,6 +8,11 @@ import ParchmentKit
 nonisolated struct VehicleFix: Equatable, Sendable {
     var position: Coordinates
     var atMs: Double
+    /// The stop the feed places it by, with `status`.
+    var stop: String?
+    var status: VehicleStopStatus?
+    /// Placed from its stop and timings rather than measured, as the subway underground.
+    var estimated = false
 }
 
 nonisolated struct VehicleCall: Equatable, Sendable {

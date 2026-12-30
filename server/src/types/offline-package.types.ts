@@ -1,3 +1,5 @@
+import type { RouteStructure } from './unified-routing.types'
+
 /**
  * Per-region packages that let the app search, show departures and plan trips
  * with no connection. Barrelman builds them for a bounding box; the native apps
@@ -186,6 +188,8 @@ export interface StreetsPackage extends PackageHeader {
   names: string[]
   profile?: 'driving'
   restrictions?: number[]
+  /** Measured from each edge's first vertex. Missing means the package predates structure lookup. */
+  structures?: Array<RouteStructure & { edge: number }>
 }
 
 export const STREET_EDGE_STRIDE = 6

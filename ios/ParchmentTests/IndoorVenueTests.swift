@@ -1,5 +1,6 @@
 import Testing
 @testable import Parchment
+import ParchmentKit
 
 struct IndoorVenueTests {
     @Test func listsTheTopFloorFirstNamedByTheSignsWhereItCan() {

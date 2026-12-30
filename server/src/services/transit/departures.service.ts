@@ -13,6 +13,7 @@ import {
   shapeBoard,
 } from '../../lib/transit/departure-board'
 import { logError, logger } from '../../lib/logger'
+import { riderHeadsign } from '../../lib/transit/headsign'
 
 /** How many runs to reach for when the window came back empty. */
 const NEXT_SERVICE_DEPARTURES = 5
@@ -54,6 +55,7 @@ interface BarrelmanStopDepartures {
 /** Barrelman's departure shape → the client's. The stop's timezone rides along
  *  on each run, since the board labels days in the stop's local time. */
 function adaptDeparture(dep: BarrelmanDeparture, timezone: string): TransitDeparture {
+  const headsign = riderHeadsign(dep.headsign, dep.tripDestination, dep.route.longName)
   return {
     departureTime: dep.departureTime,
     arrivalTime: dep.arrivalTime,
@@ -65,8 +67,8 @@ function adaptDeparture(dep: BarrelmanDeparture, timezone: string): TransitDepar
     timezone,
     delay: dep.delay,
     realTime: dep.realTime,
-    headsign: dep.headsign,
-    direction: dep.headsign,
+    headsign,
+    direction: headsign,
     ...(dep.directionLabel && { directionLabel: dep.directionLabel }),
     trip: {
       id: dep.tripId,

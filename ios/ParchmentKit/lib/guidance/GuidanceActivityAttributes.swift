@@ -28,9 +28,11 @@ public nonisolated struct GuidanceActivityAttributes: Codable {
         /// How close the next maneuver is over its step's length, to 5 %.
         public var stepProgress: Double?
         public var transit: TransitState?
+        /// `HandoffKind`'s raw value while a segment gives way to the next: park, unlock a bike, get in the car.
+        public var handoff: String?
 
         public init(status: Status, maneuver: String, roundaboutExit: Int? = nil, distance: String, road: String? = nil, headline: String? = nil, arrival: Date, remaining: String, muted: Bool,
-                    progress: Double? = nil, stepProgress: Double? = nil, transit: TransitState? = nil) {
+                    progress: Double? = nil, stepProgress: Double? = nil, transit: TransitState? = nil, handoff: String? = nil) {
             self.status = status
             self.maneuver = maneuver
             self.roundaboutExit = roundaboutExit
@@ -43,6 +45,7 @@ public nonisolated struct GuidanceActivityAttributes: Codable {
             self.progress = progress
             self.stepProgress = stepProgress
             self.transit = transit
+            self.handoff = handoff
         }
     }
 

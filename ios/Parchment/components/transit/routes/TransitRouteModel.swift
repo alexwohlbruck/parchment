@@ -130,8 +130,7 @@ final class TransitRouteModel {
                 if let selected = selectedVehicle, !vehicles.contains(where: { $0.vehicleId == selected }) { selectedVehicle = nil }
                 if let trip = followedTrip { await loadTripCalls(trip) }
             }
-            let slowdown = ProcessInfo.processInfo.isLowPowerModeEnabled ? 3.0 : 1
-            try? await Task.sleep(for: .seconds(TransitVehiclesService.pollSeconds * slowdown))
+            try? await Task.sleep(for: .seconds(PowerStore.shared.saver.pollInterval(TransitVehiclesService.pollSeconds)))
         }
     }
 

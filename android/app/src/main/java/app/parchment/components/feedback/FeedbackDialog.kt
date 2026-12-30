@@ -1,6 +1,8 @@
 package app.parchment.components.feedback
 
 import androidx.compose.runtime.setValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -31,9 +33,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -41,7 +42,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,9 +146,9 @@ fun FeedbackDialog(onDismiss: () -> Unit) {
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
+        PageScaffold(
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(t("feedback.title")) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.ic_close), contentDescription = t("general.cancel")) }
@@ -201,7 +201,7 @@ fun FeedbackDialog(onDismiss: () -> Unit) {
                             screenshots.forEachIndexed { i, shot -> Thumbnail(shot, t("feedback.screenshotAlt", mapOf("n" to i + 1))) { screenshots = screenshots - shot } }
                         }
                         if (screenshots.size < FeedbackScreenshot.LIMIT) {
-                            OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                            FilledTonalButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                                 Icon(painterResource(R.drawable.ic_add_photo), contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                                 Text(t("feedback.addScreenshot"))
                             }

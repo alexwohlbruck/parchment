@@ -17,7 +17,7 @@ struct RelatedPlacesView: View {
                     .padding(.vertical, 8)
             }
         }
-        .navigationTitle(group?.heading ?? "")
+        .pageBar(title: Text(verbatim: group?.heading ?? ""))
         .toolbarTitleDisplayMode(.inline)
     }
 }

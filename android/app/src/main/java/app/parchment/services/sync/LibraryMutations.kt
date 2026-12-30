@@ -19,6 +19,7 @@ fun registerLibraryMutations(registry: MutationRegistry, bookmarks: BookmarksSto
     registry.register(BookmarksStore.CREATE, handler(bookmarks::replayCreate, bookmarks::rollbackCreate))
     registry.register(BookmarksStore.UPDATE, handler(bookmarks::replayUpdate) { bookmarks.rollbackRestore(it.field("previous")) })
     registry.register(BookmarksStore.REMOVE, handler(bookmarks::replayRemove) { bookmarks.rollbackRestore(it.field("bookmark")) })
+    registry.register(CanvasesStore.CREATE, handler(canvases::replayCreate, canvases::rollbackCreate))
     registry.register(CanvasesStore.UPDATE, handler(canvases::replayUpdate) { canvases.rollbackRestore(it.field("previous")) })
     registry.register(CanvasesStore.DELETE, handler(canvases::replayDelete) { canvases.rollbackRestore(it.field("previous")) })
     registry.register(RoutesStore.CREATE, handler(routes::replayCreate, routes::rollbackCreate))

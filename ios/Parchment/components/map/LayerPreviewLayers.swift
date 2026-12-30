@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// The layer editor's draft on the map (`useLayerPreview`), under the preview ids, below the `route` slot. A draft the
@@ -18,9 +19,9 @@ final class LayerPreviewLayers {
         observe()
     }
 
-    func attach(to style: MLNStyle, styleJSON: String?) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts) {
         self.style = style
-        anchor = SelectedPlaceLayers.slotAnchors(styleJSON)["route"]
+        anchor = styleFacts.slots["route"]
         drawn = nil
         sync()
     }

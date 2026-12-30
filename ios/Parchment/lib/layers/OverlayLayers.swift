@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// One overlay style layer ready for the engine: its configuration with placeholders filled, and its visibility.
 nonisolated struct OverlayLayer: Equatable, Sendable {

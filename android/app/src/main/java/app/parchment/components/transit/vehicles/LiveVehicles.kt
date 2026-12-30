@@ -1,21 +1,17 @@
 package app.parchment.components.transit.vehicles
 
-import android.os.PowerManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.parchment.LocalAppContainer
+import app.parchment.lib.power.pollInterval
 import app.parchment.services.transit.VEHICLE_POLL_MS
 import app.parchment.types.TransitVehiclePosition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-
-/** Battery Saver stands in for the web's power saver at its normal level. */
-private const val POWER_SAVER_FACTOR = 3
 
 /** Every vehicle running [routeIds] on [feedId]; see the overload by feed. */
 @Composable
@@ -30,7 +26,7 @@ fun rememberLiveVehicles(feedId: String?, routeIds: List<String>): State<List<Tr
 fun rememberLiveVehicles(routesByFeed: Map<String, List<String>>): State<List<TransitVehiclePosition>> {
     val service = LocalAppContainer.current.transitVehiclesService
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val power = LocalContext.current.getSystemService(PowerManager::class.java)
+    val power = LocalAppContainer.current.powerStore
     return produceState(emptyList(), routesByFeed) {
         if (routesByFeed.isEmpty()) {
             value = emptyList()
@@ -48,7 +44,7 @@ fun rememberLiveVehicles(routesByFeed: Map<String, List<String>>): State<List<Tr
                     }
                 }
                 value = answers.values.flatten()
-                delay(VEHICLE_POLL_MS * if (power?.isPowerSaveMode == true) POWER_SAVER_FACTOR else 1)
+                delay(pollInterval(VEHICLE_POLL_MS, power.saver.value))
             }
         }
     }

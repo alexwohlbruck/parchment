@@ -6,7 +6,7 @@ import { useOfflineLayerOptions } from './useOfflineLayerOptions'
 
 const { settings, map, mayUse } = vi.hoisted(() => ({
   settings: { engine: '', terrain3d: false },
-  map: { getStyle: vi.fn(), getSource: vi.fn() },
+  map: { getStyle: vi.fn(), getSource: vi.fn(), engine: undefined as { sources: () => object[] } | undefined },
   mayUse: { value: false },
 }))
 vi.mock('@/lib/api', () => ({ api: { defaults: { baseURL: 'https://api.test' } } }))
@@ -33,6 +33,7 @@ const hasRoads = (tiles: string[]) => tiles.some(tile => tile.includes('/osm_roa
 beforeEach(() => {
   settings.engine = MapEngine.MAPLIBRE
   mayUse.value = false
+  map.engine = undefined
   map.getStyle.mockReturnValue(drawn)
 })
 
@@ -55,6 +56,17 @@ describe('useOfflineLayerOptions', () => {
     const tiles = basemapTiles()
     expect(tiles.some(tile => tile.includes('/basemap/'))).toBe(true)
     expect(hasRoads(tiles)).toBe(true)
+  })
+
+  it('asks the running engine for sets of its own that the app does not know', () => {
+    settings.engine = MapEngine.RESSEL
+    mayUse.value = true
+    const hasNew = () => basemapTiles().includes('https://api.test/proxy/barrelman/fountains/{z}/{x}/{y}')
+    map.engine = { sources: () => [{ name: 'fountains', part: 'objects', minZoom: 16, maxZoom: 16 }] }
+    expect(hasNew()).toBe(true)
+    map.engine = { sources: () => { throw new Error('the graphics are away') } }
+    expect(hasNew()).toBe(false)
+    expect(hasRoads(basemapTiles())).toBe(true)
   })
 
   it('keeps an area saved for Ressel complete when edited on MapLibre', () => {

@@ -18,6 +18,11 @@ export interface WikipediaPageData {
     width: number
     height: number
   }
+  thumbnail?: {
+    source: string
+    width: number
+    height: number
+  }
   coordinates?: Array<{
     lat: number
     lon: number
@@ -193,11 +198,11 @@ export class WikipediaAdapter {
     const photos: AttributedValue<PlacePhoto>[] = []
     const timestamp = new Date().toISOString()
 
-    // Add the main page image if available
+    // Originals can run to tens of megabytes; the thumbnail is the photo to show.
     if (pageData.original?.source) {
       photos.push({
         value: {
-          url: pageData.original.source,
+          url: pageData.thumbnail?.source ?? pageData.original.source,
           sourceId: SOURCE.WIKIPEDIA,
           width: pageData.original.width,
           height: pageData.original.height,

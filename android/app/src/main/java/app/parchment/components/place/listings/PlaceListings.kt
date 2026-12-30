@@ -1,5 +1,8 @@
 package app.parchment.components.place.listings
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,7 +54,7 @@ fun PlaceListings(place: Place, metric: Boolean, onSaved: suspend () -> Unit, mo
     }
     if (listings.isEmpty()) return
 
-    OutlinedCard(modifier.fillMaxWidth()) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(
                 t("place.listings.title"),

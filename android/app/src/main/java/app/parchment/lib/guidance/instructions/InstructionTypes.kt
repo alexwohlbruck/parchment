@@ -26,10 +26,11 @@ enum class AnchorKind(val id: String, val salience: Double) {
 }
 
 /** `At`: the maneuver is at it; `After`: it's passed just before; `Past`: an intersection to go through first. */
-enum class AnchorRelation(val id: String, val weight: Double) { At("at", 2.0), After("after", 1.0), Past("past", 0.5) }
+enum class AnchorRelation(val id: String, val weight: Double) { At("at", 2.0), Before("before", 2.0), After("after", 1.0), Past("past", 0.5) }
 
 /** A landmark the traveller sees just before the maneuver; [ordinal] counts lights from the traveller. */
-data class Anchor(val kind: AnchorKind, val relation: AnchorRelation, val s: Double, val ordinal: Int? = null)
+/** [corner]: a light at the corner a walker turns at, said within the turn: "Turn right before the light". */
+data class Anchor(val kind: AnchorKind, val relation: AnchorRelation, val s: Double, val ordinal: Int? = null, val corner: Boolean = false)
 
 sealed interface Action {
     data class Turn(val maneuver: ManeuverKind) : Action

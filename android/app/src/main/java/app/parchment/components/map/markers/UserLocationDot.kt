@@ -22,6 +22,7 @@ import org.maplibre.android.location.CompassEngine
 import org.maplibre.android.location.CompassListener
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.modes.RenderMode
+import org.maplibre.android.maps.Style
 
 // The web's UserLocationMarker.vue in dot mode, through the location component: the primary dot, its accuracy ring
 // pulsing three times, and the compass beam fanned by the compass's accuracy, hidden until there's a heading.
@@ -58,15 +59,13 @@ fun UserLocationDotEffect(state: MapCanvasState) {
         if (!shown) return@LaunchedEffect
         val component = state.map?.locationComponent?.takeIf { it.isLocationComponentActivated } ?: return@LaunchedEffect
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
-        style.addImage(DOT, locationDot(primary, context.resources.displayMetrics.density))
-        style.addImage(NONE, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
-        if (style.getImage(BEAM) == null) style.addImage(BEAM, headingBeamEmpty(context.resources.displayMetrics.density))
+        style.addLocationDotImages(primary, context.resources.displayMetrics.density)
         component.compassEngine = engine
         component.renderMode = RenderMode.COMPASS
         component.setMaxAnimationFps(30)
-        component.applyStyle(dotOptions(context, primary, pulse = true))
+        component.applyStyle(locationDotOptions(context, primary, pulse = true))
         delay(PULSE_MS * PULSES)
-        component.applyStyle(dotOptions(context, primary, pulse = false))
+        component.applyStyle(locationDotOptions(context, primary, pulse = false))
     }
     LaunchedEffect(shown, state.loadedStyle, primary, known, spread) {
         val style = state.loadedStyle?.style?.takeIf { shown } ?: return@LaunchedEffect
@@ -81,7 +80,14 @@ fun UserLocationDotEffect(state: MapCanvasState) {
     }
 }
 
-private fun dotOptions(context: Context, primary: Int, pulse: Boolean) = LocationComponentOptions.builder(context)
+/** The dot's images; the beam stays empty until a heading draws it. */
+fun Style.addLocationDotImages(primary: Int, density: Float) {
+    addImage(DOT, locationDot(primary, density))
+    addImage(NONE, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+    if (getImage(BEAM) == null) addImage(BEAM, headingBeamEmpty(density))
+}
+
+fun locationDotOptions(context: Context, primary: Int, pulse: Boolean) = LocationComponentOptions.builder(context)
     .foregroundName(DOT).foregroundStaleName(DOT).gpsName(DOT)
     .backgroundName(NONE).backgroundStaleName(NONE)
     .bearingName(BEAM)

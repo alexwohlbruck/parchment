@@ -30,9 +30,8 @@ struct DeviceDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(device?.displayName ?? "")
+        .pageBar(title: Text(verbatim: device?.displayName ?? ""))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .removeDeviceConfirmation($removing) { router.replace(with: .lookout) }
         .task(id: id) {
             store.openDeviceId = id
@@ -46,49 +45,53 @@ struct DeviceDetailView: View {
 
     private func content(_ device: DeviceView) -> some View {
         List {
-            Section { hero(device) }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
-            Section {
-                if let battery = device.location?.battery {
-                    LabeledContent("friends.detail.battery") {
-                        BatteryLabel(level: battery, charging: device.location?.batteryCharging == true)
-                    }
-                }
-                LabeledContent("friends.devices.lastReport") {
-                    Text(verbatim: device.locationUpdatedAt.map { TimeAgo.format($0, now: sharing.tick, absoluteAfterDays: .max) }
-                        ?? t("friends.devices.noLocation"))
-                }
-                if let os = device.osVersion {
-                    LabeledContent("friends.devices.system") {
-                        Text(verbatim: "\(device.platform == .ios ? (device.formFactor == .tablet ? "iPadOS" : "iOS") : "Android") \(os)")
-                    }
-                }
-                if let version = device.appVersion {
-                    LabeledContent("friends.devices.appVersion") { Text(verbatim: version) }
-                }
-            }
-            if device.isCurrent, !device.isPrimary {
-                Section {
-                    Button {
-                        Task { await store.makePrimary() }
-                    } label: {
-                        Text(verbatim: DeviceActions.useThisTitle).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(store.isSwitching)
+            Group {
+                Section { hero(device) }
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-            }
-            if !device.isCurrent {
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
                 Section {
-                    Button("friends.devices.remove", role: .destructive) { removing = device }
-                        .frame(maxWidth: .infinity)
+                    if let battery = device.location?.battery {
+                        LabeledContent("friends.detail.battery") {
+                            BatteryLabel(level: battery, charging: device.location?.batteryCharging == true)
+                        }
+                    }
+                    LabeledContent("friends.devices.lastReport") {
+                        Text(verbatim: device.locationUpdatedAt.map { TimeAgo.format($0, now: sharing.tick, absoluteAfterDays: .max) }
+                            ?? t("friends.devices.noLocation"))
+                    }
+                    if let os = device.osVersion {
+                        LabeledContent("friends.devices.system") {
+                            Text(verbatim: "\(device.platform == .ios ? (device.formFactor == .tablet ? "iPadOS" : "iOS") : "Android") \(os)")
+                        }
+                    }
+                    if let version = device.appVersion {
+                        LabeledContent("friends.devices.appVersion") { Text(verbatim: version) }
+                    }
+                }
+                if device.isCurrent, !device.isPrimary {
+                    Section {
+                        Button {
+                            Task { await store.makePrimary() }
+                        } label: {
+                            Text(verbatim: DeviceActions.useThisTitle).frame(maxWidth: .infinity)
+                        }
+                        .actionButton(.primary)
+                        .disabled(store.isSwitching)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                    }
+                }
+                if !device.isCurrent {
+                    Section {
+                        Button("friends.devices.remove", role: .destructive) { removing = device }
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
+            .platterRows()
         }
         .listStyle(.insetGrouped)
+        .groupedList()
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 0, for: .scrollContent)
@@ -114,12 +117,12 @@ struct DeviceDetailView: View {
                 Button { directions(device) } label: {
                     Label("friends.detail.directions", systemImage: "arrow.triangle.turn.up.right.diamond").lineLimit(1).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .actionButton(.primary)
                 .disabled(device.location == nil || device.isCurrent)
                 Button { Task { await store.locate(device.id) } } label: {
                     Text("friends.devices.update").lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
+                .actionButton()
                 .disabled(store.isUpdating(device.id, now: sharing.tick))
             }
             .controlSize(.large)

@@ -1,6 +1,7 @@
 import { integrationManager } from '../integrations'
 import { ESRI_TILE_HOST } from '../integrations/esri/esri-integration'
 import { GOOGLE_3D_TILES } from '../integrations/core/upstream-budget'
+import { envApiKey } from '../integrations/core/env-integrations'
 import { IntegrationId } from '../../types/integration.types'
 import { logError } from '../../lib/logger'
 import { overBudget } from './tile-proxy-response'
@@ -115,12 +116,15 @@ export async function proxyGoogle3dTile(
   query: URLSearchParams,
   ifNoneMatch: string | null,
 ): Promise<Response> {
-  const apiKey = integrationManager
-    .getConfiguredIntegrations()
-    .find((i) => i.integrationId === IntegrationId.GOOGLE_MAPS)?.config?.apiKey
+  const apiKey =
+    integrationManager
+      .getConfiguredIntegrations()
+      .find((i) => i.integrationId === IntegrationId.GOOGLE_MAPS)?.config
+      ?.apiKey ?? envApiKey(IntegrationId.GOOGLE_MAPS)
   if (!apiKey)
     return new Response('google-maps not configured', { status: 501 })
-  const spent = overBudget(GOOGLE_3D_TILES)
+  // 429, not 503: the mesh renderer stops on it until the style reloads, but retries a 503.
+  const spent = overBudget(GOOGLE_3D_TILES, 429)
   if (spent) return spent
 
   query.set('key', apiKey)

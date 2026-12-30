@@ -22,6 +22,12 @@ object LaunchSplash {
     private val releaseNow = Runnable { release() }
     private var held = false
     private var waitingForTiles = false
+    private var afterwards: (() -> Unit)? = null
+
+    /** Runs [action] once the app can be seen: now, or when the splash lets go. */
+    fun whenReleased(action: () -> Unit) {
+        if (held) afterwards = action else action()
+    }
 
     /** Call before `super.onCreate`. A recreated activity shows no splash, so nothing is held then. */
     fun install(activity: ComponentActivity, fresh: Boolean) {
@@ -49,6 +55,8 @@ object LaunchSplash {
         held = false
         main.removeCallbacks(releaseNow)
         LaunchTiming.mark("splash released")
+        afterwards?.let { main.postDelayed(it, EXIT_MS) }
+        afterwards = null
     }
 
     private fun exit(provider: SplashScreenViewProvider) {

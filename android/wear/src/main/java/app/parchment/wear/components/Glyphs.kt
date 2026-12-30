@@ -11,17 +11,21 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.parchment.lib.i18n.MessageFormat
 import app.parchment.wear.lib.directions.TravelMode
+import app.parchment.wear.lib.i18n.translate
 
 /** A frequent's Material icon by its kind; a favourite gets the place pin. */
 fun placeIcon(kind: String?): ImageVector = when (kind) {
     "home" -> Icons.Filled.Home
     "work" -> Icons.Filled.Work
     "school" -> Icons.Filled.School
+    "flag" -> Icons.Filled.Flag
     else -> Icons.Filled.Place
 }
 
@@ -36,11 +40,14 @@ fun modeIcon(mode: TravelMode): ImageVector = when (mode) {
 @Composable
 fun t(@StringRes id: Int, vararg args: Pair<String, Any?>): String = MessageFormat.format(stringResource(id), named = args.toMap())
 
+/** A `one | many` string for [count], which also fills `{count}`. */
+@Composable
+fun plural(@StringRes id: Int, count: Int): String = MessageFormat.format(stringResource(id), named = mapOf("count" to count), count = count)
+
 /** The same, by web key, for keys chosen at runtime (`directions.modes.*`). */
 @Composable
 fun t(key: String, vararg args: Pair<String, Any?>): String {
-    val resources = LocalContext.current.resources
-    @Suppress("DiscouragedApi")
-    val id = resources.getIdentifier(key.replace(".", "__"), "string", LocalContext.current.packageName)
-    return if (id == 0) key else MessageFormat.format(resources.getString(id), named = args.toMap())
+    val context = LocalContext.current
+    val translate = remember(context) { context.translate() }
+    return translate(key, args.associate { (name, value) -> name to value.toString() })
 }

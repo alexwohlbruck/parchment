@@ -67,7 +67,7 @@ struct DeviceOffer: View {
                 } label: {
                     Text(verbatim: DeviceActions.useThisTitle).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .actionButton(.primary)
                 .disabled(store.isSwitching)
             }
             .padding(.vertical, 4)

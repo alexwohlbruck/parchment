@@ -37,7 +37,7 @@ struct DirectionsToolbar: View {
                 .transition(.opacity)
             }
         }
-        .buttonStyle(.bordered)
+        .actionButton()
         .controlSize(.small)
         .tint(.secondary)
         .foregroundStyle(.primary)

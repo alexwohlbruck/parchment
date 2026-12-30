@@ -1,3 +1,4 @@
+import ParchmentKit
 /// The web's `setting-validators.ts`: which stored values this app knows and can use.
 nonisolated enum SettingValidators {
     typealias Validator = @Sendable (JSONValue) -> Bool

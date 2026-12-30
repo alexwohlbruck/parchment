@@ -76,6 +76,18 @@ public nonisolated struct LeavePlan: Codable, Hashable, Sendable {
             var startTime: String?
             var details: Details?
             var instructions: [Instruction]?
+            var geometry: [Coordinates]?
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                mode = try c.decodeIfPresent(String.self, forKey: .mode)
+                startTime = try c.decodeIfPresent(String.self, forKey: .startTime)
+                details = try c.decodeIfPresent(Details.self, forKey: .details)
+                instructions = try c.decodeIfPresent([Instruction].self, forKey: .instructions)
+                geometry = try? c.decodeIfPresent([Coordinates].self, forKey: .geometry)
+            }
+
+            private enum CodingKeys: String, CodingKey { case mode, startTime, details, instructions, geometry }
         }
         struct Instruction: Decodable {
             var type: String

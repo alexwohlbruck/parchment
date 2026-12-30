@@ -9,6 +9,12 @@ final class SheetStore {
 
     /// Each view's peek height, by route, for views whose `SheetMeta` measures it.
     var measuredPeek: [AppRoute: CGFloat] = [:]
+    /// The tallest each page's navigation bar has been; a sheet squeezed below it compresses the bar.
+    private(set) var barHeight: [AppRoute: CGFloat] = [:]
+
+    func noteBar(_ height: CGFloat, for route: AppRoute) {
+        if height > barHeight[route] ?? 0 { barHeight[route] = height }
+    }
 
     /// A view asking the content sheet to move to one of its own heights; `id` lets the same height be asked again.
     struct DetentRequest: Equatable {

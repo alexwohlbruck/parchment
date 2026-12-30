@@ -1,0 +1,29 @@
+#!/bin/sh
+# rclone against the backup bucket's storage, named "store:". Usage: store <rclone args…>
+# Credentials: R2_API_TOKEN (+ optional R2_ACCOUNT_ID), or BACKUP_S3_ENDPOINT,
+# BACKUP_S3_ACCESS_KEY_ID and BACKUP_S3_SECRET_ACCESS_KEY.
+set -eu
+
+cloudflare() {
+  curl -sf --max-time 20 -H "Authorization: Bearer $R2_API_TOKEN" "https://api.cloudflare.com/client/v4$1" | jq -er "$2"
+}
+
+# R2 S3 keys: the access key is the API token's id, the secret is the SHA-256 of its value.
+if [ -z "${BACKUP_S3_ACCESS_KEY_ID:-}" ]; then
+  [ -n "${R2_API_TOKEN:-}" ] || { echo "store: set R2_API_TOKEN or BACKUP_S3_* credentials" >&2; exit 1; }
+  account=${R2_ACCOUNT_ID:-$(cloudflare /accounts '.result[0].id')}
+  BACKUP_S3_ENDPOINT="https://$account.r2.cloudflarestorage.com"
+  BACKUP_S3_ACCESS_KEY_ID=$(cloudflare "/accounts/$account/tokens/verify" '.result.id' ||
+    cloudflare /user/tokens/verify '.result.id')
+  BACKUP_S3_SECRET_ACCESS_KEY=$(printf %s "$R2_API_TOKEN" | sha256sum | cut -d' ' -f1)
+fi
+
+export RCLONE_CONFIG_STORE_TYPE=s3 \
+  RCLONE_CONFIG_STORE_PROVIDER="${BACKUP_S3_PROVIDER:-Cloudflare}" \
+  RCLONE_CONFIG_STORE_ENDPOINT="$BACKUP_S3_ENDPOINT" \
+  RCLONE_CONFIG_STORE_REGION="${BACKUP_S3_REGION:-auto}" \
+  RCLONE_CONFIG_STORE_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID" \
+  RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY" \
+  RCLONE_CONFIG_STORE_NO_CHECK_BUCKET=true
+
+exec rclone "$@"

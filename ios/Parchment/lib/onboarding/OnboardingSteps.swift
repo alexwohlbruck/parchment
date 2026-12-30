@@ -1,19 +1,22 @@
 import Foundation
+import ParchmentKit
 
 /// The onboarding steps and their rules, as `OnboardingDialog.vue` and `ProfileSetupStep.vue` decide them.
 nonisolated enum OnboardingStep: String, CaseIterable, Hashable, Sendable {
     case welcome, profile, theme
     case recoveryKey = "recovery-key"
-    case passkey, openstreetmap
+    case passkey, openstreetmap, integrations
 
     /// Recovery words only while the server has no keys; the passkey offer goes with them, where passkeys work.
-    static func steps(needsKeys: Bool, passkeysOffered: Bool) -> [OnboardingStep] {
+    /// Integrations last, for a subscriber on a server that bills.
+    static func steps(needsKeys: Bool, passkeysOffered: Bool, integrationsOffered: Bool = false) -> [OnboardingStep] {
         var steps: [OnboardingStep] = [.welcome, .profile, .theme]
         if needsKeys {
             steps.append(.recoveryKey)
             if passkeysOffered { steps.append(.passkey) }
         }
         steps.append(.openstreetmap)
+        if integrationsOffered { steps.append(.integrations) }
         return steps
     }
 
@@ -46,6 +49,23 @@ nonisolated enum OnboardingStep: String, CaseIterable, Hashable, Sendable {
         case .welcome where !isLast: .start
         default: isLast ? .finish : .next
         }
+    }
+}
+
+/// `IntegrationsSetupStep.vue`: the free integrations, set up on the user's behalf and listed first.
+nonisolated enum OnboardingIntegrations {
+    static let defaultConfigs: [String: [String: String]] = [
+        "nominatim": ["host": "https://nominatim.openstreetmap.org"],
+        "overpass": ["host": "https://overpass-api.de/api/interpreter"],
+        "wikidata": [:], "wikipedia": [:], "wikimedia": [:],
+    ]
+
+    static func isFree(_ id: String) -> Bool { defaultConfigs[id] != nil }
+
+    /// The free integrations the user hasn't configured; each is set up with every capability on.
+    static func toConfigure(_ available: [IntegrationDefinition], configured: [ConfiguredIntegration]) -> [IntegrationDefinition] {
+        let have = Set(configured.map(\.integrationId))
+        return available.filter { isFree($0.id) && !have.contains($0.id) }
     }
 }
 

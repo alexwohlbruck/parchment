@@ -50,10 +50,15 @@ struct WideLayoutTests {
         #expect(Metrics.Detent.peek.lowered == .peek)
     }
 
-    @Test func mapClearsTheCardFromBelowAtPeekAndBesideItWhenTaller() {
-        #expect(Metrics.mapPadding(.peek, height: 72, width: 320, safeLeading: 0, safeBottom: 20) == .init(leading: 0, bottom: 104))
-        #expect(Metrics.mapPadding(.half, height: 400, width: 320, safeLeading: 0, safeBottom: 20) == .init(leading: 344, bottom: 0))
-        #expect(Metrics.mapPadding(.full, height: 900, width: 375, safeLeading: 10, safeBottom: 20) == .init(leading: 409, bottom: 0))
+    @Test func aSideCardTakesOnlyTheLeadingEdge() {
+        #expect(Metrics.mapPadding(width: 320, safeLeading: 0) == .init(leading: 344, bottom: 0))
+        #expect(Metrics.mapPadding(width: 375, safeLeading: 10) == .init(leading: 409, bottom: 0))
+    }
+
+    @Test func theHomeIndicatorsOverlapIsRoomInsideTheCard() {
+        #expect(Metrics.bottomRoom(safeBottom: 34) == 22)
+        #expect(Metrics.bottomRoom(safeBottom: 20) == 8)
+        #expect(Metrics.bottomRoom(safeBottom: 0) == 0)
     }
 
     @Test func zoomButtonsDefaultToTheLayoutUntilChosen() {

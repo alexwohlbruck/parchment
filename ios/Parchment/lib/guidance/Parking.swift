@@ -17,7 +17,7 @@ nonisolated struct VehicleParking: Equatable, Sendable {
 }
 
 nonisolated enum ParkingKind: String, Equatable, Sendable {
-    case garage, underground, street, lot, rack, lockers, shelter
+    case aisle, garage, underground, street, lot, rack, lockers, shelter
 }
 
 nonisolated struct ParkingOption: Equatable, Sendable, Identifiable {
@@ -58,12 +58,14 @@ nonisolated enum Parking {
     ]
 
     static func isPublicParking(_ tags: [String: String]?) -> Bool {
-        guard let access = tags?["access"] else { return true }
-        return !notPublic.contains(access)
+        ["access", "vehicle", "motor_vehicle", "motorcar"].allSatisfy { key in
+            !notPublic.contains(tags?[key]?.lowercased() ?? "")
+        }
     }
 
     static func kind(_ tags: [String: String]?) -> ParkingKind {
         if let tags, tags["amenity"] == "bicycle_parking" { return bikeParkingKind(tags) }
+        if tags?["highway"] == "service", tags?["service"] == "parking_aisle" { return .aisle }
         switch tags?["parking"] {
         case "multi-storey", "rooftop": return .garage
         case "underground": return .underground

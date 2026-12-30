@@ -94,6 +94,7 @@ object RoutePath {
         is Route.Connections -> "/settings/connections" + hash(route.section)
         is Route.Integrations -> "/settings/integrations" + queryString("capability" to route.capability, "integration" to route.focus)
         Route.SystemIntegrations -> "/settings/system-integrations"
+        Route.Reports -> "/settings/reports"
         Route.Developer -> "/settings/developer"
         is Route.Note -> path("note", route.id)
         is Route.NoteCreate -> "/note/create" + queryString(
@@ -232,6 +233,7 @@ object RoutePath {
             at("permissions", null) -> Route.PermissionDetail(s[1])
             at("integrations") -> Route.Integrations(query["capability"], query["integration"])
             at("system-integrations") -> Route.SystemIntegrations
+            at("reports") -> Route.Reports
             at("developer") && includeDeveloper -> Route.Developer
             else -> null
         }
@@ -291,12 +293,12 @@ object RoutePath {
         return if (params.isEmpty()) "" else params.joinToString("&", prefix = "?") { (key, value) -> "${encode(key)}=${encode(value)}" }
     }
 
-    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
 
     // A path segment keeps a literal "+", unlike a query value.
-    private fun decode(segment: String) = URLDecoder.decode(segment.replace("+", "%2B"), Charsets.UTF_8)
+    private fun decode(segment: String) = URLDecoder.decode(segment.replace("+", "%2B"), Charsets.UTF_8.name())
 
-    private fun decodeQuery(value: String) = URLDecoder.decode(value, Charsets.UTF_8)
+    private fun decodeQuery(value: String) = URLDecoder.decode(value, Charsets.UTF_8.name())
 
     private const val PASSKEYS_SECTION = "passkeys"
     private const val SESSIONS_SECTION = "sessions"

@@ -48,6 +48,14 @@ describe('addressToTags', () => {
       'addr:city': 'Charlotte',
     })
   })
+
+  it('keeps the second street line as the unit', () => {
+    expect(addressToTags({ street1: '1220 South Tryon Street', street2: 'Suite 110' })).toEqual({
+      'addr:housenumber': '1220',
+      'addr:street': 'South Tryon Street',
+      'addr:unit': 'Suite 110',
+    })
+  })
 })
 
 describe('formatAddressLine', () => {

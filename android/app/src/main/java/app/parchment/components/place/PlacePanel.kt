@@ -1,5 +1,6 @@
 package app.parchment.components.place
 
+import app.parchment.components.ui.baseContainer
 import app.parchment.components.place.header.rememberPinPlace
 import app.parchment.components.dashboard.rememberAskOffered
 import app.parchment.components.place.details.UnmappedPlaceCard
@@ -456,7 +457,7 @@ private fun DividedSection(content: @Composable () -> Unit) {
  */
 @Composable
 private fun TabBar(tabs: List<PlaceTab>, active: String, onSelect: (String) -> Unit) {
-    Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).padding(top = 4.dp)) {
+    Box(Modifier.background(MaterialTheme.colorScheme.baseContainer).padding(top = 4.dp)) {
         PrimaryScrollableTabRow(
             selectedTabIndex = tabs.indexOfFirst { it.id == active }.coerceAtLeast(0),
             containerColor = Color.Transparent,

@@ -225,6 +225,10 @@ export class MapStrategy {
   setPlantDay(day: number | null) {}
   /** Whether plants, grass and woods change through the year. MapLibre only. */
   setSeasons(value: boolean) {}
+  /** Whether the slopes of hills are shaded. Ressel only. */
+  setHillshade(value: boolean) {}
+  /** Whether the light follows the map's time. Ressel only. */
+  setSunByTime(value: boolean) {}
   setMapTheme(theme: MapTheme) {}
   setMapColorTheme(theme: MapColorTheme) {}
   setBasemap(basemap: Basemap) {}

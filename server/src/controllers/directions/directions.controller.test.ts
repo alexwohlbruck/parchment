@@ -159,6 +159,33 @@ describe('POST /directions', () => {
     expect(planTrip).not.toHaveBeenCalled()
   })
 
+  test('adds an elevation profile beside each trip only when asked', async () => {
+    const geometry = [
+      { lat: 35.2, lng: -80.8, elevation: 200 },
+      { lat: 35.201, lng: -80.8, elevation: 230 },
+      { lat: 35.202, lng: -80.8, elevation: 215 },
+    ]
+    planTrip.mockImplementation(async () => ({
+      trips: [{ trip: { segments: [{ mode: 'walking', geometry, totalElevationGain: 30, totalElevationLoss: 15 }] }, rank: 1 }],
+    }) as any)
+
+    const plain = await req(app).post('/directions', { body: { waypoints } })
+    expect(plain.body.trips[0].elevationProfile).toBeUndefined()
+
+    const res = await req(app).post('/directions', { body: { waypoints, elevation: true } })
+    expect(res.status).toBe(200)
+    const profile = res.body.trips[0].elevationProfile
+    expect(profile.elevations).toEqual([200, 230, 215])
+    expect(profile.distances[0]).toBe(0)
+    expect(profile).toMatchObject({ ascent: 30, descent: 15 })
+    expect(res.body.trips[0].trip.segments).toHaveLength(1)
+  })
+
+  test('422s on a non-boolean elevation flag', async () => {
+    const res = await req(app).post('/directions', { body: { waypoints, elevation: 'yes' } })
+    expect(res.status).toBe(422)
+  })
+
   test('surfaces a planning failure rather than returning an empty 200', async () => {
     planTrip.mockRejectedValueOnce(new Error('no route found'))
 

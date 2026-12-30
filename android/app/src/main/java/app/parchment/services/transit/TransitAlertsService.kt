@@ -16,7 +16,7 @@ class TransitAlertsService(private val api: ApiClient) {
             if (query.tripIds.isNotEmpty()) add("tripIds" to query.tripIds.joinToString(","))
             if (query.includeUpcoming) add("includeUpcoming" to "true")
         }
-        val search = params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8).replace("+", "%20")}" }
+        val search = params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8.name()).replace("+", "%20")}" }
         return api.get<ServiceAlertsResponse>("/transit/alerts?$search").alerts
     }
 }

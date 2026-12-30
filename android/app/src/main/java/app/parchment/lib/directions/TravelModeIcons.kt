@@ -35,6 +35,8 @@ private val SEGMENT_MODE_ICONS = mapOf(
     "motorcycle" to "CarFront",
     "truck" to "Truck",
     "rideshare" to "CarTaxiFront",
+    "flight" to "Plane",
+    "unknown" to "Route",
 )
 
 fun getModeIcon(mode: String): String = SEGMENT_MODE_ICONS[mode] ?: "Footprints"

@@ -5,10 +5,8 @@ import SwiftUI
 /// include and shows what it will take.
 struct NewOfflineMapView: View {
     @Environment(Router.self) private var router
-    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
-    private static let nameTimeout: Duration = .seconds(3)
     private static let sampleDebounce: Duration = .milliseconds(500)
     private static let moreLayerHues: [PaletteHue] = [.violet, .amber, .sky, .magenta, .olive, .periwinkle]
 
@@ -35,7 +33,7 @@ struct NewOfflineMapView: View {
     private var editing: OfflineRegion? { editingId.flatMap(store.region) }
 
     var body: some View {
-        Form {
+        GroupedForm {
             Section {
                 Text("offlineMaps.new.hint")
                     .font(.subheadline)
@@ -46,11 +44,7 @@ struct NewOfflineMapView: View {
             Section("offlineMaps.new.layers") {
                 ForEach(options) { option in
                     Toggle(isOn: binding(option)) {
-                        Label {
-                            Text(verbatim: label(option))
-                        } icon: {
-                            ItemIcon(option.icon ?? "Map", color: .cobalt, size: .xs, variant: .ghost)
-                        }
+                        RowLabel(verbatim: label(option), icon: RowIcon(lucide: option.icon ?? "Map"))
                     }
                     .disabled(option.required)
                 }
@@ -59,11 +53,7 @@ struct NewOfflineMapView: View {
                 ForEach(OfflinePackages.Feature.allCases) { feature in
                     Toggle(isOn: Binding(get: { features.contains(feature) },
                                          set: { if $0 { features.insert(feature) } else { features.remove(feature) } })) {
-                        Label {
-                            Text(verbatim: t("offlineMaps.features.\(feature.rawValue)"))
-                        } icon: {
-                            ItemIcon(systemImage: feature.systemImage, color: feature.color, size: .xs)
-                        }
+                        RowLabel(verbatim: t("offlineMaps.features.\(feature.rawValue)"), icon: RowIcon(systemImage: feature.systemImage))
                     }
                 }
             }
@@ -74,21 +64,15 @@ struct NewOfflineMapView: View {
                     LabeledContent {
                         Text(verbatim: KeepUntilLabel.value(keepUntil))
                     } label: {
-                        Label {
-                            Text("offlineMaps.keep.title").foregroundStyle(.primary)
-                        } icon: {
-                            ItemIcon(systemImage: "calendar.badge.clock", color: .amber, size: .xs)
-                        }
+                        RowLabel(Text("offlineMaps.keep.title").foregroundStyle(.primary), icon: RowIcon(systemImage: "calendar.badge.clock"))
                     }
                 }
             }
         }
-        .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom, spacing: 0) { footer }
-        .navigationTitle(editing.map { Text(verbatim: $0.name) } ?? Text("offlineMaps.new.title"))
+        .pageBar(title: editing.map { Text(verbatim: $0.name) } ?? Text("offlineMaps.new.title"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .sheet(isPresented: $pickingDate) {
             KeepUntilDateSheet(initial: keepUntil) { keepUntil = $0 }
         }
@@ -254,7 +238,7 @@ struct NewOfflineMapView: View {
                 Label(editing == nil ? "offlineMaps.new.download" : "offlineMaps.new.saveChanges", systemImage: "arrow.down.circle")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .controlSize(.large)
             .disabled(bounds == nil || tooLarge || connectivity.isOffline || saving)
         }
@@ -298,23 +282,9 @@ struct NewOfflineMapView: View {
             if let editingId {
                 await store.edit(editingId, input)
             } else {
-                _ = await store.create(input, name: await Self.name(at: bounds.center, places: scope.places))
+                _ = await store.create(input, name: await OfflineAreaNamer.name(at: bounds.center, api: .shared, taken: store.areas.map(\.name), timeout: 3))
             }
             if router.contentStack.dropLast().last == .offlineMaps { router.back() } else { router.replace(with: .offlineMaps) }
         }
-    }
-
-    /// The locality under the frame's centre, else its neighbourhood or region; the default after 3 s or a failure.
-    private static func name(at point: Coordinates, places: PlaceService) async -> String {
-        let lookup = Task { try? await places.reverseGeocode(point) }
-        let timeout = Task {
-            try? await Task.sleep(for: nameTimeout)
-            lookup.cancel()
-        }
-        let place = await lookup.value
-        timeout.cancel()
-        let address = place?.address?.value
-        return [address?.locality, address?.neighborhood, address?.region].compactMap { $0?.nilIfEmpty }.first
-            ?? t("offlineMaps.new.defaultName")
     }
 }

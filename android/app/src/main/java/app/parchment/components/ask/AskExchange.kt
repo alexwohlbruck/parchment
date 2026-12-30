@@ -1,5 +1,7 @@
 package app.parchment.components.ask
 
+import app.parchment.components.moderation.ContentActionsMenu
+import app.parchment.lib.moderation.ReportTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -69,6 +71,9 @@ fun AskExchange(exchange: AskExchange, isLatest: Boolean, actions: AskExchangeAc
             reveals = exchange.status == AskStatus.Running,
             onMention = { index -> exchange.places.getOrNull(index)?.let { actions.openPlace(it.place) } },
         )
+        if (exchange.text.isNotEmpty() && exchange.status == AskStatus.Done) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            ContentActionsMenu(ReportTarget.askAnswer("ask-${exchange.id}", exchange.text, exchange.question), t("moderation.reportAnswer"))
+        }
         exchange.trip?.let { trip -> exchange.plan?.let { AskTripCard(trip, it) } }
         exchange.route?.let { AskRouteCard(it) }
         exchange.canvas?.let { AskCanvasRow(it) }

@@ -30,7 +30,7 @@ struct TripTimeSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Picker("directions.waypointTime.when", selection: $kind) {
                     Text("directions.waypointTime.leaveAfter").tag(Kind.leaveAfter)
                     Text("directions.waypointTime.arriveBy").tag(Kind.arriveBy)
@@ -59,18 +59,16 @@ struct TripTimeSheet: View {
             .navigationTitle("directions.waypointTime.when")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("directions.waypointTime.now") {
+                BarItem(placement: .cancellationAction) {
+                    Button("directions.waypointTime.now", systemImage: "clock.arrow.circlepath") {
                         onApply(nil, nil)
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done", role: .confirm) {
-                        let iso = ISODate.format(resolved)
-                        kind == .leaveAfter ? onApply(iso, nil) : onApply(nil, iso)
-                        dismiss()
-                    }
+                ConfirmItem {
+                    let iso = ISODate.format(resolved)
+                    kind == .leaveAfter ? onApply(iso, nil) : onApply(nil, iso)
+                    dismiss()
                 }
             }
             .onChange(of: day) { _, day in date = moved(date, to: day) }

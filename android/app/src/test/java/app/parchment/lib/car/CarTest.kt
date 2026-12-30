@@ -2,6 +2,7 @@ package app.parchment.lib.car
 
 import androidx.car.app.navigation.model.LaneDirection
 import androidx.car.app.navigation.model.Maneuver
+import app.parchment.lib.directions.DrivingSide
 import app.parchment.lib.directions.Lane
 import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.ManeuverKind
@@ -9,6 +10,8 @@ import app.parchment.lib.directions.RouteInstruction
 import app.parchment.lib.directions.maneuverKind
 import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.DistanceUnit
+import app.parchment.lib.guidance.RoundaboutShape
+import app.parchment.lib.guidance.legDestination
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.recents.RecentPlaceEntry
 import app.parchment.types.Bookmark
@@ -54,6 +57,26 @@ class CarManeuverTest {
         assertEquals(Maneuver.TYPE_DESTINATION, type("destination"))
         assertEquals(Maneuver.TYPE_DEPART, type("depart"))
     }
+
+    @Test fun aRoundaboutWithItsShapeGoesWithItsExitAngleAndTurnsTheWayTrafficDoes() {
+        val instruction = RouteInstruction(type = "roundabout", text = "", modifier = "right", exitNumber = 2)
+        val right = carManeuver(instruction, ManeuverKind.Roundabout, DrivingSide.Right, RoundaboutShape(92.4, clockwise = false))
+        assertEquals(CarManeuverSpec(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE, 2, 92), right)
+        val left = carManeuver(instruction, ManeuverKind.Roundabout, DrivingSide.Left, RoundaboutShape(270.0, clockwise = true))
+        assertEquals(CarManeuverSpec(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW_WITH_ANGLE, 2, 270), left)
+    }
+
+    @Test fun withoutAnExitNumberARoundaboutIsOnlyEntered() {
+        val instruction = RouteInstruction(type = "roundabout", text = "", modifier = "right")
+        assertEquals(CarManeuverSpec(Maneuver.TYPE_ROUNDABOUT_ENTER_CW), carManeuver(instruction, ManeuverKind.Roundabout, DrivingSide.Left, RoundaboutShape(90.0, true)))
+    }
+
+    @Test fun leftHandTrafficTurnsRoundaboutExitsAndUTurnsTheOtherWay() {
+        val exit = RouteInstruction(type = "exit roundabout", text = "")
+        assertEquals(Maneuver.TYPE_ROUNDABOUT_EXIT_CW, carManeuverType(exit, ManeuverKind.Straight, DrivingSide.Left))
+        assertEquals(Maneuver.TYPE_U_TURN_RIGHT, carManeuverType(ManeuverKind.UTurn, DrivingSide.Left))
+        assertEquals(LaneDirection.SHAPE_U_TURN_RIGHT, laneShape("uturn", DrivingSide.Left))
+    }
 }
 
 class CarLaneTest {
@@ -83,6 +106,14 @@ class CarLaneTest {
 }
 
 class CarEstimateTest {
+    @Test
+    fun `the cluster refreshes on signal loss and recovery with unchanged estimates`() {
+        val normal = CarTripKey(1, false, carShownEstimate(600.0, 8_000.0, metric = true), false, "I-77")
+        val lost = normal.copy(currentRoad = "GPS signal lost")
+        assertTrue(normal != lost)
+        assertEquals(normal, lost.copy(currentRoad = "I-77"))
+    }
+
     private val planned = 10_000_000L
 
     @Test fun timeColourFollowsHowLateTheArrivalRuns() {
@@ -128,85 +159,56 @@ class CarPlacesTest {
         assertEquals(listOf("new", "old"), carRecents(listOf(entry("old", 1), entry("transit-route/blue", 3), entry("new", 2))).map { it.id })
     }
 
-    @Test fun signedOutAndLockedReplaceTheLibrarySectionsWithOneLine() {
+    @Test fun aClosedLibraryLeavesOnlyRecents() {
         val place = CarPlace("p", "P", null, app.parchment.types.Coordinates(35.0, -80.0))
         val collection = CarCollection("c", "C")
         assertEquals(
             listOf(CarPlacesSection.Frequents(listOf(place)), CarPlacesSection.Recents(listOf(place)), CarPlacesSection.Collections(listOf(collection))),
-            carPlacesSections(CarLibrary.Open, listOf(place), listOf(place), listOf(collection), keys),
+            carPlacesSections(libraryOpen = true, listOf(place), listOf(place), listOf(collection)),
         )
-        assertEquals(
-            listOf(CarPlacesSection.Message("guidance.car.browse.signedOut"), CarPlacesSection.Recents(listOf(place))),
-            carPlacesSections(CarLibrary.SignedOut, listOf(place), listOf(place), listOf(collection), keys),
-        )
-        assertEquals(
-            listOf(CarPlacesSection.Message("guidance.car.browse.libraryLocked")),
-            carPlacesSections(CarLibrary.Locked, listOf(place), emptyList(), listOf(collection), keys),
-        )
-        assertEquals(listOf(CarPlacesSection.Message("guidance.car.browse.empty")), carPlacesSections(CarLibrary.Open, emptyList(), emptyList(), emptyList(), keys))
+        assertEquals(listOf(CarPlacesSection.Recents(listOf(place))), carPlacesSections(libraryOpen = false, listOf(place), listOf(place), listOf(collection)))
+        assertEquals(emptyList<CarPlacesSection>(), carPlacesSections(libraryOpen = false, listOf(place), emptyList(), listOf(collection)))
     }
 }
 
-class CarRouteTest {
-    private fun drive(id: String, seconds: Double, streets: List<Pair<String, Double>>, mode: String = "driving"): TripOption {
-        val steps = JsonArray(streets.map { (name, meters) ->
-            JsonObject(mapOf("type" to JsonPrimitive("turn"), "text" to JsonPrimitive(""), "streetName" to JsonPrimitive(name), "distance" to JsonPrimitive(meters)))
-        })
-        val segment = TimelineSegment(id = "s", legIndex = 0, mode = mode, vehicleType = mode, startTime = Instant.EPOCH, endTime = Instant.EPOCH,
-            duration = seconds, distance = 0.0, raw = JsonObject(mapOf("instructions" to steps)))
-        return TripOption(id = id, mode = mode, vehicleType = mode, totalDuration = seconds, totalDistance = 0.0, segments = listOf(segment),
-            startTime = Instant.EPOCH, endTime = Instant.EPOCH, isRecommended = false, rank = 0)
+class CarGuidanceRegressionTest {
+    @Test fun mapCentresOnTheIntersectionOfTheCardAndDockInsets() {
+        val area = carSafeArea(1200, 720, CarArea(500, 0, 1200, 720), CarArea(0, 20, 1150, 600))
+        assertEquals(listOf(500, 20, 50, 120), carMapPadding(1200, 720, area).toList())
+        assertEquals(CarArea(0, 0, 800, 400), carSafeArea(800, 400, CarArea(900, 0, 1200, 720), null))
     }
 
-    @Test fun viaIsTheLongestNamedRoad() {
-        assertEquals("I-77", carViaStreet(drive("a", 600.0, listOf("Elm" to 300.0, "I-77" to 9_000.0, "Elm" to 400.0))))
-        assertNull(carViaStreet(drive("b", 600.0, emptyList())))
+    @Test fun keepRightUsesBothRightLanesAndNeverTheFallbackThroughLane() {
+        val plan = LanePlan(listOf("through", "right", "right").map { Lane(listOf(it), true, false) })
+        assertEquals(listOf(false, true, true), carLanes(plan, ManeuverKind.KeepRight).map { it.single().recommended })
+        assertEquals(listOf(true, false, false), carLanes(plan, ManeuverKind.Straight).map { it.single().recommended })
     }
 
-    @Test fun choicesAreAtMostThreeDrivesFastestFirst() {
-        val trips = listOf(drive("slow", 1_500.0, emptyList()), drive("walk", 10.0, emptyList(), mode = "walking"),
-            drive("fast", 900.0, emptyList()), drive("mid", 1_200.0, emptyList()), drive("slowest", 2_000.0, emptyList()))
-        val choices = carRouteChoices(trips, keys) { "${it.toInt()}s" }
-        assertEquals(listOf("fast", "mid", "slow"), choices.map { it.trip.id })
-        assertEquals("guidance.car.preview.fastest", choices[0].comparison)
-        assertEquals("guidance.alternatives.slower{duration=300s}", choices[1].comparison)
+    @Test fun preferThePlannerPickWhenEveryLaneIsThrough() {
+        val plan = LanePlan(List(3) { Lane(listOf("through"), true, it == 2) })
+        assertEquals(listOf(false, false, true), carLanes(plan, ManeuverKind.KeepRight).map { it.single().recommended })
     }
 
-    @Test fun aDriveWithAWalkAtTheEndCountsButTransitDoesNot() {
-        val drive = drive("d", 600.0, emptyList())
-        val walk = drive("w", 60.0, emptyList(), mode = "walking").segments
-        val transit = drive("t", 60.0, emptyList(), mode = "transit").segments
-        assertTrue(isCarDrive(drive.copy(segments = drive.segments + walk)))
-        assertTrue(!isCarDrive(drive.copy(segments = drive.segments + transit)))
-        assertTrue(!isCarDrive(drive("w2", 60.0, emptyList(), mode = "walking")))
+    @Test fun typoSuggestionsPreserveHouseNumbersAndRejectOtherRoads() {
+        val retry = requireNotNull(addressRetry("1918 randoplh"))
+        assertEquals("1918 rando", retry.prefix)
+        assertTrue(retry.accepts("1918 Randolph Road"))
+        assertTrue(!retry.accepts("1919 Randolph Road"))
+        assertTrue(!retry.accepts("1918 Random Lane"))
+        assertNull(addressRetry("1918"))
     }
 }
 
-class CarNavigateRequestTest {
-    @Test fun pointsGoToThePreviewAndTextToSearch() {
-        val labelled = carNavigateRequest("geo:0,0?q=35.22,-80.84(Home)", "Pin") as CarNavigateRequest.To
-        assertEquals("Home", labelled.place.title)
-        assertEquals(35.22, labelled.place.coordinates.lat, 1e-9)
-        assertEquals("Pin", (carNavigateRequest("geo:35.22,-80.84", "Pin") as CarNavigateRequest.To).place.title)
-        assertEquals(CarNavigateRequest.Search("coffee near me"), carNavigateRequest("geo:0,0?q=coffee%20near%20me", "Pin"))
-        assertNull(carNavigateRequest("https://example.com", "Pin"))
-    }
-}
-
-class CarClusterTest {
-    @Test fun theClusterStaysFlatInThePhonesOrientation() {
-        assertEquals(CameraMode.NorthUp, clusterCameraMode(CameraMode.NorthUp))
-        assertEquals(CameraMode.HeadingUp, clusterCameraMode(CameraMode.HeadingUp))
-        assertEquals(CameraMode.HeadingUp, clusterCameraMode(CameraMode.Follow3d))
-    }
-
-    @Test fun aMovingCarReachesTheManeuverAtItsSpeed() {
-        assertEquals(20.0, carStepSeconds(300.0, 15.0, 3_000.0, 600.0), 1e-9)
-    }
-
-    @Test fun aStoppedCarTakesTheTripsOwnPaceToTheManeuver() {
-        assertEquals(60.0, carStepSeconds(300.0, 0.0, 3_000.0, 600.0), 1e-9)
-        assertEquals(600.0, carStepSeconds(5_000.0, 0.0, 3_000.0, 600.0), 1e-9)
-        assertEquals(0.0, carStepSeconds(300.0, 0.0, 0.0, 0.0), 1e-9)
+class CarProjectionTest {
+    @Test fun tiltedRoadStaysAboveMarkerWithEitherSidePanel() {
+        for (dx in listOf(-260, 0, 260)) {
+            val pads = intArrayOf(maxOf(0, 2 * dx), 30, maxOf(0, -2 * dx), 100)
+            assertEquals(2.0, resselFollowBearing(2.0, 0.0, 720, pads), 0.0)
+            val yaw = Math.toRadians(2.0 - resselFollowBearing(2.0, 55.0, 720, pads))
+            val focal = 360 / kotlin.math.tan(0.6435 / 2)
+            val farX = (800 * dx + focal * 600 * kotlin.math.sin(yaw)) /
+                (800 + 600 * kotlin.math.cos(yaw) * kotlin.math.sin(Math.toRadians(55.0)))
+            assertEquals(dx.toDouble(), farX, 0.001)
+        }
     }
 }

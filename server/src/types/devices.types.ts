@@ -1,9 +1,9 @@
 import type { Serialized } from './wire.types'
 
-export const DEVICE_PLATFORMS = ['ios', 'android'] as const
+export const DEVICE_PLATFORMS = ['ios', 'android', 'watchos', 'wearos'] as const
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number]
 
-export const DEVICE_FORM_FACTORS = ['phone', 'tablet'] as const
+export const DEVICE_FORM_FACTORS = ['phone', 'tablet', 'watch'] as const
 export type DeviceFormFactor = (typeof DEVICE_FORM_FACTORS)[number]
 
 export const PUSH_TOKEN_KINDS = ['apns-location', 'apns', 'fcm'] as const

@@ -74,7 +74,7 @@ class DevicesService(private val api: ApiClient) {
     suspend fun resolveRequest(server: String, id: String): ResolvedRequest =
         json.decodeFromString(api.send("GET", "location/e2ee/requests/${encode(id)}", server = server))
 
-    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8)
+    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }

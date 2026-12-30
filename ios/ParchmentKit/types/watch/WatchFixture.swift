@@ -40,14 +40,44 @@ public nonisolated enum WatchFixture {
                 recents: [
                     .init(kind: .place, title: "Russ & Daughters", subtitle: "179 E Houston St", coordinates: Coordinates(lat: 40.7223, lng: -73.9882)),
                     .init(kind: .place, title: "Brooklyn Bridge Park", subtitle: "Brooklyn", coordinates: Coordinates(lat: 40.7003, lng: -73.9967)),
+                    .init(kind: .search, title: "pizza", query: "pizza"),
                 ],
+                friends: name == "no-friends" ? [] : friends(now: now),
                 tripMemory: memory, phoneLocation: here, sentAt: now
             )
         }
     }
 
+    /// The phone's widget fixture's friends, as the phone sends them.
+    public static func friends(now: Date) -> [WatchContext.Friend] {
+        [
+            ("sam", "Sam Rivera", 40.7520, -73.9800, 4.0, "Midtown", 0.82),
+            ("jo", "Jo Park", 40.7503, -73.9722, 12.0, "Murray Hill", nil),
+            ("ada", "Ada Okafor", 40.7061, -73.9969, 35.0, "Financial District", 0.4),
+            ("lee", "Lee Chen", 40.6782, -73.9442, 90.0, "Crown Heights", nil),
+        ].map {
+            WatchContext.Friend(handle: $0.0, name: $0.1, coordinates: Coordinates(lat: $0.2, lng: $0.3), updatedAt: now.addingTimeInterval(-$0.4 * 60),
+                                place: $0.5, battery: $0.6, avatar: WatchImage.avatarKey($0.0))
+        }
+    }
+
+    /// Grand Central's boards, as the phone's Nearby departures widget shows them.
+    public static func stations(now: Date) -> [NearbyStation] {
+        WidgetFixture.grandCentral { now.addingTimeInterval($0 * 60 + 20) }
+    }
+
+    /// What a search near Grand Central finds.
+    public static func search(_ query: String) -> [WatchSearchResult] {
+        [
+            ("Joe Coffee", "Coffee", 40.7536, -73.9801), ("Blue Bottle Coffee", "Coffee", 40.7547, -73.9845),
+            ("Grand Central Market", "Groceries", 40.7525, -73.9763), ("Pret A Manger", "Restaurant", 40.7509, -73.9781),
+            ("Starbucks", "Coffee", 40.7499, -73.9763),
+        ].enumerated().map { WatchSearchResult(id: "\($0.offset)", title: $0.element.0, detail: $0.element.1,
+                                               coordinates: Coordinates(lat: $0.element.2, lng: $0.element.3)) }
+    }
+
     static let home = Coordinates(lat: 40.6782, lng: -73.9442)
-    static let work = Coordinates(lat: 40.7484, lng: -73.9857)
+    public static let work = Coordinates(lat: 40.7484, lng: -73.9857)
 
     /// Seconds to each fixture place, as the estimates would answer.
     public static func estimate(to destination: Coordinates) -> TimeInterval {
@@ -59,8 +89,18 @@ public nonisolated enum WatchFixture {
         destination == home ? now.addingTimeInterval(6 * 60) : nil
     }
 
-    public static func route(to destination: WatchDestination, mode: String, now: Date = .now) -> WatchRoute {
-        let seconds = estimate(to: destination.coordinates)
+    /// Three choices, the second and third a few minutes slower by other streets.
+    public static func routes(to destination: WatchDestination, mode: String, now: Date = .now) -> [WatchRoute] {
+        let streets = ["Park Ave", "Madison Ave", "Lexington Ave"]
+        return streets.enumerated().map { index, street in
+            var route = route(to: destination, mode: mode, now: now, slower: TimeInterval(index * 3 * 60))
+            route.via = street
+            return route
+        }
+    }
+
+    public static func route(to destination: WatchDestination, mode: String, now: Date = .now, slower: TimeInterval = 0) -> WatchRoute {
+        let seconds = estimate(to: destination.coordinates) + slower
         let rides: [LeavePlan.Ride] = mode == "transit"
             ? [.init(bullet: LineBullet(label: "4", color: "00933C"), departs: now.addingTimeInterval(9 * 60), from: "Grand Central – 42 St")]
             : []
@@ -75,6 +115,40 @@ public nonisolated enum WatchFixture {
             ]
         )
     }
+
+    /// A café's page: open daily 7–7, rated, with a phone number.
+    public static func placeDetails(_ ref: WatchPlaceRef) -> WatchPlaceDetails {
+        let week = (0..<7).map { OpeningTime(day: $0, open: "07:00", close: $0 == 0 ? "15:00" : "19:00") }
+        return WatchPlaceDetails(
+            id: ref.id, externalIds: ["osm": "node/42"], name: ref.name, placeType: "cafe", center: ref.coordinates,
+            address: Address(street1: "120 E 42nd St", locality: "New York"), phone: "+1 212 555 0142",
+            openingHours: OpeningHours(regularHours: week),
+            ratings: PlaceRatings(rating: AttributedValue(value: 0.9, sourceId: "fixture"), reviewCount: AttributedValue(value: 120, sourceId: "fixture")),
+            timezone: "America/New_York"
+        )
+    }
+
+    /// Two collections, the second shared by a friend.
+    public static let collections: [WatchCollection] = [
+        WatchCollection(id: "coffee", name: "Coffee to try", places: [
+            .init(id: "c1", kind: .saved, name: "Joe Coffee", subtitle: "Grand Central", coordinates: Coordinates(lat: 40.7527, lng: -73.9772),
+                  path: "/place/osm/node/1"),
+            .init(id: "c2", kind: .saved, name: "Bluestone Lane", subtitle: "E 45th St", coordinates: Coordinates(lat: 40.7546, lng: -73.9760),
+                  path: "/place/osm/node/2"),
+        ]),
+        WatchCollection(id: "lunch", name: "Lunch near uptown", places: [
+            .init(id: "l1", kind: .saved, name: "Los Tacos No. 1", subtitle: "Times Square", coordinates: Coordinates(lat: 40.7577, lng: -73.9876),
+                  path: "/place/osm/node/3"),
+        ], sharedBy: "maya", writable: false),
+    ]
+
+    /// The steps still ahead while guiding to Work.
+    public static let guidanceSteps: [WatchRoute.Step] = [
+        .init(id: 1, maneuver: "right", text: "Turn right onto Park Ave", distance: 420),
+        .init(id: 2, maneuver: "left", text: "Turn left onto E 34th St", distance: 650),
+        .init(id: 3, maneuver: "right", text: "Turn right onto 5th Ave", distance: 90),
+        .init(id: 4, maneuver: "arrive", text: "Arrive at Work", distance: 0),
+    ]
 
     /// One guidance state per screenshot.
     public static func guidance(_ name: String, now: Date = .now) -> WatchGuidanceState? {

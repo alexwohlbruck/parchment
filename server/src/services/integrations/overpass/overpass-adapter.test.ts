@@ -171,6 +171,20 @@ describe('address extraction', () => {
     )
   })
 
+  test('carries the unit as the second street line', () => {
+    const place = withTags({
+      'addr:housenumber': '1220',
+      'addr:street': 'South Tryon Street',
+      'addr:unit': 'Suite 110',
+      'addr:city': 'Charlotte',
+    })
+
+    expect(place.address!.value.street2).toBe('Suite 110')
+    expect(place.address!.value.formatted).toBe(
+      '1220 South Tryon Street, Suite 110, Charlotte',
+    )
+  })
+
   test('falls back through town and village for the locality', () => {
     expect(
       withTags({ 'addr:street': 'Main St', 'addr:town': 'Cornelius' }).address!

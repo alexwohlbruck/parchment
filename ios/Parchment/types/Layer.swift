@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A default layer template, as `GET /library/layers/defaults` sends it.
 nonisolated struct LayerTemplate: Codable, Hashable, Sendable {

@@ -203,12 +203,16 @@ data class LaunchOptions(
     val widgetFixture: Boolean = false,
     /** `--ei frequents-fixture <n>`: the dashboard's frequents row shows the first n of [app.parchment.views.debug.FrequentsFixture]. */
     val frequentsFixture: Int? = null,
+    /** `--es watch-fixture <name>`: a fixed context for the paired watch (31). */
+    val watchFixture: String? = null,
     /** `--es posture tabletop|book`: a fake hinge across the middle of the window, for an emulator that can't fold (24d). */
     val posture: String? = null,
     /** `--es shell desktop|touch`: forces the desktop sidebar or the touch layout on an expanded window, whatever the input (24g). */
     val shell: String? = null,
     /** `--es sidebar rail|drawer`: the desktop sidebar's starting width, for screenshots. */
     val sidebar: String? = null,
+    /** `--es mapillary-graph <url>`: the native test server's stand-in for Mapillary's Graph API. */
+    val mapillaryGraph: String? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -289,9 +293,11 @@ data class LaunchOptions(
                 notificationFixture = intent.getStringExtra("notification-fixture"),
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },
+                watchFixture = intent.getStringExtra("watch-fixture"),
                 posture = intent.getStringExtra("posture"),
                 shell = intent.getStringExtra("shell"),
                 sidebar = intent.getStringExtra("sidebar"),
+                mapillaryGraph = intent.getStringExtra("mapillary-graph"),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 devicesFixture = intent.getStringExtra("devices-fixture"),
                 requestFixture = intent.getBooleanExtra("request-fixture", false),

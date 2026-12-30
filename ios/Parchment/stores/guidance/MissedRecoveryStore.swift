@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Replans from the rider as soon as a boarding looks lost, and again once it is (`useMissedRecovery.ts`). The same
 /// line's next run is taken without asking; a clearly sooner plan is offered beside it.

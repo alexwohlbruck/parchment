@@ -28,22 +28,40 @@ struct IsolatedCollisionTests {
     }
 }
 
-struct SkyFogTests {
+struct BasemapStyleFactsTests {
     @Test func readsTheFogColour() {
         let style = ##"{ "version": 8, "sky": { "sky-color": "#000", "fog-color": "hsl(0, 0%, 50%)" }, "layers": [] }"##
-        #expect(SkyFog.color(style: style) == CSSColor(red: 0.5, green: 0.5, blue: 0.5))
+        #expect(BasemapStyleFacts(styleJSON: style).fogColor == CSSColor(red: 0.5, green: 0.5, blue: 0.5))
     }
 
-    @Test func noneWithoutASky() {
-        #expect(SkyFog.color(style: #"{ "version": 8, "layers": [] }"#) == nil)
-        #expect(SkyFog.color(style: #"{ "sky": { "fog-color": ["get", "x"] } }"#) == nil)
+    @Test func noFogWithoutASky() {
+        #expect(BasemapStyleFacts(styleJSON: #"{ "version": 8, "layers": [] }"#).fogColor == nil)
+        #expect(BasemapStyleFacts(styleJSON: #"{ "sky": { "fog-color": ["get", "x"] } }"#).fogColor == nil)
+    }
+
+    @Test func readsSlotsAndThePoiLookInOnePass() {
+        let style = ##"""
+        { "metadata": { "parchment:slots": { "route": "Roads", "middle": "Labels", "odd": 3 } },
+          "sky": { "fog-color": ["get", "x"] },
+          "layers": [
+            { "id": "POI dots", "type": "symbol", "source-layer": "poi", "layout": { "text-field": "x" } },
+            { "id": "POIs", "type": "symbol", "source-layer": "poi", "layout": { "text-field": "{name}", "text-size": 12 },
+              "paint": { "text-halo-width": 1, "text-color": "#000" } } ] }
+        """##
+        let facts = BasemapStyleFacts(styleJSON: style)
+        #expect(facts.slots == ["route": "Roads", "middle": "Labels"])
+        #expect(facts.poiLook == BasemapPoiLook(layout: ["text-size": .number(12)], paint: ["text-halo-width": .number(1)]))
+    }
+
+    @Test func nothingFromABrokenDocument() {
+        #expect(BasemapStyleFacts(styleJSON: "{") == .none)
     }
 
     @Test func everyExportedStyleHasAFogColour() throws {
         guard let manifest = try exportedManifest() else { return }
         for (key, name) in manifest.styles {
             let style = try String(contentsOf: exportDirectory.appending(path: name), encoding: .utf8)
-            #expect(SkyFog.color(style: style) != nil, "\(key) has no fog colour")
+            #expect(BasemapStyleFacts(styleJSON: style).fogColor != nil, "\(key) has no fog colour")
         }
     }
 }

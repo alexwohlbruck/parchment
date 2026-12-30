@@ -1,8 +1,8 @@
 package app.parchment.components.search
 
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.LogoTile
 import app.parchment.components.place.FindOnWebRow
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,14 +30,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -229,25 +225,11 @@ private fun Updating() {
     }
 }
 
-/** The brand's logo on a white tile, or its store icon without one. */
+/** The brand's logo, or its store icon without one. */
 @Composable
 private fun BrandLogo(url: String?) {
-    if (url == null) {
-        ItemIcon(icon = "Store", size = ItemIconSize.Md, variant = ItemIconVariant.Solid, shape = ItemIconShape.Circle)
-        return
-    }
-    val shape = RoundedCornerShape(6.dp)
-    AsyncImage(
-        model = url,
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        modifier = Modifier
-            .size(40.dp)
-            .clip(shape)
-            .background(Color.White)
-            .border(Dp.Hairline, MaterialTheme.colorScheme.outlineVariant, shape)
-            .padding(4.dp),
-    )
+    val store = @Composable { ItemIcon(icon = "Store", size = ItemIconSize.Md, variant = ItemIconVariant.Solid, shape = ItemIconShape.Circle) }
+    if (url == null) store() else LogoTile(url, 40.dp, shape = RoundedCornerShape(6.dp), fallback = store)
 }
 
 @Composable

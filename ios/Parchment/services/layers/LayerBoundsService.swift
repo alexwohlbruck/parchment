@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `resolveSpecBounds`: the area a source covers, fetching its GeoJSON or TileJSON when it has to. Never throws; nil
 /// means the camera stays put.

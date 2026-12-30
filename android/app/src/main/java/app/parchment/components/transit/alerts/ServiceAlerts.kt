@@ -1,5 +1,8 @@
 package app.parchment.components.transit.alerts
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -18,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -189,7 +191,7 @@ private fun FoldToggle(text: String, open: Boolean, onClick: () -> Unit) {
 private fun ScheduledChip(alert: ServiceAlert, whenText: String?, selected: Boolean, onClick: () -> Unit) {
     val t = rememberTranslate()
     val border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    OutlinedCard(onClick = onClick, border = border, modifier = Modifier.width(CHIP_WIDTH)) {
+    Card(onClick = onClick, border = border, modifier = Modifier.width(CHIP_WIDTH), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_schedule), contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -212,7 +214,7 @@ private fun AlertCard(alert: ServiceAlert, now: Instant, openUrl: (String) -> Un
         AlertTone.Info -> MaterialTheme.colorScheme.onSurface
     }
     val date = rememberAlertDate()
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(alert.header, style = MaterialTheme.typography.titleSmall, color = headerColor)
             alert.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

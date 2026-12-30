@@ -24,6 +24,7 @@
       "tokenScope": "Este token no permite eso",
       "tokenNotAllowed": "Los tokens no sirven aquí. Inicia sesión.",
       "companionNotAllowed": "Un reloj solo puede iniciar sesión desde una sesión de teléfono o navegador",
+      "keyScopeWatchOnly": "Solo la sesión de un reloj puede guardar claves de lectura",
       "deviceCodePending": "Esperando a que se introduzca el código",
       "deviceCodeSlowDown": "Consultas demasiado rápidas. Espera más entre solicitudes",
       "deviceCodeExpired": "Este código ha caducado",
@@ -227,10 +228,17 @@
     "location": {
       "replayed": "Ya hay una ubicación más reciente guardada"
     },
+    "devices": {
+      "watchNotAllowed": "Un reloj no puede compartir su ubicación ni ser tu dispositivo principal"
+    },
     "tiles": {
       "mapBusy": "El mapa está ocupado. Inténtalo de nuevo en un momento",
       "mapUnavailable": "Ahora no se puede dibujar el mapa",
-      "notATile": "Eso no es una tesela del mapa"
+      "notATile": "Eso no es una tesela del mapa",
+      "notAPack": "Ese mapa sin conexión no existe o aún no está listo",
+      "packInvalid": "No se puede guardar esa zona o ruta",
+      "packTooLarge": "Esa zona es demasiado grande. Prueba con una más pequeña",
+      "packStorageFull": "Ahora no se pueden crear mapas sin conexión. Inténtalo más tarde"
     },
     "moderation": {
       "reportNotFound": "Denuncia no encontrada",
@@ -424,6 +432,7 @@
     "adblue": "AdBlue"
   },
   "placeGroups": {
+    "trails": "Senderos",
     "restrooms": "Baños",
     "seating": "Asientos",
     "pizza": "Pizza",
@@ -443,6 +452,7 @@
     "iceCream": "Helados",
     "playgrounds": "Parques infantiles",
     "defibrillators": "Desfibriladores",
+    "food": "Comida",
     "groceries": "Alimentación",
     "gyms": "Gimnasios",
     "pharmacies": "Farmacias",
@@ -597,6 +607,16 @@
     "route": "Una ruta en Parchment",
     "collection": "Una colección de lugares en Parchment",
     "canvas": "Un mapa hecho en Parchment"
+  },
+  "alongRoute": {
+    "gas": "Gasolina",
+    "evCharging": "Carga eléctrica",
+    "coffee": "Café",
+    "food": "Comida",
+    "restrooms": "Baños",
+    "parking": "Aparcamiento",
+    "water": "Agua",
+    "bikeRepair": "Taller de bicis"
   },
   "frequentPlaces": {
     "home": "Casa",

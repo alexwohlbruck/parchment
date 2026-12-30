@@ -8,6 +8,30 @@ const { mergeTripGroup } = interchangeableModule as any
 const { buildTransitSegment, collapseWalkableTransitLegs, itineraryRideSignature, walkSecondsBudget } = motisModule as any
 
 describe('buildTransitSegment', () => {
+  const inboundLeg = {
+    mode: 'BUS',
+    transitLeg: true,
+    from: { name: 'Stop A', lat: 35.21, lng: -80.85, stopId: 'sa' },
+    to: { name: 'Stop B', lat: 35.22, lng: -80.84, stopId: 'sb' },
+    startTime: '2026-01-15T08:05:00Z',
+    endTime: '2026-01-15T08:25:00Z',
+    duration: 1200,
+    distance: 5000,
+    routeShortName: '64',
+    routeLongName: 'Independence Blvd',
+    headsign: 'Inbound',
+  }
+
+  test('names the last stop when the headsign is only a direction', () => {
+    const segment = buildTransitSegment({ ...inboundLeg, lastStopName: 'Matthews' })
+    expect(segment.details.transitDetails.headsign).toBe('Matthews')
+  })
+
+  test('falls back to the route name without a last stop', () => {
+    const segment = buildTransitSegment(inboundLeg)
+    expect(segment.details.transitDetails.headsign).toBe('Independence Blvd')
+  })
+
   test('builds transit segment with CO2 estimate', () => {
     const leg = {
       mode: 'BUS',

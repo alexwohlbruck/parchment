@@ -53,6 +53,7 @@ class LayersStore(
     private val signedIn: StateFlow<Boolean>,
     private val servers: ServerStore,
     private val onConfigured: (List<ConfiguredIntegration>) -> Unit = {},
+    private val onConfiguredSettled: () -> Unit = {},
 ) : AccountScoped {
     private val serverLayers = MutableStateFlow(ServerLayers())
     private val defaultState = MutableStateFlow(emptyList<DefaultStateRow>())
@@ -252,6 +253,7 @@ class LayersStore(
             throw e
         } catch (_: Exception) {
         }
+        if (this.account === account) onConfiguredSettled()
         if (account != null) refreshOwned(server, account)
     }
 

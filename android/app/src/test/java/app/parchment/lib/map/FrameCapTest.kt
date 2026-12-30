@@ -49,14 +49,17 @@ class FrameCapTest {
         assertEquals(30, carFrameCap(gesture = false, guiding = true, powerSave = true))
     }
 
-    @Test fun carMapIsBalancedAtMostAndThePhoneDropsOneTier() {
-        assertEquals(RenderQuality.Balanced, carRenderQuality(powerSave = false))
-        assertEquals(RenderQuality.Balanced, carRenderQuality(powerSave = false, thermal = ThermalTier.Warm))
-        assertEquals(RenderQuality.Battery, carRenderQuality(powerSave = false, thermal = ThermalTier.Hot))
-        assertEquals(RenderQuality.Battery, carRenderQuality(powerSave = true))
+    @Test fun thePhoneDropsOneTierWhileACarScreenDraws() {
         assertEquals(RenderQuality.Balanced, RenderQuality.High.lowered())
         assertEquals(RenderQuality.Battery, RenderQuality.Balanced.lowered())
         assertEquals(RenderQuality.Battery, RenderQuality.Battery.lowered())
+    }
+
+    @Test
+    fun antialiasingHalvesOnlyAtTheBatteryTier() {
+        assertEquals(4, RenderQuality.High.antialiasingSamples)
+        assertEquals(4, RenderQuality.Balanced.antialiasingSamples)
+        assertEquals(2, RenderQuality.Battery.antialiasingSamples)
     }
 
     @Test fun qualityAndPlacementStepDownWithPowerSaveLowEndAndThermals() {

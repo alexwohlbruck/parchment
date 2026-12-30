@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `collection-share.ts`: a collection's key sealed for one recipient under the X25519 share key.
 nonisolated struct CollectionShare: Equatable, Sendable {

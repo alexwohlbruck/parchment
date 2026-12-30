@@ -49,6 +49,7 @@ import app.parchment.lib.directions.WaypointRole
 import app.parchment.lib.directions.buildConstraint
 import app.parchment.lib.directions.constraintWarning
 import app.parchment.lib.directions.formatDwell
+import app.parchment.lib.directions.draftStart
 import app.parchment.lib.directions.roundUpToFive
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.types.WaypointTimeConstraint
@@ -88,7 +89,7 @@ fun StopTimeSheet(target: StopTimeTarget, onApply: (WaypointTimeConstraint?) -> 
     val style = ClockStyle(use24Hour, zone)
     val isStop = target.role == WaypointRole.Via
     val baseline = remember { roundUpToFive(target.earliest ?: roundUpToFive(target.arrivesAt ?: Instant.now())) }
-    val start = remember { roundUpToFive(target.constraint?.time?.let(Instant::parse) ?: baseline).atZone(zone) }
+    val start = remember { draftStart(target.constraint?.time?.let(Instant::parse), baseline).atZone(zone) }
     var mode by remember {
         mutableStateOf(target.constraint?.mode ?: if (target.role == WaypointRole.Destination) WaypointTimeMode.ArriveBy else WaypointTimeMode.DepartAfter)
     }

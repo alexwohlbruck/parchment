@@ -43,7 +43,7 @@ struct StreetViewImagery: View {
                 } description: {
                     Text("offline.emptyState.description")
                 } actions: {
-                    Button("offline.retry") { Task { await store.retry() } }.buttonStyle(.bordered).tint(.white)
+                    Button("offline.retry") { Task { await store.retry() } }.actionButton().environment(\.colorScheme, .dark)
                 }
                 .foregroundStyle(.white)
             }

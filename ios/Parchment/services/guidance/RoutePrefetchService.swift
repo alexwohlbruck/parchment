@@ -1,6 +1,7 @@
 @preconcurrency import MapLibre
 import Foundation
 import Network
+import ParchmentKit
 
 /// Fetches the tiles along the road ahead in one burst while guidance follows a route online, so the radio wakes once
 /// for a long stretch and a dead zone ahead still has a map (`route-prefetch.service.ts`). Each tile goes into the

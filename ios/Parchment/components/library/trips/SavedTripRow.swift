@@ -4,33 +4,25 @@ import SwiftUI
 struct SavedTripRow: View {
     let trip: SavedTrip
     let actions: TripActions
+    var open: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 12) {
-            ItemIcon(look: IconLook(icon: "Route", iconPack: .lucide, color: "cobalt"), size: .md)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: TripActions.title(trip))
-                    .font(.body.weight(.medium))
-                    .lineLimit(1)
-                Text(verbatim: subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        OpenableRow(open: open) {
+            HStack(spacing: 12) {
+                ItemIcon(look: IconLook(icon: "Route", iconPack: .lucide, color: "cobalt"), size: .md)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: TripActions.title(trip))
+                        .font(.body.weight(.medium))
+                        .lineLimit(1)
+                    Text(verbatim: subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
-            Spacer(minLength: 0)
-            Menu {
-                TripMenuItems(trip: trip, actions: actions)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 32, height: 32)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("general.more"))
+        } trailing: {
+            MoreMenu { TripMenuItems(trip: trip, actions: actions) }
         }
-        .frame(minHeight: 44)
-        .contentShape(.rect)
         .contextMenu { TripMenuItems(trip: trip, actions: actions) }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("general.delete", systemImage: "trash", role: .destructive) { actions.confirmDelete(trip) }

@@ -197,6 +197,14 @@ struct ImageryStackTests {
         #expect((style["sources"] as! [String: Any]).count == 3)
     }
 
+    @Test func keepsTheBackgroundUnderTheImagery() {
+        let stack = ImageryStack.resolve(["default:imagery-esri"], layers: [imagery("default:imagery-esri")])
+        var style: [String: Any] = ["sources": [:], "layers": [["id": "Background", "type": "background"], ["id": "Labels"]]]
+        ImageryStack.insert(stack, into: &style)
+        let ids = (style["layers"] as! [[String: Any]]).map { $0["id"] as! String }
+        #expect(ids == ["Background", "imagery:default:imagery-esri", "Labels"])
+    }
+
     @Test func anEmptyStackDrawsStandardWithoutChangingTheChoice() {
         #expect(ImageryStack.drawnBasemap(.hybrid, stack: [], hasStyle: true) == .standard)
         #expect(ImageryStack.drawnBasemap(.satellite, stack: [ImagerySource(id: "a", source: [:])], hasStyle: false) == .standard)

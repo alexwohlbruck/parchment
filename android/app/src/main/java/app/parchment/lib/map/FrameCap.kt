@@ -93,9 +93,11 @@ fun mapRenderQuality(
     else -> RenderQuality.High
 }
 
-/** The car screen's map: balanced at most, battery under battery saver or hot thermals. */
-fun carRenderQuality(powerSave: Boolean, thermal: ThermalTier = ThermalTier.Nominal): RenderQuality =
-    if (powerSave || thermal == ThermalTier.Hot) RenderQuality.Battery else RenderQuality.Balanced
+/**
+ * Multisample anti-aliasing for a map drawn at this tier, in samples per pixel: 4 on a tiled GPU costs little fill
+ * rate, and battery halves it. Fixed when the map's surface is created.
+ */
+val RenderQuality.antialiasingSamples: Int get() = if (this == RenderQuality.Battery) 2 else 4
 
 /** One tier down, for the phone's map while a car screen draws too. */
 fun RenderQuality.lowered(): RenderQuality = if (this == RenderQuality.High) RenderQuality.Balanced else RenderQuality.Battery

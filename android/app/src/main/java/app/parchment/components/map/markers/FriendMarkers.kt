@@ -1,38 +1,18 @@
 package app.parchment.components.map.markers
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.map.MapCanvasState
@@ -51,22 +31,25 @@ import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
 import app.parchment.stores.friends.FriendPosition
 import app.parchment.types.Coordinates
-import coil3.compose.AsyncImage
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import java.text.NumberFormat
 import java.time.Instant
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-private val PLATE = 28.dp
-private val DOT = 10.dp
+private const val PLATE_DP = 28
 private const val MIN_STEP_MS = 16L
 private const val ACCURACY_SHOWN_OVER_M = 30.0
 
 /**
- * The web's friend-locations-layer.ts as views over the map: one live plate per friend sharing with the user while the
- * Friends layer is on. A plate follows the camera by layout alone; its coordinate changes only when a new sample
- * arrives, gliding there and dead-reckoning briefly while it has drifted half a pixel, then sleeping.
+ * The web's friend-locations-layer.ts: one live plate per friend sharing with the user while the Friends layer is on.
+ * A plate's coordinate changes only when a new sample arrives, gliding there and dead-reckoning briefly while it has
+ * drifted half a pixel, then sleeping.
  */
 @Composable
 fun FriendMarkers(state: MapCanvasState) {
@@ -80,23 +63,54 @@ fun FriendMarkers(state: MapCanvasState) {
     LaunchedEffect(shown) { if (shown) container.friendLocationsStore.hydrate() }
     if (!shown) return
     val reduceMotion = rememberReduceMotion()
-    positions.values.forEach { position ->
-        key(position.friendHandle.lowercase()) {
-            FriendMarker(state, position, tick, reduceMotion) { navigator.navigate(Route.FriendDetail(position.friendHandle)) }
-        }
+    val marks = positions.values.mapNotNull { position ->
+        key(position.friendHandle.lowercase()) { friendMark(state, position, tick, reduceMotion) }
+    }
+    val pulseKey = positions.values.filterNot { it.isStale(tick) }.maxOfOrNull { it.updatedAt }
+    LiveMarks(state, LiveFamily.Friends, marks, pulseKey) { id ->
+        positions.values.firstOrNull { it.friendHandle.lowercase() == id }?.let { navigator.navigate(Route.FriendDetail(it.friendHandle)) }
     }
 }
 
 @Composable
-private fun FriendMarker(state: MapCanvasState, position: FriendPosition, now: Long, reduceMotion: Boolean, onTap: () -> Unit) {
-    val density = LocalDensity.current
+private fun friendMark(state: MapCanvasState, position: FriendPosition, now: Long, reduceMotion: Boolean): LiveMark? {
     val translate = rememberTranslate()
     val colors = MaterialTheme.colorScheme
-    var drawn by remember { mutableStateOf<Coordinates?>(null) }
-    var track by remember { mutableStateOf<MotionTrack?>(null) }
+    val drawn = rememberGlide(state, position, reduceMotion) ?: return null
+    val avatar = rememberAvatar(position.friendPicture)
     val stale = position.isStale(now)
     val location = position.location
+    val ago = formatTimeAgo(Instant.ofEpochMilli(position.updatedAt), translate, Instant.ofEpochMilli(now))
+    val status = listOfNotNull(
+        "${t(if (stale) "general.lastSeen" else "general.updated")} $ago",
+        location.accuracy?.takeIf { it > ACCURACY_SHOWN_OVER_M }?.let { t("friends.map.accuracy", mapOf("meters" to it.roundToInt())) },
+        location.battery?.let { NumberFormat.getPercentInstance().format(it) },
+    ).joinToString(", ")
+    val fill = (if (stale) colors.outline else colors.primary).toArgb()
+    return LiveMark(
+        id = position.friendHandle.lowercase(),
+        at = drawn,
+        plate = LivePlate.Friend(
+            initials = nameInitials(position.displayName),
+            fill = fill,
+            ink = (if (stale) colors.surface else colors.onPrimary).toArgb(),
+            avatar = avatar,
+            dot = if (stale) null else colors.tertiary.toArgb(),
+            dotRing = colors.surface.toArgb(),
+        ),
+        label = position.displayName,
+        status = status,
+        opacity = if (stale) 0.8f else 1f,
+        pulse = if (stale) null else fill,
+    )
+}
 
+/** Where the friend's plate is drawn this frame, gliding toward each new sample. */
+@Composable
+private fun rememberGlide(state: MapCanvasState, position: FriendPosition, reduceMotion: Boolean): Coordinates? {
+    var drawn by remember { mutableStateOf<Coordinates?>(null) }
+    var track by remember { mutableStateOf<MotionTrack?>(null) }
+    val location = position.location
     LaunchedEffect(position.updatedAt) {
         val clock = System.currentTimeMillis().toDouble()
         val fresh = clock - location.timestamp <= MovementInterpolation.STALENESS_CAP_SEC * 1000
@@ -115,46 +129,17 @@ private fun FriendMarker(state: MapCanvasState, position: FriendPosition, now: L
             delay(max(MIN_STEP_MS, wait.toLong()))
         }
     }
+    return drawn
+}
 
-    val half = with(density) { (PLATE / 2).roundToPx() }
-    val ago = formatTimeAgo(Instant.ofEpochMilli(position.updatedAt), translate, Instant.ofEpochMilli(now))
-    val status = listOfNotNull(
-        "${t(if (stale) "general.lastSeen" else "general.updated")} $ago",
-        location.accuracy?.takeIf { it > ACCURACY_SHOWN_OVER_M }?.let { t("friends.map.accuracy", mapOf("meters" to it.roundToInt())) },
-        location.battery?.let { NumberFormat.getPercentInstance().format(it) },
-    ).joinToString(", ")
-    val plateColor = if (stale) colors.outline else colors.primary
-    val ink = if (stale) colors.surface else colors.onPrimary
-    Box(
-        Modifier
-            .offset {
-                state.cameraMoves
-                val point = drawn?.let(state::screenLocation) ?: return@offset IntOffset(-10_000, -10_000)
-                IntOffset(point.first.roundToInt() - half, point.second.roundToInt() - half)
-            }
-            .size(PLATE)
-            .graphicsLayer { alpha = if (stale) 0.8f else 1f }
-            .semantics {
-                contentDescription = position.displayName
-                stateDescription = status
-            }
-            .clickable(role = Role.Button, onClick = onTap),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (!stale && !reduceMotion) LivePulse(plateColor, PLATE)
-        Box(
-            Modifier.size(PLATE).shadow(3.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(plateColor).border(2.dp, Color.White, RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(nameInitials(position.displayName), color = ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            position.friendPicture?.let { picture ->
-                AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(PLATE))
-            }
-        }
-        if (!stale) {
-            Box(
-                Modifier.align(Alignment.BottomEnd).offset(3.dp, 3.dp).size(DOT).background(colors.tertiary, CircleShape).border(1.5.dp, colors.surface, CircleShape),
-            )
-        }
-    }
+/** The friend's photo, square and software-backed so it can be drawn into the plate, or null until it loads. */
+@Composable
+private fun rememberAvatar(url: String?): Bitmap? {
+    val context = LocalContext.current
+    val px = with(LocalDensity.current) { PLATE_DP * density }.roundToInt()
+    return produceState<Bitmap?>(null, url) {
+        if (url == null) return@produceState
+        val request = ImageRequest.Builder(context).data(url).size(px).allowHardware(false).build()
+        value = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+    }.value
 }

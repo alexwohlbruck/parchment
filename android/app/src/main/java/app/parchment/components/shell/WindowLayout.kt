@@ -1,5 +1,6 @@
 package app.parchment.components.shell
 
+import android.content.pm.PackageManager
 import android.hardware.input.InputManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,7 +47,9 @@ fun rememberScreenLayout(fakePosture: String? = null, forcedShell: String? = nul
     val density = LocalDensity.current
     val posture = info.windowPosture
     val input = InputEnvironment.forced(forcedShell) ?: rememberInputEnvironment(size)
-    return remember(fakePosture, size, density, posture, input) {
+    val context = LocalContext.current
+    val foldable = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE) }
+    return remember(fakePosture, size, density, posture, input, foldable) {
         with(density) {
             val width = size.width.toDp().value
             val height = size.height.toDp().value
@@ -61,7 +64,7 @@ fun rememberScreenLayout(fakePosture: String? = null, forcedShell: String? = nul
                     separating = it.isSeparating,
                 )
             }
-            screenLayout(width, height, hinges, posture.isTabletop, input)
+            screenLayout(width, height, hinges, posture.isTabletop, input, foldable)
         }
     }
 }

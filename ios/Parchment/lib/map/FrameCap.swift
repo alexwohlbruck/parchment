@@ -82,6 +82,10 @@ enum RenderTier: Equatable {
     /// The cluster's and the Dashboard's maps always draw at the battery tier.
     static let carSecondary = RenderTier.battery
 
+    /// Multisample anti-aliasing at this tier, in samples per pixel (`antialiasingSampleCount`): 4 resolves in tile
+    /// memory for little cost, and battery halves it.
+    var antialiasingSamples: UInt { self == .battery ? 2 : 4 }
+
     /// One tier down, for the phone's map while a car screen draws too.
     var lowered: RenderTier { self == .high ? .balanced : .battery }
 

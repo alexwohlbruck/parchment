@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { generateKeyPairSync, verify } from 'node:crypto'
-import { ascToken } from './testflight-notes'
+import { ascToken, buildQuery } from './testflight-notes'
 
 test('ascToken signs an ES256 token App Store Connect accepts', () => {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
@@ -18,4 +18,16 @@ test('ascToken signs an ES256 token App Store Connect accepts', () => {
   const raw = Buffer.from(signature, 'base64url')
   expect(raw.length).toBe(64)
   expect(verify('sha256', Buffer.from(`${header}.${payload}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, raw)).toBe(true)
+})
+
+test('buildQuery finds the build for one platform', () => {
+  const query = new URLSearchParams(buildQuery('123', '0.29.0', '10029000', 'MAC_OS').split('?')[1])
+  expect(Object.fromEntries(query)).toEqual({
+    'filter[app]': '123',
+    'filter[version]': '10029000',
+    'filter[preReleaseVersion.version]': '0.29.0',
+    'filter[preReleaseVersion.platform]': 'MAC_OS',
+    limit: '1',
+  })
+  expect(buildQuery('123', '0.29.0', '10029000')).toContain('filter[preReleaseVersion.platform]=IOS')
 })

@@ -268,6 +268,8 @@ Keys as in 09: iOS verbatim, Android with `.` → `__`. Existing keys are named 
 | `settings.users.permissions.rolesHint` / `.notFound` | Roles that include this permission. Built-in roles can't be changed. / Permission not found |
 | `settings.integrations.fields.<field>.label` (and `.description` where the web has one) | the web's `config-schemas.ts` labels and descriptions, for `apiKey`, `mapKey`, `accessToken`, `apiToken`, `host`, `url`, `model`, `whitelabelUrl`, `widgetSecret`, `server` (+ `.values.production` / `.sandbox` / `.custom`), `customServerUrl`, `clientId`, `clientSecret`, `redirectUri`, `routingHost`, `routingApiKey`, `endpoint`, `dataset`, `signerClientId` |
 | `settings.integrations.validation.required` / `.url` / `.https` / `.hostOrKey` | Required / Enter a valid URL / Use an https URL / Enter a host or an API key |
+| `settings.integrations.fields.reasoningEffort.label` / `.description` (+ `.values.minimal` / `.low` / `.medium` / `.high`) | Thinking / Less thinking answers faster (Minimal / Low / Medium / High); unset reads as Minimal, the server's default |
+| `settings.integrations.fields.model.recommended` / `.other` / `.search` / `.custom` / `.empty` / `.free` / `.price` | The model picker (`SearchPicker.vue`): Recommended / Other / Search models / Use {id} / No models match / Free / ${price}/M. Models from `GET /integrations/openrouter/models`, the four recommended ones first, the rest under their lab A–Z with Other last; a typed id containing `/` is offered as Use {id} |
 | `settings.integrations.osm.connect` | Connect |
 
 ## Components

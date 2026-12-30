@@ -1,5 +1,8 @@
 package app.parchment.components.library.libraryimport
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -20,18 +23,16 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,7 +137,7 @@ fun LibraryImportDialog(onDismiss: () -> Unit, preview: String? = null) {
             })
             LibraryImportModel.Step.Done -> ({
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = model::reset) { Text(t("libraryImport.done.again")) }
+                    FilledTonalButton(onClick = model::reset) { Text(t("libraryImport.done.again")) }
                 }
             })
             else -> null
@@ -156,7 +157,7 @@ fun LibraryImportDialog(onDismiss: () -> Unit, preview: String? = null) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(onClick = { picker.launch(arrayOf("application/zip", "text/csv", "text/comma-separated-values", "application/json", "application/octet-stream")) }) {
+                    FilledTonalButton(onClick = { picker.launch(arrayOf("application/zip", "text/csv", "text/comma-separated-values", "application/json", "application/octet-stream")) }) {
                         Icon(painterResource(R.drawable.ic_upload), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(t("libraryImport.google.choose"), Modifier.padding(start = 8.dp))
                     }
@@ -173,7 +174,7 @@ fun LibraryImportDialog(onDismiss: () -> Unit, preview: String? = null) {
                             keyboardActions = KeyboardActions(onGo = { importGuide() }),
                             modifier = Modifier.weight(1f),
                         )
-                        OutlinedButton(onClick = ::importGuide, enabled = guideLink.isNotBlank()) { Text(t("libraryImport.apple.import")) }
+                        FilledTonalButton(onClick = ::importGuide, enabled = guideLink.isNotBlank()) { Text(t("libraryImport.apple.import")) }
                     }
                 }
                 model.failure?.let { FailureText(it) }
@@ -222,7 +223,7 @@ fun LibraryImportDialog(onDismiss: () -> Unit, preview: String? = null) {
             }
             LibraryImportModel.Step.Done -> model.result?.let { result ->
                 val translate = { key: String, args: Map<String, Any?>, count: Int? -> resources.t(key, args, count) }
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(importHeadline(result, translate), style = MaterialTheme.typography.titleMedium)
                         importDetails(result, translate)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -239,7 +240,7 @@ fun LibraryImportDialog(onDismiss: () -> Unit, preview: String? = null) {
 
 @Composable
 private fun SourceCard(icon: androidx.compose.ui.graphics.painter.Painter, tint: Color, title: String, content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))

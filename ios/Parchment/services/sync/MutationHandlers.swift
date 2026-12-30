@@ -23,6 +23,10 @@ enum MutationHandlers {
             rollback: { bookmarks.rollbackRestore($0["bookmark"]) }
         ))
         let canvases = CanvasesStore.shared
+        registry.register("canvas:create", MutationHandler(
+            execute: { try await canvases.replayCreate($0, context: $1) },
+            rollback: { canvases.rollbackCreate($0) }
+        ))
         registry.register("canvas:update", MutationHandler(
             execute: { try await canvases.replayRename($0, resolveId: $1.resolveId) },
             rollback: { canvases.rollbackRestore($0["previous"]) }

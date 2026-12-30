@@ -37,7 +37,7 @@ import java.util.Date
 fun NoteCommentRow(comment: OsmNoteComment, ownName: String?, ownAvatar: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val name = comment.user?.takeIf { it.isNotEmpty() } ?: t("notes.anonymous")
-    val profile = comment.user?.let { "https://www.openstreetmap.org/user/${URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20")}" }
+    val profile = comment.user?.let { "https://www.openstreetmap.org/user/${URLEncoder.encode(it, Charsets.UTF_8.name()).replace("+", "%20")}" }
     val colors = MaterialTheme.colorScheme
     if (comment.isBareAction) {
         Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

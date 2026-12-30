@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A passkey recovery slot: the seed wrapped under one passkey's PRF output (`passkey-prf.ts`).
 nonisolated struct WrappedKeySlot: Codable, Equatable, Sendable {

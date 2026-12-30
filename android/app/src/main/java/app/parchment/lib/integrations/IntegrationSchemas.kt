@@ -11,10 +11,10 @@ data class IntegrationField(
     val httpsOnly: Boolean = false,
     /** The `settings.integrations.fields.<labelKey>` copy, when it differs from the key. */
     val labelKey: String? = null,
+    val options: List<String> = emptyList(),
 ) {
-    enum class Kind { Text, Url, Secret, Choice }
+    enum class Kind { Text, Url, Secret, Choice, Model }
 
-    val options: List<String> get() = if (key == "server") listOf("production", "sandbox", "custom") else emptyList()
     val copyKey: String get() = "settings.integrations.fields.${labelKey ?: key}"
 }
 
@@ -38,12 +38,19 @@ object IntegrationSchemas {
         "hostConfigSchema" to listOf(url("host"), secret("apiKey")),
         "oauthConfigSchema" to listOf(text("clientId"), secret("clientSecret")),
         "openstreetmapSystemSchema" to listOf(
-            IntegrationField("server", IntegrationField.Kind.Choice, defaultValue = "production"),
+            IntegrationField("server", IntegrationField.Kind.Choice, defaultValue = "production", options = listOf("production", "sandbox", "custom")),
             url("customServerUrl", required = false), text("clientId"), secret("clientSecret", required = false), url("redirectUri", required = false),
         ),
         "serpapiSchema" to listOf(secret("apiKey")),
         "liteapiSchema" to listOf(secret("apiKey"), url("whitelabelUrl", https = true)),
-        "openrouterSchema" to listOf(secret("apiKey"), text("model", required = false)),
+        "openrouterSchema" to listOf(
+            secret("apiKey"),
+            IntegrationField("model", IntegrationField.Kind.Model, required = false),
+            IntegrationField(
+                "reasoningEffort", IntegrationField.Kind.Choice, required = false, defaultValue = "minimal",
+                options = listOf("minimal", "low", "medium", "high"),
+            ),
+        ),
         "quackbackSchema" to listOf(secret("widgetSecret", required = false), url("url"), secret("apiKey")),
         "nominatimSchema" to listOf(url("host", default = "https://nominatim.openstreetmap.org")),
         "overpassSchema" to listOf(url("host", default = "https://overpass-api.de/api/interpreter")),

@@ -19,7 +19,7 @@ struct UsersPage: View {
     private var granted: Set<String> { auth.permissions }
 
     var body: some View {
-        List {
+        GroupedList {
             if granted.contains(PermissionId.rolesRead.rawValue) || granted.contains(PermissionId.permissionsRead.rawValue) {
                 Section {
                     if granted.contains(PermissionId.rolesRead.rawValue) {
@@ -56,7 +56,7 @@ struct UsersPage: View {
         .navigationTitle("settings.users.title")
         .toolbar {
             if granted.contains(PermissionId.usersCreate.rawValue) {
-                ToolbarItem(placement: .primaryAction) {
+                BarItem(placement: .primaryAction) {
                     Button("settings.users.users.invite", systemImage: "person.badge.plus") { inviting = true }
                 }
             }

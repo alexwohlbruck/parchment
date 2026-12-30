@@ -24,7 +24,7 @@ It clones no web screens. It reuses the apps' ports of:
 ## Shared rules
 
 - **One guidance session.** The car never owns guidance. It reads `GuidanceStore` and calls the same `start` / `stop` / `continueToNextLeg` / mute as the phone's buttons. *The shared session* has the details.
-- **Driving only.** The car offers driving routes. Walking, cycling and transit stay on the phone (*Transit and other modes*).
+- **Car trips only.** The car plans and guides drives, every part by car. It never guides walking, cycling, transit or a mixed trip, not even its driving part; it offers to plan the trip again as a drive (*Transit and other modes*).
 - **The surface holds only the map.** Route line, puck, place markers and the 3D deck overlay are drawn on it. Banners, pills, chips and buttons are not: they come from the car's templates (Android `NF-2`; CarPlay's base view isn't interactive and its guide reserves it for the map). The road-name pill becomes the template's current road; the signal-lost chip becomes a status in the maneuver area.
 - **The car decides light or dark.** The car surface follows the car's night mode, not the phone's theme or the app's appearance setting. The phone keeps its own.
 - **Text from the formatters.** Distances use `bannerDistance` and the app's unit setting; maneuvers use the banner's instruction text. Nothing is re-derived for the car, so the car, the phone banner, the Live Activity and the notification read the same.
@@ -52,12 +52,39 @@ A second map instance, separate from the phone's, created when the car connects 
 | Where content may go | The window's safe area and `CPMapTemplate`'s map-button guide (`CPWindow.mapButtonSafeAreaLayoutGuide`) | `onStableAreaChanged` for the camera's padding; `onVisibleAreaChanged` only to keep the puck clear when the action strip hides |
 | Night | `CPTemplateApplicationScene.contentStyle` (`.dark`/`.light`), with `contentStyleDidChange` | `CarContext.isDarkMode`, re-read in `Session.onCarConfigurationChanged` |
 
-- **Style:** the user's basemap and its own dark variant (09), with the phone's extras left off: no canvases, friends, trackers, timeline, transit vehicles, offline-area outlines or tools. Saved places and the guidance route stay. As on iOS guidance (14e), symbol layers other than place names, road names, shields and water names are hidden while guiding.
+- **Style:** the phone's map as the user left it: their basemap (standard, or satellite and hybrid over their imagery stack) in the car's light or dark (09), with their labels, layer groups and 3D (terrain, buildings, objects, decks, shading), through the phone's own `MapLook`. The phone's extras are left off: no canvases, friends, trackers, timeline, transit vehicles, offline-area outlines or tools. Saved places stay. While guiding, the basemap is quieted exactly as the phone's guidance quiets it (14e): POI and transit labels, saved places and fixture signs are hidden.
 - **Tiles and offline:** the same ambient cache and offline packs as the phone (21b), so saved areas draw in the car with no network, and 21f's preload along the route serves both maps.
-- **Camera:** idle, north-up on the puck at zoom 15, 2D. Guidance uses `CameraFraming` with the car's stable area as padding: 3D follow, heading up, the puck in the lower third, as 14e. Zoom and pan (below) leave follow; Recenter resumes it, and it resumes by itself 8 s after the last pan as on the phone.
-- **Puck:** the same navigation arrow as the phone's guidance marker, sized for the car's dpi.
-- **Map buttons:** iOS `CPMapButton`s: zoom in, zoom out (`map.controls.zoomIn`, `.zoomOut`), pan (`guidance.car.pan`), Recenter (`guidance.camera.resume`) when not following. Android a map `ActionStrip` through `MapController` with `Action.PAN`, zoom in, zoom out and Recenter.
-- **Panning:** iOS `showPanningInterface(animated:)`, then `mapTemplate(_:panWith:)` moves the camera a third of the view per press, and `didUpdatePanGestureWithTranslation` drags it on touch screens. Android `SurfaceCallback.onScroll`, `onFling` and `onScale` (and `onClick` to recentre on a double tap where the host sends it).
+- **Camera:** idle, free roam as Google Maps and Apple Maps idle: the camera follows the car heading-up, flat, at the phone's Locate zoom, the car's arrow in the lower third; the view button steps through the phone's camera modes (3D tilts to 45°, north-up centres it). On Android a `RoamTracker` glides the arrow and camera between the 1 Hz fixes, which arrive gated, filtered and road-snapped (see *Car location*). Guidance runs the phone's loop (14e) through the shared guidance camera (Android `GuidanceFollowCamera`, iOS `GuidanceCamera`): `CameraFraming` with the user's camera and bearing settings, framing speed, facing pull, zoom hold and the phone's springs, closing in on each turn and opening out after, in the car's stable area, the puck at the framing's focal point. Zoom buttons and pinches keep following and offset the framed zoom (±4 levels on Android, the turn zoom-in still applies); only a pan leaves follow. Recenter resumes it, and it resumes by itself after the last pan as on the phone (8 s Android, 10 s iOS).
+- **Puck and lines:** the phone's own. Idle, the phone's location dot in the theme's accent. Guiding, the vehicle the user picked (3D model, or the navigation disc in its colour) lifted onto bridge decks, the guided route with its travelled part greyed and laid over the decks, from the same code as the phone's guidance. Route previews draw the phone's trip line in its driving colours, in the route slot under labels, with alternatives faded grey under it.
+- **Map buttons:** iOS `CPMapButton`s, four at most: the view button (`guidance.camera.modes.*`, the phone's camera-mode symbol), which reads Recenter (`guidance.camera.resume`) while the map is free, then pan (`guidance.car.pan`), zoom in, zoom out (`map.controls.zoomIn`, `.zoomOut`). Android a map `ActionStrip` through `MapController` with `Action.PAN`, zoom in, zoom out, and Recenter when not following; while following, Overview during guidance or, idle, the view button that steps through the phone's camera modes (3D, heading-up, north-up) as its camera button does.
+- **Panning:** iOS touch screens drag the map directly: `didUpdatePanGestureWithTranslation` moves the camera's centre by each change of the running translation (`CarDrag`), measured from where the camera puts its centre (the guidance frame's top inset moves it off the view's middle). Some head units never call `mapTemplateDidBeginPanGesture` or `didEndPanGesture`, so an update with no begin still moves the map, and with neither, a pause of more than 0.25 s after which the translation has restarted near zero starts a new drag. `didEndPanGestureWithVelocity` coasts the map (`CarFling`): scroll-view deceleration (0.135 of the speed kept per second), capped at 5000 pt/s, stopping below 30 pt/s. Pinches (`didUpdateZoomGestureWithCenter`) zoom by the change in log2 of CarPlay's running scale (`CarPinch`). The pan button opens `showPanningInterface(animated:)` for knob and touchpad cars: a press moves a third of the view, a held arrow glides at 0.6 of the view per second; CarPlay adds no exit, so the nav bar shows Done (`general.done`) alone, which calls `dismissPanningInterface(animated:)`, and the map buttons drop to zoom in and out (the arrows leave room for two). `mapTemplateDidShowPanningInterface` / `DidDismissPanningInterface` refresh both. Android `SurfaceCallback.onScroll`, `onFling` and `onScale` (and `onClick` to recentre on a double tap where the host sends it).
+
+### Car location
+
+Free roam and guidance read the same filtered position on both platforms, from shared code: `FixGate` and `RoadMatcher` (`:core` `lib/location`, ParchmentKit `lib/location`), with the same constants and the same trace tests (`FixGateTest`/`RoadMatcherTest`, `CarLocationFidelityTests`).
+
+- **Source.** Android asks the platform fused provider alone at `QUALITY_HIGH_ACCURACY`, 1 s, falling back to GPS. The network provider is never used, because its cell and Wi-Fi fixes land hundreds of metres off. Fixes are timed by `elapsedRealtimeNanos`. On iOS, `FilteredLocationManager` is the `MLNMapView.locationManager` of the CarPlay map and the phone's map, wrapping a best-accuracy `CLLocationManager`.
+- **Gate.** Each fix must be physically possible before it moves the puck. It is refused when it is:
+  - **stale**: not newer than the last fix;
+  - **coarse**: accuracy worse than 65 m, unless it beats the last accepted fix (a rough first position gives way to better ones); or worse than 25 m after a gap of more than 8 s above 6 m/s, until three such fixes agree;
+  - **implausible**: implies more than 70 m/s from the last accepted fix, after both accuracies; or lands outside 4σ + 8 m of the filter's prediction; or, above 6 m/s, turns faster than 7 m/s² of sideways grip allows (+40°).
+- **Re-anchoring.** Three refused fixes that agree with each other re-seed the filter where they are, so a real jump still lands. After 90 s without an accepted fix, the next fix re-seeds it, unless it is coarse and the held position lies inside its circle.
+- **Filter.** A constant-velocity Kalman filter in local metres (2.5 m/s² process noise) folds in each fix's position, with its accuracy as σ, and its speed and course as velocity. The car's speedometer, when there is one, sets the length of the velocity.
+- **Dead reckoning.** Refused or missing fixes are carried on at the last speed and course for up to 90 s, then the puck holds. Below 12 m/s with no speedometer it is 10 s, since a slow car losing its fixes is likelier in a garage than a tunnel; the phone's map stops at 20 s, as the phone may be on a train. In free roam each estimate that snaps to a street moves the filter onto it (`FixGate.follow`), so the car follows a tunnel's bends. The filter starts afresh when the map comes back after updates stopped. Android's car map republishes the estimate each second once a fix is 1.5 s overdue. iOS does the same from `FilteredLocationManager`.
+- **Road snap.** `RoadMatcher` scores every segment of the drivable `transportation` lines in the basemap's loaded `openmaptiles` tiles within about 250 m of the car, re-read every 120 m or 5 s. Parking aisles, driveways and drive-throughs are left out. A segment's score adds up:
+  - −½(offset/σ)², with σ the larger of the filter's and the fix's accuracy, clamped to 5–20 m;
+  - −½(course error/25°)², ruling out segments more than 60° off and one-ways driven against;
+  - −½(jump from the predicted point/20 m)²;
+  - +ln 4 for a road that passes within 4 m of the last snapped point.
+  
+  A candidate must lie within 1.5σ (12–30 m), or 30 m when it continues the last road. Below the snap speed the puck stays on its road only within 10 m, or the fixes' uncertainty up to 30 m. It never snaps fresh while stopped, so a car park or a fix far from every road shows the real position. The snap speed is 3 m/s on the car maps and 9 m/s on the phone's map, faster than a cyclist.
+- **Guidance.** The same gate sits in front of `GuidanceEngine.pushFix` on both platforms while driving; walks, bike rides and transit skip it, because a subway ride's estimate uses station Wi-Fi fixes as rough as 1 km (14g). After the gate, the engine's route matching and off-route logic then run as before. Tunnels: while the estimate is on an edge with `roadEnvironment == "tunnel"`, `coastSpeed` holds the entry speed for up to 240 s, capped by the road's plausible speed and ignoring stillness, then decays as elsewhere. A fresh car speed (≤ 3 s old) overrides every coast speed. The maneuver limit still stops an estimate just past the next turn.
+- **Car sensors (Android).** `CarSensorFeed` reads `CarHardwareManager` for the session's lifetime:
+  - `CarInfo` speed (`CAR_SPEED`, declared) goes to the gate and to the guidance engine;
+  - `CarSensors` compass sets the heading only while too slow for a course;
+  - car hardware location goes through the same gate as the phone's fixes.
+  
+  A reading that is missing, unimplemented or refused is skipped. CarPlay has no car sensors.
 
 ### Frame rate and heat
 
@@ -68,7 +95,7 @@ A phone driving a car screen is usually on a dash mount, charging and in the sun
 | Pan, zoom, fling | 60 | 60 | 30 |
 | Following during guidance | 60 | 30 | 30 |
 | Still (no camera motion) | Draws on change only | Draws on change only | Draws on change only |
-| Render tier (`RenderTier` / `mapRenderQuality`) | Balanced at most | Balanced | Battery |
+| Render tier (`RenderTier` / `mapRenderQuality`) | The phone's: High, Balanced on a low-end phone | Balanced | Battery |
 
 - **Never the display's own rate** in the car: head units run 60 Hz or less, and CarPlay encodes the frame as video.
 - **The phone's map while the car is connected:** guidance or browsing on the car caps the phone's map at 30 fps when no finger is on it, one render tier lower than it would be. With the phone locked it doesn't draw at all (14e).
@@ -84,10 +111,10 @@ A phone driving a car screen is usually on a dash mount, charging and in the sun
 
 | | iOS | Android |
 |---|---|---|
-| Root | `CPMapTemplate`; trailing `CPBarButton`s Search (`general.search`) and Places (`guidance.car.places`) | `MapWithContentTemplate` whose `ListTemplate` holds Places directly; header action Search (`general.search`, search icon) |
-| Places | Pushes a `CPListTemplate` | The root's list |
+| Root | `CPMapTemplate`; trailing `CPBarButton`s Search (`general.search`) and Places (`guidance.car.places`) | `NavigationTemplate` with no trip: the map, and one titled action Search (`general.search`) that the host fades while idle |
+| Places | Pushes a `CPListTemplate` | Search pushes `CarSuggestionsScreen`: `MapWithContentTemplate` + `ListTemplate`, header Back (collapses to the map), title `general.search`, search icon opening `SearchTemplate` |
 
-**Places list**, in this order, each section left out when empty:
+**Places list**, in this order, each section left out when empty. On Android, **Nearby** (`guidance.car.nearby`) follows Frequents, or the line standing in for them: the driving categories from `GET /search/along-route/categories` (`shortName` as the row title, Maki icon, Lucide ones mapped to the nearest Maki), each pushing its places from `POST /search/category` within 8 km, nearest first, with drive times. A `SectionedItemTemplate` with a `GridSection` (Car API 8) was tried; the Automotive emulator's host draws it blank inside `MapWithContentTemplate`, so it stays a `ListTemplate`.
 
 1. **Frequents** (`layers.savedPlaces.frequents`): Home, Work, School, then custom frequents (13c), each with its item icon and the drive time from here when known (`guidance.car.driveTime`, "{duration}", fetched lazily, at most one route request per row per 5 min).
 2. **Recents** (`general.recents`): places only, newest first (13d). Searches aren't listed.
@@ -107,12 +134,13 @@ Rows show the name, the address or the category on the second line, and the stra
 - **iOS:** `CPSearchTemplate`. `updatedSearchText` runs `SearchService` (12) with the car's map centre as the bias, debounced 300 ms, returning at most `CPListTemplate.maximumItemCount` `CPListItem`s; `searchTemplateSearchButtonPressed` takes the first result. The system keyboard is CarPlay's and the car locks it while moving; recent searches (13d) show as the empty-text list so a driver can pick without typing.
 - **Android:** `SearchTemplate` with `setShowKeyboardByDefault(false)` while driving, `SearchCallback.onSearchTextChanged` / `onSearchSubmitted`, the same service and bias, and recent searches as the initial item list. The host locks the keyboard while driving.
 - **Voice:** Android receives "Navigate to …" from the Assistant and Gemini as a navigation intent (*14h-b · Requests from other apps*); a search intent (`geo:0,0?q=…`) opens Search filled in. Voice in CarPlay's own search is *Decisions for the user* 3.
-- **Offline:** search falls back to the saved areas' place index as on the phone (21c), with one row `guidance.car.offlineResults` above the results.
+- **Offline:** search asks the server whenever the platform reports a network, even while connectivity reads `reconnecting`. Only without a network does it search the saved areas' place index (21c), with one row `guidance.car.offlineResults` above the results (`guidance.car.search.offlineEmpty` when nothing matches). When the server fails it says so (`guidance.car.search.failed`) above any saved-area results.
+- **Submit:** typing autocompletes; submitting runs the full search and opens the preview for the result the server marks as `match`, otherwise it lists the results with drive times.
 - **No results:** `palette.commands.search.noResults`.
 
 ### Route preview
 
-From a place: plan **driving** from the current location with alternatives through `DirectionsStore` (the same request the phone makes with `selectedMode: driving`), up to 3 routes.
+From a place: plan **driving** from the current location with alternatives through `DirectionsStore` (the same request the phone makes with `selectedMode: driving`), up to 3 routes. The car's request turns off `useKnownParkingLocations` and `useKnownVehicleLocations` (`carRouting` / `CarTrips.routing`) so the drive goes to the door, and the list keeps only trips whose every segment is driving.
 
 - **iOS:** `CPTrip` (origin, destination `MKMapItem`s) with up to 3 `CPRouteChoice`s; `showTripPreviews([trip], textConfiguration:)` with `startButtonTitle` `guidance.start`, `additionalRoutesButtonTitle` `guidance.alternatives.title`, `overviewButtonTitle` `guidance.preview.overview`. Each choice's `summaryVariants` is `guidance.alternatives.via` ("via {street}", the longest named road from 14f's `alternatives`), `additionalInformationVariants` is `guidance.car.preview.fastest` or `guidance.alternatives.slower`, and `selectionSummaryVariants` the duration · distance. `mapTemplate(_:selectedPreviewFor:using:)` highlights that route on our map; `startedTrip` starts guidance.
 - **Android:** `MapWithContentTemplate` with a `ListTemplate`: one `Row` per route (title the duration, text distance and `guidance.alternatives.via`, `guidance.car.preview.fastest` or `guidance.alternatives.slower`), `ItemList.setOnSelectedListener` to highlight it, a primary `Action` `guidance.start` on the header, back to Places.
@@ -142,15 +170,16 @@ From the same `GuidanceStore` state the phone banner reads:
 
 | Phone banner | iOS | Android |
 |---|---|---|
-| Maneuver arrow | `CPManeuver.symbolImage`: the 14b maneuver glyph rendered at the template's size, light and dark | `Step.setManeuver(Maneuver)` with the matching `Maneuver.TYPE_*` (roundabouts with exit number and angle) and its icon |
+| Maneuver arrow | `CPManeuver.symbolImage`: the 14b maneuver glyph rendered at the template's size, light and dark; roundabouts drawn to their exit angle and driving side with the exit number (`Roundabouts.shape`, shared with the phone banner) | `Step.setManeuver(Maneuver)` with the matching `Maneuver.TYPE_*`: roundabouts as `TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW/CW_WITH_ANGLE` with `setRoundaboutExitNumber` and `setRoundaboutExitAngle`, clockwise where traffic keeps left; U-turns toward the road's middle. Its icon is the phone's `ManeuverLook`: a roundabout drawn to its exit angle with the exit number in the ring |
 | Instruction | `instructionVariants`, longest first: the banner text, then shorter cuts down to the road alone | `Step.setCue` |
 | Road | `roadFollowingManeuverVariants`; `CPNavigationSession.currentRoadNameVariants` for the road you're on | `Step.setRoad`; `Trip.setCurrentRoad` |
 | Distance | `CPNavigationSession.updateEstimates(_:for:)` with the distance and time to the maneuver | `RoutingInfo.setCurrentStep(step, Distance)` |
 | Then | A second `upcomingManeuvers` entry, when the following maneuver is within the banner's Then distance | `RoutingInfo.setNextStep` |
 | Exit number | `highwayExitLabel` | In the cue |
-| Lanes (14f) | Within 800 m of a turn with a lane plan, a second maneuver card whose `symbolImage` is the lane strip drawn by `LaneGlyph` (lanes to use in the foreground colour, the rest dimmed) and no text, replacing Then; plus `linkedLaneGuidance` metadata (14h-c) | `Step.addLane(Lane)` with `LaneDirection`s and `isRecommended`, and `Step.setLanesImage` with the same `LaneGlyph` strip |
+| Lanes (14f) | Within 800 m of a turn with a lane plan, a second maneuver card whose `symbolImage` is the lane strip drawn by `LaneGlyph` (lanes to use in the foreground colour, the rest dimmed) and no text, replacing Then; plus `linkedLaneGuidance` metadata (14h-c) | `Step.addLane(Lane)` with `LaneDirection`s and `isRecommended`, and `Step.setLanesImage` with the same `LaneGlyph` strip. The car's map reads the painted arrows ahead (`lookForLanes`) as the phone's does, so lanes show with the phone locked |
 | Junction view | Not drawn: we have no junction imagery. `junctionImage` stays nil; `junctionType`, `junctionExitAngle` and `junctionElementAngles` come from the route geometry for the metadata | `RoutingInfo.setJunctionImage` not used |
-| Speed limit, speedometer, hazard chips | Not shown: the car shows its own speed and limit. Hazards are spoken as on the phone | Same |
+| Speed limit, speedometer | The phone's `SpeedSigns` drawn on the map window, top trailing corner of the stable area (bottom leading put it over the low guidance puck in CarPlay's narrow map area), as the phone's speed display setting says; idle, the car's GPS speed alone | The phone's `SpeedPanel` drawn on the map surface (a `ComposeView` over the map), bottom-left of the visible area where Google Maps puts it, following Settings → Navigation → Speed display; idle it shows the speedometer from the car's own fixes |
+| Hazard chips | Not shown; hazards are spoken as on the phone | Same |
 
 **Statuses** replace the maneuver, as the phone banner's headline does:
 
@@ -181,7 +210,6 @@ From the same `GuidanceStore` state the phone banner reads:
 
 - **Final arrival:** the arrived status for 8 s (the store's auto-end), then guidance ends and the car returns to the root map. iOS `finishTrip()`, Android `navigationEnded()`.
 - **Stop with a next leg:** the car shows `guidance.arrival.at` with the stop's name and one action, `guidance.arrival.continue` (iOS a `CPNavigationAlert`, Android an `Alert`), which calls `continueToNextLeg`. Ignoring it keeps the store's 15 min rule.
-- **Drive → walk handoff** (14e multi-segment trips): when the drive ends and a walk follows, the car shows `guidance.handoff.park` with `guidance.car.handoff.phone` ("Keep going on your phone") and stops sending maneuvers; the phone carries on.
 
 ### The shared session
 
@@ -202,9 +230,14 @@ From the same `GuidanceStore` state the phone banner reads:
 
 ### Transit and other modes
 
-- The car never plans or shows transit, walking or cycling.
-- If the phone is guiding one of those when the car connects, the car's root map follows the puck with one line in the maneuver area: `guidance.car.phoneOnly.walking`, `.cycling` or `.transit`. iOS has no navigation session for these, so it presents a `CPNavigationAlert` with that title, duration 0 (it stays) and one action, `guidance.arrival.done`, which only dismisses it; Android a `NavigationTemplate` with only `MessageInfo`.
-- A trip that mixes modes (14g park and ride, a walk to the car) shows car guidance only on its driving segments.
+- The car never plans, shows or guides transit, walking, cycling or a trip that mixes modes (14g park and ride, a walk to the car). A **car trip** is one whose every segment is driving (`isCarTrip`, `CarTrips.isCarTrip`).
+- **The phone's trip** is, in order: the guided leg, the leg in the step preview, or the trip Directions draws (route options or a trip page). When it isn't a car trip, whether the car connects with it already there or it starts while connected, the car offers driving directions to its destination (the last segment's end point, named by its label, else `guidance.car.replan.unnamed`):
+  - **Android:** `CarReplanScreen`, a `MessageTemplate` in a `MapWithContentTemplate` over the map: header back plus the destination's name, the car icon, `guidance.car.replan.title` ("Get driving directions to {place}") and one primary action, `guidance.car.replan.accept` ("Drive there"). Back dismisses it.
+  - **iOS:** a `CPAlertTemplate` with `guidance.car.replan.title`, `guidance.car.replan.accept` (`.default`) and `guidance.car.replan.dismiss` ("Not now", `.cancel`).
+  - **Drive there** runs the car's preview for that place (the phone's planner with `selectedMode: driving`) and starts the fastest route at once through the car's Start. Starting ends the phone's non-car session (`GuidanceStore.start` stops the one running), so only the drive is guided.
+  - **Dismissing** leaves the car on its free-roam map. The non-car trip is never drawn or guided there: no route, no maneuvers, no navigation session, no speed limit from it. The dismissal holds for that destination and source (a plan, or guidance), so starting guidance on a dismissed plan asks once more.
+  - The offer goes away by itself when the phone's trip ends or becomes a car trip.
+- Free roam is shown on the car only by car; walking and cycling roams leave it idle.
 
 ### Requests from other apps (Android `NF-6`, `VC-1`)
 
@@ -219,7 +252,7 @@ From the same `GuidanceStore` state the phone banner reads:
 
 - The map draws saved areas and the ambient cache with no network.
 - Guidance on a route already planned keeps going: matching, voice and arrival are on the device.
-- **Rerouting while driving offline fails** (21 plans no driving routes). The car shows the off-route status with `guidance.car.offline.reroute` ("Can't reroute without a connection") until the network returns or the driver rejoins the route; the reroute retries as 14e's do, without speaking "Rerouting" each time.
+- **Rerouting while driving offline** uses the trip's corridor ([14i](14i-corridor-reroute.md)): a missed turn inside it gets a local route at once, with maneuvers, and the car's trip goes straight back from loading to the next step. Only outside the corridor, or when the corridor never downloaded, does the car show the off-route status with `guidance.car.offline.reroute` ("Can't reroute without a connection") until the network returns or the driver rejoins the route; the reroute retries as 14e's do, without speaking "Rerouting" each time.
 - Preview and Start need the network (see *Route preview*).
 
 ## 14h-c · Cluster and Dashboard
@@ -251,7 +284,7 @@ No new server calls.
 
 ## Copy
 
-**Reused:** `general.search`, `general.recents`, `layers.savedPlaces.frequents`, `layers.savedPlaces.group`, `palette.commands.search.noResults`, `directions.noRoutes`, `map.controls.zoomIn`, `.zoomOut`, `guidance.start`, `.exitShort`, `.waitingForLocation`, `.signalLost`, `guidance.camera.resume`, `guidance.preview.overview`, `guidance.alternatives.{title, via, slower, faster, switch, loading}`, `guidance.banner.*`, `guidance.arrival.{at, continue, done}`, `guidance.handoff.park`, `guidance.background.{mute, unmute, locationOff, locationOffHint, unavailable}`, `guidance.units.*`, and the spoken phrases (`guidance.voice.*`).
+**Reused:** `general.search`, `general.recents`, `layers.savedPlaces.frequents`, `layers.savedPlaces.group`, `palette.commands.search.noResults`, `directions.noRoutes`, `map.controls.zoomIn`, `.zoomOut`, `guidance.start`, `.exitShort`, `.waitingForLocation`, `.signalLost`, `guidance.camera.resume`, `guidance.preview.overview`, `guidance.alternatives.{title, via, slower, faster, switch, loading}`, `guidance.banner.*`, `guidance.arrival.{at, continue, done}`, `guidance.background.{mute, unmute, locationOff, locationOffHint, unavailable}`, `guidance.units.*`, and the spoken phrases (`guidance.voice.*`).
 
 **New** (`guidance.car.*`, English; Spanish written with them at build time):
 
@@ -264,14 +297,17 @@ No new server calls.
 | `guidance.car.browse.signedOut` | Sign in on your phone to see your places |
 | `guidance.car.browse.libraryLocked` | Unlock your library on your phone to see your places |
 | `guidance.car.offlineResults` | Showing places from your saved areas |
+| `guidance.car.search.failed` | Can't search right now |
+| `guidance.car.search.offlineEmpty` | No matches in your saved areas |
+| `guidance.car.nearby` | Nearby |
 | `guidance.car.preview.fastest` | Fastest |
 | `guidance.car.preview.offline` | Driving directions need a connection |
 | `guidance.car.permission.location` | Allow location on your phone to start |
 | `guidance.car.permission.precise` | Turn on precise location on your phone to start |
-| `guidance.car.handoff.phone` | Keep going on your phone |
-| `guidance.car.phoneOnly.walking` | Walking directions are on your phone |
-| `guidance.car.phoneOnly.cycling` | Cycling directions are on your phone |
-| `guidance.car.phoneOnly.transit` | Transit directions are on your phone |
+| `guidance.car.replan.title` | Get driving directions to {place} |
+| `guidance.car.replan.unnamed` | your destination |
+| `guidance.car.replan.accept` | Drive there |
+| `guidance.car.replan.dismiss` | Not now |
 | `guidance.car.offline.reroute` | Can't reroute without a connection |
 | `guidance.car.stoppedForOther` | Directions stopped when another app started navigating |
 
@@ -298,8 +334,8 @@ Run on the iOS Simulator's CarPlay window and on the Android DHU; the cluster an
 8. **Lanes:** at a turn with a lane plan, the lane strip shows within 800 m and goes after the turn.
 9. **Faster route:** the offer appears on both screens; Switch on the car takes it on the phone.
 10. **Voice:** prompts play through the car audio and duck its media; Mute on the car silences the phone.
-11. **Other modes:** a walking session on the phone shows the phone-only line in the car; a park-and-ride trip guides only the drive in the car.
-12. **Offline:** with the network off mid-drive, guidance continues; leaving the route shows the can't-reroute line without repeated "Rerouting".
+11. **Other modes:** a walking, cycling, transit or park-and-ride trip on the phone (guided, previewed or in route options) makes the car offer driving directions to its destination, on connecting and when started while connected. Drive there plans and starts a drive and ends the phone's session; dismissing leaves the free-roam map with nothing of the trip drawn. Route options in the car only ever list drives.
+12. **Offline:** with the network off mid-drive, guidance continues; a wrong turn inside the corridor gets a new route within a few seconds with one "Rerouting"; leaving the corridor shows the can't-reroute line without repeated "Rerouting".
 13. **Android only:** the turn-by-turn notification shows as a heads-up when another app is on the car screen; `AUTO_DRIVE` drives the next trip; a `geo:` navigation intent opens the preview; `onStopNavigation` ends guidance and silences voice.
 14. **Cluster:** with the cluster connected, it shows the map and, during guidance, the next maneuver and lanes from metadata; idle it shows the map only.
 15. **Dashboard (iOS):** Home and Work buttons with drive times; tapping one opens its preview; during guidance the dashboard shows the maneuver.
@@ -315,7 +351,7 @@ Run on the iOS Simulator's CarPlay window and on the Android DHU; the cluster an
 
 Same file names on both platforms, light and dark unless noted:
 
-`car-browse`, `car-browse-signed-out`, `car-search`, `car-search-driving` (keyboard locked), `car-preview`, `car-preview-offline`, `car-guidance`, `car-guidance-then`, `car-guidance-lanes`, `car-rerouting`, `car-off-route-offline`, `car-faster-route`, `car-arrived`, `car-continue-leg`, `car-phone-only`, `car-permission`, `car-cluster`, `car-dashboard` (iOS only), `car-notification` (Android only).
+`car-browse`, `car-browse-signed-out`, `car-search`, `car-search-driving` (keyboard locked), `car-preview`, `car-preview-offline`, `car-guidance`, `car-guidance-then`, `car-guidance-lanes`, `car-rerouting`, `car-off-route-offline`, `car-faster-route`, `car-arrived`, `car-continue-leg`, `car-replan`, `car-replan-guidance`, `car-permission`, `car-cluster`, `car-dashboard` (iOS only), `car-notification` (Android only).
 
 ## Platform differences
 
@@ -353,13 +389,13 @@ Same file names on both platforms, light and dark unless noted:
 - **Places:** `CarPlaces.sections` (signed out, locked, empty lines); drive times fill in per frequent through `CarPlanner.driveTime` (5 min cache). Saved places aren't drawn on the car map yet.
 - **Search:** `CPSearchTemplate` with autocomplete biased to the car map's centre (debounced 300 ms), recent searches while empty, saved-area search offline with its line. Transit lines are left out of results.
 - **Preview:** `CPTrip` with up to three `CPRouteChoice`s (`CarRoutes.choices`: drives, a final walk allowed, fastest first, "Fastest" / "{duration} slower", via the longest named road). No loading trip is shown: CarPlay rejects a trip with no choices. Failures show a `CPNavigationAlert` that stays until Done.
-- **Guidance:** `CarGuidance` mirrors `GuidanceStore` into `CPNavigationSession`: maneuver type, symbol, instruction variants, exit label, lanes (a second card with the `LaneGlyph` strip and `CPLaneGuidance`), statuses through `pauseTrip`, banner-rounded distances in the app's units (passed as both `distanceRemaining` and `distanceRemainingToDisplay`: CarPlay shows the former), time colour against the planned arrival. After a pause the maneuvers are replaced, not resumed with `resumeTrip(updatedRouteInformation:)`: CarPlay throws "Attempted to resume trip without pausing first" because a pause applies asynchronously. Faster-route offers, the leg Continue and the phone-only modes use `CPNavigationAlert`s. End calls `GuidanceStore.stop()`.
+- **Guidance:** `CarGuidance` mirrors `GuidanceStore` into `CPNavigationSession`: maneuver type, symbol, instruction variants, exit label, lanes (a second card with the `LaneGlyph` strip and `CPLaneGuidance`), statuses through `pauseTrip`, banner-rounded distances in the app's units (passed as both `distanceRemaining` and `distanceRemainingToDisplay`: CarPlay shows the former), time colour against the planned arrival. After a pause the maneuvers are replaced, not resumed with `resumeTrip(updatedRouteInformation:)`: CarPlay throws "Attempted to resume trip without pausing first" because a pause applies asynchronously. Faster-route offers and the leg Continue use `CPNavigationAlert`s; the offer to drive instead is a `CPAlertTemplate`. End calls `GuidanceStore.stop()`.
 - **Debug launch options** for screenshots: `-car-destination lat,lng,name` opens the preview on connect, `-car-start YES` starts its first route.
 
 **Android.**
 - `androidx.car.app:app` and `app-projected` 1.7.0, `minCarApiLevel` 7, navigation category, `NAVIGATION_TEMPLATES` and `ACCESS_SURFACE`, `automotive_app_desc.xml`; host validator allows all hosts in debuggable builds and the library's allowlist otherwise.
 - **Map:** `CarMapSurface` puts a `MapView` (texture mode) in a `Presentation` on a `VirtualDisplay` over the host surface; no engine change was needed to compile, and drawing on the head unit is unverified (no DHU here). The guidance route and the preview routes are GeoJSON line layers; the puck is a circle layer; following uses `frameCamera` (follow-3d, look-ahead) with padding placing the puck at the focal line of the stable area. Pan, fling, scale and click come from `SurfaceCallback`.
-- **Screens:** `CarHomeScreen` (`MapWithContentTemplate` + sectioned `ListTemplate`, Search in the header), `CarCollectionScreen`, `CarSearchScreen` (`SearchTemplate`, keyboard not shown by default), `CarPreviewScreen` (`MapWithContentTemplate`, rows with `setOnSelectedListener`, Start as the primary header action), `CarNavigationScreen` (`NavigationTemplate` from the phone's `bannerContent`, `RoutingInfo` with lanes and lanes image, `MessageInfo` statuses, End, Mute, Continue). `NavigationManager` gets `navigationStarted`, `updateTrip` when the step or shown estimate changes, and `navigationEnded`; `onStopNavigation` ends guidance; `onAutoDriveEnabled` makes the next Start drive at 15 m/s through `SimulatedLocation`, cleared when the session is destroyed.
+- **Screens:** `CarHomeScreen` (`NavigationTemplate` with Search), `CarSuggestionsScreen` (`MapWithContentTemplate` + sectioned `ListTemplate`), `CarCategoryScreen`, `CarCollectionScreen`, `CarSearchScreen` (`SearchTemplate`, keyboard not shown by default), `CarPreviewScreen` (`MapWithContentTemplate`, rows with `setOnSelectedListener`, Start as the primary header action), `CarNavigationScreen` (`NavigationTemplate` from the phone's `bannerContent`, `RoutingInfo` with lanes and lanes image, `MessageInfo` statuses, End, Mute, Continue). `NavigationManager` gets `navigationStarted`, `updateTrip` when the step or shown estimate changes, and `navigationEnded`; `onStopNavigation` ends guidance; `onAutoDriveEnabled` makes the next Start drive at 15 m/s through `SimulatedLocation`, cleared when the session is destroyed.
 - **Requests from other apps:** `androidx.car.app.action.NAVIGATE` with `geo:` in `onCreateScreen` and `onNewIntent`, parsed by 23f's `geoTarget` (`carNavigateRequest`).
 - **Notification:** `GuidanceNotification` adds `carNotificationExtras`: a `CarAppExtender` with title, text, glyph, the car app as content intent and `IMPORTANCE_HIGH` for the car only (the phone's channel is unchanged).
 
@@ -376,6 +412,17 @@ Same file names on both platforms, light and dark unless noted:
 - **Phone after a car Start (Android):** Start bumps `guidanceOpenRequests`, so the phone opens on `/navigate` the next time it's shown, as the notification's way back in does.
 - **Another app navigating (Android):** `onStopNavigation` during guidance sets `carStoppedForOther`; `GuidanceSession` shows `guidance.car.stoppedForOther` in the app's snackbar once, when the phone is next in front.
 - **Car map after guidance (iOS):** back to flat on End; it used to keep the follow camera's tilt.
+
+**Drive fixes (`t3/car-drive-fixes-carplay`, iOS).** From a real drive:
+- Zoom buttons and pinch keep following (`CarCamera` zoom steps on the follow camera); only a pan frees the map.
+- The guidance camera is the phone's `GuidanceCamera` (modes, budget, 10 s resume, facing), not a copy of its loop.
+- Roundabouts: `Roundabouts.shape` reads the exit angle off the route (bearing in against the bearing once the line runs straight past the circle), and `ManeuverIcon.glyph(_:roundabout:drivingSide:)` draws the circle driven with the traffic, the exit arm and the number; the phone banner, step list, return bar and preview use it through `ManeuverIconView(step:on:)`. `junctionExitAngle` takes the same angle. U-turns mirror on left-hand roads.
+- Lanes: the router's `lanePlan` comes only where OSM tags `turn:lanes` (one maneuver in twelve on a Charlotte test drive), so the phone also reads painted arrows off its map. That only ran while the phone showed guidance; the car map now calls `GuidanceStore.lookForLanes` with its own tiles (`MLNMapView.roadGlyphs(near:)`). The turn's `CPManeuver` links the `CPLaneGuidance` too.
+- Speed limit and speedometer on the map window (`CarSpeedPanel`), following the phone's speed display setting.
+- Off route (ParchmentKit `OffRouteDetector`): a diverging state lets the puck show the fix and its course after two fixes off the line on a disagreeing course, before any reroute (also inside the departure grace); leaving now also counts metres driven off on a wrong course (30 m) and metres held on a parallel road (150 m at 25 m or 2.5× accuracy); strikes decay instead of resetting; rejoining needs the course to agree. The web's `off-route.ts` hasn't had the same change.
+- Idle is free roam: heading-up follow, north-up through the view button.
+- CarPlay Dashboard: an empty `shortcutButtons` list (signed out, no frequents) made `CarPlayTemplateUIHost` abort in `-[CPSDashboardGuidanceViewController setShortCutButtons:]`; the list is only set when it has a shortcut.
+- Checked in the CarPlay window of Xcode 26.2's Simulator on an iOS 26.2 iPhone (Xcode 27.1's DeviceHub has no CarPlay display, and 26.2's Simulator draws the iOS 27.0 CarPlay screen black), signed out against production for tiles and planning: guidance on the Carmel, Indiana roundabouts with the drawn exit and number, the speed limit and speed, the free-roam heading cone. Zoom during guidance, the lane strip and the detour weren't driven by hand; tests cover them.
 
 **Not built yet.**
 - Android: the 8 s auto-resume of panning while guiding; drive times on the Frequents screen refresh by re-request only; the offline line on search is the same one row.

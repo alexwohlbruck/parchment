@@ -30,4 +30,12 @@ describe('isTappedPlace', () => {
   test('not an unnamed hit', () => {
     expect(isTappedPlace({ ...hit('amenity/cafe', TAP), name: undefined }, TAP.lat, TAP.lng)).toBe(false)
   })
+
+  test('inside only: a point POI right under the user is not where they are', () => {
+    expect(isTappedPlace(hit('tourism/artwork', { lat: 40.6748878, lng: -73.9541689 }), TAP.lat, TAP.lng, true)).toBe(false)
+  })
+
+  test('inside only: an area still counts', () => {
+    expect(isTappedPlace(hit('leisure/park', { lat: 40.66, lng: -73.97 }, 'polygon'), TAP.lat, TAP.lng, true)).toBe(true)
+  })
 })

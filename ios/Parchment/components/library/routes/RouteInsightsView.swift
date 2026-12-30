@@ -255,7 +255,7 @@ struct RouteInsightsView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .fixedSize()
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 10, style: .continuous))
+        .insetCard(cornerRadius: 10)
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
     }
 

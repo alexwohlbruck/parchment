@@ -11,7 +11,7 @@ enum WatchGuidanceStarter {
         let fix = CarPlanner.shared.here == nil ? await OneShotLocator().locate(.high, timeout: 8) : nil
         let origin = CarPlanner.shared.here ?? fix.map { Coordinates(lat: $0.coordinate.latitude, lng: $0.coordinate.longitude) }
         let place = CarPlace(id: "watch", title: destination.name, coordinates: destination.coordinates)
-        guard let trip = try? await CarPlanner.shared.plan(to: place, mode: mode, from: origin).first else { return .error(.failed) }
+        guard let trip = try? await CarPlanner.shared.plan(to: place, mode: mode, from: origin, carOnly: false).first else { return .error(.failed) }
         return await GuidanceStarter.shared.start(trip: trip, legIndex: 0) ? .ok : .error(.needsPhone)
     }
 

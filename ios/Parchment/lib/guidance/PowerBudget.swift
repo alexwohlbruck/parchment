@@ -1,10 +1,5 @@
 import Foundation
 
-/// Battery saver level: `normal` trims the map's extras, `extreme` keeps only what's needed to get there.
-nonisolated enum PowerSaver: String, CaseIterable, Equatable, Sendable {
-    case off, normal, extreme
-}
-
 /// The web's `lib/guidance/power-budget.ts`: how hard navigation may work the display.
 nonisolated struct NavPowerBudget: Equatable, Sendable {
     /// Shortest interval between drawn frames; 0 leaves it to the display.

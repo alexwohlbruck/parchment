@@ -42,21 +42,16 @@ struct PasskeyOffer<Header: View>: View {
             }
             .padding(20)
         }
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                if let existing {
-                    primary("settings.identity.recoveryKey.passkeyOffer.useExisting") { await useExisting(existing) }
-                    Button("settings.identity.recoveryKey.passkeyOffer.addNewInstead") { run { await addNew() } }
-                        .buttonStyle(.borderless)
-                } else {
-                    primary("settings.identity.recoveryKey.passkeyOffer.addPasskey") { await addNew() }
-                }
-                Button("settings.identity.recoveryKey.passkeyOffer.skipForNow", action: done)
+        .bottomActions {
+            if let existing {
+                primary("settings.identity.recoveryKey.passkeyOffer.useExisting") { await useExisting(existing) }
+                Button("settings.identity.recoveryKey.passkeyOffer.addNewInstead") { run { await addNew() } }
                     .buttonStyle(.borderless)
+            } else {
+                primary("settings.identity.recoveryKey.passkeyOffer.addPasskey") { await addNew() }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .background(.bar)
+            Button("settings.identity.recoveryKey.passkeyOffer.skipForNow", action: done)
+                .buttonStyle(.borderless)
         }
         .navigationBarBackButtonHidden(standalone)
         .transientBanner($banner)
@@ -71,7 +66,7 @@ struct PasskeyOffer<Header: View>: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .actionButton(.primary)
         .controlSize(.large)
         .disabled(busy)
     }

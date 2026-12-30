@@ -6,15 +6,17 @@ import app.parchment.lib.mapstyle.TerrainSpec
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-private val CONTROLS = MapControls.parse(
+private fun terrainControls(exaggeration: String = "") = MapControls.parse(
     """
     {"buildings3d":{"layer":"Building 3D","on":{},"off":{}},
      "terrain3d":{"sourceId":"terrain-dem",
       "source":{"type":"raster-dem","tiles":["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],"encoding":"terrarium",
                 "tileSize":512,"maxzoom":15,"attribution":"© Mapterhorn"},
-      "terrain":{"source":"terrain-dem","exaggeration":1,"shading":2.5}}}
+      "terrain":{"source":"terrain-dem","shading":2.5$exaggeration}}}
     """.trimIndent(),
 ).terrain3d
+
+private val CONTROLS = terrainControls()
 
 private class FakeTerrainMap(sources: Set<String> = emptySet()) : TerrainMap {
     val sources = sources.toMutableSet()
@@ -48,6 +50,14 @@ class Terrain3dTest {
         assertEquals(15, CONTROLS.source.maxzoom)
         assertEquals("© Mapterhorn", CONTROLS.source.attribution)
         assertEquals(TerrainSpec("terrain-dem", exaggeration = 1.0, shading = 2.5), CONTROLS.terrain)
+    }
+
+    @Test
+    fun `explicit terrain multipliers survive the controls API`() {
+        for (factor in listOf(0.0, 1.2)) {
+            val controls = terrainControls(""","exaggeration":$factor""")
+            assertEquals(TerrainSpec("terrain-dem", exaggeration = factor, shading = 2.5), controls.terrain)
+        }
     }
 
     @Test

@@ -32,3 +32,7 @@ fun DetentOffsets.of(detent: SheetDetent) = when (detent) {
     SheetDetent.Half -> half
     SheetDetent.Full -> full
 }
+
+/** The detent a sheet keeps when its anchors move, as on rotation: its own while it has one, not the one nearest its old offset. */
+fun retainedDetent(target: SheetDetent, available: (SheetDetent) -> Boolean, nearest: () -> SheetDetent?): SheetDetent =
+    if (available(target)) target else nearest() ?: target

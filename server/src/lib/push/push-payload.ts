@@ -6,12 +6,23 @@ export type PushMessage =
   | { type: 'locate'; requestId: string }
   | { type: 'look'; requestId: string; collapseId: string; alertBody: string }
   | { type: 'shares' }
+  | { type: 'sessionRevoked' }
 
 export const LOCATE_TTL_SECONDS = 30
 
+/** The push service that reaches each platform: a watch is woken the way its phone family is. */
+export function pushFamily(platform: DevicePlatform): 'ios' | 'android' {
+  return platform === 'android' || platform === 'wearos' ? 'android' : 'ios'
+}
+
 export function tokenKindFor(platform: DevicePlatform, type: PushMessage['type']): PushTokenKind {
-  if (platform === 'android') return 'fcm'
+  if (pushFamily(platform) === 'android') return 'fcm'
   return type === 'locate' ? 'apns-location' : 'apns'
+}
+
+/** The Apple Watch app is its own APNs topic, under the phone's bundle id. */
+export function apnsBundleIdFor(platform: DevicePlatform, bundleId: string): string {
+  return platform === 'watchos' ? `${bundleId}.watchkitapp` : bundleId
 }
 
 export interface ApnsRequest {
@@ -63,6 +74,15 @@ export function buildApnsRequest(
         },
         body: { aps: { 'content-available': 1 }, t: 'shares' },
       }
+    case 'sessionRevoked':
+      return {
+        headers: {
+          'apns-push-type': 'background',
+          'apns-topic': bundleId,
+          'apns-priority': '5',
+        },
+        body: { aps: { 'content-available': 1 }, t: 'sessionRevoked' },
+      }
   }
 }
 
@@ -82,6 +102,8 @@ export function buildFcmMessage(message: PushMessage, token: string) {
       }
     case 'shares':
       return { token, android: { priority: 'HIGH' }, data: { t: 'shares' } }
+    case 'sessionRevoked':
+      return { token, android: { priority: 'HIGH' }, data: { t: 'sessionRevoked' } }
   }
 }
 

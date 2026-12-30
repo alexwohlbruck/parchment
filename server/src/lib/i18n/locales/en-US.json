@@ -24,6 +24,7 @@
       "tokenScope": "This token doesn't allow that",
       "tokenNotAllowed": "Tokens can't be used here. Sign in instead.",
       "companionNotAllowed": "A watch can only be signed in from a phone or browser session",
+      "keyScopeWatchOnly": "Only a watch's session can hold read keys",
       "deviceCodePending": "Waiting for the code to be entered",
       "deviceCodeSlowDown": "Polling too fast. Wait longer between requests",
       "deviceCodeExpired": "This code has expired",
@@ -227,10 +228,17 @@
     "location": {
       "replayed": "A newer location is already stored"
     },
+    "devices": {
+      "watchNotAllowed": "A watch can't share its location or become your primary device"
+    },
     "tiles": {
       "mapBusy": "The map is busy. Try again in a moment",
       "mapUnavailable": "The map can't be drawn right now",
-      "notATile": "That isn't a map tile"
+      "notATile": "That isn't a map tile",
+      "notAPack": "That offline map doesn't exist or isn't ready",
+      "packInvalid": "That area or route can't be saved",
+      "packTooLarge": "That area is too big to save. Try a smaller one",
+      "packStorageFull": "Offline maps can't be made right now. Try again later"
     },
     "moderation": {
       "reportNotFound": "Report not found",
@@ -424,6 +432,7 @@
     "adblue": "AdBlue"
   },
   "placeGroups": {
+    "trails": "Trails",
     "restrooms": "Restrooms",
     "seating": "Seating",
     "pizza": "Pizza",
@@ -443,6 +452,7 @@
     "iceCream": "Ice cream",
     "playgrounds": "Playgrounds",
     "defibrillators": "Defibrillators",
+    "food": "Food",
     "groceries": "Groceries",
     "gyms": "Gyms",
     "pharmacies": "Pharmacies",
@@ -597,6 +607,16 @@
     "route": "A route on Parchment",
     "collection": "A collection of places on Parchment",
     "canvas": "A map made in Parchment"
+  },
+  "alongRoute": {
+    "gas": "Gas",
+    "evCharging": "EV charging",
+    "coffee": "Coffee",
+    "food": "Food",
+    "restrooms": "Restrooms",
+    "parking": "Parking",
+    "water": "Water",
+    "bikeRepair": "Bike repair"
   },
   "frequentPlaces": {
     "home": "Home",

@@ -4,16 +4,26 @@ import SwiftUI
 public struct ManeuverIconView: View {
     public let kind: ManeuverKind
     public var exit: Int?
+    public var roundabout: RoundaboutShape?
+    public var drivingSide: DrivingSide
     public var size: CGFloat = 24
 
-    public init(kind: ManeuverKind, exit: Int? = nil, size: CGFloat = 24) {
+    public init(kind: ManeuverKind, exit: Int? = nil, roundabout: RoundaboutShape? = nil, drivingSide: DrivingSide = .right, size: CGFloat = 24) {
         self.kind = kind
         self.exit = exit
+        self.roundabout = roundabout
+        self.drivingSide = drivingSide
         self.size = size
     }
 
+    /// A step's arrow on its route: roundabouts drawn to their shape, U-turns the way the traffic swings.
+    public init(step: NavStep, on route: NavRoute, size: CGFloat = 24) {
+        self.init(kind: step.instruction.kind, exit: step.instruction.exitNumber, roundabout: Roundabouts.shape(route, step),
+                  drivingSide: route.drivingSide, size: size)
+    }
+
     public var body: some View {
-        let glyph = ManeuverIcon.glyph(kind)
+        let glyph = ManeuverIcon.glyph(kind, roundabout: roundabout, drivingSide: drivingSide)
         Canvas { context, canvas in
             let scale = canvas.width / 24
             let transform = glyph.mirrored
@@ -29,7 +39,7 @@ public struct ManeuverIconView: View {
             context.stroke(Path(SVGPath.cgPath(glyph.d)).applying(transform), with: .foreground, style: style)
             if kind == .roundabout, let exit {
                 context.draw(Text(verbatim: String(exit)).font(.system(size: 5 * scale, weight: .bold)),
-                             at: CGPoint(x: 12 * scale, y: 10 * scale))
+                             at: CGPoint(x: glyph.label.x * scale, y: glyph.label.y * scale))
             }
         }
         .frame(width: size, height: size)

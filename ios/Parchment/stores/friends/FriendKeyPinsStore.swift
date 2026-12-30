@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `friend-key-pins.store.ts`: every encrypt-to or verify-from a friend goes through `trustedKeys`, so a key the server
 /// swapped in is never used until the user accepts it. The pins sit sealed in the account's `friends:pins` document.

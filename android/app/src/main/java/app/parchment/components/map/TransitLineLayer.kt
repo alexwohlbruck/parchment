@@ -48,9 +48,9 @@ private const val LINE_LAYER = "route-detail-line"
 private const val STOPS_SOURCE = "route-detail-stops"
 private const val CIRCLES_LAYER = "route-detail-stops-circles"
 private const val LABELS_LAYER = "route-detail-stops-labels"
-private const val DEFAULT_COLOR = "#007cbf"
+internal const val DEFAULT_LINE_COLOR = "#007cbf"
 private const val SELECTED_PIN = "selected-poi"
-private val LABEL_INK = mapOf("light" to "#283043", "dark" to "#E9EBF2")
+internal val LABEL_INK = mapOf("light" to "#283043", "dark" to "#E9EBF2")
 
 /** Draws [MapCanvasState.transitLine] after every style load: the line in the `route` slot, its stops under the pin. */
 @Composable
@@ -60,7 +60,7 @@ internal fun TransitLineEffect(state: MapCanvasState) {
         val style = loaded.style
         style.clearTransitLine()
         val drawing = state.transitLine?.takeUnless { state.networkDrawsLine } ?: return@LaunchedEffect
-        val color = drawing.color?.ifEmpty { null }?.let(::routeHex) ?: DEFAULT_COLOR
+        val color = drawing.color?.ifEmpty { null }?.let(::routeHex) ?: DEFAULT_LINE_COLOR
         drawing.line?.takeIf { it.size >= 2 }?.let { line ->
             // A sparse shape loses segments that cross a tile with no vertex, unless nothing simplifies it away.
             style.addSource(GeoJsonSource(LINE_SOURCE, LineString.fromLngLats(line.map { Point.fromLngLat(it[0], it[1]) }), GeoJsonOptions().withTolerance(0f).withBuffer(128)))

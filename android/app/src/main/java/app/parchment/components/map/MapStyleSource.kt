@@ -29,6 +29,7 @@ import app.parchment.lib.mapdaynight.dayNightOverlay
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
+import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.lib.mapstyle.groupedLayerVisibility
 import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.services.map.BasemapStyle
@@ -99,19 +100,7 @@ fun rememberMapStyleSource(
             val dayNight = dayNightAt?.let { at -> dayNightOverlay(withContext(Dispatchers.IO) { container.dayNightImages.write(at) }, globe) }
             val json = withOverlays(parsed, listOfNotNull(dayNight), visible = { dayNightVisible })
             BuiltStyle(
-                canvas = MapCanvasStyle(
-                    json.toString(),
-                    style.controls,
-                    style.fogColor,
-                    hdRoads = variant.hdRoads,
-                    deckPieces = style.deckPieces,
-                    standard = basemap == Basemap.Standard,
-                    dayNightDrawnAt = dayNightAt,
-                    clickableLayers = style.layerGroups.clickable["poi"].orEmpty(),
-                    flavor = variant.flavor,
-                    mapStyle = variant.mapStyle,
-                    globe = globe,
-                ),
+                canvas = canvasStyle(style, variant, globe, json.toString(), dayNightAt),
                 style = style,
                 anchors = slotAnchors(parsed),
                 sourceIds = (parsed["sources"] as? JsonObject)?.keys.orEmpty(),
@@ -155,10 +144,34 @@ fun rememberMapStyleSource(
     }
 }
 
+/** The canvas style for a loaded basemap, drawn from [json] when overlays were added to the basemap's own. */
+fun canvasStyle(style: BasemapStyle, variant: MapStyleVariant, globe: Boolean = false, json: String = style.json, dayNightDrawnAt: Long? = null) =
+    MapCanvasStyle(
+        json,
+        style.controls,
+        style.fogColor,
+        hdRoads = variant.hdRoads,
+        deckPieces = style.deckPieces,
+        standard = variant.basemap == Basemap.Standard,
+        dayNightDrawnAt = dayNightDrawnAt,
+        clickableLayers = style.layerGroups.clickable["poi"].orEmpty(),
+        flavor = variant.flavor,
+        mapStyle = variant.mapStyle,
+        globe = globe,
+    )
+
 private fun resolveOverlay(configuration: JsonObject, server: String): JsonObject =
     Json.parseToJsonElement(resolveOverlayPlaceholders(configuration.toString(), server, LocalDate.now())).jsonObject
 
 /** Whether each style layer the settings and the library switch shows: labels, indoor, basemap groups and overlays. */
 fun layerVisibility(source: MapStyleSource, settings: MapSettings, library: LayerLibrary, hidden: String? = null): Map<String, Boolean> =
-    groupedLayerVisibility(source.layerGroups, settings.labels, settings.indoorMaps, basemapGroupVisibility(library)) +
+    basemapLayerVisibility(source.layerGroups, settings, library) +
         source.overlayLayerIds.mapNotNull { (templateId, layerId) -> library.layer(templateId)?.let { layerId to (it.visible && templateId != hidden) } }
+
+/** The settings with the basemap's POI labels stood down, and its transit labels too while [quiet], as guidance keeps it. */
+fun MapSettings.quieted(quiet: Boolean, poisStandDown: Boolean = quiet) =
+    copy(poiLabels = poiLabels && !poisStandDown, transitLabels = transitLabels && !quiet)
+
+/** Whether each basemap layer the settings and the library's groups switch shows: labels, indoor and basemap groups. */
+fun basemapLayerVisibility(groups: LayerGroups, settings: MapSettings, library: LayerLibrary): Map<String, Boolean> =
+    groupedLayerVisibility(groups, settings.labels, settings.indoorMaps, basemapGroupVisibility(library))

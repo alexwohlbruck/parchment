@@ -57,11 +57,11 @@ struct SettingsSearchTests {
 
     @Test func onlyShippedSectionsAndRenderedItemsAreSearchable() throws {
         let all = try entries(granted: ["users:read"])
-        #expect(all.map(\.title) == ["User", "Identity", "Passkeys", "Units", "Voice", "App theme", "Theme", "Map configuration",
+        #expect(all.map(\.title) == ["User", "Identity", "Passkeys", "Units", "Battery saver", "Voice", "App theme", "Theme", "Map configuration",
                                      "3D trees and street furniture", "3D terrain", "Roles"])
         #expect(try titles("voice") == ["Voice"])
         #expect(try titles("radius").isEmpty)
-        #expect(try titles("battery").isEmpty)
+        #expect(try titles("battery") == ["Battery saver"])
     }
 
     @Test func pagesNeedTheirPermission() throws {

@@ -1,5 +1,7 @@
 package app.parchment.components.dashboard
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -25,7 +27,6 @@ import app.parchment.lib.shortcuts.keycaps
 import app.parchment.components.ui.focusOutline
 import app.parchment.components.ui.LARGE_TEXT_SCALE
 import app.parchment.components.shell.LocalScreenLayout
-import androidx.compose.runtime.getValue
 import app.parchment.components.ui.predictiveBackCollapse
 import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.runtime.LaunchedEffect
@@ -96,9 +97,9 @@ import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.SectionHeader
+import app.parchment.lib.color.ThemeColor
 import app.parchment.components.library.bookmarks.FrequentPlacesRow
 import app.parchment.components.recents.RecentsSection
-import app.parchment.lib.color.ThemeColor
 import app.parchment.lib.text.capitalize
 import app.parchment.router.LibraryKind
 import app.parchment.router.Route
@@ -327,7 +328,7 @@ private fun TileCard(tile: DashboardTile, status: TileStatus?, onClick: () -> Un
                 statusText?.let { stateDescription = it }
             },
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer),
     ) {
       Box {
         Row(

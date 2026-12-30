@@ -18,7 +18,7 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const curated = computed(() =>
-  bulletFor(props.route.id, props.lat, props.lng, props.route.type, props.route.shortName || props.route.longName),
+  bulletFor(props.route.id, props.lat, props.lng, props.route.type, [props.route.shortName, props.route.longName]),
 )
 </script>
 

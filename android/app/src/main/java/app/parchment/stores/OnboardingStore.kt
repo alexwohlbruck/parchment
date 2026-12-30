@@ -3,6 +3,7 @@ package app.parchment.stores
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parchment.lib.identity.PasskeyDomain
 import app.parchment.lib.onboarding.OnboardingStep
+import app.parchment.services.subscription.SubscriptionService
 import app.parchment.services.user.UserService
 import app.parchment.stores.identity.IdentityStatus
 import app.parchment.stores.identity.IdentityStore
@@ -27,6 +28,7 @@ class OnboardingStore(
     private val identity: IdentityStore,
     integrations: IntegrationsStore,
     private val users: UserService,
+    private val subscriptions: SubscriptionService,
 ) {
     /** A debug launch's step: it also puts the words and passkey steps in, whatever the server says. */
     var preview: OnboardingStep? = null
@@ -41,11 +43,15 @@ class OnboardingStore(
     private val _finishedHere = MutableStateFlow(false)
     val finishedHere: StateFlow<Boolean> = _finishedHere.asStateFlow()
 
-    val steps: StateFlow<List<OnboardingStep>> = combine(identity.state, servers.selected) { state, server ->
+    /** The integrations step, for a subscriber on a server that bills; null until asked. */
+    private val integrationsOffered = MutableStateFlow<Boolean?>(null)
+
+    val steps: StateFlow<List<OnboardingStep>> = combine(identity.state, servers.selected, integrationsOffered) { state, server, offered ->
         val forced = preview == OnboardingStep.RecoveryKey || preview == OnboardingStep.Passkey
         OnboardingStep.steps(
             needsKeys = forced || state.status == IdentityStatus.NeedsSetup,
             passkeysOffered = forced || PasskeyDomain.isLinked(server),
+            integrationsOffered = offered == true || preview == OnboardingStep.Integrations,
         )
     }.stateIn(scope, SharingStarted.Eagerly, OnboardingStep.steps(needsKeys = false, passkeysOffered = false))
 
@@ -53,6 +59,11 @@ class OnboardingStore(
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     private var restoredFor: String? = null
+
+    /** Asks once whether the integrations step belongs, before the saved step is resumed. */
+    suspend fun loadIntegrationsOffer() {
+        if (integrationsOffered.value == null) integrationsOffered.value = subscriptions.isSubscriber()
+    }
 
     /** Resumes the saved step once per account, after the identity says whether the words step belongs. */
     fun restore() {
@@ -62,7 +73,7 @@ class OnboardingStore(
             return
         }
         val key = storageKey() ?: return
-        if (restoredFor == key || identity.state.value.status == IdentityStatus.Loading) return
+        if (restoredFor == key || identity.state.value.status == IdentityStatus.Loading || integrationsOffered.value == null) return
         restoredFor = key
         val steps = steps.value
         _current.value = steps[OnboardingStep.resumeIndex(storage.read(stringPreferencesKey(key)), steps)]

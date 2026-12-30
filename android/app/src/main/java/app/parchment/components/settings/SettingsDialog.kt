@@ -1,5 +1,6 @@
 package app.parchment.components.settings
 
+import app.parchment.components.ui.baseContainer
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -96,7 +97,7 @@ private fun <T : Any> WideSettings(pages: List<T>, firstPage: T, onBack: () -> U
     val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val (width, height) = settingsDialogSize(maxWidth.value, maxHeight.value)
-        Surface(Modifier.size(width.dp, height.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(Modifier.size(width.dp, height.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.baseContainer) {
             if (directive.maxHorizontalPartitions == 1) SettingsStack(pages, onBack, content)
             else SettingsListDetail(pages, firstPage, directive, onBack, content)
         }

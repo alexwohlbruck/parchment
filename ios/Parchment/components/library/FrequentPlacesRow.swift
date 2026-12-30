@@ -67,7 +67,7 @@ struct FrequentPlacesRow: View {
             }
             .scrollTargetLayout()
         }
-        .contentMargins(.horizontal, inset, for: .scrollContent)
+        .horizontalStrip(margin: inset)
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.never)
         .sheet(item: $setting) { SetFrequentSheet(type: $0) }
@@ -112,7 +112,7 @@ struct FrequentPlacesRow: View {
             .padding(Self.tilePadding)
             .frame(width: Self.tileWidth)
             .frame(minHeight: Self.tileHeight)
-            .background(.fill.quaternary, in: Self.tileShape)
+            .insetCard(cornerRadius: Self.tileRadius)
             .contentShape(.contextMenuPreview, Self.tileShape)
             .contentShape(Self.tileShape)
             .sheetZoomSource(Self.zoomID(bookmark))

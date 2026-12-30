@@ -5,6 +5,7 @@ import SwiftUI
 struct GuidanceSettingsSections: View {
     @Bindable private var settings = GuidanceSettingsStore.shared
     @State private var voices: [SpeechVoice] = []
+    @State private var privateDataOnWatch = WatchKeySync.shared.isOn
 
     private static let rates = [0.75, 1, 1.15, 1.25, 1.5]
     private var language: String { AppLanguage.current.rawValue }
@@ -46,6 +47,23 @@ struct GuidanceSettingsSections: View {
             }
         }
 
+        if WatchLinkService.shared.hasWatch {
+            SettingsSection("watch.sessions.appleWatch", id: "watch") {
+                Toggle(isOn: $settings.guidance.watchHaptics) {
+                    SettingsItem(title: "watch.settings.haptics", systemImage: "applewatch.radiowaves.left.and.right")
+                }
+                Toggle(isOn: $settings.guidance.watchLeaveBy) {
+                    SettingsItem(title: "watch.settings.leaveBy", systemImage: "figure.walk.departure")
+                }
+                Toggle(isOn: $privateDataOnWatch) {
+                    SettingsItem(title: "watch.keys.toggle", description: "watch.keys.detail", systemImage: "lock.applewatch")
+                }
+            }
+            .onChange(of: privateDataOnWatch) { _, on in WatchKeySync.shared.isOn = on }
+            .onChange(of: settings.guidance.watchHaptics) { WatchLinkService.shared.republish() }
+            .onChange(of: settings.guidance.watchLeaveBy) { WatchLinkService.shared.republish() }
+        }
+
         SettingsSection("guidance.vehicle.title", id: "location-marker") {
             ForEach(VehicleIndicators.puckModes, id: \.self) { mode in
                 NavigationLink {
@@ -82,8 +100,10 @@ struct GuidanceSettingsSections: View {
                 SettingsItem(title: "guidance.settings.adaptiveSpeech", description: "guidance.settings.adaptiveSpeechDescription",
                              systemImage: "hare")
             }
-            Button("guidance.settings.speechPreview", systemImage: "play.circle") {
+            Button {
                 GuidanceVoiceController.shared.preview(t("guidance.settings.speechSample"))
+            } label: {
+                RowLabel("guidance.settings.speechPreview", systemImage: "play.circle")
             }
         }
         .task { voices = await SpeechCatalogService.shared.voices(language: language) }
@@ -94,7 +114,7 @@ struct GuidanceSettingsSections: View {
 private extension PuckMode {
     var symbol: String {
         switch self {
-        case .driving: "car.fill"
+        case .driving: "car"
         case .cycling: "bicycle"
         case .walking: "figure.walk"
         }
@@ -132,7 +152,7 @@ private struct MarkerPage: View {
     private var indicators: [VehicleIndicator] { VehicleIndicators.indicators[mode] ?? [] }
 
     var body: some View {
-        Form {
+        GroupedForm {
             if indicators.count > 1 {
                 Section {
                     Picker(selection: Binding(get: { choice.indicator }, set: { set(indicator: $0) })) {

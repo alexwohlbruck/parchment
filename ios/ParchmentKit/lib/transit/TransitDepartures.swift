@@ -59,6 +59,8 @@ public nonisolated enum TransitDepartures {
     public static func departureDate(_ dep: TransitDeparture, now: Date, calendar: Calendar = .current) -> Date? {
         if let absolute = dep.departureAt ?? dep.arrivalAt, let date = ISODate.parse(absolute) { return date }
         guard let text = dep.departureTime ?? dep.arrivalTime else { return nil }
+        // Current feeds send an ISO instant here; older ones a bare GTFS clock time.
+        if text.contains("T"), let date = ISODate.parse(text) { return date }
         let parts = text.split(separator: ":").compactMap { Int($0) }
         guard parts.count >= 2,
               let today = calendar.date(bySettingHour: parts[0] % 24, minute: parts[1], second: parts.count > 2 ? parts[2] : 0, of: now)

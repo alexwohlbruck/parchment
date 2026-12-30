@@ -1,5 +1,7 @@
 package app.parchment.components.map.layers
 
+import app.parchment.components.ui.groupedContainer
+import androidx.compose.material3.Card
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +15,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -86,14 +87,14 @@ fun OptionCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    OutlinedCard(
+    Card(
         modifier = modifier,
         colors = when {
-            selected -> CardDefaults.outlinedCardColors(containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer)
-            enabled -> CardDefaults.outlinedCardColors()
-            else -> CardDefaults.outlinedCardColors(contentColor = colors.onSurface.copy(alpha = DISABLED_ALPHA))
+            selected -> CardDefaults.cardColors(containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer)
+            enabled -> CardDefaults.cardColors(containerColor = colors.groupedContainer)
+            else -> CardDefaults.cardColors(containerColor = colors.groupedContainer, contentColor = colors.onSurface.copy(alpha = DISABLED_ALPHA))
         },
-        border = if (selected) BorderStroke(2.dp, colors.primary) else CardDefaults.outlinedCardBorder(enabled),
+        border = if (selected) BorderStroke(2.dp, colors.primary) else null,
         content = content,
     )
 }

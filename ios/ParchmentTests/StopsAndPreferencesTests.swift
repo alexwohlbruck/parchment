@@ -167,6 +167,11 @@ struct WaypointTimeTests {
         #expect(hhmm(WaypointTime.roundUpToFive(at("13:58"), calendar: utc)) == "14:00")
     }
 
+    @Test func opensOnASavedTimesExactMinuteElseTheSuggestion() {
+        #expect(hhmm(WaypointTime.draftStart(saved: at("10:23").addingTimeInterval(40), baseline: at("10:30"))) == "10:23")
+        #expect(hhmm(WaypointTime.draftStart(saved: nil, baseline: at("10:30"))) == "10:30")
+    }
+
     @Test func formatsAStayAsADuration() {
         #expect(WaypointTime.formatDwell(45, units: .english) == "45 min")
         #expect(WaypointTime.formatDwell(60, units: .english) == "1 hr")

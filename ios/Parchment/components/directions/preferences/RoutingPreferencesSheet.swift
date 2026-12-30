@@ -20,7 +20,7 @@ struct RoutingPreferencesSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section("directions.preferences.general") {
                     RoutingGeneralFields(layout: .compact)
                 }
@@ -58,9 +58,7 @@ struct RoutingPreferencesSheet: View {
             .navigationTitle("directions.preferences.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.done", role: .confirm) { dismiss() }
-                }
+                ConfirmItem { dismiss() }
             }
             .onChange(of: tab) { _, tab in
                 if selectedMode == SelectedMode.multi { preferences.routingTab = tab }

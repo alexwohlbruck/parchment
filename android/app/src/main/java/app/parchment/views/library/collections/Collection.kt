@@ -1,5 +1,7 @@
 package app.parchment.views.library.collections
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,17 +18,15 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +38,7 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.identity.RecoveryWordsDialog
 import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.library.CollectionItemIcon
+import app.parchment.components.map.FrameBounds
 import app.parchment.components.library.LibraryListToolbar
 import app.parchment.components.library.LibraryNoMatches
 import app.parchment.components.library.bookmarks.BookmarkAction
@@ -69,7 +70,6 @@ import app.parchment.lib.library.sortable
 import app.parchment.lib.text.fuzzyFilter
 import app.parchment.router.LibraryKind
 import app.parchment.router.LocalAppNavigator
-import app.parchment.router.LocalMapCanvasState
 import app.parchment.types.GeometryBounds
 import app.parchment.router.Route
 import app.parchment.stores.identity.IdentityStatus
@@ -205,9 +205,8 @@ fun Collection(route: Route.Collection) {
             }
         }
     }
-    val map = LocalMapCanvasState.current
-    LaunchedEffect(collection.id, places.isNotEmpty()) {
-        if (places.isNotEmpty()) map.fitBounds(GeometryBounds(places.minOf { it.lat }, places.minOf { it.lng }, places.maxOf { it.lat }, places.maxOf { it.lng }), FIT_MAX_ZOOM)
+    FrameBounds(collection.id to places.isNotEmpty(), FIT_MAX_ZOOM, FIT_DURATION_MS, fill = 0.25) {
+        places.takeIf { it.isNotEmpty() }?.let { GeometryBounds(it.minOf { p -> p.lat }, it.minOf { p -> p.lng }, it.maxOf { p -> p.lat }, it.maxOf { p -> p.lng }) }
     }
     if (editing) CollectionForm(collection, onDismiss = { editing = false })
     editingPlace?.let { BookmarkEditDialog(it) { editingPlace = null } }
@@ -219,6 +218,7 @@ fun Collection(route: Route.Collection) {
 }
 
 private const val FIT_MAX_ZOOM = 15.0
+private const val FIT_DURATION_MS = 1_000
 
 /** `CollectionLockedNotice`: a shared collection asks its sharer to share again; otherwise Unlock this device opens Restore. */
 @Composable
@@ -238,6 +238,6 @@ private fun LockedNotice(sharer: String?, canUnlock: Boolean, onUnlock: () -> Un
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (sharer == null && canUnlock) OutlinedButton(onClick = onUnlock, modifier = Modifier.padding(top = 8.dp)) { Text(t("library.entities.collections.lockedNotice.unlock")) }
+        if (sharer == null && canUnlock) FilledTonalButton(onClick = onUnlock, modifier = Modifier.padding(top = 8.dp)) { Text(t("library.entities.collections.lockedNotice.unlock")) }
     }
 }

@@ -33,12 +33,13 @@ struct PublicCanvasView: View {
         .toolbar {
             if case .loaded(let canvas) = phase {
                 ToolbarItem(placement: .principal) { header(canvas) }
-                ToolbarItem(placement: .topBarTrailing) {
+                BarItem(placement: .topBarTrailing) {
                     Button { frame(CanvasBody(canvas.body)) } label: { Label("canvases.public.recenter", systemImage: "scope") }
                 }
             }
-            SheetCloseRoom()
+            SheetCloseItem()
         }
+        .declaresSheetClose()
         .task(id: token) { await load() }
         .onDisappear {
             map.publicCanvas = nil
@@ -66,55 +67,56 @@ struct PublicCanvasView: View {
         let body = CanvasBody(canvas.body)
         let marks = body.annotations.filter { $0.visible != false && $0.label?.nilIfEmpty != nil }
         return List {
-            if let inspected {
-                Section {
-                    if inspected.feature.rows.isEmpty {
-                        Text(verbatim: inspected.source ?? t("canvases.inspect.noDetails")).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    ForEach(inspected.feature.rows) { row in
-                        LabeledContent { Text(verbatim: row.value.text).multilineTextAlignment(.trailing) } label: { Text(verbatim: row.label) }
-                            .font(.subheadline)
-                    }
-                } header: {
-                    HStack {
-                        Text(verbatim: inspected.feature.title ?? "").font(.headline).foregroundStyle(.primary).textCase(nil)
-                        Spacer()
-                        Button { self.inspected = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel(Text("canvases.inspect.close"))
+            Group {
+                if let inspected {
+                    Section {
+                        if inspected.feature.rows.isEmpty {
+                            Text(verbatim: inspected.source ?? t("canvases.inspect.noDetails")).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        ForEach(inspected.feature.rows) { row in
+                            LabeledContent { Text(verbatim: row.value.text).multilineTextAlignment(.trailing) } label: { Text(verbatim: row.label) }
+                                .font(.subheadline)
+                        }
+                    } header: {
+                        HStack {
+                            Text(verbatim: inspected.feature.title ?? "").font(.headline).foregroundStyle(.primary).textCase(nil)
+                            Spacer()
+                            ClearButton(label: "canvases.inspect.close") { self.inspected = nil }
+                        }
                     }
                 }
-            }
-            if !marks.isEmpty {
-                Section("canvases.public.marks") {
-                    ForEach(marks) { mark in
-                        Button { inspect(mark) } label: {
+                if !marks.isEmpty {
+                    Section("canvases.public.marks") {
+                        ForEach(marks) { mark in
+                            Button { inspect(mark) } label: {
+                                HStack(spacing: 12) {
+                                    AnnotationToolGlyph(tool: mark.tool, color: mark.color)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(verbatim: mark.label ?? "").foregroundStyle(.primary).lineLimit(1)
+                                        Text(t("canvases.toolbar.tools.\(mark.tool.rawValue)")).font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if !body.layers.isEmpty {
+                    Section("canvases.public.layers") {
+                        ForEach(body.layers) { layer in
                             HStack(spacing: 12) {
-                                AnnotationToolGlyph(tool: mark.tool, color: mark.color)
+                                Image(systemName: CanvasLayerNames.symbol(layer.kind)).foregroundStyle(.secondary).frame(width: 24)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(verbatim: mark.label ?? "").foregroundStyle(.primary).lineLimit(1)
-                                    Text(t("canvases.toolbar.tools.\(mark.tool.rawValue)")).font(.subheadline).foregroundStyle(.secondary)
+                                    Text(verbatim: CanvasLayerNames.name(layer)).lineLimit(1)
+                                    Text(verbatim: CanvasLayerNames.subtitle(layer)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                                 }
                             }
                         }
                     }
                 }
             }
-            if !body.layers.isEmpty {
-                Section("canvases.public.layers") {
-                    ForEach(body.layers) { layer in
-                        HStack(spacing: 12) {
-                            Image(systemName: CanvasLayerNames.symbol(layer.kind)).foregroundStyle(.secondary).frame(width: 24)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(verbatim: CanvasLayerNames.name(layer)).lineLimit(1)
-                                Text(verbatim: CanvasLayerNames.subtitle(layer)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                        }
-                    }
-                }
-            }
+            .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .environment(\.defaultMinListRowHeight, 44)
     }
 

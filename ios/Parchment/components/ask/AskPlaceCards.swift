@@ -25,7 +25,7 @@ struct AskPlaceCards: View {
                 .padding(.vertical, 8)
             }
         }
-        .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard(cornerRadius: 16)
     }
 
     @ViewBuilder

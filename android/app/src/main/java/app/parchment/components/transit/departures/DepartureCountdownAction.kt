@@ -17,9 +17,11 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.router.RoutePath
 import app.parchment.lib.transit.BoardDeparture
 import app.parchment.lib.transit.DepartureCountdown
+import app.parchment.lib.transit.PortolanBullet
 import app.parchment.lib.transit.departureCountdown
 import app.parchment.router.LocalAppNavigator
 import app.parchment.services.transit.DepartureNotification
+import app.parchment.types.Coordinates
 import app.parchment.types.TransitRoute
 
 /** Counts a stop's departures down on the lock screen (23c), from the open stop page. */
@@ -27,12 +29,13 @@ import app.parchment.types.TransitRoute
 class DepartureCountdowns internal constructor(
     private val stop: String,
     private val path: () -> String,
+    private val bullet: (TransitRoute) -> PortolanBullet?,
     private val notification: DepartureNotification,
     private val t: Translate,
     private val start: (DepartureCountdown) -> Unit,
 ) {
     private fun countdown(route: TransitRoute, headsign: String, run: BoardDeparture) =
-        departureCountdown(route, headsign, run.departure, stop, path(), System.currentTimeMillis(), t)
+        departureCountdown(route, headsign, run.departure, stop, path(), System.currentTimeMillis(), t, bullet(route))
 
     fun track(route: TransitRoute, headsign: String, run: BoardDeparture) {
         countdown(route, headsign, run)?.let(start)
@@ -44,9 +47,12 @@ class DepartureCountdowns internal constructor(
     }
 }
 
-/** Null without a stop name. Notifications are asked for at the moment of need, by the system prompt alone. */
+/**
+ * Null without a stop name. Lines take their curated bullets as seen from [at]. Notifications are asked for at the
+ * moment of need, by the system prompt alone.
+ */
 @Composable
-fun rememberDepartureCountdowns(stop: String?): DepartureCountdowns? {
+fun rememberDepartureCountdowns(stop: String?, at: Coordinates?): DepartureCountdowns? {
     stop ?: return null
     val container = LocalAppContainer.current
     val navigator = LocalAppNavigator.current
@@ -57,8 +63,9 @@ fun rememberDepartureCountdowns(stop: String?): DepartureCountdowns? {
         pending[0]?.takeIf { granted }?.let(container.departureCountdowns::show)
         pending[0] = null
     }
-    return remember(stop, t) {
-        DepartureCountdowns(stop, { RoutePath.format(navigator.current) }, container.departureCountdowns, t) { countdown ->
+    return remember(stop, at, t) {
+        val bullet = { route: TransitRoute -> container.portolanStore.bullet(route, at) }
+        DepartureCountdowns(stop, { RoutePath.format(navigator.current) }, bullet, container.departureCountdowns, t) { countdown ->
             val needs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             if (needs) {

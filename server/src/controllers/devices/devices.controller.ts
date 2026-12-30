@@ -75,7 +75,9 @@ sessions.post(
       tags: ['Devices'],
       summary: 'Register this app install, or refresh it on launch',
       description:
-        'Binds the calling session to the device. A device id last seen under another ' +
+        'Binds the calling session to the device. A watch (`platform` `watchos` or `wearos`, `formFactor` ' +
+        '`watch`) registers only to hold push tokens: it never becomes primary, and it is sent a silent ' +
+        '`sessionRevoked` push when its session ends. A device id last seen under another ' +
         'session of the same user signs that session out: one device, one session. ' +
         'Only a newly created device claims primary, and only when the user has none; ' +
         'an existing device never takes over by itself. ' +
@@ -117,6 +119,7 @@ sessions.post(
   async ({ user, session, status, t }) => {
     const device = await devicesService.makePrimary(user.id, session.id)
     if (!device) return status(404, { message: t('errors.notFound.device') })
+    if (device === 'watch') return status(409, { message: t('errors.devices.watchNotAllowed') })
     void refreshPrimary(user.id)
     return { device: devicesService.toDevice(device, session.id) }
   },
@@ -127,11 +130,12 @@ sessions.post(
       description:
         'Makes the calling session\'s device the only primary. Locations held for friends ' +
         'are dropped without clearing their markers, and the new primary is asked for a ' +
-        'fix when a share is on. Offered only from the device itself. ' +
+        'fix when a share is on. Offered only from the device itself. A watch can never be primary. ' +
         NOT_A_DEVICE,
       responses: {
         200: jsonResponse(t.Object({ device: deviceSchema }), 'The new primary'),
         404: { description: 'This session is not a registered device' },
+        409: { description: 'This device is a watch, which never shares its location' },
       },
     },
   },
@@ -182,6 +186,7 @@ sessions.post(
       body.nonce,
     )
     if (result === 'no-device') return status(404, { message: t('errors.notFound.device') })
+    if (result === 'watch') return status(409, { message: t('errors.devices.watchNotAllowed') })
     if (result === 'replayed') return status(409, { message: t('errors.location.replayed') })
     set.status = 204
   },
@@ -202,11 +207,11 @@ sessions.post(
       summary: "Report this device's location to its owner",
       description:
         'Keeps only the latest report. The nonce must be strictly newer than the stored one. ' +
-        'Limited to 30 a minute per session.',
+        'Limited to 30 a minute per session. A watch never reports its location.',
       responses: {
         204: NO_CONTENT,
         404: { description: 'This session is not a registered device' },
-        409: { description: 'The nonce is not newer than the stored report' },
+        409: { description: 'The nonce is not newer than the stored report, or this device is a watch' },
       },
     },
   },
@@ -262,7 +267,7 @@ sessions.put(
       tags: ['Devices'],
       summary: "Store this device's push token",
       description:
-        '`apns-location` and `apns` on iOS, `fcm` on Android. Re-sent on every launch and ' +
+        '`apns-location` and `apns` on iOS, `apns` on watchOS, `fcm` on Android and Wear OS. Re-sent on every launch and ' +
         'whenever a permission changes; tokens not refreshed in 60 days are deleted. A token ' +
         'seen on another device moves here. `Accept-Language` picks the language of alert fallbacks.',
       responses: { 204: NO_CONTENT, 404: { description: 'This session is not a registered device' } },

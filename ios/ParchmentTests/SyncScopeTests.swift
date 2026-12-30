@@ -58,3 +58,4 @@ struct SyncScopeTests {
 }
 
 import Foundation
+import ParchmentKit

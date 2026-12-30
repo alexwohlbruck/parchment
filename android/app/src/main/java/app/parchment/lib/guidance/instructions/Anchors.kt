@@ -1,6 +1,7 @@
 package app.parchment.lib.guidance.instructions
 
 import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.guidance.LightSide
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.NavStep
 import kotlin.math.abs
@@ -124,6 +125,19 @@ private fun pastAnchor(controls: List<Double>, from: Double, turn: Double): Anch
     return if (beyond) null else Anchor(AnchorKind.Intersection, AnchorRelation.Past, next)
 }
 
+/** On foot, a turn at a signalled corner says which side of the light: crossing the street ahead first, or not. */
+private fun cornerLight(step: NavStep, light: Anchor?): Anchor? {
+    // A street crossed after turning already says the order.
+    if (step.kind !in WALKING_TURNS || step.crossing?.first == false) return null
+    val atLight = if (light?.relation == AnchorRelation.At) (if (step.crossing?.first == true) AnchorRelation.After else AnchorRelation.Before) else null
+    val side = when (step.lightSide) {
+        LightSide.After -> AnchorRelation.After
+        LightSide.Before -> AnchorRelation.Before
+        null -> atLight
+    } ?: return null
+    return Anchor(AnchorKind.TrafficSignals, side, light?.s ?: step.startDistance, corner = true)
+}
+
 /** The most salient unambiguous landmark for [step], seen from route distance [from]. */
 fun landmarkAnchor(route: NavRoute, step: NavStep, from: Double, speed: Double, mode: String): Anchor? {
     val turn = step.startDistance
@@ -131,11 +145,10 @@ fun landmarkAnchor(route: NavRoute, step: NavStep, from: Double, speed: Double, 
     fun positions(kind: String) = route.hazards.filter { it.kind == kind && it.startDistance <= turn + CLUSTER_METERS }.map { it.startDistance }
     val walking = mode == "walking"
 
-    // A walker passes a light at every corner, so only the one they turn at, unless crossing at it says so already.
+    // A walker passes a light at every corner, so only the one they turn at.
     val light = lightAnchor(positions("traffic_signals"), from, turn, reach)
-    val walkerSkipsLight = light?.relation != AnchorRelation.At || step.crossing?.signals == true || step.kind !in WALKING_TURNS
     val candidates = listOfNotNull(
-        if (walking && walkerSkipsLight) null else light,
+        if (walking) cornerLight(step, light) else light,
         if (walking) null else pointAnchor(AnchorKind.Stop, positions("stop"), from, turn, reach),
         if (walking) null else pointAnchor(AnchorKind.GiveWay, positions("give_way"), from, turn, reach),
         pointAnchor(AnchorKind.RailCrossing, positions("rail_crossing"), from, turn, reach),

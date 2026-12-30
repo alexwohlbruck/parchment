@@ -30,8 +30,9 @@ Phase A covers style delivery, the 2D basemap, and the engine accepting every fo
   - `manifest.json`:
 
     ```json
-    { "schema": 1, "commit": "<sha>", "styles": { "<variant key>": "<file>" }, "sprites": { "<style>-<flavor>": "<sprite base name>" }, "files": { "globe.pmtiles": "<file>", "layer-groups.json": "<file>", "controls.json": "<file>" } }
+    { "schema": 1, "commit": "<sha>", "styles": { "<variant key>": "<file>" }, "watchStyles": { "watch-light": { "style": "<file>", "background": "#rrggbb" }, "watch-dark": { … } }, "sprites": { "<style>-<flavor>": "<sprite base name>" }, "files": { "globe.pmtiles": "<file>", "layer-groups.json": "<file>", "controls.json": "<file>" } }
     ```
+  - `watchStyles` are the flat styles `parchment-render` draws the watch map's raster tiles from (31i); no app loads them
 - **Check mode.** `--check` lists every layer property the native engine doesn't support, and runs in CI.
 - **Served** from `map.parchment.app/styles/v1/…`. Every file but `manifest.json` is content-hashed and cached as immutable; `manifest.json` is no-cache.
 - **Optional web edit:** make the `import { Map }` in `web/src/types/map.types.ts` a type-only import.

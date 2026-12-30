@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Parchment
+import ParchmentKit
 
 /// The web's `building-shade.test.ts` and `shadow-mode.test.ts`, and the shading controls.
 struct BuildingShadeTests {
@@ -80,6 +81,16 @@ struct ShadingControlsTests {
         #expect(options["heightScale"] == .number(1.5))
         #expect(options["visibility"] == nil && options["visibilityPitchRamp"] == nil)
         #expect(controls.styleLightIntensity(.dark) == 0.19)
+    }
+
+    @Test func overridesReplaceTheTuningBeforeScaling() throws {
+        let controls = try ShadingControls.parse(controls: Data(json.utf8))
+        let options = try #require(controls.options(flavor: .light, mapStyle: "chart", minZoom: nil, scale: 2, opacity: 1, mode: .always,
+                                                    shadow: shadow, overrides: ["edgeWidth": .number(1), "shadowAlpha": .number(0.5), "enabled": .bool(false)]))
+        #expect(options["edgeWidth"] == .number(2))
+        #expect(options["shadowAlpha"] == .number(0.25))
+        #expect(options["enabled"] == .bool(false))
+        #expect(controls.tuning(flavor: .light, mapStyle: "chart")?["strength"] == .number(0.26))
     }
 
     @Test func mapsEachShadowMode() throws {

@@ -29,7 +29,7 @@ struct FreeRoamSummary: View {
             Button(action: onWhereTo) {
                 Image(systemName: "magnifyingglass").font(.headline).frame(width: 30, height: 30)
             }
-            .buttonStyle(.bordered)
+            .actionButton()
             .buttonBorderShape(.circle)
             .tint(.primary)
             .controlSize(.large)
@@ -37,7 +37,7 @@ struct FreeRoamSummary: View {
             Button(role: .destructive, action: onEnd) {
                 Text("guidance.exitShort").font(.headline).frame(minWidth: 64)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
             .tint(.red)
             .buttonBorderShape(.capsule)
             .controlSize(.large)

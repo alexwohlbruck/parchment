@@ -24,6 +24,7 @@ import {
 } from './core/integration-encryption'
 import { logger, logError } from '../../lib/logger'
 import { getPersonalBlobsByTypePrefix } from '../user/personal-blob.service'
+import { envIntegrationId, envIntegrations } from './core/env-integrations'
 
 // Personal-blob type namespace for user-e2ee integration configs.
 // Shape: 'integration-config:<integrationId>' — e.g. 'integration-config:dawarich'.
@@ -361,6 +362,14 @@ export async function getConfiguredIntegrations(
     }
   }
 
+  if (!userId) {
+    records.push(
+      ...envIntegrations(records, (id) =>
+        integrationManager.getIntegrationCapabilities(id),
+      ),
+    )
+  }
+
   return records
 }
 
@@ -508,6 +517,9 @@ export async function createIntegration(
   // Only server-key rows feed the adapter cache; e2ee configs aren't visible
   // server-side and have no adapter to initialize.
   if (scheme === 'server-key') {
+    if (!userId) {
+      integrationManager.removeIntegration(undefined, envIntegrationId(integrationId))
+    }
     await integrationManager.initializeIntegration(userId, newIntegration)
   }
 

@@ -8,9 +8,12 @@ struct SignInView: View {
     }
 
     @State private var step = SignInView.initialStep
+    @State private var hinge = Hinge()
+    @State private var occlusions: [CGRect] = []
 
     var body: some View {
         GeometryReader { geometry in
+            let room = hinge.pageRoom(in: geometry.size)
             ScrollView {
                 VStack(spacing: 20) {
                     VStack(spacing: 24) {
@@ -25,7 +28,7 @@ struct SignInView: View {
                         }
                     }
                     .padding(24)
-                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 28, style: .continuous))
+                    .insetCard(cornerRadius: 28)
                     .animation(.smooth, value: step)
 
                     Text("auth.signIn.termsAndPrivacy")
@@ -36,12 +39,15 @@ struct SignInView: View {
                 }
                 .frame(maxWidth: 420)
                 .padding(16)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                .frame(maxWidth: .infinity, minHeight: room.height)
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
+            .frame(width: room.width, height: room.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(Color(.systemGroupedBackground))
+        .readsReservedRegions(hinge: $hinge, occlusions: $occlusions)
+        .surfaceBackground()
     }
 
     private var header: some View {

@@ -10,6 +10,12 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+/** Ressel, the private 3D engine: release bundles require a separate explicit opt-in. */
+val resselLibrary = providers.gradleProperty("parchment.ressel").orNull?.let(::file)
+val resselRelease = providers.gradleProperty("parchment.resselRelease").orNull == "true"
+if (resselRelease) require(resselLibrary?.isFile == true) { "Ressel release requires a local AAR" }
+val RESSEL_BUILD_TYPES = if (resselRelease) listOf("debug", "profile", "release") else listOf("debug", "profile")
+
 android {
     namespace = "app.parchment"
     compileSdk {
@@ -20,8 +26,8 @@ android {
         applicationId = "app.parchment"
         minSdk = 31
         targetSdk = 36
-        versionCode = 10031061
-        versionName = "0.31.6-1"
+        versionCode = 10032000
+        versionName = "0.32.0"
         buildConfigField("boolean", "LAUNCH_OPTIONS", "false")
         firebaseFields().forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -58,10 +64,29 @@ android {
             matchingFallbacks += "release"
             ndk { abiFilters += "arm64-v8a" }
         }
+        // Debug for the Android Automotive emulator, which runs the car screens without Android Auto or a phone.
+        create("car") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".car"
+            matchingFallbacks += "debug"
+        }
     }
 
     // Profile builds ship like release, so they take release's stand-ins for debug-only screens.
-    sourceSets.getByName("profile").java.srcDir("src/release/java")
+    sourceSets.getByName("profile").kotlin.srcDir("src/release/java")
+    sourceSets.getByName("car") {
+        kotlin.srcDir("src/debug/java")
+        res.srcDir("src/debug/res")
+        assets.srcDir("src/debug/assets")
+    }
+
+    // The code that draws with Ressel, or its stand-in.
+    listOf("debug", "profile", "release", "car").forEach { type ->
+        val carried = resselLibrary != null && type in RESSEL_BUILD_TYPES
+        if (carried) sourceSets.getByName(type).kotlin.srcDir("../ressel/java")
+        sourceSets.getByName(type).kotlin.srcDir(if (carried) "src/ressel/java" else "src/withoutRessel/java")
+    }
+    if (resselLibrary != null) sourceSets.getByName("testDebug").kotlin.srcDir("src/testRessel/java")
 
     buildFeatures {
         compose = true
@@ -122,7 +147,6 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-    implementation(libs.tink.android)
     implementation(libs.zxing.core)
     implementation(libs.play.services.code.scanner)
     implementation(libs.play.services.location)
@@ -133,14 +157,20 @@ dependencies {
     implementation(libs.androidx.appsearch.platform.storage)
     implementation(libs.androidx.car.app)
     implementation(libs.androidx.car.app.projected)
+    "carImplementation"(libs.androidx.car.app.automotive)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
+
+    resselLibrary?.let { library -> RESSEL_BUILD_TYPES.forEach { add("${it}Implementation", files(library)) } }
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

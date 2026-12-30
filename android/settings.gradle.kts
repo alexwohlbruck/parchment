@@ -14,7 +14,8 @@ dependencyResolutionManagement {
             url = uri(providers.gradleProperty("parchment.maplibreMaven").getOrElse(
                 "${System.getProperty("user.home")}/Documents/code/maplibre-native/dist-parchment/android/maven",
             ))
-            content { includeVersionByRegex("org\\.maplibre\\.gl", "android-sdk.*", ".*-parchment.*") }
+            // Local builds (`-parchment.dev`) and the engine's releases (`-transit.N-terrain.M`)
+            content { includeVersionByRegex("org\\.maplibre\\.gl", "android-sdk.*", ".*-(parchment|transit)\\..*") }
         }
         google()
         mavenCentral()

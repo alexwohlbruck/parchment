@@ -27,7 +27,7 @@ Needs [02](02-layout.md) (the top-left slot), [10](10-place.md) (the place panel
 **Deferred:**
 
 - **The scale bar.** Neither app has a scale control yet; the corner leaves room for it after the leaf.
-- **The in-app battery saver levels** (11's Behavior › Battery saver row: Off, On, Extreme, and turning on at a battery level). Until that ships, the apps' battery saver is the system's: Low Power Mode on iOS, Battery Saver on Android, which the apps' power budget already follows (14e, perf). The leaf shows while it's on.
+- **Extreme's roads-only map** (16b). The levels themselves are built (see *Battery saver levels*).
 
 ## Top-left corner (`views/Map.vue`)
 
@@ -111,12 +111,19 @@ From `condition`, `conditionDescription` (both lowercased) and whether `conditio
 - **Sun:** Sunrise (`weather.sunrise`) and Sunset (`weather.sunset`) in the device's short time format.
 - The sheet shows the reading it opened with; it doesn't refresh while open.
 
+## Battery saver levels (`power.store.ts`, `lib/power/power-saver.ts`)
+
+- **Level** = the strongest of the choice (`power-saver`: off, normal, extreme), the battery's level (`power-saver-auto`: off unless enabled and unplugged; extreme at or under `extremeAt`, normal at or under `normalAt`) and the system saver, which counts as normal. Both keys are device-only, as on the web.
+- **Normal:** 3D terrain, buildings, objects and shadows off; vehicle polls ×3; coarse fixes for location requests; nav power budget normal.
+- **Extreme:** as normal, polls ×6, the app held dark, and animations off (iOS: root transaction without animations and `UIView.setAnimationsEnabled(false)`; Android: `rememberReduceMotion()` is true).
+- **Settings › Behavior › Battery saver:** the level menu (description swaps to `lowBattery` while the battery holds it higher), then, when the device reports a battery, the auto switch and the two threshold menus (50/30/20/15 %, 15/10/5 %). Also in the palette as `batterySaver` and in Settings search.
+
 ## Battery saver indicator (`BatterySaverControl.vue`)
 
-- **Shows** while battery saver is on: in the apps, while the system's Low Power Mode (iOS) or Battery Saver (Android) is on, followed live.
+- **Shows** while battery saver is on, at any level or from the system saver, followed live.
 - **Look:** a map control with the leaf glyph, the size of the compass. Label `powerSaver.indicator` ("Battery saver is on") for accessibility and the pointer tooltip.
-- **Tap:** shows `powerSaver.indicator` with `powerSaver.system` under it ("Your phone's battery saver is on, so the map uses less power"), anchored to the leaf. The web opens Settings › Behavior › Battery saver; the apps open it there once 11's row ships.
-- **The low-battery toast** (`powerSaver.autoOn.*`) belongs to the in-app levels and is deferred with them. The system already announces its own saver.
+- **Tap:** opens Settings › Behavior › Battery saver, as the web does. When only the system saver has it on, it shows `powerSaver.indicator` with `powerSaver.system` under it instead, anchored to the leaf.
+- **The low-battery toast** (`powerSaver.autoOn.*`) shows as a banner (iOS) or snackbar (Android) when the battery steps the level above the choice.
 
 ## My location (`MyLocation.vue`)
 
@@ -178,7 +185,7 @@ Light and dark of each, under `/tmp/parchment-native/25/` (the repo keeps none),
 ## Platform differences
 
 - **The scale bar** isn't in the corner yet: the apps have no scale control.
-- **Battery saver is the system's** until 11's in-app levels ship (*Scope*). The leaf's tap explains it in place instead of opening a settings row that doesn't exist yet, and there's no low-battery toast.
+- **The system saver** joins the levels as normal; the web can't see it. With only the system saver on, the leaf explains it in place, since the settings row wouldn't show why.
 - **Weather isn't gated on the integrations list.** The apps load the configured integrations only for a signed-in user's own sealed configs (18), so they can't see the server's system-level OpenWeatherMap record; a server without one answers 503 and the chip stays hidden, which is the same outcome.
 - **Share on My location** isn't on the web page: Apple Maps and Google Maps both offer sharing your location from its card, so the apps do. It shares the point's link, which opens the same place on the web and in the apps.
 - **The sheet's icon mapping** is the chip's. The web's dialog has its own slightly different copy of the mapping; the apps use one.
@@ -189,15 +196,15 @@ Light and dark of each, under `/tmp/parchment-native/25/` (the repo keeps none),
   - **Corner:** `MapControls` holds a column under the status bar at the top leading side: `WeatherControl`, then `BatterySaverControl`. The clock holds the status bar's leading side, so the column starts at the map's top safe-area inset while the compass stays beside the battery. On the wide layout it sits at the map's top leading corner. The column carries `.refreshesWeather()`, which asks `WeatherStore` 500 ms after each camera rest (`MapStore.restCount`), and waits for the engine on the first run, since the launch camera never rests through a gesture.
   - **Chip:** a glass capsule (`.glass`, large) with the condition's SF Symbol (hierarchical, label colour), the temperature in bold rounded digits, and the severity word and dot under it. Symbols: `sun.max`, `moon.stars`, `cloud`, `cloud.sun`, `cloud.moon`, `cloud.rain`, `cloud.sun.rain`, `cloud.heavyrain`, `cloud.drizzle`, `cloud.sleet`, `cloud.snow`, `snowflake`, `cloud.fog`, `wind`, `cloud.bolt.rain` (all `.fill`).
   - **Sheet:** a grouped `List` at medium and large detents, titled with the location and `weather.subtitle` as the navigation subtitle: a Now row (44 pt symbol, large rounded temperature, description, H/L), an air-quality row, the readings as `LabeledContent` rows with symbols, and Sunrise / Sunset in the short time style.
-  - **Leaf:** a `MapControlButton` with `leaf.fill` in green; a tap opens a popover with `powerSaver.indicator` and `powerSaver.system`. `PowerStore` follows `NSProcessInfoPowerStateDidChange`.
+  - **Leaf:** a `MapControlButton` with `leaf.fill` in green. `PowerStore` follows `NSProcessInfoPowerStateDidChange` and `UIDevice`'s battery notifications; `PowerSaver` in `lib/power` holds the level logic.
   - **My location:** `PlacePanel` takes `PlacePanelSlots` (title, header, actions). The actions are Maps' action tiles: a prominent free-roam tile (`Menu` with `primaryAction`; a long press lists the other two modes), then Directions and Share. Without a fix the panel shows the waiting line and the disabled tiles over the loading placeholder. A tap within 30 pt of the location dot opens it, except while guidance has decluttered the map.
   - **Settings:** Appearance › Map controls › Weather (Always, Never), found by Settings search.
-  - **Debug launch options:** `-power-saver YES` shows the leaf, since the Simulator can't switch Low Power Mode; `-weather-details YES` opens the sheet on the first reading.
+  - **Debug launch options:** `-low-power-mode YES` shows the leaf, since the Simulator can't switch Low Power Mode, and `-power-saver normal|extreme` picks a level; `-weather-details YES` opens the sheet on the first reading.
 - **Android:**
   - **Corner:** `MapScreen`'s top-start column, faded with the rest of the map chrome and level with the compass under the status bar: `WeatherControl`, then `BatterySaverControl`, 8 dp apart. `WeatherControl` asks `WeatherStore` 500 ms after each `cameraIdles`.
   - **Chip:** a 12 dp rounded `surfaceContainer` tile at the small FAB's 3 dp elevation, matching the map buttons: an 18 dp Material Symbol and the temperature in bold `labelLarge`, with the severity word in 10 sp and a 6 dp dot under it. Symbols: `sunny`, `clear_night`, `cloud`, `partly_cloudy_day`/`_night`, `rainy`, `rainy_light`, `rainy_heavy`, `weather_mix`, `weather_snowy`, `ac_unit`, `foggy`, `air`, `thunderstorm`.
   - **Sheet:** a `ModalBottomSheet` titled `titleLarge` with the subtitle, a Now block (48 dp symbol in the primary colour, `displaySmall` temperature), the air-quality row (`airwave`), then 48 dp reading rows with trailing values, and Sunrise (`wb_twilight`) / Sunset (`nights_stay`) in the system time format.
-  - **Leaf:** a `MapControlButton` with `ic_eco`; a tap shows a persistent `RichTooltip` with `powerSaver.indicator` and `powerSaver.system`. Follows `rememberPowerSaveMode()`. Battery Saver also switches the system to dark theme, so the leaf is usually seen on the dark map.
+  - **Leaf:** a `MapControlButton` with `ic_eco`; the system-only case shows a persistent `RichTooltip`. `PowerStore` (in `AppContainer`) follows `ACTION_BATTERY_CHANGED` and `ACTION_POWER_SAVE_MODE_CHANGED`; the level logic is `core`'s `lib/power/PowerSaver.kt`. Battery Saver also switches the system to dark theme, so the leaf is usually seen on the dark map.
   - **My location:** `PlacePanel` takes `PlacePanelSlots` (header, actions). The actions are an M3 Expressive `SplitButtonLayout` (leading: the mode's icon and `guidance.free.start.<mode>`; trailing: a chevron opening a `DropdownMenu` of the other two modes), then tonal Directions and Share. The mode is `free-roam-mode`, now exposed as `AppContainer.freeRoamMode`. The fix comes from `rememberLiveLocation()`, which listens to every enabled provider while the page is open. A tap within 30 dp of the location dot opens the page, except in guidance. The route owns its header controls (`SheetMeta.headerControls`), so the sheet shows one close button.
   - **Settings:** Appearance › Map controls › Weather (Always, Never), found by Settings search.
-- **Not run live:** the long press on iOS's Drive tile (the other modes) isn't scriptable in the Simulator, so `ios-*-my-location-modes` wasn't shot. On Android the waiting state wasn't shot: the read-only emulator, after location permission was revoked, came back without the screenshot session and didn't open the link; it's the same panel path as iOS's, which was shot. Both apps got air quality only from a screenshot proxy's fixture (Delhi, India AQI 168), because production returns none now. Low Power Mode was forced on iOS by `-power-saver`; Battery Saver was really switched on in the Android emulator.
+- **Not run live:** the long press on iOS's Drive tile (the other modes) isn't scriptable in the Simulator, so `ios-*-my-location-modes` wasn't shot. On Android the waiting state wasn't shot: the read-only emulator, after location permission was revoked, came back without the screenshot session and didn't open the link; it's the same panel path as iOS's, which was shot. Both apps got air quality only from a screenshot proxy's fixture (Delhi, India AQI 168), because production returns none now. Low Power Mode was forced on iOS by `-low-power-mode`; Battery Saver was really switched on in the Android emulator.

@@ -174,6 +174,10 @@ private fun plazaText(instruction: RichInstruction, plaza: Area, t: Translate): 
     return instruction.leadsTo?.let { t("$K.toward", mapOf("action" to text, "destination" to it)) } ?: text
 }
 
+/** A walker's corner light, said within the turn: "Turn right before the light onto Rogers Avenue". */
+private fun saysCorner(instruction: RichInstruction) =
+    instruction.anchor?.corner == true && instruction.action is Action.Turn && instruction.plaza == null && instruction.park == null
+
 private fun maneuverText(instruction: RichInstruction, t: Translate): String {
     val action = instruction.action
     val maneuver = instruction.maneuver
@@ -204,7 +208,8 @@ private fun maneuverText(instruction: RichInstruction, t: Translate): String {
         return t("$K.followSigns", mapOf("action" to maneuverWords(maneuver, t), "destination" to toward))
     }
     if (maneuver == ManeuverKind.Board && target is RoadLabel.Named) return t("guidance.voice.maneuvers.boardAt", mapOf("stop" to target.name))
-    val base = baseAction(action, maneuver, t)
+    val corner = instruction.anchor?.relation?.takeIf { saysCorner(instruction) }
+    val base = baseAction(action, maneuver, t).let { if (corner != null) t("$K.cornerLight.${corner.id}", mapOf("action" to it)) else it }
     val onto = road != null && action.onto && !(action is Action.Roundabout && action.through)
     if (onto && leadsTo != null && target is RoadLabel.Generic) return t("$K.ontoToward", mapOf("action" to base, "road" to road!!, "destination" to leadsTo))
     if (onto) return t("guidance.voice.onto", mapOf("action" to base, "road" to road!!))
@@ -261,7 +266,7 @@ fun voiceText(instruction: RichInstruction, t: Translate, lanes: Boolean = true,
         actionText(instruction, t, distance)
     }
     val anchor = instruction.anchor
-    if (anchor != null) {
+    if (anchor != null && !saysCorner(instruction)) {
         text = when {
             anchor.relation == AnchorRelation.Past -> t("$K.past", mapOf("action" to inline(text)))
             anchor.kind == AnchorKind.Overpass -> t("$K.underOverpass", mapOf("action" to inline(text)))
@@ -280,6 +285,7 @@ fun voiceText(instruction: RichInstruction, t: Translate, lanes: Boolean = true,
 fun bannerCue(instruction: RichInstruction, t: Translate): String? {
     val action = instruction.action
     val toward = instruction.toward
+    instruction.anchor?.takeIf { it.corner }?.let { return anchorText(it, t) }
     instruction.crossing?.let { return it.text(t, bare = true) }
     if (action is Action.TwoStage) return t("$K.cues.twoStage")
     instruction.anchor?.let { return anchorText(it, t) }

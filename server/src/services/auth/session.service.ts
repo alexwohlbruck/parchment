@@ -8,21 +8,29 @@ import { rotateAllForUser } from '../identity/device-wrap-secrets.service'
 import { forgetUserDevices } from '../devices/devices.service'
 import { endSessions } from './user-sessions.service'
 import { closeUserConnections } from '../realtime/registry.service'
+import { companionUserAgent, type CompanionDevice } from '../../lib/auth/companion-device'
+
+/** A watch signing in on its own: its session is marked as the watch's and replaces any earlier one for it. */
+export interface WatchSignIn extends CompanionDevice {
+  deviceId: string
+}
 
 /**
- * Create a new session for a user, sign in
- * @param userId The user's ID
- * @param context Request context
- * @returns Newly created session
+ * Create a new session for a user, sign in. A client that sends `Authorization` or
+ * `X-Session-Transport: bearer` gets no cookie, only the token in the body.
  */
 export async function createSession(
   userId: User['id'],
   { set, headers }: { set: Context['set']; headers: Context['headers'] },
+  watch?: WatchSignIn | null,
 ) {
-  const session = await lucia.createSession(userId, {})
+  if (watch) await endWatchSessions(userId, watch.deviceId)
+  const session = await lucia.createSession(
+    userId,
+    watch ? { deviceId: watch.deviceId, userAgent: companionUserAgent(watch) } : {},
+  )
 
-  // Check if client wants cookie auth
-  const wantsCookie = !headers['authorization']
+  const wantsCookie = !headers['authorization'] && headers['x-session-transport'] !== 'bearer'
   if (wantsCookie) {
     const sessionCookie = lucia.createSessionCookie(session.id)
     set.cookie = {
@@ -34,6 +42,7 @@ export async function createSession(
   }
 
   set.status = 201
+  if (watch) return session
 
   // TODO: Set ip address
   await db
@@ -45,6 +54,14 @@ export async function createSession(
     .returning()
 
   return session
+}
+
+async function endWatchSessions(userId: string, deviceId: string) {
+  const previous = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(and(eq(sessions.userId, userId), eq(sessions.deviceId, deviceId)))
+  await endSessions(previous.map((row) => row.id))
 }
 
 /** Ends the session the request signed in with, whether it came as a cookie or a bearer token. */

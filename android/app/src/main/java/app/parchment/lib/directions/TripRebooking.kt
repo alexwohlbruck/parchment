@@ -110,7 +110,8 @@ private fun TimelineSegment.synced(): TimelineSegment {
     fields["duration"] = JsonPrimitive(duration)
     fields["waitSeconds"] = waitSeconds?.let(::JsonPrimitive) ?: JsonNull
     val details = raw["details"] as? JsonObject
-    if (transitDetails != null && details != null) fields["details"] = JsonObject(details + ("transitDetails" to transitDetails))
+    val transit = transitDetails
+    if (transit != null && details != null) fields["details"] = JsonObject(details + ("transitDetails" to transit))
     return copy(raw = JsonObject(fields))
 }
 

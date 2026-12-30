@@ -1,6 +1,7 @@
 import { api } from '@/lib/api'
 import type { LngLat } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
+import type { AlongRouteCategories } from '@server/types/route-search.types'
 import { isServerRouteMode, serverRouteMode } from '@/lib/directions/travel-mode'
 
 export interface AheadResult {
@@ -33,4 +34,17 @@ export async function searchAhead(params: {
     { signal: params.signal },
   )
   return data?.results ?? []
+}
+
+const categoriesByLanguage = new Map<string, Promise<AlongRouteCategories>>()
+
+/** The categories offered for searching ahead, by travel mode; fetched once per language. */
+export function fetchAlongRouteCategories(language: string): Promise<AlongRouteCategories> {
+  let request = categoriesByLanguage.get(language)
+  if (!request) {
+    request = api.get<AlongRouteCategories>('/search/along-route/categories').then(r => r.data)
+    request.catch(() => categoriesByLanguage.delete(language))
+    categoriesByLanguage.set(language, request)
+  }
+  return request
 }

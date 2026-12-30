@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import OSLog
 import UIKit
+import ParchmentKit
 
 /// `recents.store.ts` and `recents-blob.service.ts`: the places opened and searches run, as two personal blobs that
 /// sync across devices, with a vault-sealed copy in the account database for offline (`sealed` `blob:<type>`).
@@ -200,6 +201,18 @@ final class RecentsStore: AccountScoped {
         }
         if places.entries.contains(where: { $0.identity == identity }) {
             places = places.retaining { $0.identity != identity }
+            changed(.places)
+        }
+    }
+
+    /// Clears both lists, on the server too, as the sidebar's Clear recents does.
+    func clearAll() {
+        if !searches.entries.isEmpty {
+            searches = searches.retaining { _ in false }
+            changed(.searches)
+        }
+        if !places.entries.isEmpty {
+            places = places.retaining { _ in false }
             changed(.places)
         }
     }

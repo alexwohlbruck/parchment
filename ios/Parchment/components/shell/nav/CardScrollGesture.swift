@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Hands vertical drags on the floating card's scrolling content to the card first, as
+/// Hands vertical drags on a card's or sheet's scrolling content to the card first, as
 /// `.presentationContentInteraction(.resizes)` does for sheets: lifting a list grows the card to full before the list
 /// scrolls, and pulling a list down from its top shrinks the card. The list's pan waits for this one to fail, so the
 /// list never moves while the card does, and every page the card hosts gets it without code of its own.
@@ -13,7 +13,7 @@ struct CardScrollGesture: UIGestureRecognizerRepresentable {
         var owns: (CGPoint) -> Bool
         var canExpand: () -> Bool
         var canShrink: () -> Bool
-        var begin: () -> Void
+        var begin: (_ expanding: Bool) -> Void
         /// Moves the card by a window translation.
         var change: (CGFloat) -> Void
         var end: (_ expanding: Bool, _ velocity: CGFloat) -> Void
@@ -71,7 +71,7 @@ struct CardScrollGesture: UIGestureRecognizerRepresentable {
             switch pan.state {
             case .began:
                 from = dy
-                actions.begin()
+                actions.begin(expanding)
             case .changed:
                 actions.change(dy - from)
             case .ended, .cancelled:

@@ -58,4 +58,15 @@ class VehicleCandidatesTest {
         assertEquals(listOf(VehicleCall("b", at + 300_000)), run.calls)
         assertEquals(VehicleFix(Coordinates(35.1, -80.8), at - 60_000), run.position)
     }
+
+    @Test
+    fun `reads a subway train placed by its stop as an estimate`() {
+        val json = Json.parseToJsonElement(
+            """{"stops":[],"candidates":[{"tripId":"t1","route":{"shortName":"4"},"departureTime":"2026-10-25T12:01:00Z","calls":[],
+                "position":{"lat":40.7,"lng":-73.9,"at":"2026-10-25T12:00:00Z","stopId":"5_631S","status":"IN_TRANSIT_TO","estimated":true}}]}""",
+        ).jsonObject
+        val position = candidateSet(json).candidates.single().position!!
+        assertEquals("5_631S" to VehicleStopStatus.InTransitTo, position.stop to position.status)
+        assertEquals(true, position.estimated)
+    }
 }

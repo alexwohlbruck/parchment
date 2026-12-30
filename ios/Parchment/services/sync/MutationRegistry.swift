@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 nonisolated enum MutationStatus: String, Sendable {
     case pending, syncing, failed

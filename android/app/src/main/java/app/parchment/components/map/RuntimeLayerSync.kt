@@ -5,6 +5,7 @@ import app.parchment.BuildConfig
 import app.parchment.lib.layers.RuntimeLayer
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.BackgroundLayer
 
 private const val TAG = "RuntimeLayers"
 
@@ -17,11 +18,11 @@ internal class AddedLayers(val style: Style) {
      * Brings the style's added layers in line with [wanted]: removes stale layers, then the sources nothing wanted
      * names, then adds what's missing. Each goes below the next wanted layer sharing its anchor, so they keep their
      * order whenever they're added. The imagery always shows, under the style's own bottom layer; [visible] says
-     * whether each overlay does.
+     * whether each overlay does. A background stays below it, as the ground where no imagery has loaded.
      */
     fun sync(wanted: RuntimeLayers, visible: (layerId: String) -> Boolean) {
         val imageryIds = wanted.imagery.map { it.id }.toSet()
-        val bottom = style.layers.firstOrNull { it.id !in layers }?.id
+        val bottom = style.layers.firstOrNull { it.id !in layers && it !is BackgroundLayer }?.id
         val all = wanted.imagery.map { it.copy(below = bottom) } + wanted.overlays
         val byId = all.associateBy { it.id }
         val wantedSources = all.mapNotNull { layer -> layer.source?.let { layer.sourceId to it } }.toMap()

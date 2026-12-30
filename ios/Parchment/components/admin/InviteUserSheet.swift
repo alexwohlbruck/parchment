@@ -15,7 +15,7 @@ struct InviteUserSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("settings.users.users.email", text: $email)
                         .keyboardType(.emailAddress)
@@ -41,13 +41,8 @@ struct InviteUserSheet: View {
             .navigationTitle("settings.users.users.invite")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("general.cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if sending { ProgressView() } else {
-                        Button("settings.users.users.inviteAction") { Task { await send() } }
-                            .disabled(!AdminForms.isEmail(email.trimmed))
-                    }
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("settings.users.users.inviteAction", disabled: !AdminForms.isEmail(email.trimmed), busy: sending) { Task { await send() } }
             }
         }
     }

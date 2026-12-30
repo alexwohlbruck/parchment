@@ -98,6 +98,13 @@ final class Router {
         contentStack[contentStack.count - 1] = next
     }
 
+    /// Swaps one content view for another where it sits, so going back skips it; pushes when it's gone.
+    func replace(_ route: AppRoute, with next: AppRoute) {
+        guard immersive == nil, let index = contentStack.lastIndex(of: route) else { return push(next) }
+        contentStack[index] = next
+        contentStack.removeSubrange((index + 1)...)
+    }
+
     /// Rewrites a place view's query in place, as the web's `router.replace` of the query: no history entry and no
     /// reload, since a query never changes which place a route names.
     func setQuery(_ query: PlaceQuery, for route: AppRoute) {

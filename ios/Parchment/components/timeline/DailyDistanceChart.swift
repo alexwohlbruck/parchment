@@ -21,8 +21,9 @@ struct DailyDistanceChart: View {
 
     private var bars: [Bar] {
         let longest = stats.map(\.distance).max() ?? 0
+        let today = Calendar.current.startOfDay(for: .now)
         return stats.compactMap { stat in
-            guard let date = TimelineRanges.date(dayKey: stat.date) else { return nil }
+            guard let date = TimelineRanges.date(dayKey: stat.date), date <= today else { return nil }
             return Bar(date: date, distance: stat.distance, height: TimelineDays.barHeight(stat.distance, max: longest),
                        inRange: date >= Calendar.current.startOfDay(for: range.start) && date <= range.end)
         }

@@ -4,6 +4,7 @@ import app.parchment.lib.api.ApiException
 import app.parchment.lib.integrations.DawarichConfig
 import app.parchment.lib.integrations.DawarichCredentials
 import app.parchment.lib.layers.ConfiguredIntegration
+import app.parchment.lib.timeline.TimelineFlight
 import app.parchment.lib.timeline.TimelineRange
 import app.parchment.lib.timeline.TimelineRanges
 import app.parchment.services.timeline.LocationHistoryFetching
@@ -180,5 +181,29 @@ class LocationHistoryDecodingTest {
             """{"entries":[{"type":"segment","id":"g","mode":"driving","startTime":"t","endTime":"t","duration":5,"distance":9}]}""",
         )
         assertEquals(emptyList<Any>(), (history.entries.single() as LocationHistoryEntry.Segment).segment.transitLegs)
+    }
+
+    @Test
+    fun `reads a flight's ends and a stay's saved place`() {
+        val history = LocationHistory.decode(
+            """{"entries":[{"type":"stop","id":"s","name":"Home","coordinate":{"lat":1,"lng":2},"startTime":"t","endTime":"t",
+               "duration":5,"bookmarkId":"bm-home"},
+               {"type":"segment","id":"f","mode":"flight","startTime":"t","endTime":"t","duration":5,"distance":9,"geometry":[],
+               "flight":{"from":{"name":"LaGuardia Airport","code":"LGA"},"to":{"name":"Raleigh","code":null}}}]}""",
+        )
+        assertEquals("bm-home", (history.entries[0] as LocationHistoryEntry.Stop).stop.bookmarkId)
+        val segment = (history.entries[1] as LocationHistoryEntry.Segment).segment
+        assertEquals(TimelineFlight("LGA", "Raleigh"), TimelineFlight.of(segment))
+    }
+
+    @Test
+    fun `a flight that doesn't read keeps its trip`() {
+        val history = LocationHistory.decode(
+            """{"entries":[{"type":"segment","id":"f","mode":"flight","startTime":"t","endTime":"t","duration":5,"distance":9,
+               "flight":"soon"}]}""",
+        )
+        val segment = (history.entries.single() as LocationHistoryEntry.Segment).segment
+        assertEquals(null, segment.flight)
+        assertEquals(null, TimelineFlight.of(segment))
     }
 }

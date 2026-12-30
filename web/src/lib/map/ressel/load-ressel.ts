@@ -9,7 +9,10 @@ const localAddress: string | undefined = import.meta.env.VITE_RESSEL_MODULE_URL?
 /** The build kept on this device, for a start without a network. */
 const KEPT_BUILD_KEY = 'parchment-ressel-build'
 
-export const keptBuild = () => localStorage.getItem(KEPT_BUILD_KEY)
+export function keptBuild() {
+  const build = localStorage.getItem(KEPT_BUILD_KEY)
+  return build && /^[\w-]+(?:\.[\w-]+)*$/.test(build) ? build : null
+}
 
 export function setKeptBuild(build: string | null) {
   if (build) localStorage.setItem(KEPT_BUILD_KEY, build)
@@ -32,7 +35,7 @@ export function askForRessel(): Promise<ServedModule | undefined> {
   return pending ??= lookup().finally(() => { pending = undefined })
 }
 
-async function lookup(): Promise<ServedModule | undefined> {
+async function lookup(retry = true): Promise<ServedModule | undefined> {
   if (localAddress) return { path: localAddress }
   try {
     const { data } = await api.get<ServedModule>('/engines/ressel', { silent: true })
@@ -42,15 +45,37 @@ async function lookup(): Promise<ServedModule | undefined> {
     return data
   } catch (error) {
     const response = (error as { response?: { status: number } }).response
-    if (response?.status === 403 || response?.status === 404) resselOffered.value = false
+    if (response?.status === 403 || response?.status === 404) {
+      resselOffered.value = false
+      return undefined
+    }
+    if (response && response.status < 500) return undefined
     const build = !response && keptBuild()
-    return build ? { path: keptPath(build, 'ressel.mjs') } : undefined
+    if (build) return { path: keptPath(build, 'ressel.mjs') }
+    if (retry && navigator.onLine) return lookup(false)
+    return undefined
   }
 }
 
-/** Imports the engine from its own address, so it is in no bundle. */
-export async function loadRessel(): Promise<ResselModule> {
+let attempt = 0
+
+// A browser can remember a failed import for the lifetime of the page.
+export async function loadRessel(
+  importModule: (url: string) => Promise<ResselModule> = url => import(/* @vite-ignore */ url),
+): Promise<ResselModule> {
   const address = (await askForRessel())?.path
   if (!address) throw new Error('No Ressel module')
-  return import(/* @vite-ignore */ new URL(address, location.origin).href)
+  const url = new URL(address, location.origin)
+  if (attempt && !localAddress) url.searchParams.set('retry', String(attempt))
+  attempt++
+  try {
+    return await importModule(url.href)
+  } catch (error) {
+    if (localAddress || !navigator.onLine || address.startsWith('/engines/ressel/kept/')) throw error
+    const next = (await askForRessel())?.path
+    if (!next) throw error
+    const retry = new URL(next, location.origin)
+    retry.searchParams.set('retry', String(attempt++))
+    return importModule(retry.href)
+  }
 }

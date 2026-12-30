@@ -70,9 +70,9 @@ final class RouteBuilderMapLayers: NSObject {
         observe()
     }
 
-    func attach(to style: MLNStyle, styleJSON: String?) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts) {
         self.style = style
-        anchor = SelectedPlaceLayers.slotAnchors(styleJSON)["route"]
+        anchor = styleFacts.slots["route"]
         drawn = nil
         sync()
     }

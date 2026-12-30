@@ -1,5 +1,9 @@
 package app.parchment.views.auth
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.groupedContainer
 import app.parchment.components.ui.rememberSharedAxisX
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
@@ -17,18 +21,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -74,9 +75,8 @@ fun SigninScreen(preview: SigninPreview? = null) {
         history.dismiss(shown)
     }
 
-    Scaffold(
+    PageScaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = MaterialTheme.colorScheme.surface,
     ) { padding ->
         Box(
             Modifier
@@ -92,7 +92,7 @@ fun SigninScreen(preview: SigninPreview? = null) {
             ) {
                 Card(
                     shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {

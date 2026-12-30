@@ -43,7 +43,7 @@ struct ConnectionsPage: View {
                 }
                 ForEach(personal) { row(for: $0, systemImage: "key") }
                 Button { creating = true } label: {
-                    Label("settings.auth.tokens.create", systemImage: "plus")
+                    RowLabel("settings.auth.tokens.create", systemImage: "plus")
                 }
             } footer: {
                 Text("settings.auth.tokens.description")
@@ -83,18 +83,18 @@ struct ConnectionsPage: View {
                 UIPasteboard.general.url = connectorURL
                 BannerStore.shared.show(String(localized: "settings.connections.assistants.url.copied"), systemImage: "doc.on.doc.fill")
             }
-            .buttonStyle(.bordered)
+            .actionButton()
         } label: {
             SettingsItem(title: Text("settings.connections.assistants.url.title"),
                          description: Text(verbatim: connectorURL.absoluteString), systemImage: "link")
         }
         if !auth.hasPermission(.only(.premiumAsk)) {
-            SettingsItem(title: "settings.connections.assistants.needsPremium.title",
-                         description: "settings.connections.assistants.needsPremium.description", systemImage: "questionmark.bubble")
+            SettingsItem(title: Text("settings.connections.assistants.needsPremium.title"),
+                         description: Text(verbatim: LockedFeature.note(.premium)), systemImage: "questionmark.bubble")
         } else if !AskPreferencesStore.shared.preferences.enabled {
             LabeledContent {
                 Button("settings.connections.assistants.askOff.action") { router.push(.askSettings()) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
             } label: {
                 SettingsItem(title: "settings.connections.assistants.askOff.title",
                              description: "settings.connections.assistants.askOff.description", systemImage: "questionmark.bubble")

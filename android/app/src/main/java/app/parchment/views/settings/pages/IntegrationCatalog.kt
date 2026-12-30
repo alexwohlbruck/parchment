@@ -36,7 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.integrations.IntegrationEditor
-import app.parchment.components.integrations.IntegrationTile
+import app.parchment.components.integrations.integrationRow
 import app.parchment.components.settings.Refresh
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
@@ -49,7 +49,6 @@ import app.parchment.stores.identity.IdentityStatus
 import app.parchment.lib.integrations.IntegrationCatalog
 import app.parchment.lib.integrations.IntegrationEntry
 import app.parchment.lib.integrations.IntegrationFilters
-import app.parchment.lib.integrations.IntegrationStatus
 import app.parchment.lib.layers.ConfiguredIntegration
 import app.parchment.lib.settings.AdminAccess
 import app.parchment.router.LocalLaunchOptions
@@ -170,20 +169,7 @@ fun IntegrationCatalog(
                 when {
                     definitions == null -> listOf(SettingsRow(headline = "", loading = true))
                     shown.isEmpty() -> listOf(SettingsRow(headline = t(if (filters.isActive) "settings.integrations.noResults" else "settings.integrations.noAvailable")))
-                    else -> shown.map { entry ->
-                        val status = IntegrationCatalog.status(entry, degraded)
-                        SettingsRow(
-                            headline = entry.integration.name,
-                            supporting = listOfNotNull(
-                                t("settings.integrations.descriptions.${entry.integration.id}"),
-                                t("settings.integrations.filter.paid").takeIf { entry.integration.paid == true },
-                                t("settings.integrations.filter.cloud").takeIf { entry.integration.cloud == true },
-                            ).joinToString(" · "),
-                            leading = { IntegrationTile(entry.integration) },
-                            trailing = { StatusText(status) },
-                            onClick = if (canConfigure) ({ open(entry) }) else null,
-                        )
-                    }
+                    else -> shown.map { entry -> integrationRow(entry, degraded, t, if (canConfigure) ({ open(entry) }) else null) }
                 },
             )
         }
@@ -209,18 +195,6 @@ fun IntegrationCatalog(
             dismissButton = { TextButton(onClick = { needsSetup = false }) { Text(t("general.cancel")) } },
         )
     }
-}
-
-@Composable
-private fun StatusText(status: IntegrationStatus) {
-    val colors = MaterialTheme.colorScheme
-    val (key, color) = when (status) {
-        IntegrationStatus.NotConnected -> "settings.integrations.filter.notConnected" to colors.outline
-        IntegrationStatus.Disabled -> "settings.integrations.filter.disabled" to colors.outline
-        IntegrationStatus.Degraded -> "settings.integrations.degraded.label" to colors.error
-        IntegrationStatus.Connected -> "settings.integrations.filter.connected" to colors.onSurfaceVariant
-    }
-    Text(t(key), style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** The filter groups as chips, each opening its options, as Google apps filter a list. */

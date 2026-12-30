@@ -19,6 +19,8 @@ import { matchTags } from '../../lib/osm/osm-presets'
 import { buildPlaceIcon } from '../../lib/place/place-icon'
 import { logError, logger } from '../../lib/logger'
 import { scoreAndRankChildren } from '../../lib/place/related-children'
+import { containingPlaces } from '../../lib/place/containing-area'
+import { getPlaceOsmTags } from '../../lib/place/place-tags'
 
 function getBarrelmanInstance(): BarrelmanIntegration | null {
   const record = integrationManager
@@ -174,12 +176,13 @@ async function fetchParentPlaces(
         const containers = await barrelman.getContainingAreas(lat, lng, osmId)
         if (containers.length) {
           // Filter self-references: c.id is "osm/way/123", osmId is "way/123"
+          const places = containingPlaces(containers, getPlaceOsmTags)
           const nonSelf = osmId
-            ? containers.filter((c) => {
+            ? places.filter((c) => {
                 const cOsmId = c.externalIds?.[SOURCE.OSM] || ''
                 return cOsmId !== osmId && c.id !== osmId && c.id !== `osm/${osmId}`
               })
-            : containers
+            : places
           logger.debug(`[Widget/Parent] Barrelman returned ${nonSelf.length} containers`)
           if (nonSelf.length) {
             return nonSelf.map((c) => ({
@@ -205,10 +208,9 @@ async function fetchParentPlaces(
         const containers = await overpass.findContainingAreas(lat, lng)
         if (containers.length) {
           // Filter out self-reference and building parts
-          const nonSelf = containers.filter((c) => {
+          const nonSelf = containingPlaces(containers, (c) => c.tags || {}).filter((c) => {
             if (c.id === osmId || c.id === `osm/${osmId}`) return false
-            if (c.tags?.['building:part']) return false
-            return true
+            return !c.tags?.['building:part']
           })
           logger.debug(`[Widget/Parent] Found ${nonSelf.length} containers via is_in (${containers.length - nonSelf.length} self-refs removed)`)
           if (nonSelf.length) {

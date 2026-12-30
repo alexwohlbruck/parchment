@@ -14,6 +14,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { Spinner } from '@/components/ui/spinner'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useTimelineStore } from '@/stores/timeline.store'
+import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useMapService } from '@/services/map/map.service'
 import type { LocationHistoryStop } from '@server/types/location-history.types'
 import { IntegrationId } from '@/types/integrations.types'
@@ -28,6 +29,7 @@ import UpgradeBanner from '@/components/subscription/UpgradeBanner.vue'
 import { StatTile } from '@/components/ui/stat'
 import { formatDurationCompact } from '@/lib/time-format'
 import { distancePrecision, groupEntriesByDay, summarizeEntries } from '@/lib/timeline/timeline-days'
+import { timelineStopRoute } from '@/lib/timeline/timeline-stop'
 import { useUnits } from '@/composables/useUnits'
 
 const authService = useAuthService()
@@ -40,6 +42,7 @@ const route = useRoute()
 const router = useRouter()
 const integrationsStore = useIntegrationsStore()
 const timelineStore = useTimelineStore()
+const bookmarksStore = useBookmarksStore()
 const mapService = useMapService()
 const { formatDistance: formatUnits } = useUnits()
 const formatDistance = (meters: number) =>
@@ -110,6 +113,11 @@ function dayMeta(group: { places: number; distance: number }): string {
 }
 
 function focusStop(stop: LocationHistoryStop) {
+  const placeRoute = timelineStopRoute(stop, bookmarksStore.getBookmarkById)
+  if (placeRoute) {
+    void router.push(placeRoute)
+    return
+  }
   mapService.flyTo({
     center: { lng: stop.coordinate.lng, lat: stop.coordinate.lat },
     zoom: 16,

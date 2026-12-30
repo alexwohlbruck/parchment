@@ -18,7 +18,7 @@ struct AskPage: View {
 
     var body: some View {
         SettingsForm(section: section) {
-            SettingsSection("settings.ask.title", id: "ask") {
+            SettingsSection(id: "ask") {
                 toggle(\.enabled, title: "settings.ask.enabled.title", description: "settings.ask.enabled.description", icon: "questionmark.bubble")
                 if values.enabled {
                     toggle(\.suggest, title: "settings.ask.suggest.title", description: "settings.ask.suggest.description", icon: "return")
@@ -27,7 +27,7 @@ struct AskPage: View {
             if values.enabled {
                 SettingsSection("settings.ask.data.title", id: "ask-data") {
                     toggle(\.shareLocation, title: "settings.ask.shareLocation.title", description: "settings.ask.shareLocation.description",
-                           icon: "location.fill")
+                           icon: "location")
                     toggle(\.webSearch, title: "settings.ask.webSearch.title", description: "settings.ask.webSearch.description", icon: "globe")
                 }
                 SettingsSection("settings.ask.history.title", id: "ask-history") {
@@ -43,14 +43,9 @@ struct AskPage: View {
                     saved
                 }
                 SettingsSection("settings.ask.key.title", id: "ask-key") {
-                    Button { router.push(.integrations(focus: "openrouter")) } label: {
-                        LabeledContent {
-                            Text("settings.ask.key.action")
-                        } label: {
-                            SettingsItem(title: "settings.ask.key.item", description: "settings.ask.key.description", systemImage: "key.fill")
-                        }
+                    NavigationLink(value: AppRoute.integrations(focus: "openrouter")) {
+                        SettingsItem(title: "settings.ask.key.item", description: "settings.ask.key.description", systemImage: "key")
                     }
-                    .tint(.primary)
                 }
                 if let usage = AskText.usage(ask.access) {
                     SettingsSection("settings.ask.usage.title", id: "usage") { usageRow(usage) }
@@ -81,21 +76,20 @@ struct AskPage: View {
         Task { await preferences.update(change) }
     }
 
+    @ViewBuilder
     private var saved: some View {
         let count = history.threads.count
-        return VStack(alignment: .leading, spacing: 10) {
-            SettingsItem(title: Text("settings.ask.history.clear.title"),
-                         description: Text(verbatim: t("settings.ask.history.clear.description", ["count": count])), systemImage: "trash")
-            HStack(spacing: 8) {
-                Button("settings.ask.history.see") { router.push(.ask(AskQuery())) }
-                    .buttonStyle(.bordered)
-                Button("settings.ask.history.clear.action", role: .destructive) { confirmingClear = true }
-                    .buttonStyle(.bordered)
-                    .disabled(count == 0)
+        Button { router.push(.ask(AskQuery())) } label: {
+            LabeledContent {
+                Text(verbatim: t("settings.ask.history.clear.description", ["count": count]))
+            } label: {
+                SettingsItem(title: "settings.ask.history.clear.title", systemImage: "bubble.left.and.text.bubble.right")
             }
-            .controlSize(.small)
-            .padding(.leading, 40)
         }
+        .tint(.primary)
+        .disabled(count == 0)
+        Button("settings.ask.history.clear.action", role: .destructive) { confirmingClear = true }
+            .disabled(count == 0)
     }
 
     private func usageRow(_ usage: AskText.Usage) -> some View {

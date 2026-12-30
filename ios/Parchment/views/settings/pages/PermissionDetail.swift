@@ -16,7 +16,7 @@ struct PermissionDetail: View {
     private let service = SettingsBackends.admin
 
     var body: some View {
-        List {
+        GroupedList {
             if let permission { content(permission) } else if notFound {
                 ContentUnavailableView("settings.users.permissions.notFound", systemImage: "questionmark.circle").listRowBackground(Color.clear)
             } else {

@@ -335,9 +335,3 @@ fun visibleDataLayers(body: CanvasBody): List<CanvasLayer> = stackDrawOrder(canv
     .mapNotNull { (item, visible) -> (item as? StackLayer)?.layer?.takeIf { visible && it.kind == "data" } }
     .reversed()
 
-/** Whether a layer needs the legend: coloured or sized by a property, or a heatmap. */
-fun needsLegend(layer: CanvasLayer): Boolean {
-    val style = layer.style
-    return layer.render == "heatmap" || style?.get("colorBy") is JsonObject || style?.get("sizeBy") is JsonObject
-}
-

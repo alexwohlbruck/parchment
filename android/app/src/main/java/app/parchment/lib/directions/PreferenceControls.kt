@@ -78,6 +78,8 @@ data class WeightPreference(
 ) {
     fun isChecked(value: Double?): Boolean = (value ?: fallback).let { if (onBelow) it < 0.5 else it > 0.5 }
 
+    fun isChecked(preferences: JsonObject): Boolean = isChecked(preferences.number(key))
+
     fun flag(checked: Boolean): Double = if (checked) on else off
 
     fun control(support: PreferenceSupport): PreferenceSupport = when (support) {
@@ -178,7 +180,7 @@ object RoutingWeights {
     val surfaceQuality = WeightPreference("surfaceQuality", "surfaceQuality", "preferPaved", on = 1.0, off = 0.25, fallback = 0.25)
     val highways = WeightPreference("highways", "highways", "avoidHighways", on = 0.0, off = 0.5, onBelow = true)
     val tolls = WeightPreference("tolls", "tolls", "avoidTolls", on = 0.0, off = 0.5, onBelow = true)
-    val ferries = WeightPreference("ferries", "ferries")
+    val ferries = WeightPreference("ferries", "ferries", on = 0.0, off = 0.5, onBelow = true)
 }
 
 val BICYCLE_TYPES = listOf("Road", "City", "Mountain")

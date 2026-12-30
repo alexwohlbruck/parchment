@@ -1,5 +1,6 @@
 package app.parchment.views.timeline
 
+import app.parchment.lib.subscription.LockedFeature
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.library.bookmarks.rememberOpenSavedPlace
 import app.parchment.components.timeline.DailyDistanceChart
 import app.parchment.components.timeline.TimelineDayHeader
 import app.parchment.components.timeline.TimelineMessage
@@ -45,7 +47,9 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.integrations.DawarichConfig
 import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.timeline.TimelineDays
+import app.parchment.lib.timeline.TimelineGate
 import app.parchment.lib.timeline.TimelineRanges
+import app.parchment.lib.timeline.TimelineStopTarget
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
@@ -53,6 +57,7 @@ import app.parchment.stores.UnitSystem
 import app.parchment.stores.integrations.IntegrationsStore
 import app.parchment.stores.timeline.TimelineFailure
 import app.parchment.types.LocationHistoryEntry
+import app.parchment.types.LocationHistoryStop
 import app.parchment.types.PermissionId
 
 private const val FIT_MAX_ZOOM = 15.0
@@ -71,14 +76,15 @@ fun Timeline(route: Route.Timeline) {
     val state by store.state.collectAsStateWithLifecycle()
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val records by container.integrationsStore.records.collectAsStateWithLifecycle()
+    val settled by container.integrationsStore.settled.collectAsStateWithLifecycle()
     val account by container.accountScope.current.collectAsStateWithLifecycle()
     val recording by container.locationRecordingStore.settings.collectAsStateWithLifecycle()
     val fixture = container.timelineFixture
     val hasAccess = fixture || permissions.isEmpty() || PermissionId.LOCATION_SHARING.id in permissions
-    val active = fixture || IntegrationsStore.isLocationHistoryActive(records)
+    val gate = TimelineGate.of(hasAccess, fixture || settled, fixture || IntegrationsStore.isLocationHistoryActive(records))
 
-    LaunchedEffect(hasAccess, active, account?.account) {
-        if (!hasAccess || !active) return@LaunchedEffect store.clear()
+    LaunchedEffect(gate, account?.account) {
+        if (gate != TimelineGate.Open) return@LaunchedEffect store.clear()
         val day = TimelineRanges.day(route.day)
         if (day != null) store.setRange(day) else store.load()
     }
@@ -96,19 +102,27 @@ fun Timeline(route: Route.Timeline) {
     }
 
     val openIntegrations = { navigator.navigate(Route.Integrations(capability = "locationHistory")) }
+    val openSavedPlace = rememberOpenSavedPlace(navigator)
+    val openStop = { stop: LocationHistoryStop ->
+        when (val target = TimelineStopTarget.of(stop) { id -> container.bookmarksStore.bookmarks.value.firstOrNull { it.id == id } }) {
+            is TimelineStopTarget.SavedPlace -> openSavedPlace(target.bookmark)
+            is TimelineStopTarget.Point -> map.flyTo(target.coordinate, STOP_ZOOM)
+        }
+    }
     Column(Modifier.fillMaxWidth()) {
         SheetHeader(t("timeline.title")) {
-            if (active && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
+            if (gate == TimelineGate.Open && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
         }
-        when {
-            !hasAccess -> UpgradeMessage()
-            !active -> TimelineMessage(
+        when (gate) {
+            TimelineGate.Locked -> LockedMessage()
+            TimelineGate.Waiting -> Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            TimelineGate.NoIntegration -> TimelineMessage(
                 R.drawable.ic_history,
                 t("timeline.noIntegration.title"),
                 t("timeline.noIntegration.description"),
                 t("timeline.noIntegration.details"),
             ) { Button(onClick = openIntegrations) { Text(t("timeline.noIntegration.configure")) } }
-            else -> TimelineList(state, onIntegrations = openIntegrations, onStop = { map.flyTo(it, STOP_ZOOM) })
+            TimelineGate.Open -> TimelineList(state, onIntegrations = openIntegrations, onStop = openStop)
         }
     }
 }
@@ -117,7 +131,7 @@ fun Timeline(route: Route.Timeline) {
 private fun TimelineList(
     state: app.parchment.stores.timeline.TimelineState,
     onIntegrations: () -> Unit,
-    onStop: (app.parchment.types.Coordinates) -> Unit,
+    onStop: (LocationHistoryStop) -> Unit,
 ) {
     val container = LocalAppContainer.current
     val store = container.timelineStore
@@ -143,7 +157,7 @@ private fun TimelineList(
             state.loading -> item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
-            state.failure == TimelineFailure.NoAccess -> item(key = "upgrade") { UpgradeMessage() }
+            state.failure == TimelineFailure.NoAccess -> item(key = "upgrade") { LockedMessage() }
             state.failure != null -> item(key = "error") {
                 TimelineMessage(R.drawable.ic_history, t("timeline.loadFailed")) {
                     if (state.failure == TimelineFailure.TrackerDown || DawarichConfig.INTEGRATION_ID in degraded) {
@@ -156,7 +170,7 @@ private fun TimelineList(
                 if (!single) stickyHeader(key = "day:${day.key}") { TimelineDayHeader(TimelineDays.dayTitle(day.key, translate), day.summary, metric) }
                 items(day.entries, key = { "${day.key}:${it.key}" }) { entry ->
                     when (entry) {
-                        is LocationHistoryEntry.Stop -> TimelineStopRow(entry.stop, day.key, onClick = { onStop(entry.stop.coordinate) }, modifier = Modifier.animateItem())
+                        is LocationHistoryEntry.Stop -> TimelineStopRow(entry.stop, day.key, onClick = { onStop(entry.stop) }, modifier = Modifier.animateItem())
                         is LocationHistoryEntry.Segment -> TimelineSegmentRow(entry.segment, day.key, metric, modifier = Modifier.animateItem())
                     }
                 }
@@ -167,9 +181,8 @@ private fun TimelineList(
 }
 
 @Composable
-private fun UpgradeMessage() {
-    val tier = t("settings.billing.plan.basic")
-    TimelineMessage(R.drawable.ic_lock, t("subscription.upgradeBanner.title", mapOf("tier" to tier)), t("subscription.upgradeBanner.description", mapOf("tier" to tier)))
+private fun LockedMessage() {
+    TimelineMessage(R.drawable.ic_lock, LockedFeature.note(LockedFeature.Tier.Basic, rememberTranslate()))
 }
 
 /** When a tracker is active and this phone doesn't record yet: Record on this phone, which opens its Settings section. */

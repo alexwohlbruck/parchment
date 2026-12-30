@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A settings row's label: the page's icon tile, the title, and an optional description, as the web's
-/// `SettingsItem.vue`. Goes inside a `Toggle`, `Picker` or link, which supply the control.
+/// A settings row's label, as the web's `SettingsItem.vue`: the shared row label, with the sync scope beside the title
+/// when the preference can follow the account. Goes inside a `Toggle`, `Picker` or link, which supply the control.
 struct SettingsItem: View {
     let title: Text
     var description: Text?
@@ -21,20 +21,18 @@ struct SettingsItem: View {
     }
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    title
-                    if let syncKey { SyncScopeToggle(syncKey: syncKey) }
-                }
-                if let description {
-                    description
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        } icon: {
-            SettingsIcon(systemImage: systemImage)
+        if AppPlatform.isMac {
+            // System Settings' rows: the title alone beside its control, the explanation on hover.
+            titleRow.help(description ?? Text(verbatim: ""))
+        } else {
+            RowLabel(icon: RowIcon(systemImage: systemImage), subtitle: description) { titleRow }
+        }
+    }
+
+    private var titleRow: some View {
+        HStack(spacing: 6) {
+            title
+            if let syncKey { SyncScopeToggle(syncKey: syncKey) }
         }
     }
 }
@@ -45,19 +43,7 @@ struct SettingsPageRow: View {
     var subtitle: String?
     let systemImage: String
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-        Label {
-            title
-            if let subtitle {
-                Text(verbatim: subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-            }
-        } icon: {
-            SettingsIcon(systemImage: systemImage)
-        }
+        RowLabel(title, subtitle: subtitle.map { Text(verbatim: $0) }, icon: RowIcon(systemImage: systemImage))
     }
 }

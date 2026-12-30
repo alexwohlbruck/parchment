@@ -30,7 +30,7 @@ enum SettingsIndex {
                             sectionKeys: ["settings.navigation.modes.title", "settings.navigation.tripPreference.title", "settings.navigation.routing.title",
                                           "guidance.settings.title", "guidance.settings.voiceTitle", "settings.vehicles.title"]),
             SettingsPageDef(id: "ask", route: .askSettings(), titleKey: "settings.ask.title", systemImage: "questionmark.bubble",
-                            sectionKeys: ["settings.ask.title", "settings.ask.data.title", "settings.ask.history.title"]),
+                            sectionKeys: ["settings.ask.data.title", "settings.ask.history.title", "settings.ask.key.title"]),
             SettingsPageDef(id: "connections", route: .connections(), titleKey: "settings.connections.title", systemImage: "cable.connector",
                             sectionKeys: ["settings.connections.assistants.title", "settings.auth.tokens.title", "settings.connections.developers.title"]),
             SettingsPageDef(id: "appearance", route: .appearance(), titleKey: "settings.appearance.title", systemImage: "paintbrush",
@@ -43,10 +43,13 @@ enum SettingsIndex {
             SettingsPageDef(id: "users", route: .users, titleKey: "settings.users.title", systemImage: "person.2",
                             admin: true, permissions: .any([.usersRead, .rolesRead, .permissionsRead]),
                             sectionKeys: ["settings.users.users.title", "settings.users.roles.title", "settings.users.permissions.title"]),
+            SettingsPageDef(id: "reports", route: .reports, titleKey: "settings.reports.title", systemImage: "flag",
+                            admin: true, permissions: .only(.moderationManage), sectionKeys: ["settings.reports.title"]),
         ]
         #if DEBUG
         pages.append(SettingsPageDef(id: "developer", route: .developer, titleKey: "settings.developer.title", systemImage: "chevron.left.forwardslash.chevron.right",
-                                     admin: true, sectionKeys: ["settings.developer.gpxSimulator.title", "settings.developer.info.title"]))
+                                     admin: true, sectionKeys: ["settings.developer.gpxSimulator.title", "settings.developer.buildingShading.title",
+                                                   "settings.developer.batteryRun.title", "settings.developer.info.title"]))
         #endif
         return pages
     }()

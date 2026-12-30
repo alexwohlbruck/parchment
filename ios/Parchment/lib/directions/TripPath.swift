@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The server's `lib/directions/route-path.ts`: a planned trip reduced to the path a saved route keeps.
 nonisolated struct TripPath: Equatable, Sendable {

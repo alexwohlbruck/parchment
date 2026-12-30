@@ -12,8 +12,8 @@ struct PublicLinkShell: View {
             .sheet(isPresented: Binding(get: { router.route.isPublicLink }, set: { if !$0 { router.home() } })) {
                 NavigationStack {
                     MapRouteView(route: router.route)
+                        .sheetCloseToolbar()
                 }
-                .overlay(alignment: .topTrailing) { SheetCloseButton() }
                 .presentationDetents([.height(125), .medium, .large], selection: $detent)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             }

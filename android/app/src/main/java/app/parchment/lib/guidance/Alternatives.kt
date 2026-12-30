@@ -124,6 +124,16 @@ sealed interface RouteChoiceDelta {
 
 private const val SAME_TIME_SEC = 30.0
 
+/** A route choice's headline beside the one followed: the current route, the same time, or how much faster or slower. */
+fun routeChoiceHeadline(duration: Double, baseline: Double, current: Boolean, t: Translate): String = when {
+    current -> t("guidance.alternatives.current")
+    else -> when (val delta = routeChoiceDelta(duration, baseline)) {
+        RouteChoiceDelta.Same -> t("guidance.alternatives.sameTime")
+        is RouteChoiceDelta.Faster -> t("guidance.alternatives.faster", mapOf("duration" to formatDurationCompact(delta.seconds)))
+        is RouteChoiceDelta.Slower -> t("guidance.alternatives.slower", mapOf("duration" to formatDurationCompact(delta.seconds)))
+    }
+}
+
 fun routeChoiceDelta(duration: Double, baseline: Double): RouteChoiceDelta {
     val delta = duration - baseline
     return when {

@@ -1,5 +1,6 @@
 package app.parchment.components.library.routes
 
+import androidx.compose.runtime.collectAsState
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -45,7 +46,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RouteSaveDialog(onDismiss: () -> Unit, onSaved: (SavedRoute) -> Unit) {
     val store = LocalAppContainer.current.routeBuilderStore
-    val editing = store.state.value.editingRouteId != null
+    val editing = store.state.collectAsState().value.editingRouteId != null
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(store.suggestedName()) }
     var description by remember { mutableStateOf("") }

@@ -24,7 +24,7 @@ const station: ResselHit = { kind: 'station', key: 'node/7', name: 'Times Sq', s
 const bullet: ResselHit = { kind: 'line', key: 'f3:2', source: 'transit', at, properties: { route: '2', token: 'f3:2', mode: 'metro', feed: 'mta' } }
 const place: ResselHit = { kind: 'place', key: 'node/1', name: 'Café', at, osm: { type: 'node', id: '1' } }
 
-async function start({ hasTransit = true } = {}) {
+async function start({ hasTransit = true, hasTime = false } = {}) {
   const listeners = new Map<string, (event: any) => void>()
   const transit = { show: vi.fn(), focus: vi.fn(), token: vi.fn((): string | undefined => 'f3:2'), draw: vi.fn(), refresh: vi.fn(), remove: vi.fn() }
   const map = {
@@ -33,6 +33,7 @@ async function start({ hasTransit = true } = {}) {
     setLook: vi.fn(async (_look: any) => {}),
     destroy: vi.fn(),
     ...(hasTransit && { transit: vi.fn(() => transit) }),
+    ...(hasTime && { time: { set: vi.fn(async () => true) } }),
   }
   const strategy = new ResselStrategy(document.createElement('div'), {
     module: { Ressel: { open: async () => map } } as unknown as ResselModule,
@@ -93,6 +94,14 @@ describe('the transit network on Ressel', () => {
     const { modes } = transit.show.mock.lastCall![0]
     expect(modes).toContain('metro')
     expect(modes).not.toContain('bus')
+  })
+
+  test('leaves the hour to an engine that knows the time, and still draws every line for full service', async () => {
+    const { transit, service } = await start({ hasTime: true })
+    service.setServiceTime(new Date(2026, 11, 27, 9, 30))
+    expect(transit.show).toHaveBeenLastCalledWith(expect.objectContaining({ at: 'time', now: 'time' }))
+    service.setServiceTime(null)
+    expect(transit.show).toHaveBeenLastCalledWith(expect.objectContaining({ at: null, now: 'time' }))
   })
 
   test('brings one line forward, along today\'s path', async () => {

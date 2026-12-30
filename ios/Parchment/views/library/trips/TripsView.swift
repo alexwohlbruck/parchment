@@ -13,18 +13,18 @@ struct TripsView: View {
         List {
             ForEach(rows) { trip in
                 if let page = trip.page {
-                    Button { router.push(page) } label: { SavedTripRow(trip: trip, actions: actions) }
-                        .buttonStyle(.plain)
+                    SavedTripRow(trip: trip, actions: actions) { router.push(page) }
                         .opensInNewWindow(page)
                 } else {
                     SavedTripRow(trip: trip, actions: actions)
                 }
             }
+            .bareRows()
         }
         .listStyle(.plain)
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.trips"))
+        .pageBar(search: $query, prompt: "library.search.trips")
         .tripActions(actions)
         .task { await store.refresh() }
         .refreshable { await store.refresh() }
@@ -50,7 +50,7 @@ struct TripsView: View {
                         Label("library.trips.loadFailed", systemImage: "exclamationmark.triangle")
                     } actions: {
                         Button("offline.retry") { Task { await store.refresh() } }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 } else {
                     ContentUnavailableView {
@@ -59,7 +59,7 @@ struct TripsView: View {
                         Text("library.trips.empty.description")
                     } actions: {
                         Button("directions.planRoute") { router.push(.directions()) }
-                            .buttonStyle(.bordered)
+                            .actionButton()
                     }
                 }
             } else if !query.isEmpty {

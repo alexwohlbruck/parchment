@@ -121,13 +121,13 @@ In order, with a divider after the first group:
 
 ### The stack (`CanvasStackList`, rows)
 
-- **Section:** titled `canvases.stack.title` ("Layers"). Trailing it are **New group** (`canvases.groups.add`, folder-plus) and **Add a layer** (`canvases.add.trigger`, plus). Add a layer is hidden until 17e.
+- **Section:** titled `canvases.stack.title` ("Layers"), with one **Add a layer** button (`canvases.add.trigger`, plus) trailing it. Its menu holds **New group** (`canvases.groups.add`, folder-plus) and the Add menu.
 - **Order:** rows are in draw order, as `canvasStack` returns them with no reversal. The first row draws first, underneath the rest, and new layers and marks appear at the end of their list. This matches the Layers tab, which also lists in draw order. (See *Open questions* on whether that's the order people expect.)
 - **Empty:** `canvases.stack.empty` with `canvases.stack.emptyHint`. From 17e it also has an outlined **Add a layer**. Before 17c, the hint's "draw on the map with the toolbar" refers to a toolbar that isn't there yet, so show only the title.
 
 **Layer row** (`CanvasLayerRow.vue`):
 
-- A 44 pt / 48 dp row: a grip handle, the kind's icon, the name, a second line, a visibility button, and the More menu.
+- A 44 pt / 48 dp row: a grip handle, the kind's icon, the name, a second line, a visibility button, and the More menu (a context menu on iOS).
 - **Name:** the layer's own `name`. For borrowed kinds without one, the source's name (the library layer, collection or route). A source that no longer exists shows `canvases.layers.missing`.
 - **Second line:** `canvases.layers.kinds.<kind>`. A data layer shows `canvases.layers.renders.<render>` · `canvases.layers.featureCount` instead.
 - **Visibility:** an eye that flips `visible`. Its accessible label is `canvases.layers.hide` or `.show`.
@@ -140,7 +140,7 @@ In order, with a divider after the first group:
 
 **Group row** (`CanvasGroupRow.vue`):
 
-- A disclosure chevron, a folder icon, the name, the visibility button and the More menu. Tapping the chevron folds the group (`collapsed`, saved with the body).
+- A disclosure chevron, the name, the visibility button and the More menu. Tapping the chevron folds the group (`collapsed`, saved with the body).
 - **Visibility:** hides everything inside, whatever each item says.
 - **Destination:** while the group, or anything inside it, is the selected row, it's marked `canvases.groups.drawingHere` ("New marks land here"), and new marks, layers and groups are filed in it.
 - **Menu:** **Rename group** (`canvases.groups.rename`); **Ungroup** (`canvases.groups.remove`), which moves its contents up a level (`dissolveGroup`).
@@ -152,7 +152,7 @@ In order, with a divider after the first group:
 - A grip handle, a 16 pt/dp swatch in the mark's colour with the tool's glyph in white, the name, and a second line.
 - **Name:** the label, or the tool's name (`canvases.toolbar.tools.<tool>`).
 - **Second line:** for a route, `directions.modes.<mode>`, then · and the measurement. For others, just the measurement (`annotationMeasurement` formatted in the user's unit system: length for lines, area for shapes, radius for circles).
-- **Zoom to** (`canvases.annotations.zoomTo`, crosshair).
+- **Zoom to** (`canvases.annotations.zoomTo`, crosshair), in the row's menu rather than inline.
 - **Menu:** **Rename mark** (`canvases.annotations.rename`), **Delete annotation** (`canvases.annotations.remove`, destructive).
 - **Tap:** selects the mark. From 17c this opens its page (*The mark page*). In 17b it frames the mark and shows the selected halo.
 
@@ -457,8 +457,10 @@ On the web, 14 buttons sit in one strip: Select · Pin Line Route Polygon Rectan
 | Doodle | Doodle | `Pencil` → `scribble` / `gesture` |
 | Text ▾ | Text, Note | `Type` → `textformat` / `title`; `StickyNote` → `note.text` / `sticky_note_2` |
 | Erase | Erase | `Eraser` → `eraser` / `ink_eraser` |
-| Undo | | `Undo` → `arrow.uturn.backward` / `undo` |
-| Redo / Done | | `Redo` → `arrow.uturn.forward` / `redo`; `Check` → `checkmark` / `check` (primary colour) |
+| Style | the armed tool's | a swatch in its colour (`general.style`) |
+| Done | | `Check` → `checkmark` / `check` (primary colour), beside the bar while a shape is in progress |
+
+Undo (`arrow.uturn.backward` / `undo`) and Redo (`arrow.uturn.forward` / `redo`) sit in the editor sheet's header, not the bar.
 
 - **A grouped slot:**
   - It shows the tool last used from it; tapping it arms that tool.
@@ -478,12 +480,12 @@ On the web, 14 buttons sit in one strip: Select · Pin Line Route Polygon Rectan
   - Floating over the map, centred horizontally, just above the content sheet. It follows the sheet's top edge, as the map controls already do (`setBottomPadding` / the controls' lift).
   - Hidden when the sheet is at the full detent, since there's no map to draw on.
   - On iPad and wide Android layouts, where the sheet is a sidebar, it's centred at the bottom of the map area.
-  - Never over the map controls; the controls move up to make room.
+  - Never over the map controls: on a phone they move to the top trailing corner while the bar shows.
 - **Narrow phones:** on phones narrower than 375 pt / 360 dp, the bar scrolls horizontally rather than clipping.
 
 ### Tool options (`CanvasToolOptions.vue`, `canvas-draw-style.ts`)
 
-- **Layout:** a second, smaller floating row above the tool bar, shown while a drawing tool with options is armed (`TOOL_STYLE_OPTIONS[tool]` not empty).
+- **Layout:** one swatch at the end of the tool bar, shown while a drawing tool with options is armed (`TOOL_STYLE_OPTIONS[tool]` not empty). It opens everything below in one popover (iOS) or sheet (Android).
 - **Applies to the next mark:** each tool keeps its own settings (`useCanvasDrawStyle`). Selecting a mark copies its style onto its tool (`adoptStyle`). Changing an option never restyles a mark already drawn. Only fields actually set are written (`drawStylePatch`).
 - **Inline**, in this order:
   - **Colour:** a swatch that opens 13b's palette colour picker, with a custom colour allowed. The default is `compass`; a note's is `citrine`.
@@ -672,21 +674,26 @@ Clone the behaviour, not the look (parity.md step 4). Apple Maps and Google Maps
 - **Editor sheet:**
   - The content sheet's `NavigationStack`, pushed from the Library with the system push.
   - The mark page, Layer settings and pickers push within it.
-  - The header puts the icon and title in the toolbar's principal slot, with More (`ellipsis`) and Close (`Button(role: .close)`).
+  - The header puts the icon and title in the toolbar's principal slot. Trailing are Undo and Redo, then More (`ellipsis`), in one glass group, and Close (`Button(role: .close)`). Undo lives here, as in Notes and Freeform, so it works at every detent.
 - **Stack:**
-  - A plain `List` with 44 pt rows. Groups are `DisclosureGroup`s, visibility is a trailing borderless `eye` / `eye.slash` button, and the More menu is a `Menu` with `ellipsis`.
-  - Reordering uses `.onMove` from the grip in an always-on edit style for the handle column only, with **Move to group** in the row menu.
-  - Rows also have a `.contextMenu` with the same items, plus trailing swipe-to-remove (destructive).
+  - A plain `List` with 44 pt rows under a stock section header, "Layers", whose one `plus` `Menu` holds **New group** and the Add menu.
+  - Groups are `DisclosureGroup`s, so the system chevron is the only disclosure and only groups have one.
+  - Rows carry at most one inline control: visibility, a trailing borderless `eye` / `eye.slash`, on layers and groups. Marks have none; tapping one opens its page.
+  - Every other action (rename, edit, show as table, **Zoom to**, **Move to group**, remove) is in the row's `.contextMenu`, with trailing swipe-to-remove (destructive). There is no inline `ellipsis`.
+  - Separators align with the row's title (`listRowSeparatorLeading`), at every depth.
+  - Reordering uses `.onMove`.
   - HIG: [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Disclosure controls](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls).
 - **Tool bar:**
-  - A floating Liquid Glass bar: tools in one `GlassEffectContainer`, with Undo and Redo/Done as a second glass cluster at its trailing end (as Freeform and Notes separate the tool palette from undo).
-  - Buttons use `.buttonStyle(.glass)`; the armed tool is `.glassProminent` with the tint.
+  - One floating Liquid Glass capsule holding the tools. While a tool with options is armed, a divider and the style swatch (below) close it.
+  - While a shape is in progress, **Done** is a separate `.glassProminent` circle beside the capsule. It isn't in a shared `GlassEffectContainer` with the bar, since it comes and goes.
+  - The armed tool is filled with the tint.
+  - The tap hint is hidden while touch placement shows **Add point**, which is instruction enough.
+  - On a phone, the map's street view, layers and locate buttons move to the top trailing corner under the compass while the bar shows, as Maps keeps its controls at the top. The attribution sits just above the bar's leading end.
   - Grouped slots are `Menu`s with `primaryAction` (tap arms; long-press, or tapping again, opens the menu).
   - HIG: [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), [Materials (Liquid Glass)](https://developer.apple.com/design/human-interface-guidelines/materials), [Pop-up buttons](https://developer.apple.com/design/human-interface-guidelines/pop-up-buttons).
 - **Tool options:**
-  - A smaller glass capsule above the bar.
-  - The full style list is a `.popover` from the sliders button, with `.presentationCompactAdaptation(.popover)` on iPhone so it stays a popover over the map rather than becoming a sheet over the sheet. It's a `Form` with `Slider`s, segmented `Picker`s and the palette.
-  - The colour swatch opens the same popover scrolled to colour.
+  - One control: a swatch in the next mark's colour at the end of the tool bar (`general.style`), with a spinner in its place while an engine answers.
+  - It opens a popover over the map, a `Form` holding, in order: Route's mode (segmented), Travel time's mode (segmented) and minutes, **Where new marks go** when there are groups, then the style rows (colour first, `Slider`s, segmented `Picker`s).
   - HIG: [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers).
 - **Menus on the map:** `UIEditMenuInteraction` for a mark's long-press menu and for Delete point, as in Freeform. HIG: [Edit menus](https://developer.apple.com/design/human-interface-guidelines/edit-menus).
 - **Callout:** a `.popover` anchored to the tapped point (an invisible anchor view positioned at the projected point). It closes on camera moves beyond a few points. HIG: [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers).
@@ -704,18 +711,21 @@ Clone the behaviour, not the look (parity.md step 4). Apple Maps and Google Maps
 - **Editor sheet:**
   - A destination in the content sheet entered with shared axis X (00c), with predictive back.
   - The mark page, Layer settings and pickers are nested destinations with the same transition.
-  - The top bar shows the icon and title, then a `more_vert` `IconButton` and `close`.
+  - The top bar shows the icon and title, then `undo`, `redo`, a `more_vert` `IconButton` and `close`.
 - **Stack:**
-  - A `LazyColumn` of 48 dp rows built from `ListItem` slots at the web's density (13b's compact rows).
-  - Groups expand with `AnimatedVisibility` and a rotating `expand_more`. Visibility is a trailing `IconToggleButton` (`visibility` / `visibility_off`); the menu is a `DropdownMenu` from `more_vert`.
+  - A `LazyColumn` of 48 dp rows built from `ListItem` slots at the web's density (13b's compact rows), under a "Layers" header with one `add` button whose menu holds the Add menu, then **New group**.
+  - Every row's leading glyph sits in the same 32 dp slot after the grip; a group's glyph is its rotating `expand_more`. Children indent 36 dp a level.
+  - Trailing, in this order: visibility (`IconToggleButton`, `visibility` / `visibility_off`) on layers and groups, then `more_vert` on every row. Long press is drag, so the menu stays inline. A mark's **Zoom to** is in its menu.
   - Long-press drag reorders, including into and out of groups, with the 13f reorder mechanics.
   - M3: [Lists](https://m3.material.io/components/lists/overview).
 - **Tool bar:**
-  - An M3 Expressive **`HorizontalFloatingToolbar`** (standard colours) holding `IconToggleButton`s for the tools, and Undo and Redo/Done at its end. Done is a filled icon button.
+  - An M3 Expressive **`HorizontalFloatingToolbar`** (standard colours) holding `IconToggleButton`s for the tools, ending with the style swatch while a tool with options is armed.
+  - While a shape is in progress, **Done** is the toolbar's attached `VibrantFloatingActionButton`. Undo and Redo are in the editor's top bar, as in Keep's drawing.
+  - The tap hint is hidden while touch placement shows **Add point**. On a phone, the map's bottom control stack moves to the top trailing corner under the compass while the toolbar shows.
   - Grouped slots open a `DropdownMenu` on long-press or a second tap. A small corner triangle marks that they have more tools.
   - The toolbar is shown expanded while the editor is open, and isn't scrolled away.
   - M3: [Toolbars](https://m3.material.io/components/toolbars/overview), [Icon buttons](https://m3.material.io/components/icon-buttons/overview).
-- **Tool options:** a second, smaller `HorizontalFloatingToolbar` above. The full style list is a `ModalBottomSheet` over the editor sheet, holding `Slider`s, `SingleChoiceSegmentedButtonRow`s and the palette. M3: [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview), [Sliders](https://m3.material.io/components/sliders/overview), [Segmented buttons](https://m3.material.io/components/segmented-buttons/overview).
+- **Tool options:** the swatch opens a `ModalBottomSheet` over the editor sheet, holding Route's mode (`SingleChoiceSegmentedButtonRow`), Travel time's mode and minutes, **Where new marks go**, then the style's `Slider`s, segmented rows and the palette. M3: [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview), [Sliders](https://m3.material.io/components/sliders/overview), [Segmented buttons](https://m3.material.io/components/segmented-buttons/overview).
 - **Menus on the map:** a `DropdownMenu` anchored at the touch point. M3: [Menus](https://m3.material.io/components/menus/overview).
 - **Callout:** a `Popup` holding an `ElevatedCard` (`surfaceContainerHigh`) anchored at the projected point, with a `close` icon.
 - **Text on the map:** a `BasicTextField` in a `surfaceContainerHigh` card at the projected point, with `ImeAction.Done` for text and a Done `TextButton` for notes.

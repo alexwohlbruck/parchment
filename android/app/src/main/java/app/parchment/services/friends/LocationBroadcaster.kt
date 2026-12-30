@@ -2,7 +2,6 @@ package app.parchment.services.friends
 
 import android.content.Context
 import android.location.Location
-import android.os.PowerManager
 import app.parchment.lib.friends.FriendLocation
 import app.parchment.lib.friends.LocationData
 import app.parchment.lib.geo.distanceMeters
@@ -22,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import app.parchment.ParchmentApp
 
 /** How precise and how often the sharing fixes are: on screen, moving in the background, or still (no GPS). */
 enum class SharingTier { Foreground, Moving, Still }
@@ -47,6 +47,9 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
 
     /** The device can be woken for a fix, so a still phone refreshes less (20h *Relaxed cadence*). */
     var pushRoute: () -> Boolean = { false }
+
+    /** Share arrival (31o): the trip a friend was chosen to hear about. */
+    var arrival: (String) -> app.parchment.lib.watch.SharedArrival? = { null }
 
     private val _tier = MutableStateFlow(SharingTier.Foreground)
     val tier: StateFlow<SharingTier> = _tier.asStateFlow()
@@ -110,6 +113,9 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
         if (fix != null) scope.launch { broadcast() }
     }
 
+    /** The latest fix, while sharing runs. */
+    val latest: LocationData? get() = fix
+
     fun onFix(location: Location) {
         if (!running || !location.hasAccuracy()) return
         val next = LocationData(
@@ -164,8 +170,9 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
      */
     suspend fun sendOnce(location: LocationData, targets: List<Recipient>, requestId: String? = null) {
         val me = sender() ?: return
-        val plaintext = withBattery(context, location).toJsonText()
+        val withBattery = withBattery(context, location)
         val rows = targets.mapNotNull { target ->
+            val plaintext = withBattery.copy(arrival = arrival(target.handle)).toJsonText()
             val sentAt = isoString(clock())
             try {
                 val blob = FriendShare.encrypt(plaintext, me.signingPrivateKey, target.encryptionKey, FriendShareBinding(me.handle, target.handle, sentAt))
@@ -206,7 +213,7 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
     }
 
     private fun retier() {
-        val saving = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+        val saving = (context.applicationContext as ParchmentApp).container.powerStore.saving.value
         _tier.value = when {
             visible -> SharingTier.Foreground
             still || saving -> SharingTier.Still

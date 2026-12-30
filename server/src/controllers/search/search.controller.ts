@@ -1,7 +1,9 @@
+import { TRAILS_GROUP_ID, withTrailSummaries } from '../../lib/category/trails'
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit, makeUserRateLimit } from '../../middleware/rate-limit.middleware'
 import { optionalAuth, requireAuth } from '../../middleware/auth.middleware'
 import { searchAlongNavRoute } from '../../services/directions/route-search.service'
+import { alongRouteCategories } from '../../services/directions/along-route-categories.service'
 import * as searchService from '../../services/search/search.service'
 import * as brandService from '../../services/search/brand.service'
 import { integrationManager } from '../../services/integrations'
@@ -16,6 +18,7 @@ import { getPresetById, getPresetFields } from '../../lib/osm/osm-presets'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import {
+  alongRouteCategoriesResponseSchema,
   alongRouteResponseSchema,
   brandSearchResponseSchema,
   categoriesResponseSchema,
@@ -158,8 +161,26 @@ const searchRouter = new Elysia({ prefix: '/search' })
           + '2 km driving), ordered by distance along it. Each result carries `alongDistance` in metres '
           + 'and `detourSeconds`: the extra time stopping there adds over staying on the route, or null '
           + 'when the detour could not be routed. Send the remaining route from the current position, '
-          + 'simplified to at most 500 points.',
+          + 'simplified to at most 500 points. `categories` takes any category id, groups included '
+          + '(see `/search/along-route/categories`).',
         responses: { 200: jsonResponse(alongRouteResponseSchema, 'Places ahead, ordered by distance along the route') },
+      },
+    },
+  )
+
+  .get(
+    '/along-route/categories',
+    ({ language }) => alongRouteCategories(language),
+    {
+      detail: {
+        tags: ['Search'],
+        summary: 'Get the categories to search ahead on a route',
+        description:
+          'The categories a traveller is offered while navigating, in display order for each way of travelling. '
+          + 'Each is a regular category from `/search/categories` (a preset or a group such as `group/food`), '
+          + 'named in the request language; send its `id` as `categories` to `/search/along-route`. '
+          + '`shortName` is the label to show on a chip; `name` stays the regular category name.',
+        responses: { 200: jsonResponse(alongRouteCategoriesResponseSchema, 'Categories by travel mode') },
       },
     },
   )
@@ -185,7 +206,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
 
         return {
           presetId,
-          results,
+          results: presetId === TRAILS_GROUP_ID ? withTrailSummaries(results) : results,
           fieldDefinitions,
           // No total count: a COUNT over a broad category/wide area is expensive.
           // `hasMore` (a full page came back) drives scroll pagination instead.
@@ -233,7 +254,9 @@ const searchRouter = new Elysia({ prefix: '/search' })
           + 'presets cover attributes a place has (`outdoor_seating/yes`, `wheelchair/yes`, `takeaway/yes`, …): '
           + 'those match any kind of place whose OSM tags fit one of the preset\'s `tagSets`, and leave out '
           + 'roads, transit platforms and unnamed features. Group ids (`group/seating`, `group/restrooms`, …) '
-          + 'browse several kinds of place at once, merged nearest-first.',
+          + 'browse several kinds of place at once, merged nearest-first. `group/trails` browses '
+          + 'trailheads and hiking routes; a route carries `trail { value: { length, ascent } }` in metres, '
+          + 'from its mapped line or its `distance` tag, with `ascent` null when the route doesn\'t say.',
         responses: { 200: jsonResponse(categorySearchResponseSchema, 'A page of places, nearest first') },
       },
     },

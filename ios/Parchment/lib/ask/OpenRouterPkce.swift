@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/ask/openrouter-pkce.ts`: OpenRouter's OAuth PKCE pieces.
 nonisolated enum OpenRouterPkce {

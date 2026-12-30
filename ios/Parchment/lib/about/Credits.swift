@@ -43,6 +43,12 @@ nonisolated struct OpenSourceGroup: Decodable, Hashable {
 nonisolated struct MapAttribution: Hashable {
     let title: String
     let url: URL?
+
+    /// The drawn 3D tiles' data credits first, in the engine's order, then the style's sources alphabetically.
+    static func list(meshCredits: [String], sources: [MapAttribution]) -> [MapAttribution] {
+        meshCredits.map { MapAttribution(title: $0, url: nil) }
+            + sources.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
 }
 
 /// The About screen's credits, read from the web's `lib/about/credits/*.json`, which the app bundles under `credits/`.

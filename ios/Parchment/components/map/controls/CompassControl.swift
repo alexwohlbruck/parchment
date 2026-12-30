@@ -4,7 +4,7 @@ import SwiftUI
 /// Maps' compass: a glass disc that leans back with the map's pitch while its face turns with the bearing. Tap to face north and flatten; drag to
 /// rotate and tilt (`CompassControl.vue`).
 struct CompassControl: View {
-    private static let size: CGFloat = 44
+    private static var size: CGFloat { MapControlMetrics.size }
     private static let hideDelay: Duration = .milliseconds(1500)
     /// Degrees of bearing and pitch per point dragged.
     private static let dragGain = 0.5

@@ -113,7 +113,7 @@ internal fun MapLibreMap.searchResultAt(tap: PointF, density: Float): String? {
 }
 
 /** The place's name for its label, unless it has none or the name is only its type. */
-private fun labelName(place: Place): String? {
+internal fun labelName(place: Place): String? {
     val name = place.name?.value?.takeIf { it.isNotEmpty() } ?: return null
     return name.takeIf { it != place.placeType?.value }
 }

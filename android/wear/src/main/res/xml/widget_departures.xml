@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- group is the tile's class name, so a carousel slot holding the tile moves to the widget on Wear OS 7. -->
+<wearwidget-provider
+    description="@string/platform__widget__nearby__description"
+    group="app.parchment.wear.tiles.DeparturesTileService"
+    icon="@drawable/ic_transit"
+    label="@string/platform__widget__nearby__title"
+    preferredType="LARGE">
+
+    <container type="SMALL" previewImage="@drawable/tile_preview_departures" />
+    <container type="LARGE" previewImage="@drawable/tile_preview_departures" />
+</wearwidget-provider>

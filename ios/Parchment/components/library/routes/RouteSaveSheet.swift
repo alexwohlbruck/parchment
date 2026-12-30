@@ -19,7 +19,7 @@ struct RouteSaveSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("library.routeBuilder.save.namePlaceholder", text: $name)
                         .focused($nameFocused)
@@ -45,15 +45,8 @@ struct RouteSaveSheet: View {
             .navigationTitle(Text(title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving {
-                        ProgressView()
-                    } else {
-                        Button(role: .confirm, action: save) { Text("general.save") }
-                            .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                }
+                CancelItem { dismiss() }
+                ConfirmItem("general.save", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty, busy: saving, action: save)
             }
         }
         .presentationDetents([.medium, .large])

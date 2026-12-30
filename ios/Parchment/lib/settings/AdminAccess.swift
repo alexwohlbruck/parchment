@@ -11,6 +11,7 @@ enum AdminAccess {
         case .userDetail: .only(.usersRead)
         case .roles, .roleDetail: .only(.rolesRead)
         case .permissionsPage, .permissionDetail: .only(.permissionsRead)
+        case .reports: .only(.moderationManage)
         default: nil
         }
     }

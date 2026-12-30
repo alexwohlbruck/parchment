@@ -1,7 +1,6 @@
 package app.parchment.services.widgets
 
 import android.content.Context
-import android.os.PowerManager
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -32,7 +31,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             scheduleRedraw(applicationContext, container)
             return Result.success()
         }
-        if (applicationContext.getSystemService(PowerManager::class.java).isPowerSaveMode) return Result.success()
+        if (container.powerStore.saving.value) return Result.success()
         refresh(applicationContext, container)
         return Result.success()
     }

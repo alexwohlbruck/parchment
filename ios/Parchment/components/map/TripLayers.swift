@@ -29,7 +29,7 @@ final class TripLayers {
     private static let ringImage = "trip-stop-ring"
 
     private weak var style: MLNStyle?
-    private var styleJSON: String?
+    private var look: BasemapPoiLook?
     private var dark = false
     private var anchor: String?
     private var trip: TripOption?
@@ -41,11 +41,11 @@ final class TripLayers {
     private var page: TripPageDrawing?
     private var drawnProfiles: [Int: RouteProfile] = [:]
 
-    func attach(to style: MLNStyle, styleJSON: String?, dark: Bool) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts, dark: Bool) {
         self.style = style
-        self.styleJSON = styleJSON
+        look = styleFacts.poiLook
         self.dark = dark
-        anchor = SelectedPlaceLayers.slotAnchors(styleJSON)["route"]
+        anchor = styleFacts.slots["route"]
         drawnTripId = nil
         layerIds = []
         sourceIds = []
@@ -279,7 +279,7 @@ final class TripLayers {
         }
         guard style.layer(withIdentifier: Self.stopsLayerId) == nil, let source = style.source(withIdentifier: Self.stopsSourceId) else { return }
         let layer = SearchResultsLayers.poiLabelLayer(identifier: Self.stopsLayerId, source: source,
-                                                      look: BasemapPoiLook.resolve(styleJSON: styleJSON), dark: dark)
+                                                      look: look, dark: dark)
         layer.predicate = nil
         layer.iconImageName = NSExpression(forKeyPath: "badge")
         layer.iconAllowsOverlap = NSExpression(forConstantValue: true)
@@ -316,7 +316,7 @@ final class TripLayers {
     }
 
     /// A 16-point circle in the background colour with a 1.5-point border at 60 % and a soft shadow.
-    private static func ring(dark: Bool) -> UIImage {
+    static func ring(dark: Bool) -> UIImage {
         let size = CGSize(width: 22, height: 22)
         return UIGraphicsImageRenderer(size: size).image { context in
             let rect = CGRect(x: 3, y: 3, width: 16, height: 16)

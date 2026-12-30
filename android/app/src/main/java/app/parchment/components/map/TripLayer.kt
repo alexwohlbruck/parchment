@@ -322,7 +322,7 @@ private fun Style.highlightInstructionPoint(highlight: Pair<Int, Int>?) {
     )
 }
 
-private fun routeLine(id: String, source: String, color: String, width: Float, dashed: Boolean = false) = LineLayer(id, source).withProperties(
+internal fun routeLine(id: String, source: String, color: String, width: Float, dashed: Boolean = false) = LineLayer(id, source).withProperties(
     PropertyFactory.lineColor(color),
     PropertyFactory.lineWidth(width),
     PropertyFactory.lineOpacity(1f),

@@ -52,6 +52,12 @@ final class QuickEditService {
         return try? await PlaceService.shared.details(for: route)
     }
 
+    /// `POST /osm/tags/upgrades`: deprecated tags replaced, implied tags added, and a chain's tags when the name matches one.
+    func tagUpgrades(_ tags: [String: String]) async throws -> TagUpgrade {
+        struct Body: Encodable { var tags: [String: String] }
+        return try await api.post("osm/tags/upgrades", body: Body(tags: tags))
+    }
+
     func submit(_ input: SubmitEditInput) async throws -> SubmitEditResult {
         #if DEBUG
         if LaunchOptions.osmFixture { return OsmFixture.submitted(input) }

@@ -30,9 +30,6 @@ struct LegCard: View {
 
     private var cycling: Bool { segment.mode == "cycling" || segment.mode == "biking" }
     private var open: Bool { context.openLegs.contains(index) }
-    private var stretches: [Stretch] {
-        LegStretches.stretches(mode: segment.mode, instructions: detail.instructions, edges: detail.edges)
-    }
     /// Live: metres into this leg, when the traveller is on it.
     private var progress: Double? {
         context.progress.flatMap { $0.current == index ? $0.offset : nil }
@@ -54,7 +51,7 @@ struct LegCard: View {
                 }
                 if let shared = detail.shared { SharedBox(shared: shared, vehicle: segment.sharedVehicleType) }
                 headsUp
-                fold
+                fold(LegStretches.stretches(mode: segment.mode, instructions: detail.instructions, edges: detail.edges))
                 counts
             }
             .padding(.bottom, 16)
@@ -132,18 +129,18 @@ struct LegCard: View {
 
     // MARK: Streets and turns
 
-    private var foldable: Bool {
+    private func foldable(_ stretches: [Stretch]) -> Bool {
         segment.distance >= 150 && (stretches.count > 1 || detail.instructions.count > 2)
     }
 
     /// The fold's label: what's left while on it, the leg's length when open, else the streets it takes.
-    private var foldLabel: String {
+    private func foldLabel(_ stretches: [Stretch]) -> String {
         if let progress { return t("directions.leg.left", ["distance": distance(max(0, segment.distance - progress))]) }
-        return via ?? distance(segment.distance)
+        return via(stretches) ?? distance(segment.distance)
     }
 
     /// The two longest named stretches, in route order.
-    private var via: String? {
+    private func via(_ stretches: [Stretch]) -> String? {
         let named = stretches.filter { $0.name != nil }.sorted { ($0.to - $0.from) > ($1.to - $1.from) }.prefix(2)
         let names = stretches.filter { s in named.contains(s) }.compactMap(\.name)
         guard !names.isEmpty else { return nil }
@@ -152,12 +149,12 @@ struct LegCard: View {
     }
 
     @ViewBuilder
-    private var fold: some View {
-        if foldable {
+    private func fold(_ stretches: [Stretch]) -> some View {
+        if foldable(stretches) {
             VStack(alignment: .leading, spacing: 0) {
                 Button { withAnimation(.smooth) { context.onToggleLeg(index) } } label: {
                     HStack {
-                        Text(verbatim: foldLabel)
+                        Text(verbatim: foldLabel(stretches))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -175,20 +172,19 @@ struct LegCard: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(Text(open ? "general.collapse" : "general.expand"))
                 if open {
-                    stretchList
+                    stretchList(stretches)
                     turnsToggle
                     if showsTurns { turnList }
                 }
             }
             .padding(.horizontal, 12)
-            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
         } else if !detail.instructions.isEmpty {
             turnList
         }
     }
 
-    private var stretchList: some View {
-        let all = stretches
+    private func stretchList(_ all: [Stretch]) -> some View {
         let current = progress.map { LegStretches.at(all, offset: $0) } ?? -1
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(all.enumerated()), id: \.offset) { si, stretch in
@@ -356,14 +352,14 @@ private struct SharedBox: View {
             }
             if let link = shared.unlockUri.flatMap(SafeHref.url) {
                 Button(t("directions.leg.unlockIn", ["provider": shared.provider])) { openURL(link) }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                     .controlSize(.small)
                     .padding(.top, 2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
     }
 
     private var provider: String {

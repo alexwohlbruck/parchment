@@ -7,7 +7,7 @@ import app.parchment.lib.guidance.parkingDestination
 import app.parchment.lib.guidance.puckOrigin
 import app.parchment.lib.guidance.segmentAt
 import app.parchment.lib.guidance.splitAtStop
-import app.parchment.services.guidance.canReroute
+import app.parchment.lib.guidance.canReroute
 import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
 import kotlinx.coroutines.CancellationException

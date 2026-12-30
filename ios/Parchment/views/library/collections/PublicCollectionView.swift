@@ -11,34 +11,37 @@ struct PublicCollectionView: View {
     private enum Phase { case loading, loaded(PublicLinksService.SharedCollection), gone }
 
     @State private var phase = Phase.loading
+    @State private var fitted = false
 
     private let links = PublicLinkStore.shared
 
     var body: some View {
         List {
-            switch phase {
-            case .loading:
-                HStack { Spacer(); ProgressView(); Spacer() }
+            Group {
+                switch phase {
+                case .loading:
+                    HStack { Spacer(); ProgressView(); Spacer() }
+                        .listRowSeparator(.hidden)
+                case .gone:
+                    ContentUnavailableView {
+                        Label("library.entities.collections.public.gone.title", systemImage: "link")
+                    } description: {
+                        Text("library.entities.collections.public.gone.description")
+                    }
                     .listRowSeparator(.hidden)
-            case .gone:
-                ContentUnavailableView {
-                    Label("library.entities.collections.public.gone.title", systemImage: "link")
-                } description: {
-                    Text("library.entities.collections.public.gone.description")
-                }
-                .listRowSeparator(.hidden)
-            case .loaded(let shared):
-                Section { header(shared.collection) }
-                    .listSectionSeparator(.hidden)
-                ForEach(places(shared)) { place in
-                    BookmarkRow(bookmark: place, badges: [], onOpen: { open(place) }) { EmptyView() }
+                case .loaded(let shared):
+                    Section { header(shared.collection) }
+                        .listSectionSeparator(.hidden)
+                    ForEach(places(shared)) { place in
+                        BookmarkRow(bookmark: place, badges: [], onOpen: { open(place) }) { EmptyView() }
+                    }
                 }
             }
+            .bareRows()
         }
         .listStyle(.plain)
-        .navigationTitle(String(localized: "library.entities.collections.title.singular").capitalizedFirst)
+        .pageBar(title: Text(verbatim: String(localized: "library.entities.collections.title.singular").capitalizedFirst))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .task(id: token) { await load() }
         .onDisappear { links.collectionMarkers = [] }
     }
@@ -75,6 +78,13 @@ struct PublicCollectionView: View {
         scope.places.open(place, route: route)
     }
 
+    /// Fits the places once, unless they already fill the view.
+    private func fitOnce() {
+        guard !fitted, let bounds = PlaceGeometry.Bounds(links.collectionMarkers.compactMap(\.coordinates)) else { return }
+        fitted = true
+        map.frame(bounds, maxZoom: 15, fill: 0.25)
+    }
+
     private func load() async {
         phase = .loading
         links.collectionMarkers = []
@@ -84,8 +94,8 @@ struct PublicCollectionView: View {
             phase = .loaded(shared)
             let markers = places(shared).filter { $0.coordinates != nil }
             links.collectionMarkers = markers
-            let coordinates = markers.compactMap(\.coordinates)
-            if !coordinates.isEmpty { map.fit(coordinates, maxZoom: 15) }
+            fitted = false
+            fitOnce()
         case .gone, .failed:
             phase = .gone
         }

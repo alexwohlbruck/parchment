@@ -31,6 +31,13 @@ class AccentContrastTest {
         assertAtLeast(4.5, "secondary text on controls") { it.onSurfaceVariant to it.surfaceContainer }
     }
 
+    @Test fun tonalButtonsStandApartFromTheSheet() {
+        val failing = AccentColor.entries.flatMap { listOf(accentColorScheme(it, false), accentColorScheme(it, true)).map { s -> it to s } }
+            .filter { (_, s) -> ratio(s.secondaryContainer, s.surfaceContainerLow) < MIN_TONAL_CONTRAST || ratio(s.onSecondaryContainer, s.secondaryContainer) < 4.5 }
+            .map { it.first }
+        assertTrue("tonal containers blend into sheets in $failing", failing.isEmpty())
+    }
+
     @Test fun mapControlGlyphsReachNonTextContrast() = assertAtLeast(3.0, "map control glyphs") { it.onSurface to it.surfaceContainer }
 
     @Test fun highContrastRaisesSecondaryText() {

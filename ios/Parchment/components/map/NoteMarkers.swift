@@ -42,7 +42,8 @@ final class NoteMarkers {
 
     private func observe() {
         let (shown, notes) = withObservationTracking {
-            (LayersStore.shared.isNotesLayerVisible, NotesStore.shared.cache.notes)
+            _ = (BlocksStore.shared.blocks, BlocksStore.shared.reported)
+            return (LayersStore.shared.isNotesLayerVisible, NotesStore.shared.cache.notes)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }
@@ -62,10 +63,12 @@ final class NoteMarkers {
         }
     }
 
-    /// A note changed in place (a comment, a resolve) redraws without a fetch.
+    /// A note changed in place (a comment, a resolve, a report) redraws without a fetch.
     private func refresh(from notes: [Int: OsmNote]) {
         guard let bbox else { return }
-        apply(bbox.area > NoteTiles.maxArea ? [] : notes.values.filter { bbox.contains(lat: $0.lat, lng: $0.lng) })
+        apply(bbox.area > NoteTiles.maxArea ? [] : notes.values.filter {
+            bbox.contains(lat: $0.lat, lng: $0.lng) && !BlocksStore.shared.isHidden(.note($0))
+        })
     }
 
     private var bbox: NoteTiles.Bbox? {

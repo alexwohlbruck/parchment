@@ -186,22 +186,11 @@ export class GuidanceEngine {
     const match = this.match(fix)
     if (!match) return
 
+    const offRoute = this.checkOffRoute(fix, match)
     this.lastFix = fix
     this.lastMatch = match
     this.estimated = false
     this.lastAccepted = true
-
-    const step = this.route.steps[stepIndexAt(this.route, match.s) + 1]
-    this.offRoute.configure(offRouteOptionsFor(segmentAt(this.route, match.s)?.mode ?? 'driving'))
-    const offRoute = this.offRoute.update({
-      offset: match.offset,
-      accuracy: fix.accuracy,
-      speed: fix.speed,
-      courseError: fix.heading == null ? null : angleDelta(match.bearing, fix.heading),
-      s: match.s,
-      distanceToManeuver: step ? step.startDistance - match.s : Infinity,
-    })
-
     if (offRoute) {
       this.updateOffRoute(fix)
     } else {
@@ -209,6 +198,19 @@ export class GuidanceEngine {
       this.updateOnRoute(fix, match, at)
     }
     this.settle(fix)
+  }
+
+  private checkOffRoute(fix: Fix, match: RouteMatch): boolean {
+    const step = this.route.steps[stepIndexAt(this.route, match.s) + 1]
+    this.offRoute.configure(offRouteOptionsFor(segmentAt(this.route, match.s)?.mode ?? 'driving'))
+    return this.offRoute.update({
+      offset: match.offset,
+      accuracy: fix.accuracy,
+      speed: fix.speed,
+      courseError: fix.heading == null ? null : angleDelta(match.bearing, fix.heading),
+      s: match.s,
+      distanceToManeuver: step ? step.startDistance - match.s : Infinity,
+    })
   }
 
   /** The filter's window: around the prediction, never past what the traveller can have reached. */
@@ -277,6 +279,7 @@ export class GuidanceEngine {
 
   private considerRelocation(fix: Fix, now: number): void {
     if (fix.accuracy > TRUSTED_ACCURACY) return
+    if (this.isAwayFromRoute(fix)) return this.stray(fix)
     const speed = plausibleSpeed(this.route, this.anchor?.s ?? 0)
     if (!this.relocation.offer(fix, speed)) return
     this.relocation.reset()
@@ -286,6 +289,25 @@ export class GuidanceEngine {
     this.offRoute.reset()
     this.offRoutePosition = null
     this.pushFix(fix, now)
+  }
+
+  /** Out of reach and far from every part of the route: no glitch along it, the traveller has left it. */
+  private isAwayFromRoute(fix: Fix): boolean {
+    const nearest = matchToRoute(this.route, fix.position, { sigma: fix.accuracy })
+    return nearest != null && nearest.offset > this.offRoute.radius({ accuracy: fix.accuracy, distanceToManeuver: Infinity })
+  }
+
+  /** Counts toward leaving the route without moving the estimate along it. */
+  private stray(fix: Fix): void {
+    this.relocation.reset()
+    const match = this.match(fix)
+    if (!match || !this.checkOffRoute(fix, match)) return
+    this.lastFix = fix
+    this.lastMatch = match
+    this.estimated = false
+    this.lastAccepted = true
+    this.updateOffRoute(fix)
+    this.settle(fix)
   }
 
   /** A coarse fix may only pull the estimate within its own uncertainty, and within reach. */

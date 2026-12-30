@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/geo-file/geo-write.ts and wkt.ts, and `geoFilename` from geo-format.ts.
 

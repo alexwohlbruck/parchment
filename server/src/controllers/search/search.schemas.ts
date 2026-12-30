@@ -126,9 +126,16 @@ const fieldDefinitionSchema = t.Object({
   reference: t.Optional(t.Object({ key: t.String(), value: t.Optional(t.String()) })),
 })
 
+const trailSchema = t.Object({
+  value: t.Object({
+    length: t.Number({ description: 'Metres.' }),
+    ascent: t.Union([t.Number(), t.Null()], { description: 'Metres climbed, or null when the route does not say.' }),
+  }),
+}, { description: 'On `group/trails` results that are trails.' })
+
 export const categorySearchResponseSchema = t.Object({
   presetId: t.String(),
-  results: t.Array(placeSchema),
+  results: t.Array(t.Composite([placeSchema, t.Object({ trail: t.Optional(trailSchema) })])),
   fieldDefinitions: t.Array(fieldDefinitionSchema),
   hasMore: t.Boolean({ description: 'A full page came back, so another may follow.' }),
   executedAt: t.String({ format: 'date-time' }),
@@ -179,6 +186,17 @@ export const categorySchema = t.Object({
   fields: t.Optional(t.Array(t.String())),
   searchable: t.Boolean(),
   aliases: t.Optional(t.Array(t.String())),
+})
+
+const alongRouteCategorySchema = t.Composite([
+  categorySchema,
+  t.Object({ shortName: t.String({ description: 'A few words that fit a chip, in sentence case, such as "Gas".' }) }),
+])
+
+export const alongRouteCategoriesResponseSchema = t.Object({
+  driving: t.Array(alongRouteCategorySchema),
+  cycling: t.Array(alongRouteCategorySchema),
+  walking: t.Array(alongRouteCategorySchema),
 })
 
 export const categoriesResponseSchema = t.Object({

@@ -1,3 +1,4 @@
+import ParchmentKit
 /// `served-stops.ts`: the stops on the path a line is running now, from its stops' boards and its agency's alerts.
 nonisolated enum ServedStops {
     typealias Stop = TransitRouteDetail.Stop

@@ -25,6 +25,9 @@ private const val NEIGHBOUR_LIMIT = 30
  * rides in the `Authorization` header, never the URL. Images and sequences are kept for the session.
  */
 class MapillaryGraph(private val http: OkHttpClient, private val token: () -> String?) {
+    /** The native test server's stand-in, set by a debug launch's `--es mapillary-graph`. */
+    var graphUrl = GRAPH
+
     private val json = Json { ignoreUnknownKeys = true }
     private val images = Lru<String, StreetImage>(100)
     private val sequences = Lru<String, List<String>>(20)
@@ -50,7 +53,7 @@ class MapillaryGraph(private val http: OkHttpClient, private val token: () -> St
 
     private suspend inline fun <reified T> get(path: String): T = withContext(Dispatchers.IO) {
         val token = token() ?: throw ApiException(401, "No Mapillary token")
-        val request = Request.Builder().url(GRAPH + path).header("Authorization", "OAuth $token").build()
+        val request = Request.Builder().url(graphUrl + path).header("Authorization", "OAuth $token").build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw ApiException(response.code)
             json.decodeFromString<T>(response.body.string())

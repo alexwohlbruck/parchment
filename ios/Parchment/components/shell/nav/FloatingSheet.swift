@@ -5,12 +5,13 @@ import SwiftUI
 /// pushed on it; the card grows upward from the search row.
 struct FloatingSheet: View {
     @Environment(MapStore.self) private var map
+    @Environment(\.layoutMode) private var layout
     @Binding var detent: FloatingSheetMetrics.Detent
     var width: CGFloat
     /// The tallest the card can be: the window less the safe area and margins.
     var available: CGFloat
-    /// The card's height as drawn, for the map's padding.
-    var onHeight: (CGFloat) -> Void
+    /// Held at full and not draggable, as below a tabletop fold; the detent it rested at is kept for when it's freed.
+    var pinned = false
 
     @State private var dragStart: CGFloat?
     @State private var dragHeight: CGFloat?
@@ -33,34 +34,34 @@ struct FloatingSheet: View {
 
     var body: some View {
         let heights = heights
-        let height = dragHeight ?? heights[detent]
+        let height = pinned ? heights.full : dragHeight ?? heights[detent]
         NavigationStack(path: path) {
-            DashboardHome(isCollapsed: detent == .peek && dragHeight == nil, isHalf: detent == .half,
+            DashboardHome(isCollapsed: !pinned && detent == .peek && dragHeight == nil, isHalf: !pinned && detent == .half,
                           onSearchFocus: { set(.full) }, onLibraryBottom: { libraryBottom = $0 })
-                .toolbar(.hidden, for: .navigationBar)
+                .dashboardAccountBar()
                 .containerBackground(.clear, for: .navigation)
                 .navigationDestination(for: AppRoute.self) { route in
                     MapRouteView(route: route)
+                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { sheets.noteBar($0, for: route) }
+                        .sheetCloseToolbar()
                         .toolbarTitleDisplayMode(.inlineLarge)
                         .containerBackground(.clear, for: .navigation)
                         .pushZoomTransition(for: route, in: pushZoom)
                 }
         }
+        .safeAreaPadding(.bottom, FloatingSheetMetrics.bottomRoom(safeBottom: map.bottomInset))
         .environment(\.pushZoomNamespace, pushZoom)
-        .overlay(alignment: .topTrailing) {
-            if router.isContentOpen { SheetCloseButton() }
-        }
+        .surface(reduceTransparency ? .opaque : .glass)
         .frame(width: width, height: height, alignment: .top)
         .background { background }
         .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
-        .overlay(alignment: .top) { grabber }
+        .overlay(alignment: .top) { if !pinned { grabber } }
         .shadow(color: .black.opacity(0.12), radius: 16, y: 4)
-        .simultaneousGesture(drag(heights))
+        .simultaneousGesture(drag(heights), isEnabled: !pinned)
         .gesture(CardScrollGesture(actions: scrollActions(heights)))
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape) { router.isContentOpen ? (router.canGoBack ? router.back() : router.home()) : set(.peek) }
         .frame(maxHeight: .infinity, alignment: .bottom)
-        .onChange(of: height, initial: true) { _, height in onHeight(height) }
         .onChange(of: router.isContentOpen, initial: true) { _, open in
             if open {
                 if restingDetent == nil { restingDetent = detent }
@@ -73,6 +74,7 @@ struct FloatingSheet: View {
         .onChange(of: router.route) { _, route in
             if route.container == .contentSheet { set(.half) }
         }
+        .lowersToPeekAtLaunch { if router.isContentOpen { set(.peek) } }
         .onChange(of: sheets.contentDetentRequest) { _, request in
             guard let request, let index = router.route.sheet.snapPoints.firstIndex(of: request.point) else { return }
             set(FloatingSheetMetrics.Detent(rawValue: min(index, 2)) ?? .half)
@@ -82,27 +84,32 @@ struct FloatingSheet: View {
     /// The dashboard's heights, or the open content view's, from the same snap points the phone sheets use.
     private var heights: FloatingSheetMetrics.Heights {
         guard router.isContentOpen else {
-            return .init(peek: MobileNavigation.peekHeight, half: libraryBottom.map { $0 + MobileNavigation.inset }, available: available)
+            return .init(peek: MobileNavigation.peekHeight, half: libraryBottom.map { $0 + MobileNavigation.inset }, available: available,
+                         wide: layout == .wide)
         }
         let route = router.route
         var points = route.sheet.snapPoints
-        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] { points[0] = .height(peek) }
+        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] {
+            points[0] = .height(peek)
+        } else if case .height(let peek) = points[0] {
+            points[0] = .height(SheetPeek.clearingBar(sheets.barHeight[route], peek: peek,
+                                                      below: FloatingSheetMetrics.bottomRoom(safeBottom: map.bottomInset), limit: available / 2))
+        }
         func resolve(_ point: SheetMeta.SnapPoint) -> CGFloat {
             switch point {
             case .height(let height): height
             case .fraction(let fraction): available * fraction
             }
         }
-        return .init(peek: resolve(points[0]), half: points.count > 2 ? resolve(points[1]) : nil, available: available)
+        return .init(peek: resolve(points[0]), half: points.count > 2 ? resolve(points[1]) : nil, available: available, wide: layout == .wide)
     }
 
     @ViewBuilder
     private var background: some View {
         if reduceTransparency {
-            Color(uiColor: .systemBackground)
+            Surface.opaque.page
         } else {
-            Color.clear.glassEffect(.regular.tint(Color(uiColor: .systemBackground).opacity(0.7)),
-                                    in: .rect(cornerRadius: Self.corner, style: .continuous))
+            Color.clear.glassEffect(.regular, in: .rect(cornerRadius: Self.corner, style: .continuous))
         }
     }
 
@@ -147,10 +154,10 @@ struct FloatingSheet: View {
     private func scrollActions(_ heights: FloatingSheetMetrics.Heights) -> CardScrollGesture.Actions {
         .init(
             touched: { if touchInList != $0 { touchInList = $0 } },
-            owns: { detent != .peek && $0.y - cardTop(heights) >= Self.handleZone },
+            owns: { !pinned && detent != .peek && $0.y - cardTop(heights) >= Self.handleZone },
             canExpand: { detent != .full },
             canShrink: { detent != .peek },
-            begin: {
+            begin: { _ in
                 dragByContent = true
                 dragStart = heights[detent]
             },
@@ -177,7 +184,7 @@ struct FloatingSheet: View {
 
     /// The card's top in global coordinates, read from the height: it's anchored at the bottom.
     private func cardTop(_ heights: FloatingSheetMetrics.Heights) -> CGFloat {
-        map.screenHeight - map.bottomInset - FloatingSheetMetrics.margin - heights[detent]
+        map.screenHeight - FloatingSheetMetrics.margin - heights[detent]
     }
 
     private func set(_ next: FloatingSheetMetrics.Detent) {

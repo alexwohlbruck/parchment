@@ -23,6 +23,7 @@ import {
   RouteIcon,
   DoorOpenIcon,
   SunIcon,
+  SunriseIcon,
 } from 'lucide-vue-next'
 import {
   useThemeStore,
@@ -36,6 +37,7 @@ import { ACCENT_COLORS, type AccentColor } from '@/lib/theme/themes'
 import { useMapStore } from '@/stores/map/map.store'
 import { usePowerStore } from '@/stores/power.store'
 import { useMapService } from '@/services/map/map.service'
+import { mapHasTime } from '@/services/map/map-time.service'
 import {
   MAP_STYLE_IDS,
   MAP_STYLE_NAMES,
@@ -263,6 +265,17 @@ const handleColorChange = (value: unknown) => {
             </SelectItem>
           </SelectContent>
         </Select>
+      </SettingsItem>
+
+      <SettingsItem
+        v-if="mapHasTime"
+        :title="$t('settings.mapSettings.configuration.sunByTime')"
+        :icon="SunriseIcon"
+      >
+        <Switch
+          :model-value="settings.sunByTime ?? true"
+          @update:model-value="v => (settings.sunByTime = v)"
+        />
       </SettingsItem>
 
       <SettingsItem

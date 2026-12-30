@@ -123,7 +123,7 @@ fun QuickEditElement(route: Route.QuickEditElement) {
                 }
             }
             val e = response.element
-            if (e.lat != null && e.lon != null) container.centrePinStore.show(route, Coordinates(e.lat, e.lon))
+            e.lat?.let { lat -> e.lon?.let { container.centrePinStore.show(route, Coordinates(lat, it)) } }
         } catch (e: ApiException) {
             val placeId = route.place
             if ((e.status == 404 || e.status == 410) && placeId != null) {
@@ -218,7 +218,7 @@ fun QuickEditElement(route: Route.QuickEditElement) {
                             } else {
                                 Notice("Info", t("quickEdit.geometryNotice"))
                             }
-                            QuickEditForm(preset, tags, config?.sandboxHost, t("quickEdit.submitEdit"), submitting, { k, v -> tags = if (v == null) tags - k else tags + (k to v) }) { comment ->
+                            QuickEditForm(preset, tags, pin?.takeIf { it.owner == route }?.point ?: origin, config?.sandboxHost, t("quickEdit.submitEdit"), submitting, { k, v -> tags = if (v == null) tags - k else tags + (k to v) }, { brandLogo = it.logoUrl }) { comment ->
                                 submit(tags, comment.ifEmpty { translate("quickEdit.defaultEditComment", mapOf("name" to name)) })
                             }
                         }

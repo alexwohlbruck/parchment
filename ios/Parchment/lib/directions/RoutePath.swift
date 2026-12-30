@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The part of `route-path.ts`'s `pathFromTrip` a snapped canvas route keeps: the joined leg geometry and its totals.
 nonisolated struct SnappedPath: Equatable, Sendable {

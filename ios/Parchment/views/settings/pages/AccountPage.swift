@@ -4,6 +4,7 @@ struct AccountPage: View {
     var section: String?
 
     @State private var confirmingSignOut = false
+    @State private var confirmingDeletion = false
     @State private var editingName = false
     @State private var subpage: Subpage?
 
@@ -46,15 +47,26 @@ struct AccountPage: View {
             }
 
             Section {
+                NavigationLink { BlockedPage() } label: {
+                    SettingsItem(title: "settings.account.blocked.title", systemImage: "hand.raised")
+                }
+                .id("blocked")
+            }
+
+            Section {
                 Button("palette.commands.signOut.name", role: .destructive) {
                     confirmingSignOut = true
                 }
+                Button("settings.account.deleteAccount.title", role: .destructive) {
+                    confirmingDeletion = true
+                }
+                .id("delete-account")
             }
         }
         .navigationTitle("settings.account.title")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("general.edit") { editingName = true }
+            BarItem(placement: .topBarTrailing) {
+                Button("general.edit", systemImage: "pencil") { editingName = true }
                     .disabled(auth.me == nil)
             }
         }
@@ -62,6 +74,7 @@ struct AccountPage: View {
             ProfileNameEditor()
         }
         .signOutConfirmation(isPresented: $confirmingSignOut)
+        .deleteAccountFlow(isPresented: $confirmingDeletion)
         .navigationDestination(item: $subpage) { page in
             switch page {
             case .import: LibraryImportPage()

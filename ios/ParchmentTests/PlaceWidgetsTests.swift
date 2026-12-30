@@ -57,6 +57,18 @@ struct OsmTagDisplayTests {
         #expect(OsmTagRows.format(key: "website", value: "https://example.com", metric: true).link == URL(string: "https://example.com"))
     }
 
+    @Test func numbersFloorsFromTheChosenGroundFloor() {
+        let oneBased = { (key: String, value: String) in
+            OsmTagRows.format(key: key, value: value, metric: true, floors: .oneBased, locale: english).text
+        }
+        #expect(oneBased("level", "0") == "1")
+        #expect(oneBased("level", "-1") == "0")
+        #expect(oneBased("level", "2;3") == "3")
+        #expect(oneBased("level", "mezzanine") == "Mezzanine")
+        #expect(oneBased("capacity", "0") == "0")
+        #expect(FloorNumbering.zeroBased.level("3") == nil)
+    }
+
     @Test func groupLayouts() {
         let rows = OsmTagRows.groups([("capacity", "8"), ("capacity:disabled", "1"), ("survey", "x"), ("MHK:Style", "A"),
                                       ("MHK:Owner", "Private"), ("toilets:wheelchair", "yes")], metric: true)

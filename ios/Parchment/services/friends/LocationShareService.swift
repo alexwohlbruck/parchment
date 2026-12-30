@@ -14,14 +14,7 @@ struct LocationShareService {
         func isActive(now: Date = .now) -> Bool { ShareDuration.isActive(enabled: enabled, expiresAt: expiry, now: now) }
     }
 
-    nonisolated struct EncryptedLocation: Codable, Equatable, Sendable {
-        var id: String
-        var fromUserId: String
-        var senderHandle: String?
-        var encryptedLocation: String
-        var nonce: String
-        var updatedAt: String
-    }
+    typealias EncryptedLocation = EncryptedFriendLocation
 
     nonisolated struct Outgoing: Encodable, Equatable, Sendable {
         var forFriendHandle: String

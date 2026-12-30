@@ -1,5 +1,6 @@
 package app.parchment
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -13,8 +14,8 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
+import app.parchment.services.identity.FixtureSeed
 import app.parchment.lib.guidance.SimulationScript
 import app.parchment.lib.guidance.pipOnLeave
 import app.parchment.lib.guidance.pipPhase
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_PATH = "open-path"
     }
 
+    @SuppressLint("ThreadConstraint") // The debug widget fixture only sets sample data in memory.
     override fun onCreate(savedInstanceState: Bundle?) {
         LaunchSplash.install(this, fresh = savedInstanceState == null)
         super.onCreate(savedInstanceState)
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
         if (launch.adminFixture) app.parchment.views.debug.AdminFixture.install(container)
         if (launch.osmFixture) container.osmAccount.fixture = app.parchment.views.debug.OsmFixture
         if (launch.widgetFixture) app.parchment.views.debug.WidgetFixture.install(container)
+        launch.watchFixture?.let { app.parchment.views.debug.WatchFixture.install(container, it) }
         launch.frequentsFixture?.let { container.bookmarksStore.fixture = app.parchment.views.debug.FrequentsFixture.bookmarks(it) }
         launch.notificationFixture?.let { app.parchment.views.debug.NotificationFixture.post(this, container, it) }
         container.tileStatusFixture = launch.tileStatusFixture
@@ -81,8 +84,12 @@ class MainActivity : ComponentActivity() {
         if (launch.offlineClearAmbient) container.offlinePacks.clearAmbientCache()
         container.offlineStore.start()
         launch.server?.let(container.serverStore::select)
+        launch.mapillaryGraph?.let { container.mapillaryGraph.graphUrl = it }
         launch.accent?.let(container.themeStore::setAccent)
-        container.identityStore.fixtureSeed = launch.fixtureSeed
+        launch.fixtureSeed?.let { seed ->
+            FixtureSeed.save(this, seed)
+            container.identityStore.fixtureSeed = seed
+        }
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         container.onboardingStore.preview = launch.onboarding
         openFrom(intent)
@@ -90,12 +97,13 @@ class MainActivity : ComponentActivity() {
         holdFirstFrameUntil { container.storage.isLoaded }
         LaunchTiming.mark("activity created")
         setContent {
-            CompositionLocalProvider(LocalAppContainer provides container) {
+            ProvideAppContainer(container) {
                 App(launch)
             }
         }
     }
 
+    @SuppressLint("RestrictedApi") // Lint mistakes the public Activity method for the library-only one it overrides.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val typing = getSystemService(InputMethodManager::class.java)?.isAcceptingText == true
         val container = (application as ParchmentApp).container

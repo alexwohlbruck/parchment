@@ -36,7 +36,13 @@ final class CanvasesStore: AccountScoped {
     var unarchived: [SavedCanvas] { sorted(canvases.filter { !$0.isArchived }) }
     var archived: [SavedCanvas] { sorted(canvases.filter(\.isArchived)) }
 
-    func canvas(_ id: String) -> SavedCanvas? { canvases.first { $0.id == id } }
+    func canvas(_ id: String) -> SavedCanvas? {
+        let id = createdIds[id] ?? id
+        return canvases.first { $0.id == id }
+    }
+
+    /// Offline ids whose queued create has landed, to the server id, so a page still holding the offline id finds it.
+    private var createdIds: [String: String] = [:]
 
     func open(_ account: AccountSession) async {
         self.account = account
@@ -96,10 +102,52 @@ final class CanvasesStore: AccountScoped {
     func create(_ metadata: CanvasMetadata, scheme: CollectionScheme, body: [String: JSONValue] = CanvasEnvelope.emptyBody) async throws -> SavedCanvas {
         guard let account else { throw IdentityStore.Failure.noAccount }
         let seed = scheme == .userE2ee ? try identity.writableSeed() : nil
-        let created = try await service.create(metadata, scheme: scheme, body: body, seed: seed, userId: account.userId, server: account.server)
-        let opened = hydrated(created, account: account)
-        if scope.isCurrent(account) { apply(upsert: opened) }
-        return opened
+        return try await SyncStore.shared.queueing {
+            let created = try await service.create(metadata, scheme: scheme, body: body, seed: seed, userId: account.userId, server: account.server)
+            let opened = hydrated(created, account: account)
+            if scope.isCurrent(account) { apply(upsert: opened) }
+            return opened
+        } offline: {
+            // Its envelope derives from the id the server mints, so the whole create waits for a connection.
+            let local = Self.local(metadata, scheme: scheme, body: body, userId: account.userId)
+            let params: JSONValue = ["metadata": .object(Self.metadataJSON(metadata)), "scheme": .string(scheme.rawValue), "body": .object(body)]
+            try await SyncStore.shared.enqueue("canvas:create", payload: ["tempId": .string(local.id), "params": params],
+                                               label: Self.label("create", metadata))
+            apply(upsert: local)
+            return local
+        }
+    }
+
+    static func local(_ metadata: CanvasMetadata, scheme: CollectionScheme, body: [String: JSONValue], userId: String) -> SavedCanvas {
+        let now = ISODate.format(.now)
+        var row: [String: JSONValue] = ["id": .string(OfflineId.make()), "scheme": .string(scheme.rawValue), "userId": .string(userId),
+                                        "createdAt": .string(now), "updatedAt": .string(now)]
+        if scheme == .serverKey {
+            row.merge(metadataJSON(metadata)) { _, new in new }
+            row["body"] = .object(body)
+        }
+        var canvas = SavedCanvas(json: .object(row))!
+        if scheme == .userE2ee { canvas.opened = (metadata, body) }
+        return canvas
+    }
+
+    /// `canvas:create`: the real create, then the offline id swapped for the server's everywhere.
+    func replayCreate(_ payload: JSONValue, context: MutationContext) async throws {
+        guard let account, let tempId = payload["tempId"]?.stringValue, let params = payload["params"]?.objectValue else { return }
+        let scheme = CollectionScheme(rawValue: params["scheme"]?.stringValue ?? "") ?? .serverKey
+        let seed = scheme == .userE2ee ? try identity.writableSeed() : nil
+        let created = try await service.create(Self.metadata(params["metadata"]), scheme: scheme,
+                                               body: params["body"]?.objectValue ?? CanvasEnvelope.emptyBody, seed: seed,
+                                               userId: account.userId, server: account.server)
+        try await context.mapId(tempId, created.id)
+        guard scope.isCurrent(account) else { return }
+        createdIds[tempId] = created.id
+        apply(remove: tempId)
+        apply(upsert: hydrated(created, account: account))
+    }
+
+    func rollbackCreate(_ payload: JSONValue) {
+        if let tempId = payload["tempId"]?.stringValue { apply(remove: tempId) }
     }
 
     func rename(_ canvas: SavedCanvas, _ metadata: CanvasMetadata) async throws {
@@ -121,6 +169,12 @@ final class CanvasesStore: AccountScoped {
         }
     }
 
+    private static func metadata(_ json: JSONValue?) -> CanvasMetadata {
+        let fields = json?.objectValue ?? [:]
+        return CanvasMetadata(name: fields["name"]?.stringValue, description: fields["description"]?.stringValue,
+                              icon: fields["icon"]?.stringValue, iconColor: fields["iconColor"]?.stringValue)
+    }
+
     private static func metadataJSON(_ metadata: CanvasMetadata) -> [String: JSONValue] {
         let value = { (text: String?) in text.map(JSONValue.string) ?? .null }
         return ["name": value(metadata.name), "description": value(metadata.description), "icon": value(metadata.icon), "iconColor": value(metadata.iconColor)]
@@ -131,9 +185,8 @@ final class CanvasesStore: AccountScoped {
     }
 
     func replayRename(_ payload: JSONValue, resolveId: (String) -> String) async throws {
-        guard let account, let rawId = payload["id"]?.stringValue, let fields = payload["metadata"]?.objectValue, let canvas = canvas(resolveId(rawId)) else { return }
-        let metadata = CanvasMetadata(name: fields["name"]?.stringValue, description: fields["description"]?.stringValue,
-                                      icon: fields["icon"]?.stringValue, iconColor: fields["iconColor"]?.stringValue)
+        guard let account, let rawId = payload["id"]?.stringValue, let canvas = canvas(resolveId(rawId)) else { return }
+        let metadata = Self.metadata(payload["metadata"])
         let seed = canvas.isPrivate ? try identity.writableSeed() : nil
         let renamed = try await service.rename(canvas, metadata, seed: seed, userId: account.userId, server: account.server)
         if scope.isCurrent(account) { apply(upsert: hydrated(renamed, account: account)) }
@@ -195,9 +248,11 @@ final class CanvasesStore: AccountScoped {
             try await service.delete(canvas.id, server: account.server)
             if scope.isCurrent(account) { apply(remove: canvas.id) }
         } offline: {
+            apply(remove: canvas.id)
+            // A canvas that only ever existed on this device just goes.
+            guard await !SyncStore.shared.cancelPendingCreate("canvas:create", entityId: canvas.id) else { return }
             try await SyncStore.shared.enqueue("canvas:delete", payload: ["id": .string(canvas.id), "previous": canvas.json],
                                                label: Self.label("delete", canvas.metadata))
-            apply(remove: canvas.id)
         }
     }
 
@@ -259,20 +314,27 @@ final class CanvasesStore: AccountScoped {
     /// `saveBody`: sends the body, or on a retryable failure keeps it on the device and queues one save per canvas.
     func saveBody(_ id: String, _ body: [String: JSONValue]) async -> SaveOutcome {
         guard let account, let canvas = canvas(id) else { return .failed }
+        let id = canvas.id
         keep(body, for: id, account: account)
+        // Not on the server yet: the save waits behind its queued create.
+        if OfflineId.isOffline(id) { return await queueSave(canvas, body) }
         do {
             let seed = canvas.isPrivate ? try identity.writableSeed() : nil
             try await service.saveBody(id: id, body: body, isPrivate: canvas.isPrivate, seed: seed, userId: account.userId, server: account.server)
             return .saved
         } catch let error as ApiError where error.isRetryable {
-            let label = t("offline.sync.labels.update", ["name": canvas.metadata.name ?? String(localized: "canvases.untitled")])
-            let queued = try? await SyncStore.shared.enqueueLatest("canvas:saveBody", key: "canvas:saveBody:\(id)",
-                                                                   payload: ["id": .string(id), "body": .object(body)], label: label)
-            return queued == nil ? .failed : .queued
+            return await queueSave(canvas, body)
         } catch {
             log.error("canvas save failed: \(error.localizedDescription, privacy: .public)")
             return .failed
         }
+    }
+
+    private func queueSave(_ canvas: SavedCanvas, _ body: [String: JSONValue]) async -> SaveOutcome {
+        let label = t("offline.sync.labels.update", ["name": canvas.metadata.name ?? String(localized: "canvases.untitled")])
+        let queued = try? await SyncStore.shared.enqueueLatest("canvas:saveBody", key: "canvas:saveBody:\(canvas.id)",
+                                                               payload: ["id": .string(canvas.id), "body": .object(body)], label: label)
+        return queued == nil ? .failed : .queued
     }
 
     /// Writes a designed layer into the canvas's stack; offline it waits in the queue like any body save.

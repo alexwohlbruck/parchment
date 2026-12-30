@@ -47,7 +47,6 @@ struct LayerAppearancePicker: View {
                     .padding(.vertical, 4)
                     .frame(maxWidth: .infinity)
             }
-            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(isSelected ? Theme.primary : Color(.separator), lineWidth: isSelected ? 2 : 1)

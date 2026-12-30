@@ -16,9 +16,9 @@ final class CarPreviewLayers {
     private var routes: [[Coordinates]] = []
     private var selected = 0
 
-    func attach(to style: MLNStyle, styleJSON: String?) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts) {
         self.style = style
-        let slots = SelectedPlaceLayers.slotAnchors(styleJSON)
+        let slots = styleFacts.slots
         anchor = slots["middle"] ?? slots["route"]
         draw()
     }

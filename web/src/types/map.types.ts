@@ -88,7 +88,7 @@ export enum StartupLocation {
   URL_PARAMS = 'urlParams',
 }
 
-/** What a trackpad's two-finger scroll does over the map; a mouse wheel zooms either way. */
+/** The native apps' mouse and trackpad scheme: Natural is Apple and Google Maps', Classic is MapLibre GL JS's. */
 export enum PointerGestures {
   NATURAL = 'natural',
   CLASSIC = 'classic',
@@ -137,6 +137,10 @@ export interface MapSettings {
   plantDay: number | null
   /** Plants, grass and woods change through the year; off, they stay in high summer. MapLibre only. */
   seasons: boolean
+  /** Shade the slopes of hills. Ressel only. */
+  hillshade: boolean
+  /** Light the map by the sun of the map's time; off, by one fixed light. Ressel only. */
+  sunByTime: boolean
   poiLabels: boolean
   roadLabels: boolean
   transitLabels: boolean
@@ -267,6 +271,8 @@ export type MapEvents = {
   indoor: IndoorFocus
   /** Credits the 3D imagery on screen requires, or null while none is drawn. */
   'imagery:credits': string | null
+  /** Google refused the 3D imagery, so it is left out for the rest of the session. */
+  'imagery:refused': void
 }
 
 export enum SourceType {

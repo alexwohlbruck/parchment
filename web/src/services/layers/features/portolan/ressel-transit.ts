@@ -23,11 +23,12 @@ export interface NetworkWishes {
 
 const hourOf = (date: Date): ResselTransitHour => ({ day: (date.getDay() + 6) % 7, hour: date.getHours() })
 
-const viewOf = (wishes: NetworkWishes, classes: readonly string[], now: Date) => ({
+/** `byMap` leaves the hour to an engine that knows the map's time, and with it the hour where each network runs. */
+const viewOf = (wishes: NetworkWishes, classes: readonly string[], now: Date, byMap: boolean) => ({
   visible: !wishes.hidden,
   modes: classes.filter(name => !wishes.classesOff.has(name)),
-  at: wishes.time && hourOf(wishes.time),
-  now: hourOf(wishes.time ?? now),
+  at: wishes.time && (byMap ? 'time' as const : hourOf(wishes.time)),
+  now: byMap ? 'time' as const : hourOf(wishes.time ?? now),
   network: wishes.dimmed ? 'faint' as const : 'full' as const,
   legs: wishes.legs,
   boards: wishes.boards && Object.fromEntries([...wishes.boards].map(([stop, routes]) => [stop, [...routes]])),
@@ -64,7 +65,7 @@ export class ResselNetwork {
   update(wishes: NetworkWishes, now = new Date()) {
     this.tell('drawn', drawnOf(wishes), routes => this.transit.draw(routes))
     this.tell('focus', focusOf(wishes), focus => this.transit.focus(focus))
-    this.tell('view', viewOf(wishes, this.classes, now), view => this.transit.show(view))
+    this.tell('view', viewOf(wishes, this.classes, now, !!this.engine.time), view => this.transit.show(view))
   }
 
   private tell<T>(part: keyof ResselNetwork['told'], wish: T, tell: (wish: T) => void) {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `device-encryption.ts`: a device's name, model and latest report, sealed so only the user's own devices
 /// (and the web, which also holds the seed) can open them.

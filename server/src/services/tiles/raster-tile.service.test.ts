@@ -47,6 +47,7 @@ describe('getRasterManifest', () => {
       template: '/tiles/raster/{version}/{variant}/{scale}/{z}/{x}/{y}.webp',
       background: { 'watch-light': '#f2f0eb' },
       attribution: '© OpenStreetMap contributors',
+      credits: ['© OpenStreetMap contributors', '© MapTiler'],
     })
   })
 

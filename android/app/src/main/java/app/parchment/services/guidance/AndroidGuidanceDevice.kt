@@ -38,10 +38,12 @@ class AndroidGuidanceDevice(
     private val reroutes: RerouteService,
     private val appStore: AppStore,
     private val compassService: CompassService,
+    private val corridors: CorridorService,
 ) : GuidanceDevice {
     private val location = GuidanceLocationSource(context)
     private val motion = GuidanceMotionSource(context)
     private val snapshots = GuidanceSnapshots(context)
+    private val wakeLock = RideWakeLock(context)
 
     /** Debug builds: replaces the device's fixes with a drive along the guided route. */
     var simulation: SimulatedLocation? = null
@@ -73,12 +75,14 @@ class AndroidGuidanceDevice(
         location.stop()
     }
 
-    override fun startMotion(background: Boolean, onSample: (MotionSample) -> Unit) {
+    override fun startMotion(background: Boolean, driving: Boolean, onSample: (MotionSample) -> Unit) {
         motion.onMotion = onSample
-        motion.start(background)
+        motion.start(background, driving)
     }
 
     override fun stopMotion() = motion.stop()
+
+    override fun keepAwake(awake: Boolean) = wakeLock.hold(awake)
 
     override fun speak(text: String, options: SpeechOptions) = speech.speak(text, options)
 
@@ -104,11 +108,11 @@ class AndroidGuidanceDevice(
     override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?) =
         reroutes.reroute(position, heading, speed, destination, mode, preferences)
 
+    override suspend fun corridor(geometry: List<Coordinates>) = corridors.corridor(geometry)
+
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) = snapshots.write(snapshot)
 
-    override fun lastKnownFix(): Fix? = lastKnownLocation(context)?.let {
-        Fix(it.time / 1000.0, Coordinates(it.latitude, it.longitude), it.accuracy.toDouble(), it.speed.toDouble().takeIf { _ -> it.hasSpeed() }, it.bearing.toDouble().takeIf { _ -> it.hasBearing() })
-    }
+    override fun lastKnownFix(): Fix? = lastKnownLocation(context)?.toFix()
 
     fun readSnapshot(): GuidanceSnapshot? = snapshots.read()
 }

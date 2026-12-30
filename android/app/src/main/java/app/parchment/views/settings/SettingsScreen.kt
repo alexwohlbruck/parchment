@@ -1,5 +1,6 @@
 package app.parchment.views.settings
 
+import androidx.compose.runtime.getValue
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,6 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -79,6 +79,10 @@ private val settingsPages = listOfNotNull(
     SettingsEntry(
         "users", R.string.settings__users__title, R.drawable.ic_contacts, ThemeColor.Sky, Route.Users, admin = true,
         permissions = PermissionRule(any = listOf(PermissionId.USERS_READ, PermissionId.ROLES_READ, PermissionId.PERMISSIONS_READ)),
+    ),
+    SettingsEntry(
+        "reports", R.string.settings__reports__title, R.drawable.ic_flag, ThemeColor.Coral, Route.Reports, admin = true,
+        permissions = PermissionRule(all = listOf(PermissionId.MODERATION_MANAGE)),
     ),
     if (BuildConfig.DEBUG) SettingsEntry("developer", R.string.settings__developer__title, R.drawable.ic_code, ThemeColor.Iris, Route.Developer, admin = true) else null,
 )

@@ -12,6 +12,8 @@ struct TripStripView: View {
     /// Live: the traveller's segment and metres into it, marked on the bar with what's ahead veiled.
     var progress: StripProgress?
 
+    @Environment(\.surface) private var surface
+
     private static let inset: CGFloat = 22
     private static let profileHeight: CGFloat = 44
 
@@ -29,7 +31,7 @@ struct TripStripView: View {
                     }
                     let markerX = progress.map { px(TripStrip.x(model, strip, index: $0.segment, offset: $0.offset)) }
                     TripBar(trip: trip, start: Self.inset, end: width - Self.inset, marker: markerX.map { $0 - Self.inset },
-                            background: Color(.secondarySystemBackground))
+                            background: surface.platter)
                         .offset(y: barTop(model))
                     ForEach(Array(stops.filter { $0.role != .via }.enumerated()), id: \.offset) { _, stop in
                         WaypointNode(place: stop.place, size: 20)
@@ -54,7 +56,7 @@ struct TripStripView: View {
             .monospacedDigit()
         }
         .padding(12)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard(cornerRadius: 16)
         .accessibilityElement(children: .contain)
     }
 
@@ -64,7 +66,7 @@ struct TripStripView: View {
     private func marker(at x: CGFloat, width: CGFloat, model: TripStripModel) -> some View {
         if !model.profiles.isEmpty {
             Rectangle()
-                .fill(Color(.secondarySystemBackground).opacity(0.55))
+                .fill(surface.platter.opacity(0.55))
                 .frame(width: max(width + 12 - x, 0), height: barTop(model))
                 .offset(x: x)
             Path { path in
@@ -75,7 +77,7 @@ struct TripStripView: View {
         }
         Circle()
             .fill(.tint)
-            .overlay(Circle().strokeBorder(Color(.secondarySystemBackground), lineWidth: 2))
+            .overlay(Circle().strokeBorder(surface.platter, lineWidth: 2))
             .shadow(color: .black.opacity(0.15), radius: 1, y: 0.5)
             .frame(width: 14, height: 14)
             .position(x: x, y: barTop(model) + TripBar.height / 2)

@@ -1,6 +1,7 @@
 package app.parchment.components.directions
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -425,6 +426,45 @@ private fun StopMenu(empty: Boolean, timed: Boolean, removes: Boolean, onCurrent
                 leadingIcon = { Icon(painterResource(R.drawable.ic_close), contentDescription = null) },
                 onClick = { pick(onClear) },
             )
+        }
+    }
+}
+
+/** The stops folded into one row while the sheet rests below full height, so the trips show above the map. */
+@Composable
+fun WaypointSummary(waypoints: List<Waypoint>, onExpand: () -> Unit, onSwap: () -> Unit, modifier: Modifier = Modifier) {
+    val t = rememberTranslate()
+    val colors = MaterialTheme.colorScheme
+    fun label(waypoint: Waypoint) = waypointLabel(waypoint).ifEmpty { t("directions.currentLocation") }
+    val origin = waypoints.first()
+    val destination = waypoints.last()
+    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        StopMarker(destination, top = false, bottom = false, joined = false)
+        Spacer(Modifier.width(12.dp))
+        Row(
+            Modifier
+                .weight(1f)
+                .heightIn(min = ROW_HEIGHT)
+                .clip(RoundedCornerShape(FIELD_CORNER))
+                .background(colors.surfaceContainerHigh)
+                .clickable(onClickLabel = t("general.edit"), onClick = onExpand)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label(destination), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    t("directions.fromPlace", mapOf("place" to label(origin))),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        val swap = t("directions.swap")
+        IconButton(onClick = onSwap, modifier = Modifier.semantics { contentDescription = swap }) {
+            LucideIcon("ArrowUpDown", 20.dp, tint = colors.onSurfaceVariant)
         }
     }
 }

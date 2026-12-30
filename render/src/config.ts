@@ -25,4 +25,11 @@ export const config = {
   sourceTimeoutMs: number('SOURCE_TIMEOUT_S', 15) * 1000,
   renderTimeoutMs: number('RENDER_TIMEOUT_S', 30) * 1000,
   webpQuality: 90,
+  /** Pack metadata; a dot directory inside the cache volume, which the cache's own index skips. */
+  packsDir: env.PACKS_DIR ?? `${env.CACHE_DIR ?? '/cache'}/.packs`,
+  /** Bytes of the cache that packs may pin. Counted inside `CACHE_MAX_GB`, not on top of it. */
+  packsMaxBytes: number('PACKS_MAX_GB', number('CACHE_MAX_GB', 40) * 0.4) * GB,
+  packKeepMs: number('PACK_KEEP_DAYS', 30) * 24 * 60 * 60 * 1000,
+  packQueueMax: number('PACK_QUEUE_MAX', 32),
+  packMaxTiles: 60_000,
 }

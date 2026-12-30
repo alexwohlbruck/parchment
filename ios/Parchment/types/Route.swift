@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A saved route (`server/src/schema/routes.schema.ts`), kept as the raw row so fields the app doesn't read survive.
 /// The display fields come from `metadataEncrypted` and a private route's body from `bodyEncrypted`; both live in

@@ -50,11 +50,11 @@ struct NavigationPage: View {
 
     static func icon(_ token: String) -> String {
         switch token {
-        case "transit": "tram.fill"
+        case "transit": "tram"
         case "biking": "bicycle"
         case "bikeshare": "scooter"
-        case "driving": "car.fill"
-        default: "car.2.fill"
+        case "driving": "car"
+        default: "car.2"
         }
     }
 }

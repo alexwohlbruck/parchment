@@ -55,5 +55,5 @@ class FriendsService(private val api: ApiClient) {
         put("timestamp", envelope.timestamp)
     }.toString()
 
-    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("%40", "@")
+    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name()).replace("%40", "@")
 }

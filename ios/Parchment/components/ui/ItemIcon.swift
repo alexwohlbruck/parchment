@@ -95,9 +95,10 @@ struct ItemIcon: View {
     }
 
     var body: some View {
-        content
+        let colors = tileColors
+        content(foreground: colors.foreground)
             .frame(width: scaled(size.tile), height: scaled(size.tile))
-            .background(plain ? .clear : tileColors.background, in: tileShape)
+            .background(plain ? .clear : colors.background, in: tileShape)
             .clipShape(tileShape)
             .overlay {
                 if imageURL != nil { tileShape.strokeBorder(.separator, lineWidth: 1 / displayScale) }
@@ -107,7 +108,7 @@ struct ItemIcon: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(foreground: Color) -> some View {
         if let imageURL {
             RemoteImage(url: imageURL) { (phase: RemoteImagePhase) in
                 switch phase {
@@ -118,7 +119,7 @@ struct ItemIcon: View {
             .padding(2)
         } else {
             glyphView
-                .foregroundStyle(plain ? AnyShapeStyle(.foreground) : AnyShapeStyle(tileColors.foreground))
+                .foregroundStyle(plain ? AnyShapeStyle(.foreground) : AnyShapeStyle(foreground))
         }
     }
 

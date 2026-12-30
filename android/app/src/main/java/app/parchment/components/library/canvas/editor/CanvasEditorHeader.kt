@@ -43,6 +43,7 @@ import app.parchment.R
 import app.parchment.components.library.DataItemIcon
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.LucideIcon
+import app.parchment.components.sheet.SHEET_ACTIONS_INSET
 import app.parchment.components.ui.t
 import app.parchment.lib.canvas.CANVAS_MAP_SETTING_KEYS
 import app.parchment.lib.geofile.GeoFormat
@@ -71,11 +72,14 @@ class EditorMenuActions(
     val delete: () -> Unit,
 )
 
-/** The canvas's icon with the save badge, its name with a lock when private, the description, and the More menu. */
+/** Undo and Redo for the header, as Keep's drawing puts them in its top bar. */
+class EditorHistory(val canUndo: Boolean, val canRedo: Boolean, val undo: () -> Unit, val redo: () -> Unit)
+
+/** The canvas's icon with the save badge, its name with a lock when private, the description, Undo, Redo and the More menu. */
 @Composable
-fun CanvasEditorHeader(canvas: SavedCanvas, name: String, status: SaveStatus, actions: EditorMenuActions) {
+fun CanvasEditorHeader(canvas: SavedCanvas, name: String, status: SaveStatus, history: EditorHistory, actions: EditorMenuActions) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 104.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = SHEET_ACTIONS_INSET, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
@@ -90,6 +94,12 @@ fun CanvasEditorHeader(canvas: SavedCanvas, name: String, status: SaveStatus, ac
             canvas.description?.takeIf { it.isNotEmpty() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+        IconButton(onClick = history.undo, enabled = history.canUndo) {
+            Icon(painterResource(R.drawable.ic_undo), contentDescription = t("canvases.toolbar.undoEdit"))
+        }
+        IconButton(onClick = history.redo, enabled = history.canRedo) {
+            Icon(painterResource(R.drawable.ic_redo), contentDescription = t("canvases.toolbar.redoEdit"))
         }
         EditorMenu(actions)
     }

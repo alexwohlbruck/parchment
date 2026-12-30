@@ -1,6 +1,7 @@
 import Foundation
 @testable import Parchment
 import Testing
+import ParchmentKit
 
 private typealias W = RouteBody.Waypoint
 private let a = W(lat: 0, lng: 0), b = W(lat: 0, lng: 1), c = W(lat: 1, lng: 1), d = W(lat: 1, lng: 0)

@@ -21,6 +21,8 @@ enum LaunchOptions {
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
     static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// The native test server's stand-in for Mapillary's Graph API, e.g. `http://localhost:8790/__mapillary/graph`.
+    static var mapillaryGraph: URL? { UserDefaults.standard.string(forKey: "mapillary-graph").flatMap(URL.init(string:)) }
     /// A GPX, KML or KMZ file the Routes tab opens as if just picked, for the import confirmation's screenshots.
     static var routeImport: String? { UserDefaults.standard.string(forKey: "route-import") }
     /// A hex seed held for this launch with no server check, so library writes seal against a stand-in server.
@@ -70,8 +72,8 @@ enum LaunchOptions {
     static func expandValue(_ name: String) -> String? {
         expand?.split(separator: ",").first { $0.hasPrefix("\(name):") }.map { String($0.dropFirst(name.count + 1)) }
     }
-    /// Shows the battery saver leaf as if Low Power Mode were on, which the simulator can't switch (25).
-    static var powerSaver: Bool { UserDefaults.standard.bool(forKey: "power-saver") }
+    /// Acts as if Low Power Mode were on, which the simulator can't switch (25). `-power-saver extreme` sets the level.
+    static var lowPowerMode: Bool { UserDefaults.standard.bool(forKey: "low-power-mode") }
     /// Opens the weather details once the first reading arrives (25).
     static var weatherDetails: Bool { UserDefaults.standard.bool(forKey: "weather-details") }
     /// Logs the engine's frame times and draw calls once a second under `ParchmentFrames`.
@@ -81,6 +83,8 @@ enum LaunchOptions {
     /// Logs each wheel and trackpad zoom event's translation under `ParchmentScroll`, to tune the wheel's step.
     static var scrollLog: Bool { UserDefaults.standard.bool(forKey: "scroll-log") }
     static var frameStats: Bool { UserDefaults.standard.string(forKey: "frame-stats") == "on" }
+    /// `-antialias <samples>` overrides the render tier's MSAA, for side-by-side captures.
+    static var antialias: UInt? { UserDefaults.standard.string(forKey: "antialias").flatMap { UInt($0) } }
     /// The OpenStreetMap account reads as connected, and note and quick edit writes answer locally without a request (26).
     static var osmFixture: Bool { UserDefaults.standard.bool(forKey: "osm-fixture") }
     /// Holds live markers' pulses at their first frame, for screenshots.
@@ -89,7 +93,7 @@ enum LaunchOptions {
     static var platformFixture: Bool { UserDefaults.standard.bool(forKey: "platform-fixture") }
     /// Sends the Apple Watch a fixed context and guidance state, e.g. `home` or `guidance-walk` (31).
     static var watchFixture: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
-    /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-riding` or `departure` (23b).
+    /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-waiting-rail`, `transit-riding`, `departure` or `departure-rail` (23b).
     static var activityPreview: String? { UserDefaults.standard.string(forKey: "activity-preview") }
     /// The dashboard's frequents row shows the first n of `FrequentsFixture`, with no account.
     static var frequentsFixture: Int? { UserDefaults.standard.object(forKey: "frequents-fixture").map { _ in UserDefaults.standard.integer(forKey: "frequents-fixture") } }

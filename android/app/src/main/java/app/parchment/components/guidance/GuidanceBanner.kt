@@ -38,7 +38,10 @@ import app.parchment.lib.guidance.instructions.InstructionContext
 import app.parchment.lib.guidance.instructions.bannerCue
 import app.parchment.lib.guidance.instructions.bannerTitle
 import app.parchment.lib.guidance.instructions.richInstruction
+import app.parchment.lib.guidance.ManeuverLook
 import app.parchment.lib.guidance.lanesAhead
+import app.parchment.lib.guidance.maneuverLook
+import app.parchment.lib.directions.DrivingSide
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.stores.guidance.GuidanceState
@@ -48,18 +51,19 @@ import app.parchment.stores.guidance.GuidanceStatus
 sealed interface BannerContent {
     data object Waiting : BannerContent
     data class Headline(val text: String, val hint: String?) : BannerContent
-    data class TurnAround(val then: String) : BannerContent
+    data class TurnAround(val then: String, val side: DrivingSide = DrivingSide.Right) : BannerContent
     /** [cue] is rich guidance's landmark line; [lanes] the approach lanes once the turn is close. */
     data class Maneuver(
-        val kind: ManeuverKind,
-        val exit: Int?,
+        val look: ManeuverLook,
         val value: String,
         val unit: String,
         val road: String,
         val then: ManeuverKind?,
         val cue: String? = null,
         val lanes: LanePlan? = null,
-    ) : BannerContent
+    ) : BannerContent {
+        val kind: ManeuverKind get() = look.kind
+    }
 }
 
 fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerContent {
@@ -79,6 +83,7 @@ fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerCo
         val heading = t("guidance.voice.headings.${cue.heading.id}")
         return BannerContent.TurnAround(
             cue.road?.let { t("guidance.banner.headOn", mapOf("heading" to heading, "road" to it)) } ?: t("guidance.banner.head", mapOf("heading" to heading)),
+            state.route?.drivingSide ?: DrivingSide.Right,
         )
     }
     val next = progress.summary.next ?: return BannerContent.Waiting
@@ -86,8 +91,7 @@ fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerCo
     val distance = bannerDistance(progress.summary.distanceToNext ?: 0.0, metric)
     val rich = state.route?.takeIf { state.richGuidance }?.let { richInstruction(it, next, InstructionContext(puck.s, puck.speed, state.lanePlans[next.index])) }
     return BannerContent.Maneuver(
-        kind = next.kind,
-        exit = next.instruction.exitNumber,
+        look = state.route?.let { maneuverLook(it, next) } ?: ManeuverLook(next.kind, exit = next.instruction.exitNumber),
         value = distance.value,
         unit = t("guidance.units.${distance.unit.id}"),
         road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t, rich?.let { bannerTitle(it, t) }),
@@ -120,12 +124,12 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, dash: 
                     content.hint?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     action?.let { Row(Modifier.padding(top = 12.dp)) { it() } }
                 }
-                is BannerContent.TurnAround -> ManeuverRow(ManeuverKind.UTurn, null, dash) {
+                is BannerContent.TurnAround -> ManeuverRow(ManeuverLook(ManeuverKind.UTurn, side = content.side), dash) {
                     Text(t("guidance.banner.turnAround"), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
                     Text(content.then, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 is BannerContent.Maneuver -> {
-                    ManeuverRow(content.kind, content.exit, dash) {
+                    ManeuverRow(content.look, dash) {
                         Text(
                             buildAnnotatedString {
                                 append(content.value)
@@ -166,9 +170,9 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, dash: 
 }
 
 @Composable
-private fun ManeuverRow(kind: ManeuverKind, exit: Int?, dash: Boolean, text: @Composable () -> Unit) {
+private fun ManeuverRow(look: ManeuverLook, dash: Boolean, text: @Composable () -> Unit) {
     Row(Modifier.padding(if (dash) 20.dp else 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (dash) 20.dp else 16.dp)) {
-        ManeuverIcon(kind, Modifier.size(if (dash) 64.dp else 48.dp), exit = exit)
+        ManeuverIcon(look, Modifier.size(if (dash) 64.dp else 48.dp))
         Column(Modifier.weight(1f)) { text() }
     }
 }

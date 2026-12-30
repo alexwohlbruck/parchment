@@ -10,7 +10,7 @@ fun buildWsUrl(server: String, ticket: String): String {
 
 /** ECMAScript's `encodeURIComponent`, which leaves `!'()*` alone and writes spaces as `%20`. */
 private fun encodeUriComponent(text: String): String =
-    URLEncoder.encode(text, Charsets.UTF_8)
+    URLEncoder.encode(text, Charsets.UTF_8.name())
         .replace("+", "%20")
         .replace("%21", "!")
         .replace("%27", "'")

@@ -10,7 +10,7 @@ struct SettingsForm<Content: View>: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            Form { content }
+            GroupedForm { content }
                 .environment(\.flashingSection, flashing)
                 .task(id: section) {
                     guard let section else { return }
@@ -37,7 +37,7 @@ struct SettingsSection<Content: View, Header: View, Footer: View>: View {
     var body: some View {
         Section {
             content
-                .listRowBackground(flashing == id ? Color(uiColor: .secondarySystemGroupedBackground).overlay(Theme.primary.opacity(0.18)) : nil)
+                .listRowBackground(PlatterFill().overlay(Theme.primary.opacity(flashing == id ? 0.18 : 0)))
         } header: {
             header.id(id)
         } footer: {

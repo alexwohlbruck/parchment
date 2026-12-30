@@ -1,5 +1,6 @@
 package app.parchment.components.library.privacy
 
+import app.parchment.components.ui.groupedContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -45,7 +46,7 @@ fun PrivacySection(
     val target = if (private) CollectionScheme.SERVER_KEY else CollectionScheme.USER_E2EE
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(t("library.privacy.label"), style = MaterialTheme.typography.titleSmall)
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupedContainer)) {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (readonly) 12.dp else 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(
                     painterResource(if (private) R.drawable.ic_lock else R.drawable.ic_public),

@@ -21,25 +21,27 @@ struct RouteBuilderView: View {
 
     var body: some View {
         List(selection: RouteInsightsStore.shared.climbSelection) {
-            HStack(spacing: 4) {
-                modePicker
-                history
+            Group {
+                HStack(spacing: 4) {
+                    modePicker
+                    history
+                }
+                .bareListRow()
+                RouteBuilderOptions(store: store).bareListRow()
+                shapingRow.bareListRow()
+                stats.bareListRow()
+                actions.bareListRow()
+                if let path = store.path, path.geometry.count > 1 {
+                    RouteClimbSection(geometry: path.geometry, elevation: path.elevation)
+                    RouteTurnSection(geometry: path.geometry, segments: path.segments)
+                }
             }
-            .bareListRow()
-            RouteBuilderOptions(store: store).bareListRow()
-            shapingRow.bareListRow()
-            stats.bareListRow()
-            actions.bareListRow()
-            if let path = store.path, path.geometry.count > 1 {
-                RouteClimbSection(geometry: path.geometry, elevation: path.elevation)
-                RouteTurnSection(geometry: path.geometry, segments: path.segments)
-            }
+            .bareRows()
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .navigationTitle(Text(store.editingRouteId == nil ? "library.routeBuilder.title.create" : "library.routeBuilder.title.edit"))
+        .pageBar(title: Text(store.editingRouteId == nil ? "library.routeBuilder.title.create" : "library.routeBuilder.title.edit"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { SheetCloseRoom() }
         .sheet(isPresented: $saving) {
             RouteSaveSheet(store: store) { saved in
                 saving = false
@@ -184,11 +186,11 @@ struct RouteBuilderView: View {
             } label: {
                 Text("directions.title").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .actionButton()
             Button { saving = true } label: {
                 Text(store.editingRouteId == nil ? "library.routeBuilder.save.route" : "library.routeBuilder.save.changes").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .actionButton(.primary)
         }
         .controlSize(.large)
         .disabled(!store.canRoute)
@@ -257,7 +259,7 @@ private struct RouteBuilderOptions: View {
                     } label: {
                         Label(bikeLabel, systemImage: "bicycle")
                     }
-                    .buttonStyle(.bordered)
+                    .actionButton()
                 }
             }
             .controlSize(.small)
@@ -274,14 +276,8 @@ private struct RouteBuilderOptions: View {
         }
     }
 
-    @ViewBuilder
     private func toggle(_ key: LocalizedStringKey, _ symbol: String, _ isOn: Binding<Bool>) -> some View {
-        let button = Button { isOn.wrappedValue.toggle() } label: { Label(key, systemImage: symbol) }
-            .accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
-        if isOn.wrappedValue {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered).tint(.secondary)
-        }
+        Button { isOn.wrappedValue.toggle() } label: { Label(key, systemImage: symbol) }
+            .chipButton(selected: isOn.wrappedValue)
     }
 }

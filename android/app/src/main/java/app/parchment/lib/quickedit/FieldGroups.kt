@@ -98,7 +98,7 @@ enum class FieldWidget {
     MultiPrefix;
 
     companion object {
-        val addressKeys = listOf("addr:housenumber", "addr:street", "addr:city", "addr:postcode")
+        val addressKeys = listOf("addr:housenumber", "addr:street", "addr:unit", "addr:city", "addr:postcode")
 
         fun of(field: FieldDefinition): FieldWidget {
             if (field.key == "opening_hours") return Hours

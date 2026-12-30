@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `style-spec-catalogue.ts`, read from the JSON `scripts/export-native-style-catalogue.ts` writes: the style
 /// properties worth a control, grouped into sections per layer type.

@@ -59,7 +59,7 @@ class KeyManagementService(private val api: ApiClient) {
     /** Each blob's envelope; one that vanished between the list and the read is skipped. */
     suspend fun blobs(server: String): List<Pair<String, String>> = api.get<BlobList>("users/me/blobs", server).blobs.mapNotNull { entry ->
         val response = try {
-            api.request("GET", "users/me/blobs/${URLEncoder.encode(entry.blobType, Charsets.UTF_8)}", server = server)
+            api.request("GET", "users/me/blobs/${URLEncoder.encode(entry.blobType, Charsets.UTF_8.name())}", server = server)
         } catch (e: ApiException) {
             if (e.status == 404) return@mapNotNull null
             throw e

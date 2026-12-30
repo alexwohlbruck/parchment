@@ -2,8 +2,19 @@ import Foundation
 
 /// Port of `web/src/lib/offline/streets/street-router.ts`: A* over a saved area's streets, and turn-by-turn maneuvers.
 nonisolated enum StreetRouter {
-    /// Metres per second.
-    static func speed(_ profile: StreetGraph.Profile) -> Double { profile == .walking ? 1.35 : 4.5 }
+    /// Metres per second; for driving, the fastest default road speed, which keeps the A* heuristic admissible.
+    static func speed(_ profile: StreetGraph.Profile) -> Double {
+        switch profile {
+        case .walking: 1.35
+        case .cycling: 4.5
+        case .driving: 105 / 3.6
+        }
+    }
+
+    /// Seconds to travel edge `e`; cyclists' cost factors are preferences, a driver's is the road's speed.
+    static func edgeSeconds(_ graph: StreetGraph, _ e: Int, profile: StreetGraph.Profile) -> Double {
+        profile == .driving ? graph.driveSeconds(e) : graph.edgeLength[e] / speed(profile)
+    }
     static let minCostFactor = 0.85
     /// Pushing a bike the wrong way down a one-way street: slow, and a last resort.
     static let walkBikeFactor = 4.0
@@ -33,6 +44,7 @@ nonisolated enum StreetRouter {
     }
 
     private static func costFactor(_ flags: Int, _ profile: StreetGraph.Profile) -> Double {
+        if profile == .driving { return 1 }
         if profile == .walking {
             if flags & StreetFlags.steps != 0 { return 1.3 }
             return flags & StreetFlags.busy != 0 ? 1.05 : 1
@@ -91,9 +103,10 @@ nonisolated enum StreetRouter {
         var via = [Int](repeating: -1, count: nodes)
         var done = [Bool](repeating: false, count: nodes)
         let speed = speed(profile)
+        let factor = profile == .driving ? 1 : minCostFactor
         let heuristic: (Int) -> Double = { n in
             guard let target else { return 0 }
-            return StreetGraph.approxMeters(graph.nodeLng[n], graph.nodeLat[n], graph.nodeLng[target], graph.nodeLat[target]) * minCostFactor / speed
+            return StreetGraph.approxMeters(graph.nodeLng[n], graph.nodeLat[n], graph.nodeLng[target], graph.nodeLat[target]) * factor / speed
         }
         var heap = MinHeap()
         cost[source] = 0
@@ -108,7 +121,7 @@ nonisolated enum StreetRouter {
                 guard graph.canTraverse(e, reverse: reverse, profile: profile, walkBike: walkBike) else { continue }
                 let next = reverse ? graph.edgeFrom[e] : graph.edgeTo[e]
                 let pushed = walkBike && graph.againstOneWay(e, reverse: reverse) ? walkBikeFactor : 1
-                let c = cost[n] + graph.edgeLength[e] * costFactor(graph.edgeFlags[e], profile) * pushed / speed
+                let c = cost[n] + edgeSeconds(graph, e, profile: profile) * costFactor(graph.edgeFlags[e], profile) * pushed
                 if c >= cost[next] { continue }
                 if let maxCost, c > maxCost { continue }
                 cost[next] = c
@@ -128,8 +141,12 @@ nonisolated enum StreetRouter {
             n = reverse ? graph.edgeTo[edge] : graph.edgeFrom[edge]
         }
         steps.reverse()
-        let distance = steps.reduce(0) { $0 + graph.edgeLength[$1.edge] }
-        return Path(steps: steps, distance: distance, duration: distance / speed(profile))
+        return path(graph, steps, profile: profile)
+    }
+
+    static func path(_ graph: StreetGraph, _ steps: [Step], profile: StreetGraph.Profile) -> Path {
+        Path(steps: steps, distance: steps.reduce(0) { $0 + graph.edgeLength[$1.edge] },
+             duration: steps.reduce(0) { $0 + edgeSeconds(graph, $1.edge, profile: profile) })
     }
 
     static func shortestPath(_ graph: StreetGraph, from source: Int, to target: Int, profile: StreetGraph.Profile) -> Path? {
@@ -157,7 +174,7 @@ nonisolated enum StreetRouter {
         return points
     }
 
-    private static func bearing(_ a: [Double], _ b: [Double]) -> Double {
+    static func bearing(_ a: [Double], _ b: [Double]) -> Double {
         let rad = Double.pi / 180
         let y = sin((b[0] - a[0]) * rad) * cos(b[1] * rad)
         let x = cos(a[1] * rad) * sin(b[1] * rad) - sin(a[1] * rad) * cos(b[1] * rad) * cos((b[0] - a[0]) * rad)
@@ -182,18 +199,19 @@ nonisolated enum StreetRouter {
             var name: Int
             var distance: Double
             var stairs: Bool
+            var seconds = 0.0
         }
         let isSteps = { (s: Step) in graph.edgeFlags[s.edge] & StreetFlags.steps != 0 }
         var runs: [Run] = []
         for step in path.steps {
             let name = graph.edgeName[step.edge]
-            if var last = runs.last, last.name == name, last.stairs == isSteps(step) {
-                last.steps.append(step)
-                last.distance += graph.edgeLength[step.edge]
-                runs[runs.count - 1] = last
+            if let last = runs.last, last.name == name, last.stairs == isSteps(step) {
+                runs[runs.count - 1].steps.append(step)
+                runs[runs.count - 1].distance += graph.edgeLength[step.edge]
             } else {
                 runs.append(Run(steps: [step], name: name, distance: graph.edgeLength[step.edge], stairs: isSteps(step)))
             }
+            runs[runs.count - 1].seconds += edgeSeconds(graph, step.edge, profile: profile)
         }
         var i = 1
         while i < runs.count - 1 {
@@ -201,6 +219,7 @@ nonisolated enum StreetRouter {
             if run.distance < jogMetres, prev.name == next.name, prev.name >= 0, !run.stairs {
                 runs[i - 1].steps += run.steps + next.steps
                 runs[i - 1].distance += run.distance + next.distance
+                runs[i - 1].seconds += run.seconds + next.seconds
                 runs.removeSubrange(i...i + 1)
             } else {
                 i += 1
@@ -211,9 +230,9 @@ nonisolated enum StreetRouter {
             if runs[i].distance >= jogMetres || runs[i].stairs { i += 1; continue }
             runs[i + 1].steps.insert(contentsOf: runs[i].steps, at: 0)
             runs[i + 1].distance += runs[i].distance
+            runs[i + 1].seconds += runs[i].seconds
             runs.remove(at: i)
         }
-        let speed = speed(profile)
         var out: [Maneuver] = []
         var previousEnd: [[Double]]?
         for run in runs {
@@ -221,7 +240,7 @@ nonisolated enum StreetRouter {
             let modifier = previousEnd.map { turnModifier(from: bearing($0[0], $0[1]), to: bearing(points[0], points[1])) }
             out.append(Maneuver(type: previousEnd == nil ? "start" : modifier == "straight" ? "continue" : "turn", modifier: modifier,
                                 streetName: run.name >= 0 ? graph.names[run.name] : nil, steps: run.stairs ? true : nil,
-                                lng: points[0][0], lat: points[0][1], distance: run.distance, duration: run.distance / speed))
+                                lng: points[0][0], lat: points[0][1], distance: run.distance, duration: run.seconds))
             previousEnd = Array(points.suffix(2))
         }
         let end = points(graph, path.steps).last!

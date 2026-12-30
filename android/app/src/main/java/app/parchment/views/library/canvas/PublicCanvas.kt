@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.library.DataItemIcon
+import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.components.library.canvas.editor.CanvasLegendCard
 import app.parchment.components.library.canvas.editor.FeatureCallout
 import app.parchment.components.library.canvas.editor.LAYER_GLYPHS
@@ -61,7 +62,6 @@ import app.parchment.lib.canvas.annotationBounds
 import app.parchment.lib.canvas.canvasLayerForMapLayer
 import app.parchment.lib.canvas.canvasStack
 import app.parchment.lib.canvas.datastyle.dataLegend
-import app.parchment.lib.canvas.datastyle.needsLegend
 import app.parchment.lib.canvas.datastyle.visibleDataLayers
 import app.parchment.lib.canvas.inspectFeature
 import app.parchment.lib.canvas.isTextTool
@@ -112,7 +112,8 @@ private fun Viewer(canvas: SavedCanvas, body: CanvasBody) {
     val map = LocalMapCanvasState.current
     val prefs = LocalContext.current.getSharedPreferences("canvas", android.content.Context.MODE_PRIVATE)
     var callout by remember { mutableStateOf<Callout?>(null) }
-    var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, true)) }
+    val compact = !LocalLayoutMode.current.wide
+    var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, compact)) }
 
     DisposableEffect(canvas.id) {
         map.drawCanvases(CanvasRenderKey.PUBLIC, listOf(RenderableCanvas(canvas.id, body)))
@@ -153,7 +154,7 @@ private fun Viewer(canvas: SavedCanvas, body: CanvasBody) {
         }
         onDispose { map.onCanvasTap = null }
     }
-    val legends = visibleDataLayers(body).filter(::needsLegend).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
+    val legends = visibleDataLayers(body).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
     map.mapOverlay = {
         Box(Modifier.fillMaxSize()) {
             if (legends.isNotEmpty()) CanvasLegendCard(legends, legendFolded, { legendFolded = it; prefs.edit().putBoolean(LEGEND_FOLDED, it).apply() }, Modifier.align(Alignment.TopStart))

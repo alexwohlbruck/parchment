@@ -73,13 +73,13 @@ struct TileStatusBadge: View {
         Group {
             switch status.indicator {
             case .spinner:
-                ProgressView().controlSize(.mini).frame(width: 14, height: 14).background(.background, in: .circle)
+                ProgressView().controlSize(.mini).frame(width: 14, height: 14).background(Color.knockout, in: .circle)
             case .live:
                 Image(systemName: "circle.fill").font(.system(size: 10)).foregroundStyle(tint)
                     .symbolEffect(.pulse, options: .repeating)
-                    .padding(2).background(.background, in: .circle)
+                    .padding(2).background(Color.knockout, in: .circle)
             case .dot:
-                Circle().fill(tint).frame(width: 10, height: 10).padding(2).background(.background, in: .circle)
+                Circle().fill(tint).frame(width: 10, height: 10).padding(2).background(Color.knockout, in: .circle)
             case .progress, .none:
                 EmptyView()
             }

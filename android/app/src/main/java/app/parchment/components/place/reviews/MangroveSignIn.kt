@@ -12,7 +12,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,7 +55,7 @@ fun MangroveSignIn(waiting: Boolean, onSignIn: (MangroveProvider) -> Unit, onCan
 
 @Composable
 private fun ProviderButton(label: String, icon: Int?, brand: Boolean = false, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+    FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, tint = if (brand) Color.Unspecified else MaterialTheme.colorScheme.primary, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))

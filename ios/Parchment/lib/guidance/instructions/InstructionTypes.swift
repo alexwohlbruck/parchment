@@ -10,14 +10,16 @@ nonisolated enum AnchorKind: String, Equatable, Sendable {
 }
 
 /// A landmark seen just before the maneuver. `at`: the maneuver is at it; `after`: it's passed just before; `past`: an
-/// intersection to go through first, so the turn isn't taken early.
+/// intersection to go through first, so the turn isn't taken early; `before`: the turn comes first.
 nonisolated struct Anchor: Equatable, Sendable {
     nonisolated enum Relation: String, Equatable, Sendable {
-        case at, after, past
+        case at, after, past, before
     }
 
     var kind: AnchorKind
     var relation: Relation
+    /// A light at the corner a walker turns at, said within the turn: "Turn right before the light".
+    var corner = false
     /// Counted from the traveller, for a light.
     var ordinal: Int?
     /// Route distance of the landmark.

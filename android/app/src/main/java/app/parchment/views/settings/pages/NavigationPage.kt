@@ -1,20 +1,21 @@
 package app.parchment.views.settings.pages
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -29,6 +30,7 @@ import app.parchment.components.directions.preferences.modeSection
 import app.parchment.components.directions.preferences.routingRows
 import app.parchment.components.directions.preferences.sliderRow
 import app.parchment.components.guidance.VehiclePickerSheet
+import app.parchment.components.guidance.rememberLiveUpdatesRow
 import app.parchment.components.guidance.VehicleSwatch
 import app.parchment.components.settings.SettingsChevron
 import app.parchment.components.settings.SettingsPage
@@ -80,12 +82,15 @@ private val SPEECH_RATES = listOf(0.75, 1.0, 1.15, 1.25, 1.5)
 fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val store = container.navigationPreferencesStore
+    val watches by container.watchLink.watches.collectAsState()
+    val keysOnWatch by container.watchKeys.enabled.collectAsState()
     val excluded by store.excludedModes.collectAsStateWithLifecycle()
     val sort by store.sortPreference.collectAsStateWithLifecycle()
     val guidance by store.guidance.collectAsStateWithLifecycle()
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val t = rememberTranslate()
     val target = route.section
+    val liveUpdates = rememberLiveUpdatesRow(t)
     LaunchedEffect(Unit) { container.routingEnginesStore.refresh() }
 
     SettingsPage(t("settings.navigation.title"), onBack, scrollToItem = SECTIONS.indexOf(target).takeIf { it >= 0 }) {
@@ -162,6 +167,13 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
                         t("guidance.settings.autoSwitchDocks"), { LucideIcon("Bike", 20.dp) }, guidance.autoSwitchDocks,
                         supporting = t("guidance.settings.autoSwitchDocksDescription"),
                     ) { on -> store.updateGuidance { it.copy(autoSwitchDocks = on) } } else null,
+                    if (watches.isNotEmpty()) switchRow(
+                        t("watch.settings.haptics"), { LucideIcon("Watch", 20.dp) }, guidance.watchHaptics,
+                    ) { on -> store.updateGuidance { it.copy(watchHaptics = on) } } else null,
+                    if (watches.isNotEmpty()) switchRow(
+                        t("watch.keys.toggle"), { LucideIcon("Lock", 20.dp) }, keysOnWatch, supporting = t("watch.keys.detail"),
+                    ) { on -> container.watchKeys.setEnabled(on) } else null,
+                    liveUpdates,
                 ),
             )
         }
@@ -253,7 +265,7 @@ private fun VoiceSection(t: Translate, flash: Boolean) {
                 step = 1.0,
                 hint = { "${jsNumber(SPEECH_RATES[it.toInt()])}×" },
                 trailingAction = {
-                    OutlinedButton(onClick = { preview(selected) }, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
+                    FilledTonalButton(onClick = { preview(selected) }, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
                         Text(t("guidance.settings.speechPreview"), style = MaterialTheme.typography.labelLarge)
                     }
                 },

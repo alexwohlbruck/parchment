@@ -179,7 +179,7 @@ final class SearchResultsService {
                     if followMatch, let destination = SearchMatch.destination(results: response.results, match: response.match, intent: response.intent,
                                                                                    query: text, offerAsk: AskStore.shared.suggests) {
                         finish(places, bounds: bounds, refit: false)
-                        openMatch(destination)
+                        openMatch(destination, from: query)
                         return
                     }
                 }
@@ -233,8 +233,9 @@ final class SearchResultsService {
         map.fitResults(fit)
     }
 
-    /// The match pushes over the results, so back lands on the list.
-    private func openMatch(_ destination: SearchMatch.Destination) {
+    /// A matched place pushes over the results, so back lands on the list; a matched category or brand takes the
+    /// text search's place, since its list would only repeat the same results.
+    private func openMatch(_ destination: SearchMatch.Destination, from query: SearchQuery) {
         var route = destination.route
         if let intent = destination.browse, case .searchResults(var query) = route {
             query.filterParams = FilterQuery.prefixed(QueryIntentFilters.filters(for: intent))
@@ -242,6 +243,8 @@ final class SearchResultsService {
         }
         if let seed = destination.seed {
             places.open(seed, route: route)
+        } else if destination.replacesResults {
+            router.replace(.searchResults(query), with: route)
         } else {
             router.push(route)
         }

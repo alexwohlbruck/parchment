@@ -66,10 +66,14 @@ export type ResselNameGroup =
 export interface ResselLook {
   theme: string
   dark: boolean
-  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shadows', boolean>> & {
+  show?: Partial<Record<'buildings' | 'facades' | 'landmarks' | 'trees' | 'shading' | 'shadows', boolean>> & {
     names?: Partial<Record<ResselNameGroup, boolean>>
   }
   terrain?: boolean
+  /** `time` is the sun of the map's time, null one fixed light. */
+  light?: 'time' | null
+  /** False is summer all year. */
+  seasons?: false
   /** `satellite` is photos alone, `hybrid` photos and names. Both need `imagery`. */
   basemap?: Basemap
   /** The photos, top first: each fills the gaps of those above. */
@@ -252,10 +256,10 @@ export interface ResselTransitView {
   visible?: boolean
   /** The modes that are on. */
   modes?: string[] | null
-  /** Shows only what runs then. */
-  at?: ResselTransitHour | null
+  /** Shows only what runs then; `time` is the map's own, by the clock where each network runs. */
+  at?: ResselTransitHour | 'time' | null
   /** The hour it is: bullets of lines that rest are faint. */
-  now?: ResselTransitHour | null
+  now?: ResselTransitHour | 'time' | null
   network?: 'full' | 'faint' | 'hidden' | null
   /** Only the stops of these rides, by the tokens of their routes. */
   legs?: { routes: string[]; stops: Pair[] }[] | null
@@ -313,6 +317,14 @@ export interface ResselIndoor {
   on(event: 'change', listener: (state: ResselIndoorState) => void): () => void
 }
 
+/** A set of tiles the engine draws from; `name` is its path on the tile server. */
+export interface ResselSource {
+  name: string
+  part: 'map' | 'buildings' | 'terrain' | 'streets' | 'objects' | 'laid'
+  minZoom: number
+  maxZoom: number
+}
+
 export interface ResselMap {
   readonly camera: ResselCamera
   on<K extends keyof ResselEvents>(event: K, listener: (event: ResselEvents[K]) => void): () => void
@@ -335,8 +347,12 @@ export interface ResselMap {
   addImage?(name: string, options: ResselPictureOptions): ResselPicture
   /** `tiles` is the address of Portolan's pyramids. Absent in modules from before transit. */
   transit?(options: { tiles: string } & ResselTransitView): ResselTransit
+  /** The one time of the map; null is the present. Absent in modules from before it. */
+  readonly time?: { set(to: Date | null, options?: { seconds?: number }): Promise<boolean> }
   /** Floors of terminals, stations and malls. Absent in older modules. */
   readonly indoor?: ResselIndoor
+  /** Absent in older modules. */
+  sources?(): ResselSource[]
   /** The layer for riding, off at first. Absent in older modules. */
   readonly bicycles?: ResselBicycles
   /** What is drawn at a point, topmost first, or anywhere in a box. Absent in older modules. */

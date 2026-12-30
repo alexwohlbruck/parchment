@@ -63,14 +63,14 @@ const collectionName = computed(() => {
 
 let framed = false
 
-/** Fits the camera once, as soon as any of the collection's places are known. */
+/** Fits the camera once, as soon as any of the collection's places are known, unless they already fill the view. */
 watch(
   () => bookmarks.value.length,
   () => {
     const bounds = !framed && boundsOfPoints(bookmarks.value)
     if (!bounds) return
     framed = true
-    mapService.fitBounds(bounds, { maxZoom: 15 })
+    if (!mapService.isFramed(bounds, 0.25)) mapService.fitBounds(bounds, { maxZoom: 15 })
   },
   { immediate: true },
 )

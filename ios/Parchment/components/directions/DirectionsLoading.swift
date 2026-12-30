@@ -31,13 +31,13 @@ struct DirectionsLoading: View {
         return ZStack(alignment: .leading) {
             Capsule().fill(.secondary.opacity(0.2)).frame(height: 4)
             Capsule().fill(.tint).frame(width: x, height: 4)
-            Circle().strokeBorder(.secondary, lineWidth: 2).background(Circle().fill(Color(.systemBackground)))
+            Circle().strokeBorder(.secondary, lineWidth: 2).background(Circle().fill(Color.knockout))
                 .frame(width: 10, height: 10)
             Circle().fill(.tint).frame(width: 10, height: 10).offset(x: Self.width - 10)
             LucideGlyph(name: "CarFront", size: 16)
                 .foregroundStyle(.tint)
                 .padding(3)
-                .background(Circle().fill(Color(.systemBackground)))
+                .background(Circle().fill(Color.knockout))
                 .offset(x: x - 11, y: -12)
         }
     }

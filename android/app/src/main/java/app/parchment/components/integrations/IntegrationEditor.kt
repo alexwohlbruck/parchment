@@ -1,5 +1,9 @@
 package app.parchment.components.integrations
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,17 +17,15 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +53,8 @@ import app.parchment.lib.integrations.IntegrationEntry
 import app.parchment.lib.integrations.IntegrationField
 import app.parchment.lib.integrations.IntegrationForm
 import app.parchment.lib.integrations.IntegrationSchemas
+import app.parchment.lib.integrations.LanguageModelOption
+import app.parchment.lib.integrations.ModelPicker
 import app.parchment.lib.layers.ConfiguredIntegration
 import app.parchment.services.integrations.IntegrationCreate
 import app.parchment.types.IntegrationDependent
@@ -168,7 +172,7 @@ fun IntegrationEditor(entry: IntegrationEntry, onDismiss: () -> Unit, onSaved: (
                         supporting = t("settings.integrations.test.description"),
                         trailing = {
                             if (testing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else OutlinedButton(onClick = {
+                            else FilledTonalButton(onClick = {
                                 testing = true
                                 scope.launch {
                                     try {
@@ -254,7 +258,7 @@ private fun capabilityRow(headline: String, checked: Boolean, locked: Boolean, o
 @Composable
 private fun FieldInput(field: IntegrationField, form: IntegrationForm, onChange: (String) -> Unit) {
     val t = rememberTranslate()
-    val value = form.values[field.key].orEmpty()
+    val value = form.values[field.key] ?: field.defaultValue.orEmpty()
     val label = t("${field.copyKey}.label")
     val resources = LocalResources.current
     val description = resources.stringId("${field.copyKey}.description")?.let { resources.t(it) }
@@ -275,6 +279,10 @@ private fun FieldInput(field: IntegrationField, form: IntegrationForm, onChange:
                 }
             }
         }
+        return
+    }
+    if (field.kind == IntegrationField.Kind.Model) {
+        ModelField(label, value, onChange)
         return
     }
     var revealed by remember { mutableStateOf(false) }
@@ -307,6 +315,34 @@ private fun FieldInput(field: IntegrationField, form: IntegrationForm, onChange:
         } else null,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** Ask's model, picked from OpenRouter's list once the field is opened. */
+@Composable
+private fun ModelField(label: String, value: String, onChange: (String) -> Unit) {
+    val container = LocalAppContainer.current
+    var picking by remember { mutableStateOf(false) }
+    var models by remember { mutableStateOf<List<LanguageModelOption>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    LaunchedEffect(picking) {
+        if (!picking || models.isNotEmpty()) return@LaunchedEffect
+        loading = true
+        models = runCatching { container.integrationsService.openRouterModels() }.getOrDefault(emptyList())
+        loading = false
+    }
+    Box {
+        OutlinedTextField(
+            ModelPicker.current(value, models)?.name.orEmpty(), {},
+            Modifier.fillMaxWidth(),
+            label = { Text(label) },
+            placeholder = { Text(ModelPicker.recommended.first().name) },
+            readOnly = true,
+            singleLine = true,
+            trailingIcon = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+        )
+        Box(Modifier.matchParentSize().clickable { picking = true })
+    }
+    if (picking) ModelPickerDialog(value, models, loading, onSelect = onChange, onDismiss = { picking = false })
 }
 
 @Composable

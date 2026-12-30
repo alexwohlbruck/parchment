@@ -1,5 +1,6 @@
 import CoreLocation
 import Observation
+import ParchmentKit
 
 /// Guidance's own location updates, apart from the map's puck (`position-source.ts`): every fix at the mode's accuracy,
 /// no distance filter, and background updates only while guidance runs.

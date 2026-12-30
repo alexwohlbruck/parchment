@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The pure half of `useWidgets.ts`: widget keys and the data a static descriptor carries.
 nonisolated enum WidgetDescriptors {

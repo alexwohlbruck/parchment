@@ -7,12 +7,14 @@ public nonisolated enum WatchGuidanceDisplay {
 
     public enum Card: Equatable, Sendable {
         case turn
+        case handoff(HandoffKind)
         case transit(GuidanceActivityAttributes.TransitState)
         case arrived
     }
 
     public static func card(_ state: WatchGuidanceState) -> Card {
         if state.arrived { return .arrived }
+        if let kind = state.handoff.flatMap(HandoffKind.init(rawValue:)) { return .handoff(kind) }
         if let transit = state.transit, transit.stage != .walkToStop { return .transit(transit) }
         return .turn
     }

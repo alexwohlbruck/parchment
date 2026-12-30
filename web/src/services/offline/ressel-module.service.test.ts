@@ -134,4 +134,14 @@ describe('tiles saved for the engine', () => {
     expect([...new Uint8Array(await saved!.arrayBuffer())]).toEqual(layer)
     expect(await savedForRessel(ROOT, `${ROOT}/woods,object_areas/14/9/9`)).toBeUndefined()
   })
+
+  it('come in one piece from several saved tiles, or with what there is of them', async () => {
+    const layer = (name: string) => [0x1a, name.length + 2, 0x0a, name.length, ...new TextEncoder().encode(name)]
+    const cache = await storage.open(OFFLINE_CACHE)
+    const bytes = async () => [...new Uint8Array(await (await savedForRessel(ROOT, `${ROOT}/woods,stairs/14/3/4`))!.arrayBuffer())]
+    await cache.put(`${ROOT}/detail/14/3/4?v=1&elevation=7&fixtures=1&campus=1&decks=1`, new Response(Uint8Array.from([...layer('roads'), ...layer('woods')])))
+    expect(await bytes()).toEqual(layer('woods'))
+    await cache.put(`${ROOT}/stairs/14/3/4`, new Response(Uint8Array.from(layer('stairs'))))
+    expect(await bytes()).toEqual([...layer('stairs'), ...layer('woods')])
+  })
 })

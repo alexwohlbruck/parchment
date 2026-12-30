@@ -18,10 +18,10 @@ final class SearchResultsLayers {
     private var dark = false
     private let badges = PoiBadgeRenderer()
 
-    func attach(to style: MLNStyle, styleJSON: String?, dark: Bool) {
+    func attach(to style: MLNStyle, styleFacts: BasemapStyleFacts, dark: Bool) {
         self.style = style
         self.dark = dark
-        look = BasemapPoiLook.resolve(styleJSON: styleJSON)
+        look = styleFacts.poiLook
         badges.reset()
         for id in [Self.labelsId, Self.badgesId] {
             if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Trip and maneuver estimates for the car's templates (14h-b): distances rounded as the phone banner rounds them, the
 /// time colour from how late the trip runs, and when an update is worth sending.

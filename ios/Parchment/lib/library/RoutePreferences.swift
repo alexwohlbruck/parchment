@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// What a drawn route is planned for (`RoutePreferences`), and the web's `route-preferences.ts`.
 nonisolated struct RoutePreferences: Equatable, Sendable {

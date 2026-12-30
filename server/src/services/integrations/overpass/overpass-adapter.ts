@@ -156,6 +156,7 @@ export class OverpassAdapter {
 
     const street = tags['addr:street']
     const houseNumber = tags['addr:housenumber']
+    const unit = tags['addr:unit']
     const city = tags['addr:city']
     const state = tags['addr:state']
     const postcode = tags['addr:postcode']
@@ -172,6 +173,10 @@ export class OverpassAdapter {
       parts.push(`${houseNumber} ${street}`)
     } else if (street) {
       parts.push(street)
+    }
+
+    if (unit) {
+      parts.push(unit)
     }
 
     if (city) {
@@ -196,7 +201,7 @@ export class OverpassAdapter {
           street && houseNumber
             ? `${houseNumber} ${street}`
             : street || undefined,
-        street2: undefined,
+        street2: unit || undefined,
         neighborhood: tags['addr:suburb'] || undefined,
         locality:
           city || tags['addr:town'] || tags['addr:village'] || undefined,

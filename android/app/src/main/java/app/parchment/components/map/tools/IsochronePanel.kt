@@ -1,5 +1,7 @@
 package app.parchment.components.map.tools
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,17 +20,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -169,7 +169,7 @@ private fun Result(iso: IsochroneState, store: IsochroneStore, units: MeasureUni
                 stringResource(if (iso.error == IsochroneError.Unreachable) R.string.isochrone__unreachable else R.string.isochrone__errorGeneric),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            OutlinedButton(onClick = store::retry, contentPadding = ButtonDefaults.ButtonWithIconContentPadding, modifier = Modifier.heightIn(min = 40.dp)) {
+            FilledTonalButton(onClick = store::retry, contentPadding = ButtonDefaults.ButtonWithIconContentPadding, modifier = Modifier.heightIn(min = 40.dp)) {
                 Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.isochrone__retry))

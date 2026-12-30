@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The station walk shown one step at a time where GPS can't follow (`updateStationGuide` in `guidance.store.ts`):
 /// advanced by the pedometer and, on climbs, the barometer, or by Next.

@@ -110,4 +110,11 @@ struct ThemeColorTests {
         #expect(ThemeColor(stored: "zinc") == .cobalt)
         #expect(ThemeColor(stored: nil) == .cobalt)
     }
+
+    @Test func aNameTheAppDoesntOfferDrawsAsCobaltNotAsALiteral() {
+        #expect(ThemeColor.resolve("emerald") == (.cobalt, nil))
+        #expect(ThemeColor.resolve("amber") == (.amber, nil))
+        #expect(ThemeColor.resolve("#FF9933") == (.cobalt, "#FF9933"))
+        #expect(ThemeColor.resolve("hsl(30, 50%, 38%)") == (.cobalt, "hsl(30, 50%, 38%)"))
+    }
 }

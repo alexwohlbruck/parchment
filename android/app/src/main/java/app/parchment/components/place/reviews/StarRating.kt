@@ -1,5 +1,6 @@
 package app.parchment.components.place.reviews
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -16,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.lib.color.PaletteHue
 import app.parchment.lib.color.shade
-import java.util.Locale
 import kotlin.math.roundToInt
 
 internal val starColor = Color(PaletteHue.Amber.shade(400))
@@ -25,7 +25,7 @@ internal val starColor = Color(PaletteHue.Amber.shade(400))
 @Composable
 fun StarRating(rating: Double, modifier: Modifier = Modifier, size: Dp = 14.dp) {
     val filled = (rating * 5).roundToInt()
-    val label = String.format(Locale.getDefault(), "%.1f / 5", rating * 5)
+    val label = String.format(LocalConfiguration.current.locales[0], "%.1f / 5", rating * 5)
     Row(modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         for (i in 1..5) {
             Icon(

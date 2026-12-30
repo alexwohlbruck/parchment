@@ -36,7 +36,12 @@ struct RouteTurnSection: View {
             MapStore.shared.fit([Coordinates(lat: cue.coordinate[1], lng: cue.coordinate[0])], maxZoom: 17)
         } label: {
             LabeledContent {
-                if let since { Text(verbatim: DistanceFormat.format(meters: since, units: AppStore.shared.unitSystem)).monospacedDigit() }
+                VStack(alignment: .trailing, spacing: 0) {
+                    if let since { Text(verbatim: DistanceFormat.format(meters: since, units: AppStore.shared.unitSystem)) }
+                    Text(verbatim: DistanceFormat.format(meters: cue.startDistance, units: AppStore.shared.unitSystem))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .monospacedDigit()
             } label: {
                 Label {
                     Text(verbatim: cue.text)

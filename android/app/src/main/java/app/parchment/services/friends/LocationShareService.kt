@@ -35,7 +35,7 @@ class LocationShareService(private val api: ApiClient) {
     }
 
     suspend fun stop(server: String, friendHandle: String) {
-        api.send("DELETE", "location/e2ee/config/${URLEncoder.encode(friendHandle, Charsets.UTF_8).replace("%40", "@")}", server = server)
+        api.send("DELETE", "location/e2ee/config/${URLEncoder.encode(friendHandle, Charsets.UTF_8.name()).replace("%40", "@")}", server = server)
     }
 
     suspend fun update(server: String, locations: List<OutgoingLocation>): List<BroadcastResult> {

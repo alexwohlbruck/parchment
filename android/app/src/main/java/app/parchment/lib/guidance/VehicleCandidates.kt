@@ -6,13 +6,14 @@ import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 
 // The query and answer of the web's services/guidance/vehicle-candidates.service.ts.
 
 private fun iso(ms: Double) = Instant.ofEpochMilli(ms.toLong()).toString()
 
-private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8)
+private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
 
 /** `GET /transit/boarding-candidates`' query for [ride], or null when the ride can't be looked up. */
 fun candidateQuery(ride: TransitSegmentInput, directionId: String?, earliestMs: Double? = null, latestMs: Double? = null): String? {
@@ -40,6 +41,13 @@ private fun JsonObject.ms(key: String) = str(key)?.let { runCatching { Instant.p
 
 private fun JsonObject.list(key: String) = (this[key] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
+private fun stopStatus(wire: String?): VehicleStopStatus? = when (wire) {
+    "STOPPED_AT" -> VehicleStopStatus.StoppedAt
+    "INCOMING_AT" -> VehicleStopStatus.IncomingAt
+    "IN_TRANSIT_TO" -> VehicleStopStatus.InTransitTo
+    else -> null
+}
+
 /** The server's `BoardingCandidates` as the runs vehicle-switch weighs; a run without a time is skipped. */
 fun candidateSet(json: JsonObject): CandidateSet = CandidateSet(
     known = (json["stops"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content },
@@ -60,7 +68,11 @@ fun candidateSet(json: JsonObject): CandidateSet = CandidateSet(
             scheduledMs = c.ms("scheduledDepartureTime"),
             realTime = (c["realTime"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull(),
             calls = c.list("calls").mapNotNull { call -> VehicleCall(call.str("stopId") ?: return@mapNotNull null, call.ms("time") ?: return@mapNotNull null) },
-            position = if (lat != null && lng != null && seenAt != null) VehicleFix(Coordinates(lat, lng), seenAt) else null,
+            position = if (lat != null && lng != null && seenAt != null) {
+                VehicleFix(Coordinates(lat, lng), seenAt, position.str("stopId"), stopStatus(position.str("status")), (position["estimated"] as? JsonPrimitive)?.booleanOrNull == true)
+            } else {
+                null
+            },
         )
     },
 )

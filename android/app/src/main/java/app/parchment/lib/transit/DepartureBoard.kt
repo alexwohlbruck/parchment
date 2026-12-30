@@ -3,80 +3,18 @@ package app.parchment.lib.transit
 import app.parchment.lib.directions.DepartureProfile
 import app.parchment.lib.directions.sameArrivalDepartAt
 import app.parchment.lib.i18n.Translate
-import app.parchment.types.Coordinates
-import app.parchment.types.NearbyDeparture
 import app.parchment.types.ServiceAlert
 import app.parchment.types.TimelineSegment
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
 
 // The web's lib/transit/departure-board.ts and run-tracking.ts: a transit leg's runs from its boarding stop, and what
 // each one means for the rider. Times are epoch milliseconds.
 
 /** How far back runs are fetched and kept, so recent departures stay as context. */
 const val BOARD_PAST_WINDOW_MS = 30 * 60_000.0
-const val BOARD_REFRESH_MS = 30_000L
-const val BOARD_FETCH_COUNT = 60
-
-data class BoardRoute(val shortName: String, val color: String? = null, val textColor: String? = null, val shape: String? = null)
-
-/** One run a rider could board. */
-data class BoardRun(
-    val ms: Double,
-    val realTime: Boolean = false,
-    val delaySec: Double? = null,
-    val scheduledMs: Double? = null,
-    val cancelled: Boolean = false,
-    val route: BoardRoute? = null,
-    val tripId: String? = null,
-)
-
-private fun JsonObject.str(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-/** What the board needs of a transit leg: its line names, direction and boarding stop, and its own colours. */
-data class BoardLeg(
-    val names: List<String>,
-    val directionId: String?,
-    val headsign: String?,
-    val stop: Coordinates?,
-    val lineName: String?,
-    val lineColor: String?,
-    val lineTextColor: String?,
-    val lineShape: String?,
-    val options: List<BoardRoute>,
-) {
-    /** A run's line in the leg's own colours, which carry the curation the feed's lack. */
-    fun route(shortName: String): BoardRoute = options.firstOrNull { it.shortName == shortName } ?: BoardRoute(shortName, lineColor, lineTextColor, lineShape)
-
-    companion object {
-        fun of(segment: TimelineSegment): BoardLeg {
-            val td = segment.transitDetails
-            val options = (td?.get("routeOptions") as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { option ->
-                option.str("shortName")?.let { BoardRoute(it, option.str("color"), option.str("textColor"), option.str("shape")) }
-            }
-            val direction = td?.get("directionId") as? JsonPrimitive
-            return BoardLeg(
-                names = if (options.isEmpty()) listOfNotNull(segment.lineName) else options.map { it.shortName },
-                directionId = direction?.let { if (it.isString) it.content else it.doubleOrNull?.toInt()?.toString() },
-                headsign = segment.headsign,
-                stop = boardingPoint(segment),
-                lineName = segment.lineName,
-                lineColor = segment.lineColor,
-                lineTextColor = segment.lineTextColor,
-                lineShape = segment.lineShape,
-                options = options,
-            )
-        }
-    }
-}
-
-fun nearbyDepartureMs(row: NearbyDeparture): Double? = parseInstant(row.departureTime)?.toEpochMilli()?.toDouble()
 
 /** The first leg boarding transit at a known stop. */
 fun boardingIndex(segments: List<TimelineSegment>): Int? = segments.indexOfFirst { it.mode == "transit" && boardingPoint(it) != null }.takeIf { it >= 0 }
@@ -98,37 +36,6 @@ fun boardingFloorMs(segments: List<TimelineSegment>, index: Int, tripStartMs: Do
 fun boardFetchFromMs(segment: TimelineSegment, now: Double, floorMs: Double): Double =
     minOf(segment.startTime.toEpochMilli().toDouble(), now, floorMs) - BOARD_PAST_WINDOW_MS
 
-/** The fetched runs that are this leg's line heading the same way; cancelled runs stay, struck through. */
-fun departurePool(all: List<NearbyDeparture>, leg: BoardLeg): List<NearbyDeparture> {
-    val sameLine = all.filter { (it.shortName ?: "") in leg.names }
-    leg.directionId?.let { direction ->
-        val same = sameLine.filter { it.directionId == direction }
-        return same.ifEmpty { sameLine }
-    }
-    val same = sameLine.filter { it.headsign?.lowercase() == leg.headsign?.lowercase() }
-    return if (same.size >= 2) same else sameLine
-}
-
-/** One run per departure minute, soonest first: live when any row predicts it, cancelled only when every row says so. */
-fun boardRuns(pool: List<NearbyDeparture>, leg: BoardLeg, fromMs: Double): List<BoardRun> {
-    val byMs = linkedMapOf<Double, BoardRun>()
-    for (row in pool) {
-        val ms = nearbyDepartureMs(row)?.takeIf { it >= fromMs } ?: continue
-        val scheduled = parseInstant(row.scheduledDepartureTime)?.toEpochMilli()?.toDouble()
-        val route = row.shortName?.let(leg::route)
-        val run = byMs[ms]
-        byMs[ms] = run?.copy(
-            realTime = run.realTime || row.realTime,
-            delaySec = run.delaySec ?: row.delay,
-            scheduledMs = run.scheduledMs ?: scheduled,
-            cancelled = run.cancelled && row.cancelled,
-            route = run.route ?: route,
-            tripId = run.tripId ?: row.tripId,
-        ) ?: BoardRun(ms, row.realTime, row.delay, scheduled, row.cancelled, route, row.tripId)
-    }
-    return byMs.values.sortedBy { it.ms }
-}
-
 /** The last 8 departed runs, then upcoming ones: at least 12, and through the planned run and the one after. */
 fun boardWindow(runs: List<BoardRun>, now: Double, plannedMs: Double): List<BoardRun> {
     val cutoff = now - 30_000
@@ -148,7 +55,8 @@ fun mayNotRun(run: BoardRun, runs: List<BoardRun>): Boolean {
     if (run.realTime || run.cancelled) return false
     val line = run.route?.shortName
     return runs.any { other ->
-        other.ms > run.ms && other.realTime && !other.cancelled && (line == null || other.route?.shortName == null || other.route.shortName == line)
+        val name = other.route?.shortName
+        other.ms > run.ms && other.realTime && !other.cancelled && (line == null || name == null || name == line)
     }
 }
 

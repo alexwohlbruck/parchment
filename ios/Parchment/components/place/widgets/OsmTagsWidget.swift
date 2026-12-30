@@ -15,7 +15,8 @@ struct OsmTagsWidget: View {
     }
 
     private static func groups(_ tags: [PlaceWidgetsModel.OsmTag], locale: Locale) -> [OsmTagRows.Group] {
-        OsmTagRows.groups(tags.map { ($0.key, $0.value) }, metric: AppStore.shared.unitSystem == .metric, locale: locale)
+        OsmTagRows.groups(tags.map { ($0.key, $0.value) }, metric: AppStore.shared.unitSystem == .metric,
+                          floors: AppStore.shared.floorNumbering, locale: locale)
     }
 
     var body: some View {

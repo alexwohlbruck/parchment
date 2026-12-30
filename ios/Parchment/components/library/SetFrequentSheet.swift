@@ -63,9 +63,7 @@ struct SetFrequentSheet: View {
             .searchFocused($searchFocused)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.cancel", role: .cancel) { dismiss() }
-                }
+                CancelItem { dismiss() }
             }
         }
         .sheetDetents([.large])
@@ -157,7 +155,7 @@ struct BookmarkForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section("general.name") {
                     TextField("library.form.placeholders.bookmarkName", text: $name)
                 }
@@ -173,19 +171,14 @@ struct BookmarkForm: View {
             .navigationTitle("library.dialog.editBookmark.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("general.cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("general.save") {
-                        isSaving = true
-                        Task {
-                            let ok = await saved.edit(bookmark, name: name.trimmingCharacters(in: .whitespaces), frequentType: frequent)
-                            isSaving = false
-                            if ok { dismiss() }
-                        }
+                CancelItem { dismiss() }
+                ConfirmItem("general.save", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving) {
+                    isSaving = true
+                    Task {
+                        let ok = await saved.edit(bookmark, name: name.trimmingCharacters(in: .whitespaces), frequentType: frequent)
+                        isSaving = false
+                        if ok { dismiss() }
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
                 }
             }
         }

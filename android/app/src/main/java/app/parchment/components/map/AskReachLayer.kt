@@ -27,6 +27,7 @@ private const val LINE_LAYER = "ask-reach-line-layer"
 /** [reach] in the [accent] under the cited places, while Ask shows on the map; re-added after a style load. */
 @Composable
 fun AskReachLayerEffect(canvas: MapCanvasState, reach: IsochroneGeometry?, accent: Color) {
+    NeedsMapLibre(canvas, reach != null)
     DisposableEffect(canvas) { onDispose { canvas.loadedStyle?.style?.removeReach() } }
     LaunchedEffect(canvas.loadedStyle, reach, accent) {
         val style = canvas.loadedStyle?.style ?: return@LaunchedEffect

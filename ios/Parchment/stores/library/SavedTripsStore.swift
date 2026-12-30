@@ -61,8 +61,13 @@ final class SavedTripsStore: AccountScoped {
         defer { if scope.isCurrent(account) { isFetching = false } }
         do {
             let fresh = try await service.list(server: account.server)
+            let seed = identity.readableSeed, userId = account.userId
+            // Decrypting every trip takes tens of milliseconds: too long for the main thread.
+            let opened = await Task.detached(priority: .userInitiated) {
+                fresh.map { SavedTripsService.open($0, seed: seed, userId: userId) }
+            }.value
             guard scope.isCurrent(account) else { return }
-            trips = fresh.map { opened($0, account: account) }
+            trips = opened
             hasFetched = true
             loadFailed = false
         } catch {

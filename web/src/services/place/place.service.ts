@@ -389,7 +389,8 @@ function placeService() {
   async function fetchPlaceDetailsByCoordinates(
     lat: number,
     lng: number,
-    options?: { radius?: number },
+    /** `inside`: only a place whose area holds the point, else its address (where the user stands). */
+    options?: { radius?: number; inside?: boolean },
     signal?: AbortSignal,
   ): Promise<Place | null> {
     const queryParams: Record<string, string> = {
@@ -397,6 +398,7 @@ function placeService() {
       lng: lng.toString(),
     }
     if (options?.radius) queryParams.radius = options.radius.toString()
+    if (options?.inside) queryParams.inside = 'true'
 
     return fetchPlaceWithCache(queryParams, signal)
   }

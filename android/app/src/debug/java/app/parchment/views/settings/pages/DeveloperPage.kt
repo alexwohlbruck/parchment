@@ -13,6 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.settings.SettingsIcon
+import app.parchment.components.settings.developer.BatteryRunSection
+import app.parchment.components.settings.developer.BuildingShadeSection
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
@@ -61,6 +63,8 @@ fun DeveloperPage(onBack: () -> Unit) {
                 ),
             )
         }
+        item { BuildingShadeSection() }
+        item { BatteryRunSection() }
         item {
             SettingsSection(
                 title = t("settings.developer.info.title"),

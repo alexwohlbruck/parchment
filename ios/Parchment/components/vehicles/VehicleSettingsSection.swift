@@ -130,7 +130,7 @@ struct VehicleEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GroupedForm {
                 Section {
                     TextField("settings.vehicles.form.name", text: $name, prompt: Text("settings.vehicles.form.namePlaceholder"))
                     Picker("settings.vehicles.form.type", selection: $type) {
@@ -150,10 +150,8 @@ struct VehicleEditor: View {
             .navigationTitle(isEditing ? "settings.vehicles.dialog.editTitle" : "settings.vehicles.dialog.addTitle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isEditing ? "general.save" : "general.add") { save() }.disabled(saving)
-                }
+                CancelItem { dismiss() }
+                ConfirmItem(isEditing ? "general.save" : "general.add", disabled: saving) { save() }
             }
             .onChange(of: type) { if !Vehicles.fuelled.contains(type) { energy = nil } }
             .onAppear {

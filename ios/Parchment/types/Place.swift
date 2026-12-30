@@ -4,20 +4,6 @@ import ParchmentKit
 // Mirrors `server/src/types/place.types.ts`. Every field decodes leniently: one malformed field drops
 // that field, not the place.
 
-nonisolated struct AttributedValue<Value: Codable & Sendable & Equatable>: Codable, Sendable, Equatable {
-    var value: Value
-    var sourceId: String
-    var timestamp: String?
-    var updatedBy: String?
-
-    init(value: Value, sourceId: String, timestamp: String? = nil, updatedBy: String? = nil) {
-        self.value = value
-        self.sourceId = sourceId
-        self.timestamp = timestamp
-        self.updatedBy = updatedBy
-    }
-}
-
 nonisolated struct PlaceGeometry: Codable, Sendable, Equatable {
     enum Kind: String, Codable, Sendable {
         case point, linestring, polygon, multipolygon
@@ -74,57 +60,6 @@ nonisolated struct PlacePhoto: Codable, Sendable, Equatable {
     var metadata: [String: String]?
 }
 
-nonisolated struct Address: Codable, Sendable, Equatable {
-    var street1: String?
-    var street2: String?
-    var neighborhood: String?
-    var locality: String?
-    var region: String?
-    var postalCode: String?
-    var country: String?
-    var countryCode: String?
-    var formatted: String?
-}
-
-nonisolated struct OpeningTime: Codable, Sendable, Equatable {
-    /// 0–6 from Sunday.
-    var day: Int
-    /// "HH:mm"
-    var open: String
-    var close: String
-}
-
-nonisolated struct OpeningHours: Codable, Sendable, Equatable {
-    var regularHours: [OpeningTime]
-    var isOpen24_7: Bool
-    var isPermanentlyClosed: Bool
-    var isTemporarilyClosed: Bool
-    var holidayHours: [String: [OpeningTime]]?
-    var rawText: String?
-    var nextOpenDate: String?
-
-    init(regularHours: [OpeningTime], isOpen24_7: Bool = false, isPermanentlyClosed: Bool = false,
-         isTemporarilyClosed: Bool = false, rawText: String? = nil, nextOpenDate: String? = nil) {
-        self.regularHours = regularHours
-        self.isOpen24_7 = isOpen24_7
-        self.isPermanentlyClosed = isPermanentlyClosed
-        self.isTemporarilyClosed = isTemporarilyClosed
-        self.rawText = rawText
-        self.nextOpenDate = nextOpenDate
-    }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        regularHours = c.lenient([OpeningTime].self, .regularHours) ?? []
-        isOpen24_7 = c.lenient(Bool.self, .isOpen24_7) ?? false
-        isPermanentlyClosed = c.lenient(Bool.self, .isPermanentlyClosed) ?? false
-        isTemporarilyClosed = c.lenient(Bool.self, .isTemporarilyClosed) ?? false
-        holidayHours = c.lenient([String: [OpeningTime]].self, .holidayHours)
-        rawText = c.lenient(String.self, .rawText)
-        nextOpenDate = c.lenient(String.self, .nextOpenDate)
-    }
-}
-
 /// An amenity value: a string, a boolean or a number.
 nonisolated enum AmenityValue: Codable, Sendable, Equatable {
     case string(String), bool(Bool), number(Double)
@@ -173,11 +108,6 @@ nonisolated struct ContactInfo: Codable, Sendable, Equatable {
         websites = c.lenient(AttributedValue<[String]>.self, .websites)
         socials = c.lenient([String: AttributedValue<String>].self, .socials)
     }
-}
-
-nonisolated struct PlaceRatings: Codable, Sendable, Equatable {
-    var rating: AttributedValue<Double>
-    var reviewCount: AttributedValue<Double>?
 }
 
 nonisolated struct PlaceIcon: Codable, Sendable, Equatable {
@@ -290,3 +220,15 @@ nonisolated struct Place: Codable, Sendable, Equatable {
     }
 }
 
+
+nonisolated extension PlaceGeometry.Bounds {
+    /// The box around `points`; nil when there are none.
+    init?(_ points: [Coordinates]) {
+        guard let first = points.first else { return nil }
+        self.init(minLat: first.lat, minLng: first.lng, maxLat: first.lat, maxLng: first.lng)
+        for point in points.dropFirst() {
+            minLat = min(minLat, point.lat); minLng = min(minLng, point.lng)
+            maxLat = max(maxLat, point.lat); maxLng = max(maxLng, point.lng)
+        }
+    }
+}

@@ -15,6 +15,7 @@ class WatchCodecTest {
             WatchCommand.SetMuted(true),
             WatchCommand.RefreshContext,
             WatchCommand.WatchActive(false),
+            WatchCommand.AddRecent(WatchRecent("search", "coffee", query = "coffee")),
         )
         commands.forEach { command ->
             val message = WatchCodec.command("abc", command)

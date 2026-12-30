@@ -1,15 +1,24 @@
 import ParchmentKit
 import SwiftUI
 
-/// Signed out (31a): sign in from the phone, or with a code for a watch without one.
+/// Signed out (31a, 31j): from the phone when one is in reach, else by email or a code, with no other device needed.
 struct SignedOutView: View {
-    @State private var showsCode = {
+    @State private var link = PhoneLink.shared
+    @State private var page: Page? = {
         #if DEBUG
-        LaunchFixture.screen == "code"
+        switch LaunchFixture.screen {
+        case "code": .code
+        case "email": .email
+        default: nil
+        }
         #else
-        false
+        nil
         #endif
     }()
+
+    private enum Page: Hashable { case code, email }
+
+    private var phoneInReach: Bool { link.isReachable && link.hasPhoneApp }
 
     var body: some View {
         NavigationStack {
@@ -28,16 +37,23 @@ struct SignedOutView: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
-                    Button {
-                        Task { await WatchSessionStore.shared.signInOnPhone() }
-                    } label: {
-                        Label(t("watch.signIn.onPhone"), systemImage: "iphone")
-                            .frame(maxWidth: .infinity)
+                    if phoneInReach {
+                        Button {
+                            Task { await WatchSessionStore.shared.signInOnPhone() }
+                        } label: {
+                            Label(t("watch.signIn.onPhone"), systemImage: "iphone")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .handGestureShortcut(.primaryAction)
+                        emailButton.buttonStyle(.glass)
+                    } else {
+                        emailButton
+                            .buttonStyle(.glassProminent)
+                            .handGestureShortcut(.primaryAction)
                     }
-                    .buttonStyle(.glassProminent)
-                    .handGestureShortcut(.primaryAction)
                     Button {
-                        showsCode = true
+                        page = .code
                     } label: {
                         Text(t("watch.signIn.useCode"))
                             .frame(maxWidth: .infinity)
@@ -45,7 +61,21 @@ struct SignedOutView: View {
                     .buttonStyle(.glass)
                 }
             }
-            .navigationDestination(isPresented: $showsCode) { CodeSignInView() }
+            .navigationDestination(item: $page) { page in
+                switch page {
+                case .code: CodeSignInView()
+                case .email: EmailSignInView()
+                }
+            }
+        }
+    }
+
+    private var emailButton: some View {
+        Button {
+            page = .email
+        } label: {
+            Label(t("watch.signIn.useEmail"), systemImage: "envelope")
+                .frame(maxWidth: .infinity)
         }
     }
 }

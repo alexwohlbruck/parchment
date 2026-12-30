@@ -86,7 +86,7 @@ test.describe('User invitation', () => {
       test.skip(true, 'Friends tab list not visible (identity setup dialog may be blocking)')
       return
     }
-    await page.getByRole('tab', { name: /Invitations/i }).click({ timeout: 10000 })
+    await page.getByRole('tab', { name: /Invites/i }).click({ timeout: 10000 })
     await page.waitForTimeout(500)
     await expect(page).toHaveURL(/\/lookout/)
   })
@@ -102,7 +102,7 @@ test.describe('User invitation', () => {
     await gotoApp(page, '/friends')
     await page.waitForTimeout(1000)
 
-    const addButton = page.locator('button:has-text("Add"), button:has-text("Invite")').first()
+    const addButton = page.locator('button:not([role="tab"])').filter({ hasText: /Add|Invite/ }).first()
     const hasAdd = await addButton.isVisible().catch(() => false)
 
     if (!hasAdd) {

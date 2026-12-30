@@ -12,6 +12,8 @@ enum DepartureLiveActivity {
     struct Stop: Equatable {
         var name: String
         var path: String
+        /// Where the stop is, which picks the pyramid its lines are curated in.
+        var at: Coordinates?
     }
 
     #if targetEnvironment(macCatalyst)
@@ -26,8 +28,9 @@ enum DepartureLiveActivity {
     static func start(_ run: TransitDeparture, route: TransitDeparture.Route, headsign: String, at stop: Stop, now: Date = .now) {
         guard isAvailable, let departure = TransitDepartures.departureDate(run, now: now) else { return }
         endAll()
-        let line = ActivityLine(name: route.shortName?.nilIfEmpty ?? route.longName ?? "", color: route.color, textColor: route.textColor,
-                                mode: route.type.map(String.init))
+        let curated = PortolanStore.shared.bullet(routeId: route.id, at: stop.at, routeType: RouteType.Value(gtfs: route.type),
+                                                  names: [route.shortName, route.longName])
+        let line = ActivityLine(route, curated: curated)
         let attributes = DepartureActivityAttributes(stop: stop.name, line: line, headsign: headsign, path: stop.path)
         let state = DepartureActivityAttributes.ContentState(departure: departure, realtime: run.realTime == true,
                                                              delayMinutes: run.delay.map { Int(($0 / 60).rounded()) })

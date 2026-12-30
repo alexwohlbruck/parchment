@@ -16,6 +16,7 @@ object AdminAccess {
         is Route.UserDetail -> PermissionRule(all = listOf(PermissionId.USERS_READ))
         Route.Roles, is Route.RoleDetail -> PermissionRule(all = listOf(PermissionId.ROLES_READ))
         Route.Permissions, is Route.PermissionDetail -> PermissionRule(all = listOf(PermissionId.PERMISSIONS_READ))
+        Route.Reports -> PermissionRule(all = listOf(PermissionId.MODERATION_MANAGE))
         else -> null
     }
 

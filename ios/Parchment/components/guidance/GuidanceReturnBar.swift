@@ -3,13 +3,14 @@ import SwiftUI
 
 /// While guidance runs behind another screen (`GuidanceReturnBar.vue`): a glass capsule with the next turn, its
 /// distance and road, or the status headline; tapping goes back to guidance. After the app was cut short mid-leg it
-/// offers to continue instead, swiped away to discard.
+/// offers to continue instead, swiped away to discard. While the watch guides (31k), it says so, with *Continue here*.
 struct GuidanceReturnBar: View {
     @Environment(WindowScope.self) private var scope
     private let store = GuidanceStore.shared
     @Environment(Router.self) private var router
     private let app = AppStore.shared
     @State private var resumable = GuidanceSnapshot.resumable()
+    private let watch = WatchOwnershipStore.shared
 
     var body: some View {
         Group {
@@ -17,6 +18,8 @@ struct GuidanceReturnBar: View {
                 Button(action: returnToGuidance) { capsule(active) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("guidance.resume"))
+            } else if watch.showsBanner {
+                watchGuiding
             } else if let resumable {
                 Button { resume(resumable) } label: {
                     capsule(HStack(spacing: 12) {
@@ -49,8 +52,8 @@ struct GuidanceReturnBar: View {
                         Text(verbatim: detail).font(.subheadline).lineLimit(1).opacity(0.9)
                     }
                 }
-            } else if let next = store.summary?.next, store.status == .navigating, !store.isOffRoute {
-                ManeuverIconView(kind: next.instruction.kind, exit: next.instruction.exitNumber, size: 30)
+            } else if let next = store.summary?.next, let route = store.followed, store.status == .navigating, !store.isOffRoute {
+                ManeuverIconView(step: next, on: route, size: 30)
                 VStack(alignment: .leading, spacing: 0) {
                     if let meters = store.summary?.distanceToNext {
                         Text(verbatim: GuidanceText.distance(GuidanceDisplay.bannerDistance(meters, metric: app.unitSystem == .metric)))
@@ -65,6 +68,36 @@ struct GuidanceReturnBar: View {
                     .font(.headline)
             }
         }
+    }
+
+    /// *Guiding on your watch* on glass, as Maps shows a trip on another device: *Continue here* is the one action, and the
+    /// close button or a swipe up puts it away for this trip. Ending the trip is in its menu.
+    private var watchGuiding: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "applewatch")
+                .font(.title2)
+                .foregroundStyle(.tint)
+                .frame(width: 32)
+            Text(verbatim: t("watch.guidance.onWatch"))
+                .font(.headline)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+            Button(t("watch.guidance.continueOnPhone"), action: watch.continueHere)
+                .actionButton(.primary)
+                .fixedSize()
+            CloseButton { withAnimation(.smooth) { watch.dismissBanner() } }
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .contextMenu {
+            Button(t("guidance.exitShort"), systemImage: "xmark", role: .destructive, action: watch.end)
+        }
+        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+            if value.translation.height < -30 { withAnimation(.smooth) { watch.dismissBanner() } }
+        })
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     private func capsule(_ content: some View) -> some View {

@@ -7,7 +7,7 @@ import app.parchment.types.Address
 /** The first line: the street, or the provider's formatted address when there's no street. */
 fun getAddressDisplay(address: Address?): String {
     if (address == null) return ""
-    if (address.formatted != null && address.street1.isNullOrEmpty()) return address.formatted
+    address.formatted?.let { if (address.street1.isNullOrEmpty()) return it }
     return address.street1.orEmpty()
 }
 

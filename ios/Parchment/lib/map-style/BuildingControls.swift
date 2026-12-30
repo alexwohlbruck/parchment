@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `controls.json`'s `buildings3d`: the extrusion paint that raises the buildings, and the paint that flattens them.
 nonisolated struct BuildingControls: Decodable, Equatable, Sendable {

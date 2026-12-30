@@ -82,13 +82,13 @@ final class PreferencesStore {
     }
 
     /// Each section as this device would send it: the account's copy with the fields this app owns replaced, so
-    /// fields only the web has (`theme.radius`, `general.floorNumbering`) are carried through.
+    /// fields only the web has (`theme.radius`) are carried through.
     private func sources() -> [String: () -> JSONValue?] {
         [
             Path.unitSystem: { [app] in .string(app.unitSystem.rawValue) },
             Path.theme: { [weak self] in self?.owned(Path.theme, self?.themeFields ?? [:]) },
             Path.map: { [weak self] in self?.owned(Path.map, self?.mapFields ?? [:]) },
-            Path.general: { [weak self] in self?.owned(Path.general, ["homeSheetStart": .string(self?.app.homeSheetStart.rawValue ?? "")]) },
+            Path.general: { [weak self] in self?.owned(Path.general, self?.generalFields ?? [:]) },
             Path.layerAppearances: { [appearances] in .object(appearances.chosen.mapValues(JSONValue.string)) },
             Path.security: { [identity] in identity.securitySection },
         ]
@@ -100,6 +100,10 @@ final class PreferencesStore {
 
     private var themeFields: [String: JSONValue] {
         ["accentColor": .string(theme.accentColor.rawValue), "colorScheme": .string(theme.colorScheme.rawValue)]
+    }
+
+    private var generalFields: [String: JSONValue] {
+        ["homeSheetStart": .string(app.homeSheetStart.rawValue), "floorNumbering": .string(app.floorNumbering.rawValue)]
     }
 
     private var mapFields: [String: JSONValue] {
@@ -146,6 +150,7 @@ final class PreferencesStore {
 
     private func adoptGeneral(_ fields: [String: JSONValue]) {
         if let value = fields["homeSheetStart"]?.stringValue.flatMap(HomeSheetStart.init) { app.homeSheetStart = value }
+        if let value = fields["floorNumbering"]?.stringValue.flatMap(FloorNumbering.init) { app.floorNumbering = value }
     }
 
     // MARK: - Wire format
@@ -181,6 +186,7 @@ final class PreferencesStore {
         ]
         static let general: [String: SettingValidators.Validator] = [
             "homeSheetStart": SettingValidators.oneOf(HomeSheetStart.allCases.map(\.rawValue)),
+            "floorNumbering": SettingValidators.oneOf(FloorNumbering.allCases.map(\.rawValue)),
         ]
 
         /// Only the projections MapLibre draws (`ENGINE_PROJECTIONS[maplibre]`), so another engine's is dropped.

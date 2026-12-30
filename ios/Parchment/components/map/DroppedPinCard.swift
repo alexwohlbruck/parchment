@@ -60,15 +60,9 @@ struct DroppedPinCard: View {
                     .accessibilityFocused($titleFocused)
             }
             Spacer(minLength: 0)
-            Button(role: .close) { store.close() } label: {
-                Image(systemName: "xmark").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-            .frame(width: SheetCloseButton.size, height: SheetCloseButton.size)
+            CloseButton { store.close() }
         }
-        .frame(minHeight: SheetCloseButton.size)
+        .frame(minHeight: CloseButton.size)
     }
 
     @ViewBuilder
@@ -111,9 +105,9 @@ struct DroppedPinCard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 50)
         if prominent {
-            Button(action: run) { content }.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 14))
+            Button(action: run) { content }.actionButton(.primary).buttonBorderShape(.roundedRectangle(radius: 14))
         } else {
-            Button(action: run) { content }.buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 14))
+            Button(action: run) { content }.actionButton().buttonBorderShape(.roundedRectangle(radius: 14))
         }
     }
 
@@ -133,7 +127,7 @@ struct DroppedPinCard: View {
         }
         .tint(.primary)
         .menuOrder(.fixed)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
+        .insetCard(cornerRadius: 26)
     }
 
     @ViewBuilder

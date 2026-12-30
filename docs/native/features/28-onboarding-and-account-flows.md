@@ -35,7 +35,7 @@ In this order; a step in brackets is conditional (`OnboardingDialog.vue` `steps`
 | `recovery-key` | Save your recovery words | the server has no keys for the account (`GET users/me/identity` has no `signingKey`; the identity store's *needs setup*) |
 | `passkey` | Sign in with a passkey | with `recovery-key`, and only on a server the app can make passkeys for (01's linked domains) |
 | `openstreetmap` | Make the map better, together | always |
-| `integrations` | Connect your apps | never in the apps yet (see *Deferred*) |
+| `integrations` | Connect your apps | a subscriber (`auth/sessions/current/permissions` → `subscription.hasSubscription`) on a server with `GET subscriptions/config` → `billingEnabled` |
 
 - **Resuming.** The current step's id is saved (`onboarding-step`, per server and user on the apps) each time it changes and cleared on finish. Launching again resumes at that step if it's still in the list, else at Welcome. When the list changes under the user (keys found missing after the identity loads), the current step keeps its place by id.
 - **Navigation.** Back on every step but the first. The primary action is **Get started** (`onboarding.welcome.start`) on Welcome, **Finish** (`onboarding.finish`) on the last step, else **Continue** (`general.continue`). On the passkey step it reads **Skip for now** (`settings.identity.recoveryKey.passkeyOffer.skipForNow`) and is quiet; on the OpenStreetMap step it reads **Skip for now** (`onboarding.openstreetmap.skip`) and is quiet until the account connects, then **Finish**.
@@ -59,6 +59,7 @@ Each step has a header: an icon, the title and a one-line description.
 4. **Save your recovery words** (`onboarding.recoveryKey.title`, `.description`): 13's setup words content (the 24 words, copy, the optional check) with its header replaced. Starting the step generates the pending words (`startSetup`); Continue is held until the words exist, and while the check is open until it passes. **Continue** runs `completeSetup` (registers the keys, `PUT users/me/keys`); a failure shows 13's error and stays.
 5. **Sign in with a passkey** (`onboarding.passkey.title`, `.description`): 13's passkey offer (`PasskeyOfferContent`, intro and skip hidden): **Use this passkey** for an existing passkey without a slot, else **Add passkey**, each turning on passkey recovery. Done advances. The footer's quiet **Skip for now** moves on without one.
 6. **Make the map better, together** (`onboarding.openstreetmap.*`): two benefits with icons, `notesTitle` (map pin) and `editsTitle` (pencil), then either **Sign in with OpenStreetMap** (`connect`) or, once connected, `connected` with the OSM display name. Connecting advances to the next step (or finishes).
+7. **Connect your apps** (`onboarding.integrations.title`, `.description`): 11c's integration list for the user's scope, the free ones (Nominatim, Overpass, Wikidata, Wikipedia, Wikimedia) set up first with every capability on and listed at the top, each row opening its editor. Setting up is non-critical: a failure leaves the integration for the user. iOS shows the catalog itself under the onboarding header; Android shows its rows in the onboarding page.
 
 ### Finishing
 
@@ -79,7 +80,6 @@ As 26's *Account* section, built here as one small shared service so 26 can use 
 
 | Web piece | Why | Apps instead |
 |---|---|---|
-| `integrations` step (`IntegrationsSetupStep.vue`: integration tiles, free ones auto-configured) | Shown only to subscribers on a billing server, and the tiles are 11c's Integrations page, not built yet | Not shown |
 | Paper-map unfold (`OnboardingCompletion.vue`) | A WebGL fold of a DOM snapshot | The cover dismisses to the live map |
 
 ### Acceptance

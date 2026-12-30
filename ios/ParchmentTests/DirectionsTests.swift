@@ -411,6 +411,12 @@ struct ModeEstimatesTests {
         #expect(ModeEstimates.travelTime(for: "biking", planned: nil, estimated: nil, loading: false) == .unknown)
     }
 
+    @Test func allModesShowsTheQuickestOnceEveryModeHasATime() {
+        let all: TravelTimes = ["walking": 3060, "biking": 1080, "driving": 420, "transit": 840]
+        #expect(ModeEstimates.travelTime(for: "multi", planned: nil, estimated: all, loading: true) == .ready(420))
+        #expect(ModeEstimates.travelTime(for: "multi", planned: ["multi": 600], estimated: all, loading: false) == .ready(600))
+    }
+
     @Test func estimatesSkipTheModeBeingPlannedAndAnyModeAlreadyKnown() {
         #expect(ModeEstimates.modesToEstimate(planning: "transit", planned: ["multi": 800], estimated: ["walking": nil]) == ["biking", "driving"])
         #expect(ModeEstimates.modesToEstimate(planning: "multi", planned: nil, estimated: nil) == ["walking", "biking", "driving", "transit"])

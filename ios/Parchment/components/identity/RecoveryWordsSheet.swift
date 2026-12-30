@@ -29,7 +29,7 @@ struct RecoveryWordsSheet: View {
     @State private var pairing = false
     @State private var wasReset = false
 
-    private enum Step: Hashable { case passkeyOffer, words, resetVerify }
+    private enum Step: Hashable { case passkeyOffer, words, resetVerify, complete }
 
     private let identity = IdentityStore.shared
 
@@ -46,12 +46,11 @@ struct RecoveryWordsSheet: View {
                         wasReset = true
                         path = []
                     }
+                    case .complete: CompleteStep(restored: mode == .restore && !wasReset)
                     }
                 }
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("general.cancel", systemImage: "xmark") { dismiss() }
-                    }
+                    CancelItem { dismiss() }
                 }
         }
         .sheetDetents([.large])
@@ -77,9 +76,15 @@ struct RecoveryWordsSheet: View {
         }
     }
 
+    /// Holds the completion a moment, as `useDialogCompletion`, then closes.
     private func finish() {
+        guard !finished else { return }
         finished = true
-        dismiss()
+        path.append(.complete)
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            dismiss()
+        }
     }
 }
 
@@ -94,15 +99,7 @@ struct StepLayout<Content: View, Actions: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
         }
-        .safeAreaInset(edge: .bottom) {
-            if Actions.self != EmptyView.self {
-                VStack(spacing: 8) { actions }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(.bar)
-            }
-        }
+        .bottomActions(isPresented: Actions.self != EmptyView.self) { actions }
     }
 }
 
@@ -131,7 +128,7 @@ struct PrimaryButton: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .actionButton(.primary)
         .controlSize(.large)
     }
 }
@@ -394,101 +391,54 @@ private struct ViewWordsStep: View {
     }
 }
 
-// MARK: reset
+// MARK: complete
 
-/// `ResetVerifyStep.vue`: a passkey when the server can check one, else an 8-digit emailed code, then the erase.
-private struct ResetVerifyStep: View {
-    let erased: () -> Void
+private struct CompleteStep: View {
+    let restored: Bool
 
-    @State private var stepUp: IdentityResetService.StepUp?
-    @State private var code = ""
-    @State private var busy = false
-    @State private var error: String?
-
-    private let reset = IdentityResetStore.shared
     private let identity = IdentityStore.shared
 
     var body: some View {
-        StepLayout {
-            switch stepUp {
-            case .passkey:
-                StepTitle(title: "settings.identity.recoveryKey.reset.verifyTitle", description: "settings.identity.recoveryKey.reset.verifyPasskeyDescription")
-            case .email:
-                StepTitle(title: "settings.identity.recoveryKey.reset.verifyTitle", description: "settings.identity.recoveryKey.reset.verifyEmailDescription")
-                TextField(String(repeating: "0", count: 8), text: $code)
-                    .font(.title2.monospacedDigit())
-                    .keyboardType(.numberPad)
-                    .textContentType(.oneTimeCode)
-                    .padding(12)
-                    .insetCard()
-                    .onChange(of: code) { _, value in code = String(value.filter(\.isNumber).prefix(8)) }
-            case nil:
-                StepTitle(title: "settings.identity.recoveryKey.reset.verifyTitle", description: "")
-                ProgressView()
+        ContentUnavailableView {
+            Label {
+                Text(restored ? "settings.identity.recoveryKey.import.completeTitle" : "settings.identity.recoveryKey.complete.title")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
-            if let error {
-                Text(error).font(.footnote).foregroundStyle(.red)
-            }
-        } actions: {
-            switch stepUp {
-            case .passkey(let options):
-                PrimaryButton(title: "settings.identity.recoveryKey.reset.usePasskey", busy: busy) { usePasskey(options) }
-                    .tint(.red)
-                    .disabled(busy)
-                Button("settings.identity.recoveryKey.reset.emailInstead") { Task { await start(email: true) } }
-                    .buttonStyle(.borderless)
-                    .disabled(busy)
-            case .email:
-                PrimaryButton(title: "settings.identity.recoveryKey.reset.eraseAction", busy: busy) { erase(code: code) }
-                    .tint(.red)
-                    .disabled(busy || code.count != 8)
-            case nil:
-                EmptyView()
+        } description: {
+            VStack(spacing: 8) {
+                Text(restored ? "settings.identity.recoveryKey.import.completeMessage" : "settings.identity.recoveryKey.complete.message")
+                if let handle = identity.handle {
+                    Text(verbatim: t("settings.identity.recoveryKey.complete.federationId", ["handle": handle]))
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                }
             }
         }
-        .task { await start() }
+        .navigationBarBackButtonHidden()
     }
+}
 
-    private func start(email: Bool = false) async {
-        busy = true
-        defer { busy = false }
-        do {
-            stepUp = try await reset.stepUp(email: email)
-            code = ""
-        } catch {
-            self.error = String(localized: "settings.identity.recoveryKey.reset.failedFallback")
-        }
-    }
+// MARK: reset
 
-    private func usePasskey(_ options: WebAuthn.RequestOptions) {
-        busy = true
-        error = nil
-        Task {
-            defer { busy = false }
-            do {
-                let assertion = try await identity.assertPasskey(options)
-                try await reset.erase(passkey: assertion)
-                erased()
-            } catch PasskeyError.cancelled {
-                await start()
-            } catch {
-                self.error = (error as? IdentityResetStore.Failure)?.errorDescription ?? String(localized: "settings.identity.recoveryKey.reset.verifyFailed")
-                await start()
-            }
-        }
-    }
+/// `ResetVerifyStep.vue`: the step-up, then the erase.
+private struct ResetVerifyStep: View {
+    let erased: () -> Void
 
-    private func erase(code: String) {
-        busy = true
-        error = nil
-        Task {
-            defer { busy = false }
-            do {
-                try await reset.erase(code: code)
-                erased()
-            } catch {
-                self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "settings.identity.recoveryKey.reset.failedFallback")
-            }
-        }
+    private let reset = IdentityResetStore.shared
+
+    var body: some View {
+        StepUpVerifyStep(
+            copy: .init(title: "settings.identity.recoveryKey.reset.verifyTitle",
+                        passkeyDescription: "settings.identity.recoveryKey.reset.verifyPasskeyDescription",
+                        emailDescription: "settings.identity.recoveryKey.reset.verifyEmailDescription",
+                        usePasskey: "settings.identity.recoveryKey.reset.usePasskey",
+                        emailInstead: "settings.identity.recoveryKey.reset.emailInstead",
+                        action: "settings.identity.recoveryKey.reset.eraseAction",
+                        failed: String(localized: "settings.identity.recoveryKey.reset.failedFallback"),
+                        verifyFailed: String(localized: "settings.identity.recoveryKey.reset.verifyFailed")),
+            begin: { try await reset.stepUp(email: $0) },
+            submit: { try await reset.erase(code: $0, passkey: $1) },
+            done: erased)
     }
 }

@@ -1,6 +1,3 @@
-// The Ressel module kept on the device, for accounts that saved an area with it. Its real
-// address holds a pass that runs out, so it is kept under one that names only the build.
-
 /** Cache Storage bucket holding the module and its models. Shared with the service worker. */
 export const RESSEL_CACHE = 'ressel-module'
 
@@ -19,4 +16,20 @@ export function keptKey(url: string): string {
   const { origin, pathname } = new URL(url)
   const [, build, file] = pathname.match(MODULE_FILE) ?? []
   return origin + (build ? keptPath(build, file) : pathname)
+}
+
+// /kept/ addresses belong to Cache Storage. A reachable server would return a 404 or the app shell.
+export async function serveModuleFile(request: Request): Promise<Response> {
+  const key = keptKey(request.url)
+  const saved = () => caches.match(key, { cacheName: RESSEL_CACHE })
+  if (new URL(request.url).pathname.startsWith(`/engines/ressel/${KEPT}/`)) {
+    return (await saved()) ?? Response.error()
+  }
+  try {
+    return await fetch(request)
+  } catch (error) {
+    const kept = await saved()
+    if (kept) return kept
+    throw error
+  }
 }

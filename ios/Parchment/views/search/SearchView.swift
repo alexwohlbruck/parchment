@@ -28,19 +28,22 @@ struct SearchView: View {
 
     var body: some View {
         List {
-            if isCurrent, store.hasFinished || store.hasResults {
-                Section { SearchFilterBar(isCategory: isCategory) }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 0))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+            Group {
+                if isCurrent, store.hasFinished || store.hasResults {
+                    Section { SearchFilterBar(isCategory: isCategory) }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+                rows
             }
-            rows
+            .bareRows()
         }
-        .listStyle(.plain)
+        .sectionedList()
         .animation(.smooth, value: places.map(\.id))
         .scrollContentBackground(.hidden)
         .overlay { emptyState }
-        .navigationTitle(title)
+        .pageBar(title: Text(verbatim: title))
         .navigationSubtitle(subtitle)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentSize.height - geometry.containerSize.height - geometry.contentOffset.y < Self.loadMargin
@@ -55,7 +58,7 @@ struct SearchView: View {
             let count = store.filteredResults.count
             AccessibilityAnnouncer.announce(count == 0 ? String(localized: "place.list.empty") : t("search.results.count", ["n": count], count: count))
         }
-        .task { await service.open(route) }
+        .task(id: route) { await service.open(route) }
         .task(id: palette.palette.isEmpty) { await palette.refreshIfStale() }
         .onDisappear { service.disappeared(route) }
     }
@@ -129,7 +132,7 @@ struct SearchView: View {
                 } description: {
                     Text(verbatim: error)
                 } actions: {
-                    Button("offline.retry") { service.retry() }.buttonStyle(.bordered)
+                    Button("offline.retry") { service.retry() }.actionButton()
                 }
             } else if store.hasFinished, let findOnWeb {
                 VStack(spacing: 16) {

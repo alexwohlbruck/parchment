@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useLayerAppearanceStore } from '@/stores/layers/layer-appearance.store'
-import { setMapTime } from '@/services/map/map-time.service'
+import { mapHasTime, setMapTime } from '@/services/map/map-time.service'
 import { dateAtDaySlot, minutesOfDay, weekdayIndex } from '@/lib/map-time/map-time'
 import { activeTemporalLayerIds } from '@/lib/map-time/temporal-layers'
 
@@ -35,6 +35,8 @@ export const useMapTimeStore = defineStore('map-time', () => {
     mode.value === 'live' ? now.value : dateAtDaySlot(fixedDay.value, fixedMinutes.value, now.value),
   )
   const isLive = computed(() => mode.value === 'live')
+  /** Whether the control shows: a time chosen for the map itself stays in sight until it is live again. */
+  const shown = computed(() => active.value || (mapHasTime.value && !isLive.value))
   const displayDay = computed(() => weekdayIndex(time.value))
   const displayMinutes = computed(() => minutesOfDay(time.value))
 
@@ -72,6 +74,7 @@ export const useMapTimeStore = defineStore('map-time', () => {
   return {
     activeLayerIds,
     active,
+    shown,
     time,
     isLive,
     displayDay,

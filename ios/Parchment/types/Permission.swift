@@ -25,6 +25,8 @@ enum PermissionId: String, Codable, Sendable {
     case placesListingsWrite = "places:listings:write"
     case premiumAsk = "premium:ask"
     case accessTokensUnlimited = "access-tokens:unlimited"
+    case moderationManage = "moderation:manage"
+    case mapResselEngine = "map:ressel_engine"
 }
 
 /// `GET auth/sessions/current/permissions`. Ids the app doesn't know are kept as strings.

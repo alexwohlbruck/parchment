@@ -6,45 +6,37 @@ import SwiftUI
 struct CanvasRow: View {
     let canvas: SavedCanvas
     let actions: CanvasActions
+    var open: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 12) {
-            ItemIcon(look: CanvasEnvelope.icon(canvas), size: .md)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(verbatim: CanvasEnvelope.title(canvas))
-                        .font(.body.weight(.medium))
-                        .lineLimit(1)
-                    if canvas.isPrivate && !canvas.undecryptable {
-                        Image(systemName: "lock.fill")
-                            .scaledFont(12, relativeTo: .caption)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
+        OpenableRow(open: open) {
+            HStack(spacing: 12) {
+                ItemIcon(look: CanvasEnvelope.icon(canvas), size: .md)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text(verbatim: CanvasEnvelope.title(canvas))
+                            .font(.body.weight(.medium))
+                            .lineLimit(1)
+                        if canvas.isPrivate && !canvas.undecryptable {
+                            Image(systemName: "lock.fill")
+                                .scaledFont(12, relativeTo: .caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
+                        }
                     }
+                    Text(verbatim: subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                Text(verbatim: subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
-            Spacer(minLength: 0)
+        } trailing: {
             Toggle("canvases.showOnMap", isOn: Binding(get: { CanvasesStore.shared.activeIds.contains(canvas.id) },
                                                         set: { CanvasesStore.shared.setActive(canvas.id, $0) }))
                 .labelsHidden()
                 .disabled(canvas.undecryptable)
-            Menu {
-                CanvasMenuItems(canvas: canvas, actions: actions)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 32, height: 32)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("general.more"))
+            MoreMenu { CanvasMenuItems(canvas: canvas, actions: actions) }
         }
-        .frame(minHeight: 44)
-        .contentShape(.rect)
         .contextMenu { CanvasMenuItems(canvas: canvas, actions: actions) }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("general.delete", systemImage: "trash", role: .destructive) { actions.confirmDelete(canvas) }

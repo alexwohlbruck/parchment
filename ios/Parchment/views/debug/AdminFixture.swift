@@ -225,6 +225,15 @@ actor AdminFixture: AdminService, IntegrationsService, AccessTokenService {
         return config.values.contains("fail") ? IntegrationTestResult(success: false, message: nil) : IntegrationTestResult(success: true)
     }
 
+    func openRouterModels() async throws -> [LanguageModelOption] {
+        [
+            LanguageModelOption(id: "meta/muse-ember-1.1", name: "Muse Ember 1.1", provider: "Meta", inputPrice: 0.07, outputPrice: 0.35),
+            LanguageModelOption(id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", provider: "Anthropic", inputPrice: 1, outputPrice: 5),
+            LanguageModelOption(id: "google/gemini-4-flash", name: "Gemini 4 Flash", provider: "Google", inputPrice: 0.3, outputPrice: 2.5),
+            LanguageModelOption(id: "openrouter/auto", name: "Auto Router", inputPrice: 0, outputPrice: 0),
+        ]
+    }
+
     // MARK: AccessTokenService
 
     func list() async throws -> [AccessTokenSummary] { tokens }

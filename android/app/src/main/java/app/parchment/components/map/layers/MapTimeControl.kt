@@ -1,5 +1,6 @@
 package app.parchment.components.map.layers
 
+import app.parchment.components.ui.groupedContainer
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,7 +60,7 @@ fun MapTimeControl(store: MapTimeStore) {
     val day = weekdayIndex(time)
     val minutes = minutesOfDay(time)
 
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.groupedContainer) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

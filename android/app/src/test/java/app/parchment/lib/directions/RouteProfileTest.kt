@@ -1,5 +1,6 @@
 package app.parchment.lib.directions
 
+import app.parchment.lib.i18n.webTranslate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

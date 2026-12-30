@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { DiskCache } from './disk-cache.ts'
 import type { EncodedTile, RenderJob } from './messages.ts'
+import type { Priority } from './pool.ts'
 import { FORMATS, SCALES, isTile, metatileOf, tileKey, type Format, type Tile } from './tile-math.ts'
 
 export interface TileRequest extends Tile {
@@ -24,7 +25,7 @@ export function parseTilePath(path: string): TileRequest | null {
 
 export const etagOf = (data: Uint8Array) => `"${createHash('sha1').update(data).digest('hex').slice(0, 20)}"`
 
-type Render = (job: RenderJob) => Promise<EncodedTile[]>
+type Render = (job: RenderJob, priority?: Priority) => Promise<EncodedTile[]>
 
 /** Answers a tile from the disk cache or renders its metatile once, however many requests are waiting on it. */
 export class TileStore {
@@ -37,7 +38,7 @@ export class TileStore {
     this.renderJob = render
   }
 
-  async get(req: TileRequest): Promise<{ data: Buffer; hit: boolean }> {
+  async get(req: TileRequest, priority: Priority = 'interactive'): Promise<{ data: Buffer; hit: boolean }> {
     const key = tileKey(req.version, req.variant, req.scale, req, req.format)
     const cached = await this.cache.get(key)
     if (cached) return { data: cached, hit: true }
@@ -46,7 +47,7 @@ export class TileStore {
     const metaKey = `${req.version}/${req.variant}/${req.scale}/${req.format}/${meta.z}/${meta.x0}/${meta.y0}`
     let pending = this.inflight.get(metaKey)
     if (!pending) {
-      pending = this.renderJob({ variant: req.variant, meta, scale: req.scale, format: req.format })
+      pending = this.renderJob({ variant: req.variant, meta, scale: req.scale, format: req.format }, priority)
         .then(async (tiles) => {
           await Promise.all(tiles.map((t) => this.cache.put(tileKey(req.version, req.variant, req.scale, { z: meta.z, x: t.x, y: t.y }, req.format), t.data)))
           return tiles

@@ -18,6 +18,11 @@ nonisolated struct SessionSummary: Decodable, Equatable, Identifiable, Sendable 
     let current: Bool
     let createdAt: String
     let userAgent: String?
+    /// `watchos` or `wearos` for a paired watch's session.
+    var platform: String?
+    var model: String?
+    /// `watch-read` while a watch holds the user's read keys (31m).
+    var keyScope: String?
 
     var created: Date? {
         ISODate.parse(createdAt)

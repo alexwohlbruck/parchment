@@ -1,5 +1,9 @@
 package app.parchment.components.library.canvas
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PageScaffold
+import app.parchment.components.ui.PageTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,18 +22,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -41,7 +41,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.library.DataItemIcon
-import app.parchment.components.library.collections.FormRow
 import app.parchment.components.library.collections.IconChoice
 import app.parchment.components.library.collections.IconPicker
 import app.parchment.components.library.collections.PrivacyTile
@@ -49,7 +48,6 @@ import app.parchment.components.library.privacy.PrivacyConfirm
 import app.parchment.components.library.privacy.PrivacySection
 import app.parchment.components.library.privacy.PrivacySubject
 import app.parchment.components.ui.ItemIconSize
-import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
 import app.parchment.services.library.CanvasDraft
 import app.parchment.stores.identity.IdentityStatus
@@ -94,10 +92,10 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
     }
 
     Dialog(onDismissRequest = { if (picking) picking = false else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Scaffold(
+        PageScaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
-                TopAppBar(
+                PageTopAppBar(
                     title = { Text(t(if (picking) "general.icon" else if (editing == null) "canvases.dialog.newTitle" else "canvases.dialog.editTitle")) },
                     navigationIcon = {
                         IconButton(onClick = { if (picking) picking = false else onDismiss() }) {
@@ -112,7 +110,7 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
         ) { padding ->
             if (picking) {
                 IconPicker(icon, { icon = it }, Modifier.padding(padding))
-                return@Scaffold
+                return@PageScaffold
             }
             Column(
                 Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),

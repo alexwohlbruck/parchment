@@ -52,6 +52,7 @@ enum class AppRoute(val id: String) {
     CONNECTIONS("connections"),
     INTEGRATIONS("integrations"),
     SYSTEM_INTEGRATIONS("system-integrations"),
+    REPORTS("reports"),
     DEVELOPER("developer"),
     NOTE("note"),
     NOTE_CREATE("note-create"),

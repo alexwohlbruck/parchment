@@ -19,8 +19,7 @@ This feature clones:
 | Web piece | Why later | Apps show instead |
 |---|---|---|
 | Guided opening hours editor (`OpeningHoursField.vue`, `opening-hours-editor.ts`) | Its own day grid with time pickers; worth a pass of its own | The raw text field with `quickEdit.hours.rawPlaceholder`, which is also the web's fallback for advanced syntax |
-| Address search and "Use pin's address" (`AddressField.vue`, `address-tags.ts`) | Needs the geocoder's address parts | The four `addr:` fields (`quickEdit.address.housenumber`, `.street`, `.city`, `.postcode`) as plain fields |
-| Brand suggestions under Name (`BrandSuggestions.vue`) and tag upgrades (`TagUpgradeCard.vue`, `useTagUpgrades.ts`) | Two more server round trips per keystroke and a card each | Chains are still offered in the type picker (`quickEdit.brand.chainsHeading`) |
+| Brand suggestions under Name (`BrandSuggestions.vue`) | One more server round trip per keystroke | Chains are still offered in the type picker (`quickEdit.brand.chainsHeading`), and the upgrade card offers a chain the name matches |
 | Tag key and value suggestions (`TagSuggestInput.vue`, taginfo) | Autocomplete UI | Plain fields |
 | Wiki links next to fields and tags (`WikiLink.vue`) | Low value on a phone | Nothing |
 | Duplicate markers on the map (`useDuplicateMarkers.ts`) | Map overlay | The list, with distances |
@@ -221,3 +220,19 @@ Built on both apps from this spec, merged with `feature/native-apps`, and checke
 - **Conflicts** reload the element with a second `GET` instead of reading the 409 body's `live`; the user sees the same thing.
 - **Toasts** are the apps' banner (iOS) and snackbar (Android), with View as their action.
 - Deferred pieces are listed under *Scope*.
+
+## Address search and tag upgrades (2026-12-16)
+
+Both apps now build the address field and the upgrade card, which were deferred.
+
+- **Address** (`AddressField.vue`, `lib/quick-edit/address-tags.ts`; iOS `components/quick-edit/AddressField.swift`, `lib/quick-edit/AddressTags.swift`; Android `components/quickedit/AddressField.kt`, `lib/quickedit/AddressTags.kt`):
+  - A search field: the address summary as its placeholder, else `quickEdit.address.searchPlaceholder`. From 3 characters, after 300 ms, it calls `GET /geocoding/forward?query&lat&lng&limit=5` near the pin and keeps results with a street or a formatted line.
+  - Picking a result writes `addressToTags` (house number and street split from `street1`, city, state, postcode, upper-cased country).
+  - `quickEdit.address.usePin` does the same with `GET /geocoding/reverse` at the pin. `quickEdit.address.editManually` shows the four fields, which also show whenever the feature has an address.
+- **Upgrades** (`TagUpgradeCard.vue`, `useTagUpgrades.ts`; iOS `components/quick-edit/TagUpgradeCard.swift` with `TagUpgradeCheck`, `lib/quick-edit/TagUpgrades.swift`; Android `components/quickedit/TagUpgradeCard.kt`, `lib/quickedit/TagUpgrades.kt`):
+  - 400 ms after the tags change, the form calls `POST /osm/tags/upgrades { tags }` → `{ changes, brand }`. The server does the matching (deprecated tags, implied preset tags, Name Suggestion Index chains), so the apps hold no tag data.
+  - The card sits at the top of the form and shows the changes as `TagDiff` rows. Its copy is `quickEdit.upgrade.title`/`hint`, or `brandTitle`/`brandHint` with the chain's logo.
+  - **Apply** writes every change and shows the chain's logo in the header. **Not {brand}** appends the chain's `wikidata` to `not:brand:wikidata`. **Ignore** hides that exact set of changes until they differ.
+- **Tests:** `address-tags.test.ts` ported to iOS `AddressTagsTests` and Android `AddressTagsTest`, with `TagUpgradesTests`/`TagUpgradesTest` for the shown, ignore and decline rules and the response's decoding.
+- **Platform difference:** Apply is a secondary button on both apps (Android tonal, iOS borderless), because the form's one primary action is Submit.
+

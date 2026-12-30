@@ -42,7 +42,7 @@ fun geoTarget(uri: String): LinkTarget? {
     val body = uri.substring(4)
     val path = body.substringBefore('?').substringBefore(';')
     val query = body.substringAfter('?', "").split('&').firstNotNullOfOrNull { param ->
-        param.takeIf { it.startsWith("q=") }?.let { URLDecoder.decode(it.substring(2), Charsets.UTF_8) }
+        param.takeIf { it.startsWith("q=") }?.let { URLDecoder.decode(it.substring(2), Charsets.UTF_8.name()) }
     }
     if (query != null) {
         GEO_POINT.matchEntire(query)?.let { m ->

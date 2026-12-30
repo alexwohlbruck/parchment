@@ -35,7 +35,8 @@ fun DailyDistanceChart(stats: List<LocationHistoryDailyStats>, range: TimelineRa
     val first = TimelineRanges.localDay(range.start, zone)
     val last = TimelineRanges.localDay(range.end, zone)
     val longest = stats.maxOfOrNull { it.distance } ?: 0.0
-    val days = stats.mapNotNull { row -> TimelineRanges.date(row.date)?.let { it to row } }
+    val today = LocalDate.now(zone)
+    val days = stats.mapNotNull { row -> TimelineRanges.date(row.date)?.takeUnless { it.isAfter(today) }?.let { it to row } }
     val primary = MaterialTheme.colorScheme.primary
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {

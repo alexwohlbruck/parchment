@@ -1604,11 +1604,16 @@ describe('assembled styles', () => {
     const imagery = [{ id: 'photo', kind: 'raster' as const, source: { type: 'raster' as const, tiles: ['https://photo/{z}/{x}/{y}'] } }]
     const style = buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: true, imagery })
     const ids = style.layers.map(l => l.id)
-    expect(ids[0]).toBe('imagery:photo')
+    expect(ids.slice(0, 2)).toEqual(['Satellite ground', 'imagery:photo'])
     expect(style.layers.filter(l => l.type === 'line')).toEqual([])
     expect(style.layers.filter(l => l.type === 'symbol').length).toBeGreaterThan(5)
     expect(ids).not.toContain('Background')
     expect(style.sources[DETAIL_SOURCE]).toBeUndefined()
+  })
+
+  test.each([true, false])('missing imagery shows dark ground, whatever the theme (hybrid %s)', hybrid => {
+    const style = buildSatelliteStyle({ ...opts, theme: 'light', hybrid, imagery: [] })
+    expect(style.layers[0]).toMatchObject({ type: 'background', paint: { 'background-color': '#1c1d1b' } })
   })
 
   test('hybrid over a 3D mesh reads the bridge decks without drawing them', () => {

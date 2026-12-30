@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `route-legs.ts`: which leg of a routed path a point on the map belongs to, for inserting a via-point there.
 nonisolated enum RouteLegs {

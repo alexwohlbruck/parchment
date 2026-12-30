@@ -10,14 +10,6 @@ import kotlin.math.max
 private const val LOOK_WITHIN_METERS = 800.0
 private const val APPROACH_METERS = 20.0
 private const val RETRY_MS = 2_000L
-private const val SHOW_METERS = 500.0
-private const val SHOW_SECONDS = 30.0
-
-/** The next turn's lanes, once it's within max(500 m, 30 s at [speed]). */
-fun lanesAhead(plans: Map<Int, LanePlan>, next: NavStep?, distanceToNext: Double?, speed: Double): LanePlan? {
-    if (next == null || distanceToNext == null || distanceToNext > max(SHOW_METERS, speed * SHOW_SECONDS)) return null
-    return plans[next.index]
-}
 
 /** A route's lane plans: the planner's, plus those read from the arrows painted before each driving turn. */
 class LaneWatch(private val route: NavRoute) {

@@ -3,7 +3,7 @@ import Observation
 import ParchmentKit
 
 /// The guidance camera (`useGuidanceCamera.ts`): following with springs, freed by a gesture and back after 10 s, or the
-/// whole-route overview until Resume. Low Power Mode takes the extreme budget, which drops 3D.
+/// whole-route overview until Resume. Extreme battery saver drops 3D. Low Power Mode alone uses the normal budget.
 @Observable
 final class GuidanceCamera {
     private(set) var gesture = CameraGesture()

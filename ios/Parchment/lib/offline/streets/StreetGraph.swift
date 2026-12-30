@@ -303,7 +303,7 @@ nonisolated final class StreetGraph: @unchecked Sendable {
     }
 }
 
-extension StreetGraph {
+nonisolated extension StreetGraph {
     /// Project only the traversed piece onto the new line. Never infer an absent altitude.
     static func traversed(_ part: JSONValue, from: Double, until: Double, offset: Double, reverse: Bool = false, edgeLength: Double? = nil) -> JSONValue? {
         // The package quantizes vertex coordinates and profile measures independently.

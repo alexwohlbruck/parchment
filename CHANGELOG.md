@@ -122,6 +122,7 @@
 
 ### Fixed
 
+* iPhone: the Ressel map stops drawing while the phone is locked, even when CarPlay stays active.
 * iPhone and iPad: Battery saver switches on at the selected percentage, and Extreme mode skips animated map flights.
 * iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
 

@@ -1,0 +1,78 @@
+package app.parchment.lib.car
+
+import app.parchment.lib.location.Road
+import app.parchment.lib.location.RoadMatcher
+import app.parchment.lib.location.TrackedPosition
+import app.parchment.lib.location.metresBetween
+import app.parchment.lib.location.offset
+import app.parchment.types.Coordinates
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Synthetic rendered lane lines in local metres, with the 3+1 layout on Charlotte's Hawthorne Lane. */
+class MotorLaneReplayTest {
+    private val origin = Coordinates(35.220998, -80.8185736)
+    private fun at(x: Double, y: Double) = offset(origin, x, y)
+    private val road = Road(listOf(at(0.0, -500.0), at(0.0, 500.0)))
+    private fun lane(group: String, index: Int, x: Double, turn: Boolean = false, south: Boolean = false): MotorLane {
+        val points = listOf(at(x, -500.0), at(x, 500.0))
+        return MotorLane(group, index, 3.3, turn, if (south) points.reversed() else points)
+    }
+
+    private val hawthorne = listOf(
+        lane("north", 0, 1.65, turn = true), lane("north", 1, 4.95), lane("north", 2, 8.25, turn = true),
+        lane("south", 0, -1.65, south = true),
+    )
+
+    private inner class Drive {
+        val matcher = RoadMatcher()
+        val laneCenter = RoamLaneCenter()
+
+        fun east(t: Int, x: Double, lines: List<MotorLane>, accuracy: Double = 1.0, south: Boolean = false,
+                 estimated: Boolean = false): Double {
+            val track = TrackedPosition(
+                t.toDouble(), at(x, (if (south) -10.0 else 10.0) * t), 10.0, if (south) 180.0 else 0.0,
+                accuracy, accuracy, estimated,
+            )
+            val snap = matcher.match(track, listOf(road))!!
+            val shown = laneCenter.position(track, snap, lines)
+            assertEquals(0.0, metresBetween(origin, snap.position).first, 0.05)
+            return metresBetween(origin, shown).first
+        }
+    }
+
+    @Test fun theOnlyThroughLaneWinsUntilThreeDistinctFixesSupportATurnLane() {
+        val car = Drive()
+        repeat(4) { assertEquals(4.95, car.east(1, 8.25, hawthorne), 0.05) }
+        assertEquals(4.95, car.east(2, 8.3, hawthorne), 0.05)
+        assertEquals(8.25, car.east(3, 8.15, hawthorne), 0.05)
+        assertEquals(8.25, car.east(4, 1.65, hawthorne), 0.05)
+        assertEquals(8.25, car.east(5, 1.65, hawthorne), 0.05)
+        assertEquals(1.65, car.east(6, 1.65, hawthorne), 0.05)
+    }
+
+    @Test fun noisyOrEstimatedPositionsCannotInventATurn() {
+        val noisy = Drive()
+        val coasting = Drive()
+        for (t in 1..6) {
+            assertEquals(4.95, noisy.east(t, 8.2, hawthorne, accuracy = 7.0), 0.05)
+            assertEquals(4.95, coasting.east(t, 8.2, hawthorne, estimated = t > 1), 0.05)
+        }
+    }
+
+    @Test fun useActualTravelDirectionEvenWithLeftHandTraffic() {
+        assertEquals(-1.65, Drive().east(1, 0.0, hawthorne, south = true), 0.05)
+        val left = listOf(lane("north", 0, -1.8), lane("south", 0, 1.8, south = true))
+        assertEquals(-1.8, Drive().east(1, 0.0, left), 0.05)
+        assertEquals(1.8, Drive().east(1, 0.0, left, south = true), 0.05)
+    }
+
+    @Test fun ignoreCrossTrafficDistantParallelRoadsAndAmbiguousExits() {
+        val parallel = lane("frontage", 0, 14.0)
+        val crossing = MotorLane("east", 0, 3.3, false, listOf(at(-50.0, 10.0), at(50.0, 10.0)))
+        assertEquals(0.0, Drive().east(1, 1.0, listOf(crossing, parallel)), 0.05)
+        assertEquals(4.95, Drive().east(1, 1.0, hawthorne + crossing + parallel), 0.05)
+        val fork = listOf(lane("main", 0, 1.65), lane("exit", 0, -1.65))
+        assertEquals(0.0, Drive().east(1, 0.0, fork), 0.05)
+    }
+}

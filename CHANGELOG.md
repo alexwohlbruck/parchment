@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* Apple Watch: reopen directions from Home or the Smart Stack when the watch is guiding, including after it takes over from your phone.
+
 * iPhone and iPad: 3D terrain now loads at true height when a custom map style omits the height multiplier.
 
 * Navigation: follow the recommended lane earlier when approaching a turn. Android’s detailed map keeps the line on the correct side of the divider.

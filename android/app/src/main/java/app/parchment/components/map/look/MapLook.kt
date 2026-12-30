@@ -181,7 +181,7 @@ private class EngineTerrainMap(private val map: MapLibreMap, private val style: 
     }
 
     override fun setTerrain(spec: TerrainSpec?) {
-        style.setTerrain(spec?.let { Terrain(it.source, 1f, it.shading.toFloat()) })
+        style.setTerrain(spec?.let { Terrain(it.source, it.exaggeration.toFloat(), it.shading.toFloat()) })
     }
 
     override fun setCenterClampedToGround(clamped: Boolean) {

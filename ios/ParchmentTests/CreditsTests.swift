@@ -29,17 +29,6 @@ struct CreditsTests {
         #expect(Credits.mapData([earth], excluding: poweredBy).map(\.title) == ["Natural Earth (CC BY 4.0)"])
     }
 
-    @Test func flagCreditsLeaveOutWhatCannotBeCreditedOrLinked() {
-        func row(author: String = "Zscout370", source: String = "https://commons.wikimedia.org/wiki/File:Flag.svg") -> String {
-            #"{"key":"Q1414813","title":"Flag of New York City","author":"\#(author)","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/","source":"\#(source)"}"#
-        }
-        let body = #"{"credits":[\#(row()),\#(row(author: " ")),\#(row(source: "javascript:alert(1)")),{"key":"US"}]}"#
-        #expect(FlagCredit.list(from: Data(body.utf8)).map(\.author) == ["Zscout370"])
-        for other in ["", "Not found", "[]", "{}", #"{"credits":"none"}"#] {
-            #expect(FlagCredit.list(from: Data(other.utf8)).isEmpty)
-        }
-    }
-
     @Test func mapAttributionsPutTheMeshCreditsFirst() {
         let sources = [MapAttribution(title: "© OpenStreetMap", url: nil), MapAttribution(title: "© Esri", url: nil)]
         let titles = MapAttribution.list(meshCredits: ["Google", "Airbus"], sources: sources).map(\.title)

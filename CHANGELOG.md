@@ -2,8 +2,6 @@
 
 ### Added
 
-* Web, iPhone, iPad, Mac and Android: About lists who drew the flags on the map, with links to their licenses.
-
 * CarPlay: when driving without directions, Ressel follows the road and uses detailed lane markings where available.
 
 * Android and Android Auto: on Ressel, zoom in to see detailed racing circuits and kart tracks. Nearby wind turbines turn briefly after you move the map.

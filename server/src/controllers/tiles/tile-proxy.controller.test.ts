@@ -503,23 +503,21 @@ describe('GET /proxy/barrelman/objects/models', () => {
 })
 
 describe('GET /proxy/barrelman/objects/flags/:file', () => {
-  test('passes pictures and their credits on and refuses anything else', async () => {
-    fetchResponses = [new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }), Response.json({ credits: [] })]
+  test('passes a picture on and refuses anything else', async () => {
+    fetchResponses = [new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } })]
 
     const flag = await req(app).get('/proxy/barrelman/objects/flags/US-NC')
-    const credits = await req(app).get('/proxy/barrelman/objects/flags/credits')
-    const other = await req(app).get('/proxy/barrelman/objects/flags/..%2F..%2Fadmin')
-    const lower = await req(app).get('/proxy/barrelman/objects/flags/index.json')
+    const others = await Promise.all(['..%2F..%2Fadmin', 'index.json', 'credits', 'us'].map((name) => req(app).get(`/proxy/barrelman/objects/flags/${name}`)))
 
-    expect([flag.status, credits.status, other.status, lower.status]).toEqual([200, 200, 404, 404])
-    expect(credits.body).toEqual({ credits: [] })
+    expect(flag.status).toBe(200)
+    expect(others.map((res) => res.status)).toEqual([404, 404, 404, 404])
     expect(fetchHeaders[0]!.Authorization).toBe('Bearer barrelman-key')
-    expect(fetchCalls).toEqual(['https://barrelman.test/tiles/objects/flags/US-NC', 'https://barrelman.test/tiles/objects/flags/credits'])
+    expect(fetchCalls).toEqual(['https://barrelman.test/tiles/objects/flags/US-NC'])
   })
 
   test('hands on that an older Barrelman has none', async () => {
     fetchResponses = [new Response('Not found', { status: 404 })]
-    expect((await req(app).get('/proxy/barrelman/objects/flags/credits')).status).toBe(404)
+    expect((await req(app).get('/proxy/barrelman/objects/flags/US')).status).toBe(404)
   })
 })
 

@@ -4,7 +4,7 @@ import SwiftUI
 /// The About sheet (`AboutDialog.vue`): the brand, the map's credits, contributors, open source, and where to follow along.
 struct AboutView: View {
     @Environment(MapStore.self) private var map
-    enum Page: Hashable { case contributors, openSource, flagCredits }
+    enum Page: Hashable { case contributors, openSource }
     private static let endID = "end"
 
     @Environment(\.dismiss) private var dismiss
@@ -12,7 +12,6 @@ struct AboutView: View {
     @State private var path: [Page] = AboutView.launchPath
 
     private let links = Credits.links
-    private var flagCredits: [FlagCredit] { AboutStore.shared.flagCredits }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -51,15 +50,6 @@ struct AboutView: View {
                             Text("attribution.openSource")
                         }
                     }
-                    if !flagCredits.isEmpty {
-                        NavigationLink(value: Page.flagCredits) {
-                            LabeledContent {
-                                Text(verbatim: t("attribution.flagCount", count: flagCredits.count))
-                            } label: {
-                                Text("attribution.flagCredits")
-                            }
-                        }
-                    }
                 }
 
                 Section {
@@ -93,11 +83,9 @@ struct AboutView: View {
                 switch page {
                 case .contributors: ContributorsView()
                 case .openSource: OpenSourceView()
-                case .flagCredits: FlagCreditsView(credits: flagCredits)
                 }
             }
         }
-        .task { await AboutStore.shared.loadFlagCredits() }
         .onAppear {
             mapData = Credits.mapData(map.engine?.attributions ?? [], excluding: links.poweredBy)
         }
@@ -108,7 +96,6 @@ struct AboutView: View {
         switch LaunchOptions.about {
         case "contributors": [.contributors]
         case "open-source": [.openSource]
-        case "flags": [.flagCredits]
         default: []
         }
         #else
@@ -232,33 +219,6 @@ private struct OpenSourceView: View {
             }
         }
         .navigationTitle("attribution.openSource")
-    }
-}
-
-private struct FlagCreditsView: View {
-    let credits: [FlagCredit]
-
-    var body: some View {
-        List {
-            Section("attribution.flagsScaled") {
-                ForEach(credits) { credit in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Link(destination: credit.source) { Text(verbatim: credit.title) }
-                            .tint(.primary)
-                        HStack(spacing: 4) {
-                            Text(verbatim: credit.author)
-                            Text(verbatim: "·")
-                            Link(destination: credit.licenseUrl) { Text(verbatim: credit.license) }
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.borderless)
-                    .frame(minHeight: 44, alignment: .leading)
-                }
-            }
-        }
-        .navigationTitle("attribution.flagCredits")
     }
 }
 

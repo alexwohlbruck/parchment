@@ -3241,10 +3241,7 @@
     },
     "openSource": "Open source",
     "openSourceCount": "{count} projects",
-    "openData": "Open data",
-    "flagCredits": "Flag artwork credits",
-    "flagCount": "{count} flags",
-    "flagsScaled": "Scaled down for the map from these originals"
+    "openData": "Open data"
   },
   "feedback": {
     "openBoard": "Open feedback board",

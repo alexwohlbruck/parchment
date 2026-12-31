@@ -206,7 +206,7 @@ app.get(
     if (!isObjectFlagFile(file)) return notFound()
     return proxyObjectFlags(file, headers['accept-encoding'])
   },
-  { detail: { tags: ['Proxy'], summary: 'Proxy flag pictures', description: 'A flag by ISO 3166 code or Wikidata id, or `credits` for the artwork credits.' } },
+  { detail: { tags: ['Proxy'], summary: 'Proxy flag pictures', description: 'The flag on a flagpole, by ISO 3166 code or Wikidata id.' } },
 )
 
 app.get(

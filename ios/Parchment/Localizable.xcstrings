@@ -936,57 +936,6 @@
         }
       }
     },
-    "attribution.flagCount": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "{count} flags"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "{count} banderas"
-          }
-        }
-      }
-    },
-    "attribution.flagCredits": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flag artwork credits"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créditos de las banderas"
-          }
-        }
-      }
-    },
-    "attribution.flagsScaled": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scaled down for the map from these originals"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reducidas para el mapa a partir de estos originales"
-          }
-        }
-      }
-    },
     "attribution.improveThisMap": {
       "extractionState": "manual",
       "localizations": {

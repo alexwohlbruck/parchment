@@ -27,7 +27,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,12 +63,11 @@ import app.parchment.components.ui.rememberSharedAxisX
 import app.parchment.components.ui.t
 import app.parchment.lib.AppInfo
 import app.parchment.lib.about.Credits
-import app.parchment.lib.about.FlagCredit
 import app.parchment.lib.about.MapAttribution
 import app.parchment.lib.about.SocialLink
 import kotlinx.coroutines.delay
 
-private enum class AboutPage { Home, Contributors, OpenSource, FlagCredits }
+private enum class AboutPage { Home, Contributors, OpenSource }
 
 /** `AboutDialog.vue` as a full-height sheet: the brand, the map's credits, contributors, open source and social links. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,8 +78,6 @@ fun AboutSheet(launchPage: String? = null) {
     val open by about.open.collectAsStateWithLifecycle()
     if (!open) return
     val credits = about.credits
-    LaunchedEffect(Unit) { about.loadFlagCredits() }
-    val flagCredits by about.flagCredits.collectAsStateWithLifecycle()
     val readAttributions by about.mapAttributions.collectAsStateWithLifecycle()
     // A map recreated under the open sheet, as on a theme change, loads its style a moment later.
     val mapData by produceState(emptyList<MapAttribution>(), readAttributions) {
@@ -107,10 +103,9 @@ fun AboutSheet(launchPage: String? = null) {
             entryProvider = { page ->
                 NavEntry(page) {
                     when (page) {
-                        AboutPage.Home -> AboutHome(credits, mapData, flagCredits.size) { pages.add(it) }
+                        AboutPage.Home -> AboutHome(credits, mapData) { pages.add(it) }
                         AboutPage.Contributors -> SubPage(t("attribution.contributors"), { pages.removeAt(pages.lastIndex) }) { contributors(credits) }
                         AboutPage.OpenSource -> SubPage(t("attribution.openSource"), { pages.removeAt(pages.lastIndex) }) { openSource(credits) }
-                        AboutPage.FlagCredits -> SubPage(t("attribution.flagCredits"), { pages.removeAt(pages.lastIndex) }) { flagCredits(flagCredits) }
                     }
                 }
             },
@@ -119,7 +114,7 @@ fun AboutSheet(launchPage: String? = null) {
 }
 
 @Composable
-private fun AboutHome(credits: Credits, mapData: List<MapAttribution>, flagCount: Int, onOpen: (AboutPage) -> Unit) {
+private fun AboutHome(credits: Credits, mapData: List<MapAttribution>, onOpen: (AboutPage) -> Unit) {
     val context = LocalContext.current
     val links = credits.links
     LazyColumn(Modifier.fillMaxHeight(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)) {
@@ -153,14 +148,6 @@ private fun AboutHome(credits: Credits, mapData: List<MapAttribution>, flagCount
                     onClick = { onOpen(AboutPage.OpenSource) },
                     trailing = { Detail(t("attribution.openSourceCount", count = credits.projectCount)) },
                 )
-                if (flagCount > 0) {
-                    GroupDivider()
-                    CompactListRow(
-                        headline = { Text(t("attribution.flagCredits")) },
-                        onClick = { onOpen(AboutPage.FlagCredits) },
-                        trailing = { Detail(t("attribution.flagCount", count = flagCount)) },
-                    )
-                }
             }
         }
         item {
@@ -286,23 +273,6 @@ private fun LazyListScope.openSource(credits: Credits) {
     }
 }
 
-private fun LazyListScope.flagCredits(credits: List<FlagCredit>) {
-    item {
-        val context = LocalContext.current
-        Group(t("attribution.flagsScaled")) {
-            credits.forEachIndexed { index, credit ->
-                if (index > 0) GroupDivider()
-                CompactListRow(
-                    headline = { Text(credit.title) },
-                    supporting = { Text(credit.author) },
-                    onClick = { openInAppBrowser(context, credit.source) },
-                    trailing = { TextButton(onClick = { openInAppBrowser(context, credit.licenseUrl) }) { Text(credit.license) } },
-                )
-            }
-        }
-    }
-}
-
 /** A titled block of rows on a raised surface, as Settings groups its rows. */
 @Composable
 private fun Group(title: String?, content: @Composable () -> Unit) {
@@ -351,6 +321,5 @@ private fun Detail(text: String) {
 private fun launchPage(name: String?) = when (name) {
     "contributors" -> AboutPage.Contributors
     "open-source" -> AboutPage.OpenSource
-    "flags" -> AboutPage.FlagCredits
     else -> null
 }

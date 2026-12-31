@@ -26,7 +26,6 @@ The bundles take the folder as it is. iOS uses `project.yml`, a folder reference
 4. **Contributors** (the names) and **Open source** (the project count). Each pushes a page:
    - **Contributors:** name and what they did.
    - **Open source:** one group per product, Open data last. Each row shows the project, its licence, and opens its page.
-   - **Flag artwork credits:** who drew the flags on the map's flagpoles whose licence asks for a credit, with the licence, both linked. The list comes from the server (`/proxy/barrelman/objects/flags/credits`), so it changes with the flags and not with a release. The row is hidden without it, as offline or on an older server.
 5. **Contribute** with the OpenStreetMap mark, opening *How to contribute*.
 6. **GitHub, Twitter, Threads, Instagram:** four equal buttons, each with its brand mark and name.
 7. **Made with ❤️ by Alex Wohlbruck**, linking to the author's site.
@@ -54,7 +53,7 @@ The bundles take the folder as it is. iOS uses `project.yml`, a folder reference
 - **Map credits:**
   - **iOS:** reads `MLNTileSource.attributionInfos`, dropping feedback links. MapLibre trims punctuation from both ends of each credit, so `Credits.mapData` adds back a closing `)` it removed. Sources come back as a set, so the credits are sorted by title.
   - **Android:** parses each source's attribution HTML itself (`Credits.parseAttributionHtml`) into linked and plain credits. MapLibre's `AttributionParser` keeps only links, so it would drop "Natural Earth, RESOLVE Ecoregions 2017 (CC BY 4.0)". Credits are sorted by title, ignoring a leading ©, as on iOS. If the map is recreated under the open sheet (a theme change), the sheet re-reads its credits for up to 5 s while the new style loads.
-- **Launch options** (debug): iOS `-about home|end|contributors|open-source|flags`, Android `--es about home|contributors|open-source|flags`. `end` scrolls to the bottom, for screenshots.
+- **Launch options** (debug): iOS `-about home|end|contributors|open-source`, Android `--es about home|contributors|open-source`. `end` scrolls to the bottom, for screenshots.
 - **Tests:** `CreditsTests` (iOS) and `CreditsTest` (Android) cover the platform filter, the shared-project count, Map data's de-duplication, the restored parenthesis (iOS) and the attribution HTML parser (Android). The web's `open-source.test.ts` checks the web leaves the apps' groups out.
 
 ## Platform differences

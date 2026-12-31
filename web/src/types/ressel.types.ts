@@ -396,6 +396,8 @@ export interface ResselGestures {
   doubleTapZoom?: boolean
   /** A second tap that is held and dragged, to zoom. */
   doubleTapDrag?: boolean
+  /** Seconds the engine holds a finger's tap back for a second one, 0.3 by default; a double tap or a tap and drag then tells none. */
+  tapWait?: number
   /** A drag with Shift, to zoom to a box. */
   box?: boolean
   /** Degrees within which a turn goes to north, 0 for never. */

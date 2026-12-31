@@ -146,6 +146,10 @@ export const proxyObjectModels = (file?: string, acceptEncoding?: string) =>
     acceptEncoding,
   )
 
+/** The picture of a flag on a flagpole. */
+export const proxyObjectFlags = (file: string, acceptEncoding?: string) =>
+  passThrough('Object flags', `objects/flags/${file}`, resolveBarrelmanConfig(), acceptEncoding)
+
 export async function proxyBridgeModel(
   file: string,
   acceptEncoding?: string,

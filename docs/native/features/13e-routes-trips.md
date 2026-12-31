@@ -120,8 +120,8 @@ Saved trips are always end-to-end encrypted: both the name and the trip.
 
 - **Loading:**
   - A spinner only while the list is empty.
-  - Fetch on appear and on foreground.
-  - On failure, `library.trips.loadFailed`.
+  - Fetch on appear, on foreground and (Android) on reconnect.
+  - On failure, keep the trips already shown. With none, show the failure in the list, never as a toast.
 - **Toolbar:** search `library.search.trips`, a substring match on the name. No sort menu: newest first, as the server returns them.
 - **Rows,** unarchived only, two lines:
   - **Icon:** `Route` cobalt (`md`).

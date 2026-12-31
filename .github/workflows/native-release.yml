@@ -372,8 +372,8 @@ jobs:
         run: |
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
-          # Native SDK 272fdd127 includes the detailed street and outdoor sports layers.
-          echo "d030c6662d6f6b3ab1e106dfa3ba35b7a4646158d17e9da163ab6a1ee44bb16e  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          # Use the compact Earth texture on small screens and release it at street zoom.
+          echo "db9d3c9c6cc9f46b6f2ce08129822ba34a10d02e66483804c19bcf8631d95f0c  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android

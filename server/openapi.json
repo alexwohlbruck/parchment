@@ -47766,6 +47766,29 @@
         }
       }
     },
+    "/proxy/barrelman/objects/flags/{file}": {
+      "get": {
+        "operationId": "getProxyBarrelmanObjectsFlagsByFile",
+        "tags": [
+          "Proxy"
+        ],
+        "summary": "Proxy flag pictures",
+        "description": "The flag on a flagpole, by ISO 3166 code or Wikidata id.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "file",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/proxy/barrelman/bridges/models/{file}": {
       "get": {
         "operationId": "getProxyBarrelmanBridgesModelsByFile",

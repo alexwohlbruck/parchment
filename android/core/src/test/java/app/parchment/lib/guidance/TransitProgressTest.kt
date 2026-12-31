@@ -165,16 +165,22 @@ class TransitProgressTest {
         assertNull(minutesUntil(null, departure))
     }
 
-    @Test
-    fun theArrivalFollowsTheRideNotThePlansEstimate() {
-        val durations = listOf(240.0, 600.0, 150.0)
-        val wait = TransitStage.Wait(1, "36th St", departureMs = 1_000_000.0)
-        assertEquals(500.0 + 150.0, rideRemainingSeconds(wait, rideEndMs = 1_500_000.0, durations, nowMs = 1_000_000.0)!!, 0.0)
-        val toStop = TransitStage.ToStop(1, "36th St", departureMs = 1_000_000.0)
-        assertEquals(800.0 + 150.0, rideRemainingSeconds(toStop, rideEndMs = 1_500_000.0, durations, nowMs = 700_000.0)!!, 0.0)
-        val riding = TransitStage.Riding(1, 3, 2, "Ninth", "7th St", arrivalMs = 1_620_000.0, remaining = 900.0, alighting = false)
-        assertEquals(120.0 + 150.0, rideRemainingSeconds(riding, rideEndMs = 1_500_000.0, durations, nowMs = 1_500_000.0)!!, 0.0)
-        assertNull(rideRemainingSeconds(TransitStage.MissedVehicle(1, "36th St", 1_000_000.0), 1_500_000.0, durations, 1_200_000.0))
-        assertNull(rideRemainingSeconds(wait, rideEndMs = null, durations, nowMs = 1_000_000.0))
+    private fun puck(s: Double) = PuckState(pointAt(route, s), 0.0, s, 1.4, snapped = true, stepIndex = 0, estimated = false)
+
+    @Test fun `the time left at the stop counts the wait for the ride`() {
+        val waiting = summarizeTrip(route, puck(290.0), withArrival, durations, departure - 8 * 60_000)
+        assertEquals((8 + 8) * 60.0 + 150.0, waiting.remainingSeconds, 1e-9)
+    }
+
+    @Test fun `the time left counts the wait for a later ride too`() {
+        val second = polyline(0.0 to 1000.0, origin = walkOff.last())
+        val transfer = buildNavRoute(listOf(walk, ride, walkOff, second).mapIndexed { i, line -> NavSegmentInput(if (i % 2 == 0) "walking" else "transit", geometry = line) })
+        val rides = withArrival + TransitSegmentInput(mode = "transit", endMs = departure + 40 * 60_000)
+        assertEquals(40 * 60.0, summarizeTrip(transfer, puck(100.0), rides, durations + 300.0, departure).remainingSeconds, 1e-9)
+    }
+
+    @Test fun `the time left after the last ride is the walk's own`() {
+        val s = 2400.0
+        assertEquals(summarizeProgress(route, puck(s), durations), summarizeTrip(route, puck(s), withArrival, durations, departure))
     }
 }

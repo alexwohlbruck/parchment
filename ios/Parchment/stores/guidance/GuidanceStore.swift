@@ -375,7 +375,8 @@ final class GuidanceStore {
         guard !isLocationOff else { return publish() }
         guard let puck = engine.sample(now) else { return }
         self.puck = puck
-        let summary = GuidanceDisplay.summarize(session.route, puck, durations: session.durations)
+        let summary = TransitProgress.summarize(session.route, puck, segments: transitInputs, durations: session.durations,
+                                                nowMs: Date.now.timeIntervalSince1970 * 1000)
         self.summary = summary
         isOffRoute = engine.isOffRoute
         turnAround = !puck.estimated && puck.snapped && status != .away && status != .arrived ? updateTurnAround(session.route, puck) : nil

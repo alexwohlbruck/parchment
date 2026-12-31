@@ -30,6 +30,7 @@ import app.parchment.lib.guidance.isSpoken
 import app.parchment.lib.guidance.segmentAt
 import app.parchment.lib.guidance.stepText
 import app.parchment.lib.guidance.summarizeProgress
+import app.parchment.lib.guidance.summarizeTrip
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.watch.VoiceMode
@@ -429,11 +430,11 @@ class WatchGuidanceSession(
         val route = route ?: return
         val trip = trip ?: return
         val durations = trip.inputs.map { input -> input.duration ?: 0.0 }
-        val summary = puck?.let { summarizeProgress(route, it, durations) }
+        val summary = puck?.let { summarizeTrip(route, it, transit.inputs, durations, now().toDouble()) }
         val state = localGuidanceState(
             LocalTick(
                 route, puck, summary, trip.destinationName, voice, rerouting, arrived, cue, metric(), now(), transit.stage, transit.ride, bar, lanePlans,
-                handoff = handoff?.toWatch(t), durations = durations, travelled = trip.travelled,
+                handoff = handoff?.toWatch(t), travelled = trip.travelled,
             ),
             t, clock,
         )

@@ -411,7 +411,9 @@ final class WatchGuidanceSession {
     private func publish(_ puck: PuckState? = nil) {
         guard let nav, let trip, let engine else { return }
         let puck = puck ?? engine.sample(Date.now.timeIntervalSince1970)
-        let summary = puck.map { GuidanceDisplay.summarize(nav, $0, durations: trip.segments.map(\.duration)) }
+        let summary = puck.map {
+            TransitProgress.summarize(nav, $0, segments: stages.inputs, durations: trip.segments.map(\.duration), nowMs: Date.now.timeIntervalSince1970 * 1000)
+        }
         let holding = stages.holdsTurns
         let status = WatchLocalGuidance.status(arrived: arrived, rerouting: rerouting && !offline, offRoute: engine.isOffRoute && !holding,
                                                signalLost: puck?.estimated == true)

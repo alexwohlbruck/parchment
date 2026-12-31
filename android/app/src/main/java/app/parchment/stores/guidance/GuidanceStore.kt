@@ -68,7 +68,7 @@ import app.parchment.lib.guidance.matchToRoute
 import app.parchment.lib.guidance.REROUTE_LEAD_SECONDS
 import app.parchment.lib.guidance.localRerouteRequest
 import app.parchment.types.StreetsPackage
-import app.parchment.lib.guidance.summarizeProgress
+import app.parchment.lib.guidance.summarizeTrip
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.geo.countryName
@@ -584,7 +584,7 @@ class GuidanceStore(
         if (_state.value.status == GuidanceStatus.Arrived) return
         val puck = engine.sample(nowSec) ?: return
         val durations = _state.value.segments.map { it.duration }
-        val summary = summarizeProgress(route, puck, durations)
+        val summary = summarizeTrip(route, puck, transitInputs, durations, now().toDouble())
         if (puck.estimated && travelModeAt(route, puck.s) == "driving") {
             // The estimate is for display only. It cannot confirm a turn, a leg change or a departure.
             _state.update { it.copy(progress = GuidanceProgress(puck, summary, null)) }
@@ -865,15 +865,15 @@ class GuidanceStore(
         // A distance on the old line can land past the end of a shorter
         // replacement, e.g. halfway into the walk after choosing parking.
         engine?.setRoute(route)
+        placeRides(route, next)
         val progress = engine?.sample(nowSec)?.let { puck ->
-            GuidanceProgress(puck, summarizeProgress(route, puck, next.map { it.duration }), null)
+            GuidanceProgress(puck, summarizeTrip(route, puck, transitInputs, next.map { it.duration }, now().toDouble()), null)
         }
         _state.update {
             val status = if (it.status == GuidanceStatus.Rerouting) GuidanceStatus.Navigating else it.status
             it.copy(route = route, segments = next, progress = progress, status = status, handoff = null,
                 lanePlans = lanes.plans, passedSegments = it.passedSegments + it.segments.take(passed))
         }
-        placeRides(route, next)
         announcer?.setRoute(route)
         corridor.follow(route, 0.0)
         warned.clear()

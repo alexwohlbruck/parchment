@@ -234,6 +234,13 @@ public nonisolated enum TransitProgress {
         return max(0, (arrival - nowMs) / 1000) + durations.dropFirst(last + 1).reduce(0, +)
     }
 
+    /// `GuidanceDisplay.summarize` for a leg that may hold rides: the time left counts the waits for them.
+    public static func summarize(_ route: NavRoute, _ puck: PuckState, segments: [TransitSegmentInput], durations: [Double], nowMs: Double) -> ProgressSummary {
+        var summary = GuidanceDisplay.summarize(route, puck, durations: durations)
+        if let left = timetabledRemaining(route, segments: segments, durations: durations, s: puck.s, nowMs: nowMs) { summary.remainingSeconds = left }
+        return summary
+    }
+
     /// Seconds of travel left to the boarding stop of `stage`, at each segment's planned pace.
     public static func secondsToStop(_ route: NavRoute, stage: TransitStage, s: Double) -> Double {
         var sec = 0.0

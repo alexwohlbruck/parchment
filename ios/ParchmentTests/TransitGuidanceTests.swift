@@ -162,6 +162,13 @@ struct TransitProgressTests {
         #expect(TransitProgress.timetabledRemaining(nav, segments: withArrival, durations: durations, s: 2400, nowMs: departure) == nil)
     }
 
+    @Test func theTimeLeftAtTheStopCountsTheWaitForTheRide() {
+        var withArrival = segments
+        withArrival[1].endMs = ms("2026-10-25T12:18:00Z")
+        let waiting = TransitProgress.summarize(nav, puck(nav, 290), segments: withArrival, durations: [240, 480, 150], nowMs: departure - 480_000)
+        #expect(waiting.remainingSeconds == 16 * 60 + 150)
+    }
+
     @Test func givesARideABoardingStepAtItsFirstStop() {
         let boarded = NavSegmentInput(mode: "transit", geometry: ride).withBoardingStep(departureStop: "Tryon")
         #expect(boarded.instructions.map(\.type) == ["board"])

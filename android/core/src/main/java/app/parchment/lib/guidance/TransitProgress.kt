@@ -86,19 +86,6 @@ sealed interface TransitStage {
     data class MissedStop(override val segmentIndex: Int, val alight: String) : TransitStage
 }
 
-/**
- * Seconds left while a ride is ahead or under way: until its run reaches the stop to get off at, then the plan's time for
- * each segment after it, so the arrival follows a late run. Null once a ride is missed or has no time to go by.
- */
-fun rideRemainingSeconds(stage: TransitStage, rideEndMs: Double?, durations: List<Double>, nowMs: Double): Double? {
-    val end = when (stage) {
-        is TransitStage.Riding -> stage.arrivalMs ?: rideEndMs
-        is TransitStage.ToStop, is TransitStage.Wait -> rideEndMs
-        else -> null
-    } ?: return null
-    return max(0.0, (end - nowMs) / 1000) + durations.drop(stage.segmentIndex + 1).sum()
-}
-
 /** Within this of the stop counts as there, waiting. */
 const val AT_STOP_METERS = 40.0
 
@@ -228,6 +215,12 @@ fun timetabledRemaining(route: NavRoute, segments: List<TransitSegmentInput>, du
     val last = segments.indices.lastOrNull { it >= current && segments[it].mode == "transit" } ?: return null
     val arrival = segments[last].endMs ?: return null
     return max(0.0, (arrival - nowMs) / 1000) + durations.drop(last + 1).sum()
+}
+
+/** [summarizeProgress] for a leg that may hold rides: the time left counts the waits for them. */
+fun summarizeTrip(route: NavRoute, puck: PuckState, segments: List<TransitSegmentInput>, durations: List<Double>, nowMs: Double): ProgressSummary {
+    val summary = summarizeProgress(route, puck, durations)
+    return summary.copy(remainingSeconds = timetabledRemaining(route, segments, durations, puck.s, nowMs) ?: summary.remainingSeconds)
 }
 
 /** Metres a second on each way of reaching a stop, where the plan doesn't time the segment. */

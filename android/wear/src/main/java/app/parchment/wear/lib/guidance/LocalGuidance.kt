@@ -14,7 +14,6 @@ import app.parchment.lib.guidance.ProgressSummary
 import app.parchment.lib.guidance.PuckState
 import app.parchment.lib.guidance.TransitSegmentInput
 import app.parchment.lib.guidance.TransitStage
-import app.parchment.lib.guidance.rideRemainingSeconds
 import app.parchment.lib.guidance.stageNotice
 import app.parchment.lib.guidance.bannerDistance
 import app.parchment.lib.guidance.bannerRoad
@@ -92,8 +91,6 @@ data class LocalTick(
     val bar: LiveProgress? = null,
     val lanePlans: Map<Int, LanePlan> = emptyMap(),
     val handoff: WatchHandoff? = null,
-    /** Each segment's planned seconds, for the arrival after a ride. */
-    val durations: List<Double> = emptyList(),
     /** Metres of the trip a reroute left behind the route's start. */
     val travelled: Double = 0.0,
 )
@@ -109,7 +106,7 @@ fun localGuidanceState(tick: LocalTick, t: Translate, clock: (Long) -> String): 
     val unit = distance?.let { t("guidance.units.${it.unit.id}") }
     val distanceText = distance?.let { "${it.value} $unit" }
     val stage = tick.stage
-    val remaining = stage?.let { rideRemainingSeconds(it, tick.ride?.endMs, tick.durations, tick.nowMs.toDouble()) } ?: summary?.remainingSeconds
+    val remaining = summary?.remainingSeconds
     val notice = stage?.let { stageNotice(it, tick.ride?.lineName, tick.nowMs.toDouble(), t) }
     return WatchGuidanceState(
         active = !tick.arrived,

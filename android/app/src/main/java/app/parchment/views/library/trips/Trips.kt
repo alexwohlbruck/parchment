@@ -10,6 +10,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,6 +18,7 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.library.LibraryListToolbar
 import app.parchment.components.library.LibraryNoMatches
 import app.parchment.components.library.collections.Loading
+import app.parchment.components.library.collections.OfflineState
 import app.parchment.components.library.trips.SavedTripRow
 import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.LucideIcon
@@ -25,6 +27,7 @@ import app.parchment.lib.directions.savedTripRoute
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** `Trips.vue`: newest first as the server sends them, a substring search on the name, and no sort menu. */
 @Composable
@@ -32,8 +35,10 @@ fun Trips() {
     val container = LocalAppContainer.current
     val store = container.savedTripsStore
     val navigator = LocalAppNavigator.current
+    val scope = rememberCoroutineScope()
     val trips by store.trips.collectAsStateWithLifecycle()
     val loaded by store.loaded.collectAsStateWithLifecycle()
+    val failed by store.failed.collectAsStateWithLifecycle()
     val query = rememberTextFieldState()
 
     LaunchedEffect(Unit) {
@@ -48,6 +53,7 @@ fun Trips() {
     LazyColumn(Modifier.fillMaxWidth()) {
         when {
             active.isEmpty() && !loaded -> item { Loading() }
+            active.isEmpty() && failed -> item { OfflineState { scope.launch { store.refresh() } } }
             active.isEmpty() -> item {
                 EmptyState(
                     t("library.trips.empty.title"),

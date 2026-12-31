@@ -19,6 +19,7 @@ import app.parchment.components.ui.LocalPowerSaver
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.parchment.components.ui.errorMessage
 import app.parchment.components.widgets.GlanceWidgetSurfaces
@@ -829,6 +830,10 @@ class AppContainer(context: Context) {
         authBootstrap.onBackground(guidanceStore::backgrounded)
         authBootstrap.onForeground(appPreferences::foregrounded)
         authBootstrap.onForeground(::refetchListsWithoutEvents)
+        // Android blocks a backgrounded app's network, so the foreground refetch can run before it's back.
+        connectivity.onReconnected {
+            if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) refetchListsWithoutEvents()
+        }
         authBootstrap.onForeground(locationRecordingStore::reapply)
         authBootstrap.onForeground(locationSharingStore::foregrounded)
         authBootstrap.onForeground(offlineStore::foreground)
@@ -875,7 +880,7 @@ class AppContainer(context: Context) {
         lookNotifications.show(viewer ?: return, name, account.account.userId)
     }
 
-    /** 13a's foreground refetch for the lists the server sends no events for. Trips only once they've been shown. */
+    /** 13a's foreground and reconnect refetch for the lists the server sends no events for. Trips only once they've been shown. */
     private fun refetchListsWithoutEvents() {
         if (accountScope.current.value == null) return
         scope.launch { vehiclesStore.refresh() }

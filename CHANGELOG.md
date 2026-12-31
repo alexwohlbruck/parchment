@@ -122,6 +122,8 @@
 
 ### Fixed
 
+* Android: opening the app no longer shows "Couldn't load your trips", and your library catches up as soon as you're back online.
+
 * Android Auto: when driving without directions, a stray GPS heading at an intersection is less likely to send the map down a side street.
 
 * Android Auto: your speed and the posted limit are easier to tell apart and stay in the corner clear of map controls.

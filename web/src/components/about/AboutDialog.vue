@@ -20,6 +20,7 @@ import { CONTRIBUTORS } from '@/lib/about/contributors'
 import { OPEN_SOURCE, openSourceCount } from '@/lib/about/open-source'
 import { AUTHOR, CONTRIBUTE_URL, POWERED_BY, SOCIAL_LINKS } from '@/lib/about/links'
 import AboutDisclosure from '@/components/about/AboutDisclosure.vue'
+import FlagCredits from '@/components/about/FlagCredits.vue'
 import LegalLinks from '@/components/legal/LegalLinks.vue'
 import ParchmentLogo from '@/assets/parchment.svg'
 import parchmentMapBg from '@/assets/img/parchment-map.png'
@@ -168,6 +169,8 @@ const socialLinks = SOCIAL_LINKS.map(link => ({ ...link, icon: SOCIAL_ICONS[link
                 </section>
               </div>
             </AboutDisclosure>
+
+            <FlagCredits />
           </div>
 
           <!-- Action buttons -->

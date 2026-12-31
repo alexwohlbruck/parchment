@@ -3241,7 +3241,10 @@
     },
     "openSource": "Código abierto",
     "openSourceCount": "{count} proyectos",
-    "openData": "Datos abiertos"
+    "openData": "Datos abiertos",
+    "flagCredits": "Créditos de las banderas",
+    "flagCount": "{count} banderas",
+    "flagsScaled": "Reducidas para el mapa a partir de estos originales"
   },
   "feedback": {
     "openBoard": "Abrir el tablero de comentarios",

@@ -502,6 +502,27 @@ describe('GET /proxy/barrelman/objects/models', () => {
   })
 })
 
+describe('GET /proxy/barrelman/objects/flags/:file', () => {
+  test('passes pictures and their credits on and refuses anything else', async () => {
+    fetchResponses = [new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }), Response.json({ credits: [] })]
+
+    const flag = await req(app).get('/proxy/barrelman/objects/flags/US-NC')
+    const credits = await req(app).get('/proxy/barrelman/objects/flags/credits')
+    const other = await req(app).get('/proxy/barrelman/objects/flags/..%2F..%2Fadmin')
+    const lower = await req(app).get('/proxy/barrelman/objects/flags/index.json')
+
+    expect([flag.status, credits.status, other.status, lower.status]).toEqual([200, 200, 404, 404])
+    expect(credits.body).toEqual({ credits: [] })
+    expect(fetchHeaders[0]!.Authorization).toBe('Bearer barrelman-key')
+    expect(fetchCalls).toEqual(['https://barrelman.test/tiles/objects/flags/US-NC', 'https://barrelman.test/tiles/objects/flags/credits'])
+  })
+
+  test('hands on that an older Barrelman has none', async () => {
+    fetchResponses = [new Response('Not found', { status: 404 })]
+    expect((await req(app).get('/proxy/barrelman/objects/flags/credits')).status).toBe(404)
+  })
+})
+
 describe('GET /proxy/barrelman/:source/:z/:x/:y', () => {
   test('passes several sources on as one tile', async () => {
     const res = await req(app).get('/proxy/barrelman/street_trees,tree_rows/14/4823/6160')

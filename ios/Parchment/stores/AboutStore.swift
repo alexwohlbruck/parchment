@@ -13,6 +13,13 @@ final class AboutStore {
     var isOpen = false
     private(set) var latestRelease: GitHubReleasesService.Summary?
     @ObservationIgnored private var loadingRelease = false
+    private(set) var flagCredits: [FlagCredit] = []
+
+    /// Asks again each time About opens; what an earlier answer gave stays when there is none now.
+    func loadFlagCredits() async {
+        let credits = await FlagCreditsService.fetch(from: ServerStore.shared.selected)
+        if !credits.isEmpty { flagCredits = credits }
+    }
 
     func loadLatestRelease() async {
         guard latestRelease == nil, !loadingRelease else { return }

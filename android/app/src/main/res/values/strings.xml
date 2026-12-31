@@ -55,6 +55,9 @@
     <string name="attribution__contribute">Contribute</string>
     <string name="attribution__contributors">Contributors</string>
     <string name="attribution__credits__jeremyDean">Departure timing and commute research</string>
+    <string name="attribution__flagCount">{count} flags</string>
+    <string name="attribution__flagCredits">Flag artwork credits</string>
+    <string name="attribution__flagsScaled">Scaled down for the map from these originals</string>
     <string name="attribution__improveThisMap">Improve this map</string>
     <string name="attribution__madeWith">Made with ❤️ by</string>
     <string name="attribution__mapData">Map data</string>

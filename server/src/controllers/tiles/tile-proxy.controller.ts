@@ -16,6 +16,7 @@ import {
   isBridgeModelFile,
   isGoogle3dPath,
   isLandmarkModelFile,
+  isObjectFlagFile,
   isObjectModelFile,
   isPortolanPath,
   isSourceName,
@@ -35,6 +36,7 @@ import {
   proxyBridgeModel,
   proxyLandmarks,
   proxyMartinTile,
+  proxyObjectFlags,
   proxyObjectModels,
 } from '../../services/tiles/barrelman-tile-proxy.service'
 import { proxyPortolanFile } from '../../services/tiles/portolan-tile-proxy.service'
@@ -196,6 +198,15 @@ app.get(
     return proxyObjectModels(file, headers['accept-encoding'])
   },
   { detail: { tags: ['Proxy'], summary: 'Proxy tree and street furniture models' } },
+)
+
+app.get(
+  '/barrelman/objects/flags/:file',
+  ({ params: { file }, headers }) => {
+    if (!isObjectFlagFile(file)) return notFound()
+    return proxyObjectFlags(file, headers['accept-encoding'])
+  },
+  { detail: { tags: ['Proxy'], summary: 'Proxy flag pictures', description: 'A flag by ISO 3166 code or Wikidata id, or `credits` for the artwork credits.' } },
 )
 
 app.get(

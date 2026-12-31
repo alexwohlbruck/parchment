@@ -27,6 +27,12 @@ arm64 Catalyst slice. The phone includes CarPlay and the watch companion. The co
 Use `platforms=ios` for an iOS-only SDK. The release runner defaults to `macos-26`. To pin another image and Xcode
 installation set `IOS_RELEASE_RUNNER` and `IOS_RELEASE_DEVELOPER_DIR`.
 
+To check a compiled iOS SDK before signing, select `ios-check` with `ressel` enabled and `upload` disabled.
+Use a separate short-lived `RESSEL_APPLE_PROBE_URL` secret and `RESSEL_APPLE_PROBE_SHA256` variable. Remove both
+after the fetch. The job verifies the digest and links Swift consumers for arm64 iOS and Simulator at deployment
+targets 16 and 26. It does not check out the repository, use signing credentials, or publish build artifacts.
+Use the same verified digest for the subsequent signed build.
+
 Tagged native releases require Ressel. Android Ressel builds are restricted to Play internal testing. Leave
 `NATIVE_PLAY_TRACK` unset or set to `internal`. The Actions artifact store never receives Ressel bundles.
 

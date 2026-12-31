@@ -22,9 +22,9 @@ on:
         type: boolean
         default: true
       platforms:
-        description: Which apps to release (android includes Wear, apple includes Mac)
+        description: Which apps to release (android includes Wear, apple includes Mac, ios-check only tests the SDK)
         type: choice
-        options: [all, apple, ios, mac, android, phone, wear]
+        options: [all, apple, ios, mac, android, phone, wear, ios-check]
         default: all
 
 permissions:
@@ -37,9 +37,77 @@ env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_type == 'tag' && github.ref_name || format('testing-{0}', github.run_number) }}
 
 jobs:
+  ios-check:
+    name: Link the Apple SDK without signing
+    if: github.event_name == 'workflow_dispatch' && inputs.platforms == 'ios-check'
+    runs-on: macos-26
+    timeout-minutes: 12
+    permissions: {}
+    steps:
+      - name: Require an unsigned SDK check
+        env:
+          RELEASE_XCODE: ${{ vars.IOS_RELEASE_DEVELOPER_DIR }}
+        run: |
+          test "$UPLOAD" = false && test "$RESSEL" = true || exit 1
+          if [ -n "$RELEASE_XCODE" ]; then
+            export DEVELOPER_DIR="$RELEASE_XCODE"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+
+      - name: Connect to the private engine store
+        uses: tailscale/github-action@780049a30b6ff5c378a9e7b389d15ece7a204888 # v4.1.3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Fetch the Apple SDK for verification
+        env:
+          ENGINE_URL: ${{ secrets.RESSEL_APPLE_PROBE_URL }}
+          ENGINE_SHA256: ${{ vars.RESSEL_APPLE_PROBE_SHA256 }}
+        run: |
+          [[ "$ENGINE_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          sdk=$(mktemp -d "$RUNNER_TEMP/probe.XXXXXX")
+          echo "PROBE_DIR=$sdk" >> "$GITHUB_ENV"
+          curl --proto '=https' --fail --silent --max-time 120 "$ENGINE_URL" -o "$sdk/apple.zip"
+          echo "$ENGINE_SHA256  $sdk/apple.zip" | shasum -a 256 --check
+          ditto -x -k "$sdk/apple.zip" "$sdk"
+          echo "Verified SDK $ENGINE_SHA256"
+
+      - name: Link Swift 6 consumers for iOS and Simulator
+        run: |
+          cd "$PROBE_DIR"
+          cat > main.swift <<'SWIFT'
+          import Ressel
+          import UIKit
+          @MainActor func makeMap(_ setup: ResselSetup) -> UIView {
+              ResselView(setup: setup, fetch: ResselMap.session()) { _, _ in }
+          }
+          print(ResselView.self)
+          SWIFT
+          for sdk in iphoneos iphonesimulator; do
+            suffix=
+            if [ "$sdk" = iphonesimulator ]; then suffix=-simulator; fi
+            framework="Ressel.xcframework/ios-arm64$suffix"
+            for version in 16.0 26.0; do
+              target="arm64-apple-ios$version$suffix"
+              xcrun --sdk "$sdk" swiftc -swift-version 6 -target "$target" -F "$framework" \
+                -framework Ressel -framework UIKit -framework Metal -framework QuartzCore \
+                -framework CoreGraphics -Xlinker -no_adhoc_codesign main.swift -o "$target"
+              xcrun vtool -show-build "$target"
+              echo "Linked $target"
+            done
+          done
+
+      - name: Remove the SDK and probes
+        if: always()
+        run: |
+          if [[ "${PROBE_DIR:-}" = "$RUNNER_TEMP"/probe.* ]]; then rm -rf "$PROBE_DIR"; fi
+
   ios:
     name: Native iOS and Mac to TestFlight
-    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && !contains(fromJSON('["android","phone","wear"]'), inputs.platforms)
+    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && !contains(fromJSON('["android","phone","wear","ios-check"]'), inputs.platforms)
     runs-on: ${{ vars.IOS_RELEASE_RUNNER || 'macos-26' }}
     # Each run creates and revokes the team's CI development certificate, so Apple builds go one at a time.
     concurrency:
@@ -280,7 +348,7 @@ jobs:
 
   android:
     name: Native Android to Play
-    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && !contains(fromJSON('["apple","ios","mac"]'), inputs.platforms)
+    if: (vars.NATIVE_RELEASE == 'true' || github.event_name == 'workflow_dispatch') && !contains(fromJSON('["apple","ios","mac","ios-check"]'), inputs.platforms)
     env:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
       PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && 'internal' || vars.NATIVE_PLAY_TRACK || 'internal' }}

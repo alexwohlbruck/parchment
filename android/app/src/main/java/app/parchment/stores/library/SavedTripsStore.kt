@@ -36,6 +36,10 @@ class SavedTripsStore(
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
+    /** The last fetch failed with nothing to show: the offline empty state. */
+    private val _failed = MutableStateFlow(false)
+    val failed: StateFlow<Boolean> = _failed.asStateFlow()
+
     override suspend fun open(account: AccountSession) {
         session = account
     }
@@ -45,6 +49,7 @@ class SavedTripsStore(
         inFlight = null
         _trips.value = emptyList()
         _loaded.value = false
+        _failed.value = false
     }
 
     fun get(id: String): SavedTrip? = _trips.value.firstOrNull { it.id == id }
@@ -57,11 +62,12 @@ class SavedTripsStore(
             val fetched = service.list(session.server, session.account.userId)
             if (session !== this.session) return
             _trips.value = fetched
+            _failed.value = false
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't fetch trips", e)
-            if (session === this.session) history.error(strings.t("library.trips.loadFailed"))
+            if (session === this.session) _failed.value = _trips.value.isEmpty()
         } finally {
             if (session === this.session) _loaded.value = true
             inFlight = null

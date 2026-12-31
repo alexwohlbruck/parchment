@@ -2,6 +2,7 @@
 
 ### Added
 
+* On Ressel, street lamps light the paths and streets around them at night.
 * CarPlay: when driving without directions, Ressel follows the road and uses detailed lane markings where available.
 
 * Android and Android Auto: on Ressel, zoom in to see detailed racing circuits and kart tracks. Nearby wind turbines turn briefly after you move the map.
@@ -123,6 +124,7 @@
 
 ### Fixed
 
+* On Ressel, place names no longer flicker when you tilt the map or stand still beside moving rides, and train lines follow their tracks over bridges and banks.
 * On Ressel, double tapping, or double tapping and dragging to zoom, no longer opens the place under your finger.
 * iPhone, Android and both watches: on bus and train trips, the arrival time at the top of directions now counts the wait at your stop, matching the trip below it.
 

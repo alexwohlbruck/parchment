@@ -25,8 +25,8 @@ android {
         applicationId = "app.parchment"
         minSdk = 34
         targetSdk = 36
-        versionCode = 20032010
-        versionName = "0.32.1"
+        versionCode = 20032020
+        versionName = "0.32.2"
         buildConfigField("boolean", "FIXTURES", "false")
         firebaseFields().forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
     }

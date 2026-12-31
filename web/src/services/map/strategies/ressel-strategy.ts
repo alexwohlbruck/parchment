@@ -172,6 +172,7 @@ export class ResselStrategy extends MapStrategy {
     this.mapInstance.on('contextmenu', ({ lngLat, point, pointer }) => this.emitContextMenu(lngLat, point, pointer))
   }
 
+  /** The engine tells a tap only once no double tap or zoom can follow it, so nothing waits here again. */
   private tapped({ hits, lngLat, point }: { hits: ResselHit[]; lngLat: LngLat; point: ScreenPoint }) {
     const tools = useMapToolsStore()
     // The engine goes into a venue shown from outside by itself, and nothing else answers that tap.

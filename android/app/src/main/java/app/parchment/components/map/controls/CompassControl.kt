@@ -75,8 +75,8 @@ private val POINTER_DARK = Color(0xFFFF4245)
 /** How long the compass stays after the map comes back to north and flat, as the web's `CONTROL_HIDE_DELAY`. */
 private const val HIDE_DELAY_MS = 1_500L
 
-/** As wide as the other map controls. The dial is drawn in iOS's points, on its 44 pt disc, and scaled to this. */
-private val DISC = 40.dp
+/** The dial is drawn in iOS's points, on its 44 pt disc, and scaled to this. */
+private val DISC = MapControlMetrics.size
 private const val DISC_POINTS = 44f
 
 private const val FADE_MS = 250

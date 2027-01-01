@@ -1,5 +1,6 @@
 package app.parchment.components.weather
 
+import app.parchment.components.map.controls.MapControlMetrics
 import app.parchment.components.ui.floatingContainer
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -89,19 +90,19 @@ private fun WeatherChip(weather: WeatherData, imperial: Boolean, onClick: () -> 
     HoverTooltip(label, below = true) {
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(MapControlMetrics.size / 2),
             color = MaterialTheme.colorScheme.floatingContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 3.dp,
-            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 40.dp).semantics { contentDescription = label },
+            shadowElevation = MapControlMetrics.elevation,
+            modifier = Modifier.defaultMinSize(minWidth = MapControlMetrics.size, minHeight = MapControlMetrics.size).semantics { contentDescription = label },
         ) {
             Column(
-                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(painterResource(weatherGlyph(weather).icon), contentDescription = null, modifier = Modifier.size(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(painterResource(weatherGlyph(weather).icon), contentDescription = null, modifier = Modifier.size(20.dp))
                     Text(degrees(weather.temperature, imperial), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                 }
                 weather.airQuality?.let { quality ->

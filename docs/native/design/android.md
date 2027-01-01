@@ -38,7 +38,7 @@ One container role per level, all from the Material You scheme (`Surfaces.kt`):
 | Low-emphasis actions in dialogs and inline: Cancel, Show more | Dialog actions, inline links | `TextButton` |
 | Deleting or anything that can't be undone | Dialog confirm, inline | `DestructiveTextButton`. Never a filled red button |
 | Toolbar and app-bar actions: Share, More, Filter, Refresh | Bars, sheet headers, row trailing actions | `IconButton` |
-| Floating map controls | Over the map | `MapControlButton` on `floatingContainer` |
+| Floating map controls | Over the map | `MapControlButton`, a 48 dp circle with a 24 dp icon that squares off while pressed; `MapControlGroup` for related ones (zoom, floors) in one 48 dp capsule. Locate is the prominent one, a 56 dp FAB with 16 dp corners, round and tinted while following. All share `MapControlMetrics`: one centre line, 8 dp apart, 3 dp elevation |
 | A toggle or a value that opens a menu | Filters, "Leave now ▾", sort | `FilterChip` / `DropdownChip` (see Chips) |
 
 1. **One filled button per screen.** Everything else beside it is tonal, so secondary actions look the same on every screen. There are no outlined buttons.

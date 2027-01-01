@@ -108,6 +108,8 @@ private object Ressel : OptionalMapEngine {
                 map.indoorMaps(settings.indoorMaps)
                 if (!settings.indoorMaps) host.floors = null
             }
+            // The engine reports its first camera before the app listens to it.
+            LaunchedEffect(state.engine) { host.moved() }
             val floors = host.floors.takeIf { state.engine === host.engine }
             DisposableEffect(state, floors) {
                 state.indoorFocus = floors

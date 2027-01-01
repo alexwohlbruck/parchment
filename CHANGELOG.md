@@ -3,6 +3,7 @@
 ### Added
 
 * On Ressel, street lamps light the paths and streets around them at night.
+* iPhone, iPad, Mac and Android: on Ressel, pick a floor inside airports, stations and malls, or look at the building from outside.
 * CarPlay: when driving without directions, Ressel follows the road and uses detailed lane markings where available.
 
 * Android and Android Auto: on Ressel, zoom in to see detailed racing circuits and kart tracks. Nearby wind turbines turn briefly after you move the map.

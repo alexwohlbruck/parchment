@@ -5,6 +5,8 @@ import app.parchment.components.map.portolan.NetworkFilters
 import app.parchment.components.map.portolan.NetworkFocus
 import app.parchment.components.map.portolan.TransitNetworkWishes
 import app.parchment.lib.imagery.ImagerySource
+import app.parchment.lib.indoor.IndoorFocus
+import app.parchment.lib.indoor.IndoorLevel
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.place.TappedPoi
@@ -32,6 +34,15 @@ class ResselJsonTest {
         assertEquals(MapCamera(38.9, -77.0, 15.5, 20.0, 55.0), readResselCamera("""{"lon":-77.0,"lat":38.9,"zoom":15.5,"bearing":20.0,"pitch":55.0}"""))
         assertNull(readResselCamera(""))
         assertNull(readResselCamera(null))
+    }
+
+    @Test
+    fun `reads the venue in view and its floors, top first`() {
+        val venue = """{"id":28147146,"name":"Union Station","floors":[{"floor":1,"name":"1"},{"floor":-0.5,"name":"Mezzanine"}],"opensOn":0,"buildings":[]}"""
+        assertEquals(IndoorFocus(28147146, "Union Station", listOf(IndoorLevel(1.0, "1"), IndoorLevel(-0.5, "Mezzanine")), -0.5), readResselFloors("""{"venue":$venue,"floor":-0.5}"""))
+        assertNull("its outside", readResselFloors("""{"venue":$venue,"floor":null}""")!!.level)
+        assertNull(readResselFloors("""{"venue":null,"floor":null}"""))
+        assertNull(readResselFloors(""))
     }
 
     @Test

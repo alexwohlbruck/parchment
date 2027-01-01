@@ -21,6 +21,7 @@ import app.parchment.components.map.portolan.TransitNetworkWishes
 import app.parchment.components.map.markers.LiveMark
 import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.components.map.markers.liveMarkAt
+import app.parchment.lib.indoor.IndoorFocus
 import app.parchment.lib.directions.RouteProfileType
 import android.content.Context
 import android.graphics.PointF
@@ -188,6 +189,13 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     var pitch by mutableFloatStateOf(0f)
         internal set
+
+    /** The venue in view and the floor of it that shows, where the engine has floors. */
+    internal var indoorFocus: IndoorFocus? by mutableStateOf(null)
+
+    fun showFloor(level: Double?) {
+        engine?.showFloor(level)
+    }
 
     /** Open views that draw on MapLibre only; see [NeedsMapLibre]. */
     internal var mapLibreViews by mutableIntStateOf(0)

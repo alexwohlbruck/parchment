@@ -90,6 +90,7 @@ import app.parchment.components.map.contextmenu.MapContextMenuHost
 import app.parchment.components.map.layers.LayersSheet
 import app.parchment.components.map.layers.LayersTab
 import app.parchment.components.map.controls.CompassControl
+import app.parchment.components.map.controls.FloorControl
 import app.parchment.components.map.controls.LocateControl
 import app.parchment.components.map.controls.MapControlButton
 import app.parchment.components.sheet.BottomSheetState
@@ -330,6 +331,7 @@ fun MapScreen(
         ) {
             if (zoomShown) ZoomControl(mapCanvasState)
             CompassControl(mapCanvasState)
+            FloorControl(mapCanvasState)
             if (mapCanvasState.controlsAtTop && !wide && tabletopMapBottom == null) MapControls(mapCanvasState) { layersOpen = true }
         }
         // The web's desktop corners on the wide layout: street view, layers and locate at the bottom end.

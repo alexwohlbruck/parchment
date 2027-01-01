@@ -32,6 +32,7 @@ import app.parchment.components.map.rememberThermalTier
 import app.parchment.lib.map.mapFrameCap
 import app.parchment.components.map.accessibility.rememberMapSemantics
 import app.parchment.components.map.markers.LiveFamily
+import app.parchment.lib.indoor.IndoorFocus
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.interaction.placementModeFor
@@ -103,7 +104,15 @@ private object Ressel : OptionalMapEngine {
         SideEffect { host.engine.imagery = scene.imagery }
         host.map?.let { map ->
             val settings by container.mapStore.settings.collectAsStateWithLifecycle()
-            LaunchedEffect(map, settings.indoorMaps) { map.indoorMaps(settings.indoorMaps) }
+            LaunchedEffect(map, settings.indoorMaps) {
+                map.indoorMaps(settings.indoorMaps)
+                if (!settings.indoorMaps) host.floors = null
+            }
+            val floors = host.floors.takeIf { state.engine === host.engine }
+            DisposableEffect(state, floors) {
+                state.indoorFocus = floors
+                onDispose { state.indoorFocus = null }
+            }
             val saving by container.powerStore.saving.collectAsStateWithLifecycle()
             val connected by container.carConnected.collectAsStateWithLifecycle()
             // Keep the demo's 60 fps ceiling, with the phone's heat and connected-car limits.
@@ -202,6 +211,7 @@ private class ResselNews(private val network: ResselNetwork, private val onSettl
                 host.moved()
             }
             "events" -> main.post { host.happened(about) }
+            "floors" -> main.post { host.floors = readResselFloors(about) }
             "settled" -> main.post { onSettled() }
             "failed" -> {
                 android.util.Log.w("Ressel", "failed: $about")
@@ -245,6 +255,9 @@ private class ResselHost(context: Context, private val state: MapCanvasState, se
         }
         state.density = density
     }
+
+    /** Kept until this map takes over from another engine's. */
+    var floors: IndoorFocus? by mutableStateOf(null)
 
     /** Whether the app still listens to this map: not before it takes over, nor after. */
     private val drawing get() = state.engine === engine

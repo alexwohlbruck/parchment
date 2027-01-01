@@ -156,6 +156,29 @@ nonisolated enum ResselWords {
         var hits: [Hit]?
     }
 
+    private struct Floors: Decodable {
+        struct Level: Decodable {
+            var floor: Double
+            var name: String
+        }
+
+        struct Venue: Decodable {
+            var id: Int64
+            var name: String
+            var floors: [Level]
+        }
+
+        var venue: Venue?
+        var floor: Double?
+    }
+
+    /// The `floors` event: the venue in view, or nil with none.
+    static func floors(_ json: String) -> IndoorFocus? {
+        guard let state = read(json, as: Floors.self), let venue = state.venue, !venue.floors.isEmpty else { return nil }
+        return IndoorFocus(venue: venue.id, name: venue.name.isEmpty ? nil : venue.name,
+                           levels: venue.floors.map { IndoorLevel(level: $0.floor, name: $0.name) }, level: state.floor)
+    }
+
     static func read<T: Decodable>(_ json: String, as type: T.Type = T.self) -> T? {
         try? JSONDecoder().decode(type, from: Data(json.utf8))
     }

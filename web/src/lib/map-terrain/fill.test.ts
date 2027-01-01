@@ -84,6 +84,14 @@ describe('fillTile', () => {
     expect(fillTile(t, [z, tx, ty], fillOver(slope)!)).toBe(false)
   })
 
+  test('raises it where the landmark says the hole is not there', () => {
+    const t = tile(p => podium(p) - (podium(p) > slope(p) ? 14 : 0))
+    const around = t.get(50, 32)
+    expect(fillTile(t, [z, tx, ty], groundFill(coverage, (x, zz) => at(x, zz), 1, slope, true)!)).toBe(true)
+    expect(t.get(32, 32)).toBeCloseTo(slope([(tx + 0.5) / 2 ** z, (ty + 0.5) / 2 ** z]), 0)
+    expect(t.get(50, 32)).toBe(around)
+  })
+
   test('leaves a tile the fill does not reach', () => {
     const t = tile(podium)
     expect(fillTile(t, [z, tx + 2, ty], fillOver(podium)!)).toBe(false)

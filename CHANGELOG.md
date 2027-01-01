@@ -124,6 +124,7 @@
 
 ### Fixed
 
+* Landmarks stand level where the terrain still shows an old construction pit, like the Oculus in New York.
 * On Ressel, place names no longer flicker when you tilt the map or stand still beside moving rides, and train lines follow their tracks over bridges and banks.
 * On Ressel, double tapping, or double tapping and dragging to zoom, no longer opens the place under your finger.
 * iPhone, Android and both watches: on bus and train trips, the arrival time at the top of directions now counts the wait at your stop, matching the trip below it.

@@ -237,6 +237,8 @@ export type Landmark = {
    * its own ground stays at y = 0. 0 for almost every landmark.
    */
   elevation: number
+  /** Whether the holes the terrain has under it are not really there, and are filled. */
+  fillHoles: boolean
   minzoom: number
   /**
    * A finer model of the same landmark, drawn from `zoom` up once it has
@@ -301,6 +303,7 @@ export function parseLandmark(feature: any): Landmark | null {
     bearing: num(p.bearing, 0),
     scale: num(p.scale, 1),
     elevation: num(p.elevation, 0),
+    fillHoles: p.fillholes === true,
     minzoom: num(p.minzoom, 14),
     // Both or neither: a detail model with no zoom has no point to switch at.
     detail: MODEL_RE.test(p.detail ?? '') && Number.isFinite(Number(p.detailzoom ?? NaN))

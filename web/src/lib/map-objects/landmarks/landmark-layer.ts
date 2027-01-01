@@ -76,7 +76,7 @@ import { tileBounds } from '@/lib/map-objects/tile-lines'
 import { mercator } from '@/lib/map-decks/deck-geometry'
 import { terrainSampler, type HeightsLoader, type TerrainSampler } from '@/lib/map-decks/ground'
 import { fillCarving, type TerrainCarver } from '@/lib/map-terrain/terrain-carver'
-import { fillAt, groundFillSteps, type GroundFill } from '@/lib/map-terrain/fill'
+import { fillAt, groundFillSteps, laid, type GroundFill } from '@/lib/map-terrain/fill'
 import { TERRAIN_TILES } from '@/lib/map-style/terrain'
 import { FACADE_UNIFORMS, setFacadeUniforms } from '@/lib/map/lighting/facade-shader'
 import { bindSun, SUN_SHADOW_UNIFORMS, type SunFrame } from '@/lib/map/lighting/sun-shadow'
@@ -704,7 +704,7 @@ export class LandmarkLayer {
   }
 
   /**
-   * The ground as the terrain draws it, exaggerated: the map's, brought down
+   * The ground as the terrain draws it, exaggerated: the map's, brought
    * to the fill under the model where its tiles have not been filled yet;
    * and the ground before the fill, raw, where the fill reaches.
    */
@@ -714,7 +714,7 @@ export class LandmarkLayer {
       at: (point: [number, number]) => {
         const h = sample(point)
         const f = h ? filled(point) : null
-        return f === null ? h : Math.min(h, f * exaggeration)
+        return f === null ? h : laid(fill!, h, f * exaggeration)
       },
       unfilled: (point: [number, number]) => (filled(point) !== null ? this.bareAt(point) : sample(point) / exaggeration || NaN),
     }
@@ -754,7 +754,7 @@ export class LandmarkLayer {
     if (this.knownGround(landmark, model)?.follows !== false) return
     const bare = this.bareGround()
     if (!bare) return
-    const fill = yield* groundFillSteps(coverage, (x, z) => mercator(modelToLngLat(landmark, x, z)), landmark.scale, p => bare.ground.at(p))
+    const fill = yield* groundFillSteps(coverage, (x, z) => mercator(modelToLngLat(landmark, x, z)), landmark.scale, p => bare.ground.at(p), landmark.fillHoles)
     if (fill) this.fills.set(key, fill)
   }
 

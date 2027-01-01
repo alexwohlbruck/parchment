@@ -148,6 +148,14 @@
 * Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.
 * iPhone: opening a place from the home sheet lowers the home sheet straight away instead of leaving it behind the place for a second.
 
+## [0.32.3] - 2027-01-01
+
+### Fixed
+
+* Directions: picking only transit no longer shows trips that drive, cycle or use bike share. Pick transit with bike or car to see those.
+
+* Landmarks stand level where the terrain still shows an old construction pit, like the Oculus in New York.
+
 ## [0.32.2] - 2026-12-31
 
 ### Added

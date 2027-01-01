@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.32.2"
+    "version": "0.32.3"
   },
   "tags": [
     {
@@ -10115,7 +10115,7 @@
                   },
                   "excludedModes": {
                     "uniqueItems": true,
-                    "description": "Modes the rider does not use. Trips with a segment in any of them are left out, except the mode of the selected tab, which is always planned. `driving` covers park-and-ride, `biking` an owned bike (bike-to-station, carry-on), `bikeshare` shared bikes and scooters, `transit` any trip with a transit leg.",
+                    "description": "Modes the rider does not use. Trips with a segment in any of them are left out, except the mode of the selected tab, which is always planned. Selecting `transit` leaves out every other mode but walking. `driving` covers park-and-ride, `biking` an owned bike (bike-to-station, carry-on), `bikeshare` shared bikes and scooters, `transit` any trip with a transit leg.",
                     "type": "array",
                     "items": {
                       "default": "transit",
@@ -10615,7 +10615,7 @@
                   },
                   "excludedModes": {
                     "uniqueItems": true,
-                    "description": "Modes the rider does not use. Trips with a segment in any of them are left out, except the mode of the selected tab, which is always planned. `driving` covers park-and-ride, `biking` an owned bike (bike-to-station, carry-on), `bikeshare` shared bikes and scooters, `transit` any trip with a transit leg.",
+                    "description": "Modes the rider does not use. Trips with a segment in any of them are left out, except the mode of the selected tab, which is always planned. Selecting `transit` leaves out every other mode but walking. `driving` covers park-and-ride, `biking` an owned bike (bike-to-station, carry-on), `bikeshare` shared bikes and scooters, `transit` any trip with a transit leg.",
                     "type": "array",
                     "items": {
                       "default": "transit",
@@ -11115,7 +11115,7 @@
                   },
                   "excludedModes": {
                     "uniqueItems": true,
-                    "description": "Modes the rider does not use. Trips with a segment in any of them are left out, except the mode of the selected tab, which is always planned. `driving` covers park-and-ride, `biking` an owned bike (bike-to-station, carry-on), `bikeshare` shared bikes and scooters, `transit` any trip with a transit leg.",
+                    "description": "Modes the rider does not use. Trips with a segment in any of them are left out, except the mode of the selected tab, which is always planned. Selecting `transit` leaves out every other mode but walking. `driving` covers park-and-ride, `biking` an owned bike (bike-to-station, carry-on), `bikeshare` shared bikes and scooters, `transit` any trip with a transit leg.",
                     "type": "array",
                     "items": {
                       "default": "transit",

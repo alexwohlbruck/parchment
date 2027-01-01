@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test'
-import { activeExclusions, dropExcludedTrips, segmentModeToken } from './excluded-modes'
-import type { TripSegment } from '../../types/trip.types'
+import { activeExclusions, dropExcludedTrips, onlyPickedModes, segmentModeToken } from './excluded-modes'
+import type { TripRequest, TripSegment } from '../../types/trip.types'
 
 const seg = (mode: TripSegment['mode'], ownership?: TripSegment['ownership']) => ({ mode, ownership })
 const trip = (...segments: Array<ReturnType<typeof seg>>) => ({ segments: segments as TripSegment[] })
@@ -18,6 +18,19 @@ describe('activeExclusions', () => {
 
   test('is empty without exclusions', () => {
     expect(activeExclusions(undefined, 'multi').size).toBe(0)
+  })
+})
+
+describe('onlyPickedModes', () => {
+  test('transit alone leaves out every vehicle', () => {
+    const request: Pick<TripRequest, 'selectedMode' | 'excludedModes'> = { selectedMode: 'transit', excludedModes: ['driving'] }
+    expect(onlyPickedModes(request).excludedModes)
+      .toEqual(['driving', 'biking', 'bikeshare', 'rideshare'])
+  })
+
+  test('leaves other selections alone', () => {
+    const request = { selectedMode: 'multi' as const, excludedModes: ['driving' as const] }
+    expect(onlyPickedModes(request)).toBe(request)
   })
 })
 

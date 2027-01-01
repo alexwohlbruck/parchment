@@ -310,16 +310,7 @@ const planTrip: AskTool<{
     const all = result.trips.map(({ trip }) => summarizeTrip(trip, timeZone))
     if (!all.length) throw new AskToolError('No way to get there was found')
     const wanted = all.filter((trip) => !args.kind || trip.kind === args.kind)
-    // "By transit" means walk and ride, not cycle to the train, even when that ranks higher.
-    const plain = (trip: (typeof all)[number]) =>
-      trip.steps.every(
-        (step) => step.move === 'walk' || step.move === 'ride transit',
-      )
-    const preferred =
-      args.kind === 'transit'
-        ? [...wanted.filter(plain), ...wanted.filter((trip) => !plain(trip))]
-        : wanted
-    const trips = (preferred.length ? preferred : all).slice(0, 3)
+    const trips = (wanted.length ? wanted : all).slice(0, 3)
     const lines = trips[0].steps.flatMap((step) =>
       'line' in step && step.line ? [step.line] : [],
     )

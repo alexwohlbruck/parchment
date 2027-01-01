@@ -5,6 +5,8 @@ import * as scoringModule from '../../lib/directions/trip/scoring'
 import * as rankingModule from '../../lib/directions/trip/ranking'
 import { modesToGenerate } from '../../lib/directions/trip/request'
 import * as arrivalPointsModule from '../place/arrival-points.service'
+import type { MultimodalTripResponse } from '../../types/trip.types'
+import { metersBetween } from '../../lib/geo/distance'
 
 // ── Mock dependencies before imports ─────────────────────────────────────────
 
@@ -657,6 +659,12 @@ describe('TripService — time constraints', () => {
 
 // ── Trip scoring ─────────────────────────────────────────────────────────────
 
+/** Hops to a stop are short; going the whole way without transit takes hours, so riding stays worthwhile. */
+const routeSlowlyEndToEnd = async (points: { value: [number, number] }[]) => {
+  const [from, to] = [points[0], points[points.length - 1]].map(({ value: [lat, lng] }) => ({ lat, lng }))
+  return metersBetween(from, to) > 1_500 ? makeBasicWalkRoute(30_000, 10_800) : makeBasicWalkRoute(300, 240)
+}
+
 describe('TripService — scoring', () => {
   describe('scoreTrip dimensions', () => {
     test('short trip scores higher on time than long trip', () => {
@@ -1055,6 +1063,10 @@ describe('TripService — scoring', () => {
       return itinerary
     }
 
+    const ridesToTransit = (response: MultimodalTripResponse, mode: 'biking' | 'driving') =>
+      response.trips.find(({ trip }) =>
+        [mode, 'transit'].every((wanted) => trip.segments.some((s) => s.mode === wanted)))
+
     /** Dispatch intermodal responses by pre-transit mode, like MOTIS would. */
     function mockIntermodalByAccessMode({ walkTransit = true } = {}) {
       mockGetIntermodalRoute.mockImplementation(async (req: any) => {
@@ -1079,11 +1091,11 @@ describe('TripService — scoring', () => {
 
     test('generates bike+transit candidates when bike is available', async () => {
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [bikeVehicle],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
@@ -1091,23 +1103,20 @@ describe('TripService — scoring', () => {
       // Should have both walk+transit and bike+transit candidates
       expect(response.trips.length).toBeGreaterThanOrEqual(2)
 
-      const bikeTransit = response.trips.find((t) =>
-        t.trip.segments.some((s) => s.mode === 'biking'),
-      )
+      const bikeTransit = ridesToTransit(response, 'biking')
       expect(bikeTransit).toBeDefined()
       const modes = bikeTransit!.trip.segments.map((s) => s.mode)
       expect(modes).toContain('biking')
       expect(modes).toContain('transit')
     })
 
-    test('excluded modes never query their access variants', async () => {
+    test('transit alone never drives, cycles or rents a bike to the stop', async () => {
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
         selectedMode: 'transit',
-        excludedModes: ['driving', 'biking', 'bikeshare', 'transit'],
         availableVehicles: [bikeVehicle, carVehicle],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
@@ -1142,20 +1151,18 @@ describe('TripService — scoring', () => {
 
     test('generates car+transit candidates when car is available', async () => {
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [carVehicle],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
 
       expect(response.trips.length).toBeGreaterThanOrEqual(2)
 
-      const carTransit = response.trips.find((t) =>
-        t.trip.segments.some((s) => s.mode === 'driving'),
-      )
+      const carTransit = ridesToTransit(response, 'driving')
       expect(carTransit).toBeDefined()
       const modes = carTransit!.trip.segments.map((s) => s.mode)
       expect(modes).toContain('driving')
@@ -1164,18 +1171,16 @@ describe('TripService — scoring', () => {
 
     test('car+transit trip rides the registered car', async () => {
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [carVehicle],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
 
-      const carTransit = response.trips.find((t) =>
-        t.trip.segments.some((s) => s.mode === 'driving'),
-      )
+      const carTransit = ridesToTransit(response, 'driving')
       expect(carTransit).toBeDefined()
 
       const driveSeg = carTransit!.trip.segments.find((s) => s.mode === 'driving')!
@@ -1184,11 +1189,11 @@ describe('TripService — scoring', () => {
 
     test('generates both bike and car candidates when both available', async () => {
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [bikeVehicle, carVehicle],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
@@ -1196,12 +1201,8 @@ describe('TripService — scoring', () => {
       // Walk + bike + car = at least 3 candidates
       expect(response.trips.length).toBeGreaterThanOrEqual(3)
 
-      const hasBike = response.trips.some((t) =>
-        t.trip.segments.some((s) => s.mode === 'biking'),
-      )
-      const hasCar = response.trips.some((t) =>
-        t.trip.segments.some((s) => s.mode === 'driving'),
-      )
+      const hasBike = ridesToTransit(response, 'biking') !== undefined
+      const hasCar = ridesToTransit(response, 'driving') !== undefined
       expect(hasBike).toBe(true)
       expect(hasCar).toBe(true)
     })
@@ -1220,14 +1221,12 @@ describe('TripService — scoring', () => {
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [farBike],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
 
-      const bikeTrip = response.trips.find((t) =>
-        t.trip.segments.some((s) => s.mode === 'biking'),
-      )
+      const bikeTrip = ridesToTransit(response, 'biking')
       expect(bikeTrip).toBeDefined()
 
       // Walk to the bike first, then ride; walk is back-timed to end
@@ -1249,11 +1248,11 @@ describe('TripService — scoring', () => {
       }
 
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [farBike],
         routingPreferences: { useKnownVehicleLocations: false },
         preferredDepartureTime: '2026-01-15T08:00:00Z',
@@ -1261,9 +1260,7 @@ describe('TripService — scoring', () => {
 
       // Bike query runs from the origin (vehicle treated as with the user):
       // no walk-to-vehicle prefix on the bike+transit trip
-      const bikeTrip = response.trips.find((t) =>
-        t.trip.segments.some((s) => s.mode === 'biking'),
-      )
+      const bikeTrip = ridesToTransit(response, 'biking')
       expect(bikeTrip).toBeDefined()
       expect(bikeTrip!.trip.segments[0].mode).toBe('biking')
 
@@ -1289,7 +1286,7 @@ describe('TripService — scoring', () => {
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [farBike],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
@@ -1305,18 +1302,16 @@ describe('TripService — scoring', () => {
 
     test('bike+transit candidate has correct timing', async () => {
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(400, 300))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [bikeVehicle],
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
 
-      const bikeTrip = response.trips.find((t) =>
-        t.trip.segments.some((s) => s.mode === 'biking'),
-      )
+      const bikeTrip = ridesToTransit(response, 'biking')
       expect(bikeTrip).toBeDefined()
       const bikeSeg = bikeTrip!.trip.segments.find((s) => s.mode === 'biking')!
       const transitSeg = bikeTrip!.trip.segments.find((s) => s.mode === 'transit')!
@@ -1330,7 +1325,7 @@ describe('TripService — scoring', () => {
     test('a vehicle parked in another city is never walked to', async () => {
       const elsewhere = { lat: 40.7128, lng: -74.006 }
       mockIntermodalByAccessMode()
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
       const response = await tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
@@ -1353,62 +1348,56 @@ describe('TripService — scoring', () => {
     describe('without a registered vehicle', () => {
       test('offers park-and-ride', async () => {
         mockIntermodalByAccessMode()
-        mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+        mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
         const response = await tripService.planTrip({
           waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-          selectedMode: 'transit',
+          selectedMode: 'multi',
           preferredDepartureTime: '2026-01-15T08:00:00Z',
         })
 
-        const carTransit = response.trips.find((t) =>
-          t.trip.segments.some((s) => s.mode === 'driving'),
-        )
+        const carTransit = ridesToTransit(response, 'driving')
         expect(carTransit).toBeDefined()
         expect(carTransit!.trip.segments.map((s) => s.mode)).toContain('transit')
       })
 
       test('offers bike-to-station', async () => {
         mockIntermodalByAccessMode()
-        mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+        mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
         const response = await tripService.planTrip({
           waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-          selectedMode: 'transit',
+          selectedMode: 'multi',
           preferredDepartureTime: '2026-01-15T08:00:00Z',
         })
 
-        const bikeTransit = response.trips.find((t) =>
-          t.trip.segments.some((s) => s.mode === 'biking'),
-        )
+        const bikeTransit = ridesToTransit(response, 'biking')
         expect(bikeTransit).toBeDefined()
         expect(bikeTransit!.trip.segments.map((s) => s.mode)).toContain('transit')
       })
 
       test('leaves the ride untagged and records no parked vehicle', async () => {
         mockIntermodalByAccessMode()
-        mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+        mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
         const response = await tripService.planTrip({
           waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-          selectedMode: 'transit',
+          selectedMode: 'multi',
           preferredDepartureTime: '2026-01-15T08:00:00Z',
         })
 
-        const carTransit = response.trips.find((t) =>
-          t.trip.segments.some((s) => s.mode === 'driving'),
-        )!
+        const carTransit = ridesToTransit(response, 'driving')!
         const driveSeg = carTransit.trip.segments.find((s) => s.mode === 'driving')!
         expect(driveSeg.vehicle).toBeUndefined()
       })
 
       test('starts at the origin rather than a vehicle location', async () => {
         mockIntermodalByAccessMode()
-        mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+        mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
         await tripService.planTrip({
           waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-          selectedMode: 'transit',
+          selectedMode: 'multi',
           preferredDepartureTime: '2026-01-15T08:00:00Z',
         })
 
@@ -1421,11 +1410,11 @@ describe('TripService — scoring', () => {
 
       test('allows the drive and the walk from the lot within one pre-transit budget', async () => {
         mockIntermodalByAccessMode()
-        mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+        mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
 
         await tripService.planTrip({
           waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-          selectedMode: 'transit',
+          selectedMode: 'multi',
           preferredDepartureTime: '2026-01-15T08:00:00Z',
         })
 
@@ -1542,7 +1531,7 @@ describe('TripService — scoring', () => {
     }
 
     /** MOTIS answers a carry-on query with ride → transit → ride. */
-    function mockCarryOn({ carriageAllowed }: { carriageAllowed: boolean }) {
+    function mockCarryOn({ carriageAllowed, walkTransit = true }: { carriageAllowed: boolean; walkTransit?: boolean }) {
       mockGetIntermodalRoute.mockImplementation(async (req: any) => {
         if (req.requireBikeTransport) {
           const metadata = { searchWindow: 3600, requireBikeTransport: true }
@@ -1563,7 +1552,7 @@ describe('TripService — scoring', () => {
           return { itineraries: [itinerary], metadata }
         }
         return {
-          itineraries: [makeTransitItinerary()],
+          itineraries: walkTransit ? [makeTransitItinerary()] : [],
           metadata: { searchWindow: 3600 },
         }
       })
@@ -1580,7 +1569,7 @@ describe('TripService — scoring', () => {
     const plan = () =>
       tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         routingPreferences: { useKnownParkingLocations: true },
         preferredDepartureTime: '2026-01-15T08:00:00Z',
       })
@@ -1651,6 +1640,26 @@ describe('TripService — scoring', () => {
       expect(carryOnTrip(await plan())).toBeDefined()
     })
 
+    test('keeps carrying the bike on later legs of a multi-stop trip', async () => {
+      mockCarryOn({ carriageAllowed: true, walkTransit: false })
+      mockSearchByCategory.mockImplementation(async () => [destRack])
+      mockGetRoute.mockImplementation(routeSlowlyEndToEnd)
+      const stop = { ...CHARLOTTE_DEST, type: 'via' as const }
+      const end = { ...CHARLOTTE_DEST, location: { lat: 35.26, lng: -80.8 } }
+
+      await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, stop, end],
+        selectedMode: 'multi',
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+
+      const carriedTo = mockGetIntermodalRoute.mock.calls
+        .map(([req]: any[]) => req)
+        .filter((req: any) => req.requireBikeTransport)
+        .map((req: any) => req.to)
+      expect(carriedTo).toContainEqual(end.location)
+    })
+
     test('asks MOTIS to require carriage rather than assuming it', async () => {
       mockCarryOn({ carriageAllowed: true })
       mockSearchByCategory.mockImplementation(async () => [destRack])
@@ -1719,7 +1728,7 @@ describe('TripService — scoring', () => {
     const plan = (useKnownParkingLocations: boolean) =>
       tripService.planTrip({
         waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'transit',
+        selectedMode: 'multi',
         availableVehicles: [bikeVehicle],
         routingPreferences: { useKnownParkingLocations },
         preferredDepartureTime: '2026-01-15T08:00:00Z',

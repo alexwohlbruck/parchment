@@ -314,42 +314,6 @@ describe('plan_trip', () => {
     })
   })
 
-  test('for transit, proposes walking to the train over cycling to it', async () => {
-    const ride = {
-      transitDetails: {
-        route: { shortName: '5' },
-        departureStop: { name: 'A' },
-        arrivalStop: { name: 'B' },
-      },
-    } as any
-    mockPlanTrip.mockResolvedValueOnce({
-      trips: [
-        candidate(
-          [
-            segment('biking', 3),
-            segment('transit', 10, ride),
-            segment('biking', 3),
-          ],
-          16,
-        ),
-        candidate(
-          [
-            segment('walking', 4),
-            segment('transit', 10, ride),
-            segment('walking', 4),
-          ],
-          18,
-        ),
-      ],
-    })
-    const events: AskEvent[] = []
-    await tool('plan_trip').run(
-      { from: 'here', to: 'home', kind: 'transit' },
-      knownContext(events),
-    )
-    expect(events[0]).toMatchObject({ tripIndex: 1, lines: ['5'] })
-  })
-
   test("starts from the user's own location when no start is given", async () => {
     mockPlanTrip.mockResolvedValueOnce({
       trips: [candidate([segment('walking', 3)], 3)],

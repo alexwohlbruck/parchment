@@ -90,7 +90,7 @@ struct NoteBadgeIcon: View {
         ZStack(alignment: .bottomTrailing) {
             Image(systemName: "text.bubble.fill")
                 .font(.system(size: size * 0.45, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.primaryForeground)
                 .frame(width: size, height: size)
                 .background(Theme.primary, in: Circle())
             if closed {

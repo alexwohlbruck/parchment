@@ -124,7 +124,7 @@ struct TransitStageCard: View {
                         Text(verbatim: line.isEmpty ? t("guidance.transit.nextDeparture") : t("guidance.transit.nextLine", ["line": line]))
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
                     }
-                    .actionButton(.primary)
+                    .actionButton(.signal)
                     .buttonBorderShape(.capsule)
                     .tint(.white.opacity(0.9))
                     .foregroundStyle(Self.urgentFill)

@@ -29,7 +29,7 @@ struct GuidanceSummary: View {
             Button(role: .destructive, action: onEnd) {
                 Text("guidance.exitShort").font(.headline).frame(minWidth: 64)
             }
-            .actionButton(.primary)
+            .actionButton(.signal)
             .tint(.red)
             .buttonBorderShape(.capsule)
             .controlSize(.large)

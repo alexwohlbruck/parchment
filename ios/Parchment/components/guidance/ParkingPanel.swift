@@ -115,7 +115,7 @@ struct ParkingOfferCard: View {
             Button(action: onFind) {
                 Text("guidance.parking.find").font(.headline).padding(.horizontal, 6).frame(minHeight: 36)
             }
-            .actionButton(.primary)
+            .actionButton(.signal)
             .buttonBorderShape(.capsule)
             .tint(.blue)
             CloseButton(action: onDismiss)

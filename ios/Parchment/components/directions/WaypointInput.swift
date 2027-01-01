@@ -174,7 +174,7 @@ struct WaypointInput: View {
             HStack(spacing: 12) {
                 Image(systemName: "plus")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.primaryForeground)
                     .frame(width: 18, height: 18)
                     .background(Theme.primary, in: .circle)
                     .frame(width: Self.markerColumn)

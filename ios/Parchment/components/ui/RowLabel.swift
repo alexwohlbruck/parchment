@@ -8,6 +8,8 @@ struct RowIcon: View {
     }
 
     private let glyph: Glyph
+    /// A selected sidebar row is filled with the accent, which would swallow an accent symbol.
+    @Environment(\.backgroundProminence) private var prominence
     @ScaledMetric(relativeTo: .body) private var column = 32
     @ScaledMetric(relativeTo: .body) private var lucideSize = 20
 
@@ -38,11 +40,11 @@ struct RowIcon: View {
             Image(systemName: name)
                 .font(.body)
                 .imageScale(.large)
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(prominence == .increased ? Theme.primaryForeground : Theme.primary)
         case .lucide(let name):
             Text(verbatim: LucideIcon.glyph(name))
                 .font(.custom(LucideIcon.fontName, fixedSize: lucideSize))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(prominence == .increased ? Theme.primaryForeground : Theme.primary)
         case .tile(let tile):
             tile
         }

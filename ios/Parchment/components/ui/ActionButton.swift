@@ -4,6 +4,8 @@ import ParchmentKit
 /// Whether a button is the one action its screen exists for or one of the others (`docs/native/design/buttons.md`).
 enum ActionProminence {
     case primary, secondary
+    /// A primary in a semantic colour the caller tints it with, as guidance's green Go and red End.
+    case signal
 }
 
 extension View {
@@ -12,7 +14,8 @@ extension View {
     @ViewBuilder
     func actionButton(_ prominence: ActionProminence = .secondary) -> some View {
         switch prominence {
-        case .primary: buttonStyle(.glassProminent)
+        case .primary: buttonStyle(.glassProminent).modifier(OnAccent())
+        case .signal: buttonStyle(.glassProminent)
         case .secondary: modifier(NeutralGlass())
         }
     }
@@ -34,6 +37,15 @@ extension View {
     /// to the glyph.
     func glyphButton(width: CGFloat, height: CGFloat? = nil, filled: Bool = false) -> some View {
         menuStyle(.button).buttonStyle(GlyphButtonStyle(width: width, height: height ?? width, filled: filled))
+    }
+}
+
+/// The accent's own text colour: white is too faint on the light accents dark mode uses.
+private struct OnAccent: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(isEnabled ? AnyShapeStyle(Theme.primaryForeground) : AnyShapeStyle(.secondary))
     }
 }
 

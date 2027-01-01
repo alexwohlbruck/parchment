@@ -6,7 +6,9 @@
  * terrain's copy of them pokes through it. Inside what the model covers, the
  * terrain is brought down to a smooth surface spanning the bare ground just
  * outside, so the site keeps its slope and loses the bump. Only ever down: a
- * sunk court or a bowl the DEM has right stays as it is.
+ * sunk court or a bowl the DEM has right stays as it is. Unless the landmark
+ * says its hole is not there (`holes`), as where the lidar caught the site
+ * still dug out: then the ground is brought up to the surface as well.
  *
  * Worked out once per placement on the model's coverage grid (see
  * `landmark-coverage.ts`), then read into each elevation tile by position,
@@ -31,9 +33,9 @@ const OMEGA = 1.8
  * their surface in true metres, and the ring of bare ground round them that
  * it was spanned from (NaN elsewhere). `toCell` takes a mercator point to
  * grid units (cell centres at +0.5), row-major as [a, b, c, d, e, f] for
- * i = a x + b y + c, j = d x + e y + f.
+ * i = a x + b y + c, j = d x + e y + f. `holes` has it raise the ground too.
  */
-export type GroundFill = { cols: number; rows: number; inside: Uint8Array; heights: Float32Array; toCell: number[]; bounds: Bounds }
+export type GroundFill = { cols: number; rows: number; inside: Uint8Array; heights: Float32Array; toCell: number[]; bounds: Bounds; holes: boolean }
 
 /**
  * The fill under a model from its coverage. `toMap` takes a point of its
@@ -59,6 +61,7 @@ export function* groundFillSteps(
   toMap: (x: number, z: number) => Point,
   metres: number,
   bare: (p: Point) => number | null,
+  holes = false,
 ): Generator<void, GroundFill | null> {
   const { bounds: b, cell } = coverage
   const grow = Math.max(1, Math.ceil(FILL_MARGIN_M / (cell * metres)))
@@ -109,7 +112,7 @@ export function* groundFillSteps(
     const [x, y] = point(i, j)
     minX = Math.min(minX, x), maxX = Math.max(maxX, x), minY = Math.min(minY, y), maxY = Math.max(maxY, y)
   }
-  return { cols, rows, inside, heights, toCell, bounds: { minX, minY, maxX, maxY } }
+  return { cols, rows, inside, heights, toCell, bounds: { minX, minY, maxX, maxY }, holes }
 }
 
 function coveredCell({ sums, cols }: Coverage, i: number, j: number): boolean {
@@ -240,7 +243,10 @@ function filledHeight(cols: number, rows: number, inside: Uint8Array, heights: F
   return weights ? sum / weights : heights[j * cols + i]
 }
 
-/** Bring a tile's ground down to a fill wherever it reaches; whether anything changed. */
+/** The ground a fill of height `filled` leaves where it was `ground`: the lower, or the fill itself where it fills holes. */
+export const laid = (fill: GroundFill, ground: number, filled: number): number => (fill.holes ? filled : Math.min(ground, filled))
+
+/** Bring a tile's ground to a fill wherever it reaches; whether anything changed. */
 export function fillTile(tile: Elevation, [z, tx, ty]: [number, number, number], fill: GroundFill): boolean {
   const n = 2 ** z
   const { dim, border } = tile
@@ -257,8 +263,11 @@ export function fillTile(tile: Elevation, [z, tx, ty]: [number, number, number],
     for (let x = x0; x <= x1; x++) {
       const mx = (tx + x / dim) / n
       const h = filledHeight(cols, rows, inside, heights, t[0] * mx + t[1] * my + t[2], t[3] * mx + t[4] * my + t[5])
-      if (h === null || !(h < tile.get(x, y))) continue
-      tile.set(x, y, h)
+      if (h === null) continue
+      const ground = tile.get(x, y)
+      const height = laid(fill, ground, h)
+      if (Math.abs(height - ground) < 0.01) continue
+      tile.set(x, y, height)
       changed = true
     }
   }

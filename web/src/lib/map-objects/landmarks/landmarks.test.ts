@@ -45,11 +45,13 @@ describe('parseLandmark', () => {
       bearing: 45,
       scale: 0.5,
       elevation: 0,
+      fillHoles: false,
       replaces: ['way/27831699', 'way/1'],
     })
   })
 
   it('reads a signed elevation, and 0 where the tile has none', () => {
+    expect(parseLandmark(feature({ fillholes: true }))?.fillHoles).toBe(true)
     expect(parseLandmark(feature({ elevation: 10 }))?.elevation).toBe(10)
     expect(parseLandmark(feature({ elevation: -7 }))?.elevation).toBe(-7)
     expect(parseLandmark(feature({}))?.elevation).toBe(0)

@@ -94,7 +94,8 @@ const TripRequestSchema = t.Object({
     uniqueItems: true,
     description:
       'Modes the rider does not use. Trips with a segment in any of them are left out, '
-      + 'except the mode of the selected tab, which is always planned. `driving` covers '
+      + 'except the mode of the selected tab, which is always planned. Selecting `transit` '
+      + 'leaves out every other mode but walking. `driving` covers '
       + 'park-and-ride, `biking` an owned bike (bike-to-station, carry-on), `bikeshare` '
       + 'shared bikes and scooters, `transit` any trip with a transit leg.',
   })),

@@ -11,9 +11,9 @@ struct SettingsPicker<Value: Hashable>: View {
         if AppPlatform.isMac {
             Picker(selection: $selection) { choices } label: { item }
         } else {
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
                 item.layoutPriority(wraps ? 0 : 1)
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 Menu {
                     Picker(selection: $selection) { choices } label: { item.title }
                         .pickerStyle(.inline)

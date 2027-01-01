@@ -258,7 +258,8 @@ private struct MapControlsLayer: View {
     var visible: Bool
 
     var body: some View {
-        let shows = visible && !map.isCoveredPastHalf
+        // Framing an offline area dims the map around the square, where the controls would only be in the way.
+        let shows = visible && !map.isCoveredPastHalf && OfflineStore.shared.frame == nil
         MapControls()
             .opacity(shows ? 1 : 0)
             .allowsHitTesting(shows)

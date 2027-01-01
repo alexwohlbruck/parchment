@@ -40,7 +40,7 @@ struct MapCanvas: UIViewRepresentable {
     /// Shorter than the car's: the phone may be on a train, which no street follows.
     static let coastSec = 20.0
     /// Above the phone's peek, clear of the floating sheet on Home-button phones too, where it sits higher off the bottom edge.
-    @MainActor static var phoneAttributionMargins: CGPoint { CGPoint(x: 16, y: MobileNavigation.peekHeight + 24) }
+    @MainActor static var phoneAttributionMargins: CGPoint { CGPoint(x: 16, y: MobileNavigation.peekHeight + 2) }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(scope: scope, styles: .shared, settings: .shared)

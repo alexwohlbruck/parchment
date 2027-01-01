@@ -75,12 +75,11 @@ struct LinkWatchView: View {
                 .listRowInsets(EdgeInsets())
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             PrimaryButton(title: "watch.link.signIn", busy: model.busy) { Task { await model.approve() } }
                 .disabled(model.busy)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .background(.bar)
         }
     }
 

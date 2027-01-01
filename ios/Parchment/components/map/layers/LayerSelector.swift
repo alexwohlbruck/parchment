@@ -100,7 +100,8 @@ struct LayerSelector: View {
     private var mapTab: some View {
         Section("layers.selector.baseMap") {
             BasemapPicker(selection: $settings.basemap, imageryAvailable: imageryAvailable)
-                .listRowInsets(EdgeInsets())
+                // Clear of the cell's rounded edge, which would clip the outer tiles.
+                .listRowInsets(EdgeInsets(top: 8, leading: 2, bottom: 8, trailing: 2))
                 .listRowBackground(Color.clear)
         }
         Section("layers.selector.overlays") {

@@ -52,6 +52,7 @@ struct ItemIcon: View {
     private let shape: Shape
     private let imageURL: URL?
 
+    @Environment(\.surface) private var surface
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -98,7 +99,7 @@ struct ItemIcon: View {
         let colors = tileColors
         content(foreground: colors.foreground)
             .frame(width: scaled(size.tile), height: scaled(size.tile))
-            .background(plain ? .clear : colors.background, in: tileShape)
+            .background(plain ? .clear : colors.background.opacity(isSolidOnGlass ? Self.glassOpacity : 1), in: tileShape)
             .clipShape(tileShape)
             .overlay {
                 if imageURL != nil { tileShape.strokeBorder(.separator, lineWidth: 1 / displayScale) }
@@ -142,6 +143,11 @@ struct ItemIcon: View {
                 .frame(width: scaled(size.glyph), height: scaled(size.glyph))
         }
     }
+
+    /// Lets the sheet's glass through a solid tile, which would otherwise read as a sticker on it.
+    private static let glassOpacity = 0.5
+
+    private var isSolidOnGlass: Bool { surface == .glass && variant == .solid && imageURL == nil }
 
     private var tileShape: RoundedRectangle {
         switch shape {

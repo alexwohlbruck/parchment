@@ -113,19 +113,19 @@ struct CanvasEditorView: View {
         }
         .navigationDestination(item: Binding(get: { editor.pageMarkId.map(MarkPageId.init) },
                                              set: { if $0 == nil, editor.pageMarkId != nil { editor.closeMarkPage() } })) { page in
-            CanvasMarkPage(editor: editor, id: page.id)
+            CanvasMarkPage(editor: editor, id: page.id).clearsPushedBackground()
         }
         .navigationDestination(item: Binding(get: { editor.settingsLayerId.map(MarkPageId.init) }, set: { editor.settingsLayerId = $0?.id })) { page in
-            CanvasDataLayerSettings(editor: editor, id: page.id)
+            CanvasDataLayerSettings(editor: editor, id: page.id).clearsPushedBackground()
         }
         .navigationDestination(item: Binding(get: { editor.tableLayerId.map(MarkPageId.init) }, set: { editor.tableLayerId = $0?.id })) { page in
-            CanvasAttributeTable(editor: editor, id: page.id)
+            CanvasAttributeTable(editor: editor, id: page.id).clearsPushedBackground()
         }
         .sheet(item: $adding) { step in
             Group {
                 if step == .sources { CanvasDataSources(editor: editor) } else { CanvasLayerPicker(step: step, editor: editor) }
             }
-            .presentationDetents([.large])
+            .sheetDetents([.large])
         }
     }
 

@@ -70,7 +70,7 @@ struct NewOfflineMapView: View {
             }
         }
         .contentMargins(.top, 0, for: .scrollContent)
-        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+        .safeAreaBar(edge: .bottom, spacing: 0) { footer }
         .pageBar(title: editing.map { Text(verbatim: $0.name) } ?? Text("offlineMaps.new.title"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $pickingDate) {
@@ -242,9 +242,8 @@ struct NewOfflineMapView: View {
             .controlSize(.large)
             .disabled(bounds == nil || tooLarge || connectivity.isOffline || saving)
         }
-        .padding(16)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
         .padding(.bottom, 8)
     }
 

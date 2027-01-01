@@ -23,7 +23,7 @@ struct SyncQueueSheet: View {
                 CloseItem { sync.reviewOpen = false }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
     }
 
     private func row(_ entry: QueuedMutation) -> some View {

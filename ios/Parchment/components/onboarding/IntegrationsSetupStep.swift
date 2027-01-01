@@ -18,12 +18,11 @@ struct IntegrationsSetupStep: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             OnboardingContinue()
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .onboardingWidth()
-                .background(.bar)
         }
         .task { await configureFree() }
     }

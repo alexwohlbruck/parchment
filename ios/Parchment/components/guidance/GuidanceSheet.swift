@@ -40,17 +40,21 @@ struct GuidanceSheet: View {
             .navigationTitle("guidance.menu.title")
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: GuidancePanels.Panel.self) { panel in
-                switch panel {
-                case .routes: GuidanceRoutes(alternatives: AlternativeRoutesStore.shared, onDone: panels.close)
-                case .search: AheadSearch(store: store, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
-                case .parking: ParkingPanel(parking: parking, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
-                case .destination: DestinationSearch(store: store, onDone: panels.close)
-                case .docks: DockPanel(docks: DockWatchStore.shared, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
-                default: GuidanceSteps(store: store)
+                Group {
+                    switch panel {
+                    case .routes: GuidanceRoutes(alternatives: AlternativeRoutesStore.shared, onDone: panels.close)
+                    case .search: AheadSearch(store: store, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
+                    case .parking: ParkingPanel(parking: parking, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
+                    case .destination: DestinationSearch(store: store, onDone: panels.close)
+                    case .docks: DockPanel(docks: DockWatchStore.shared, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
+                    default: GuidanceSteps(store: store)
+                    }
                 }
+                .clearsPushedBackground()
             }
             .animation(.smooth, value: panels.detent)
         }
+        .surface(.glass)
         .presentationDetents([.height(panels.peek), .medium], selection: $panels.detent)
         #if DEBUG
         .task {

@@ -161,7 +161,7 @@ struct VehicleEditor: View {
                 energy = vehicle.energyType
             }
         }
-        .presentationDetents([.medium])
+        .sheetDetents([.medium])
     }
 
     private var isEditing: Bool { if case .edit = target { true } else { false } }

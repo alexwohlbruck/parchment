@@ -110,14 +110,16 @@ private struct LayerTreeRows: View {
         .moveDisabled(context.searching)
     }
 
+    private var hasGroups: Bool { items.contains { if case .group = $0 { true } else { false } } }
+
     @ViewBuilder
     private func row(_ item: LayerItem) -> some View {
         let menu = LayerMenuItems(item: item, parentId: parentId, actions: context.actions, moveTargets: context.moveTargets(item, parentId: parentId))
         switch item {
         case .layer where item.isCustom:
-            LayerRow(item: item, showsSwitch: parentId == nil, menu: menu) { router.push(.layerEditor(id: item.id)) }
+            LayerRow(item: item, showsSwitch: parentId == nil, alignsWithGroups: hasGroups, menu: menu) { router.push(.layerEditor(id: item.id)) }
         case .layer:
-            LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
+            LayerRow(item: item, showsSwitch: parentId == nil, alignsWithGroups: hasGroups, menu: menu)
         case .group(let group):
             DisclosureGroup(isExpanded: Binding(
                 get: { context.searching || context.expanded.contains(group.id) },

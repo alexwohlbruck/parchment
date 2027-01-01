@@ -49,7 +49,7 @@ struct RouteSaveSheet: View {
                 ConfirmItem("general.save", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty, busy: saving, action: save)
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .onAppear {
             name = store.suggestedName
             nameFocused = true

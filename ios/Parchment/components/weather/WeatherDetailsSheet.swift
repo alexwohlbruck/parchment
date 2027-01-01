@@ -13,33 +13,38 @@ struct WeatherDetailsSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { now }
-                if let quality = weather.airQuality { Section { airQuality(quality) } }
-                let readings = readings
-                if !readings.isEmpty {
-                    Section {
-                        ForEach(readings, id: \.title) { reading in
-                            LabeledContent {
-                                Text(verbatim: reading.value).monospacedDigit()
-                            } label: {
-                                Label(LocalizedStringKey(reading.title), systemImage: reading.symbol)
+                Group {
+                    Section { now }
+                    if let quality = weather.airQuality { Section { airQuality(quality) } }
+                    let readings = readings
+                    if !readings.isEmpty {
+                        Section {
+                            ForEach(readings, id: \.title) { reading in
+                                LabeledContent {
+                                    Text(verbatim: reading.value).monospacedDigit()
+                                } label: {
+                                    Label(LocalizedStringKey(reading.title), systemImage: reading.symbol)
+                                }
+                            }
+                        }
+                    }
+                    let sun = sunTimes
+                    if !sun.isEmpty {
+                        Section {
+                            ForEach(sun, id: \.title) { time in
+                                LabeledContent {
+                                    Text(time.date, style: .time)
+                                } label: {
+                                    Label(LocalizedStringKey(time.title), systemImage: time.symbol)
+                                }
                             }
                         }
                     }
                 }
-                let sun = sunTimes
-                if !sun.isEmpty {
-                    Section {
-                        ForEach(sun, id: \.title) { time in
-                            LabeledContent {
-                                Text(time.date, style: .time)
-                            } label: {
-                                Label(LocalizedStringKey(time.title), systemImage: time.symbol)
-                            }
-                        }
-                    }
-                }
+                .platterRows()
             }
+            .listStyle(.insetGrouped)
+            .groupedList()
             .listSectionSpacing(.compact)
             .navigationTitle(weather.locationName.flatMap(\.nilIfEmpty) ?? t("weather.title"))
             .navigationSubtitle(Text("weather.subtitle"))
@@ -48,14 +53,14 @@ struct WeatherDetailsSheet: View {
                 CloseItem { dismiss() }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
     }
 
     private var now: some View {
         HStack(alignment: .center, spacing: 16) {
             Image(systemName: glyph.symbol)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Theme.primary)
                 .font(.system(size: 44))
                 .frame(width: 56)
                 .accessibilityHidden(true)

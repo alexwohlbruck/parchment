@@ -57,12 +57,11 @@ struct OAuthConsentView: View {
                     Text(verbatim: t("oauthConsent.returnsTo", ["host": request.client.redirectHost]))
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaBar(edge: .bottom) {
                 PrimaryButton(title: "oauthConsent.allow", busy: approving, action: allow)
                     .disabled(scopes.isEmpty || approving)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
-                    .background(.bar)
             }
         } else {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

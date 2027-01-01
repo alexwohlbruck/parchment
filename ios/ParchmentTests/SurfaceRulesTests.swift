@@ -28,6 +28,23 @@ struct SurfaceRulesTests {
         #expect(offenders.isEmpty, "Sheets are glass below full height and opaque at full, as the system draws them: \(offenders)")
     }
 
+    /// A sheet that sets its own detents draws opaque platters on glass, since only `sheetDetents` sets the surface.
+    @Test func sheetsTakeTheirSurfaceFromTheirDetents() throws {
+        let setters = ["components/sheet/SheetDetents.swift", "components/guidance/GuidanceSheet.swift", "components/shell/PublicLinkShell.swift"]
+        let offenders = try Self.sources().filter { path, text in
+            !setters.contains(path) && text.split(separator: "\n").enumerated().contains { index, line in
+                line.contains(".presentationDetents(") && !line.contains("ActivityView(")
+                    && !(index > 0 && text.split(separator: "\n")[index - 1].contains("ActivityView("))
+            }
+        }.map(\.path)
+        #expect(offenders.isEmpty, "Use sheetDetents: \(offenders)")
+    }
+
+    @Test func barsUseTheScrollEdge() throws {
+        let offenders = try Self.sources().filter { $0.text.contains(".background(.bar)") }.map(\.path)
+        #expect(offenders.isEmpty, "Use safeAreaBar, which blurs under the bar instead of filling it: \(offenders)")
+    }
+
     @Test func formsAreGrouped() throws {
         let form = /(^|[^A-Za-z])Form\s*\{/
         let offenders = try Self.sources().filter { !Self.isShared($0.path) && $0.text.contains(form) }.map(\.path)

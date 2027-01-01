@@ -39,13 +39,13 @@ struct FloatingSheet: View {
             DashboardHome(isCollapsed: !pinned && detent == .peek && dragHeight == nil, isHalf: !pinned && detent == .half,
                           onSearchFocus: { set(.full) }, onLibraryBottom: { libraryBottom = $0 })
                 .dashboardAccountBar()
-                .containerBackground(.clear, for: .navigation)
+                .clearsPushedBackground()
                 .navigationDestination(for: AppRoute.self) { route in
                     MapRouteView(route: route)
                         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { sheets.noteBar($0, for: route) }
                         .sheetCloseToolbar()
                         .toolbarTitleDisplayMode(.inlineLarge)
-                        .containerBackground(.clear, for: .navigation)
+                        .clearsPushedBackground()
                         .pushZoomTransition(for: route, in: pushZoom)
                 }
         }

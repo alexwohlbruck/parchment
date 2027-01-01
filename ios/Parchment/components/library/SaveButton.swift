@@ -39,7 +39,7 @@ struct SaveButton: View {
             Text(verbatim: "\(ids.count)")
                 .scaledFont(10, weight: .bold, relativeTo: .caption2, cap: .accessibility1)
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.primaryForeground)
                 .padding(.horizontal, 4)
                 .frame(minWidth: 16, minHeight: 16)
                 .background(Theme.primary, in: .capsule)

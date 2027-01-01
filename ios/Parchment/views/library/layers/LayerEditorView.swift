@@ -60,7 +60,7 @@ struct LayerEditorView: View {
             }
         }
         .environment(\.defaultMinListRowHeight, 44)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             HStack(spacing: 8) {
                 Picker(selection: $tab) {
                     ForEach(Tab.allCases, id: \.self) { tab in Text(verbatim: t("layers.editor.tabs.\(tab.rawValue)")).tag(tab) }
@@ -72,19 +72,13 @@ struct LayerEditorView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
-            .background(.bar)
         }
-        .pageBar(title: Text(isEditing ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle")) {
-            if saving {
-                ProgressView()
-            } else {
-                Button(role: .confirm, action: save)
-                    .accessibilityLabel(Text("general.save"))
-            }
-        }
+        .pinnedHeader()
+        .pageBar(title: Text(isEditing ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isDirty)
         .toolbar {
+            ConfirmItem("general.save", busy: saving, action: save)
             if isDirty {
                 BarItem(placement: .topBarLeading) {
                     Button { confirmingDiscard = true } label: { Image(systemName: "chevron.backward") }
@@ -161,7 +155,7 @@ struct LayerEditorView: View {
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar { CloseItem { pickingIcon = false } }
                     }
-                    .presentationDetents([.medium, .large])
+                    .sheetDetents([.medium, .large])
                 }
                 TextField("layers.editor.namePlaceholder", text: $draft.name)
             }

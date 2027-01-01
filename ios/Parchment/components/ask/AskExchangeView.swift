@@ -105,7 +105,7 @@ struct AskExchangeView: View {
             }
             Text(verbatim: exchange.question)
                 .font(.body)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.primaryForeground)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .background(Theme.primary, in: .rect(cornerRadius: 18, style: .continuous))

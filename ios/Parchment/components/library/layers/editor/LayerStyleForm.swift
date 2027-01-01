@@ -48,7 +48,7 @@ struct LayerStyleForm: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { CloseItem { editingJson = nil } }
             }
-            .presentationDetents([.medium, .large])
+            .sheetDetents([.medium, .large])
         }
     }
 

@@ -33,12 +33,11 @@ struct GuidanceSettingsSections: View {
             } label: {
                 SettingsItem(title: "guidance.settings.bearingMode", systemImage: "safari")
             }
-            Picker(selection: $settings.guidance.speedDisplay) {
-                ForEach(SpeedDisplay.allCases, id: \.self) { Text(t("guidance.speed.displays.\($0.rawValue)")).tag($0) }
-            } label: {
-                SettingsItem(title: "guidance.settings.speedDisplay", description: "guidance.settings.speedDisplayDescription",
-                             systemImage: "gauge.with.needle")
-            }
+            SettingsPicker(
+                selection: $settings.guidance.speedDisplay,
+                options: SpeedDisplay.allCases.map { ($0, Text(verbatim: t("guidance.speed.displays.\($0.rawValue)"))) },
+                item: SettingsItem(title: "guidance.settings.speedDisplay", description: "guidance.settings.speedDisplayDescription",
+                                   systemImage: "gauge.with.needle"))
             if AuthStore.shared.hasPermission(.only(.premiumNavigation)) {
                 Toggle(isOn: $settings.guidance.autoSwitchDocks) {
                     SettingsItem(title: "guidance.settings.autoSwitchDocks", description: "guidance.settings.autoSwitchDocksDescription",
@@ -90,12 +89,11 @@ struct GuidanceSettingsSections: View {
                     SettingsItem(title: "guidance.settings.speechVoice", systemImage: "speaker.wave.2")
                 }
             }
-            Picker(selection: $settings.speech.rate) {
-                ForEach(Self.rates, id: \.self) { Text(verbatim: "\($0.formatted())×").tag($0) }
-            } label: {
-                SettingsItem(title: "guidance.settings.speechRate", description: "guidance.settings.speechRateDescription",
-                             systemImage: "waveform")
-            }
+            SettingsPicker(
+                selection: $settings.speech.rate,
+                options: Self.rates.map { ($0, Text(verbatim: "\($0.formatted())×")) },
+                item: SettingsItem(title: "guidance.settings.speechRate", description: "guidance.settings.speechRateDescription",
+                                   systemImage: "waveform"))
             Toggle(isOn: $settings.guidance.adaptiveSpeech) {
                 SettingsItem(title: "guidance.settings.adaptiveSpeech", description: "guidance.settings.adaptiveSpeechDescription",
                              systemImage: "hare")

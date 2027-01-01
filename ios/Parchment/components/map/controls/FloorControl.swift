@@ -40,7 +40,7 @@ struct FloorControl: View {
     private func button(isOn: Bool, label: Text, @ViewBuilder content: () -> some View, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             content()
-                .foregroundStyle(isOn ? Color.white : Color.primary)
+                .foregroundStyle(isOn ? Theme.primaryForeground : Color.primary)
                 .frame(width: MapControlMetrics.size, height: MapControlMetrics.size)
                 .background { if isOn { Circle().fill(Theme.primary).padding(4) } }
                 .contentShape(.rect)

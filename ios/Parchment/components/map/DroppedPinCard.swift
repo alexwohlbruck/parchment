@@ -25,7 +25,7 @@ struct DroppedPinCard: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .frame(maxHeight: .infinity, alignment: .top)
-        .presentationDetents([.height(height), .medium])
+        .sheetDetents([.height(height), .medium])
         .presentationBackgroundInteraction(.enabled)
         .presentationDragIndicator(.visible)
         .fullScreenCover(item: $browser) { SafariView(url: $0.url).ignoresSafeArea() }

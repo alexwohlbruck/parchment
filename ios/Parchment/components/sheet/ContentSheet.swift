@@ -75,6 +75,7 @@ struct ContentSheet: View {
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { sheets.noteBar($0, for: route) }
             .sheetCloseToolbar()
             .toolbarTitleDisplayMode(.inlineLarge)
+            .clearsPushedBackground()
             .pushZoomTransition(for: route, in: pushZoom)
     }
 

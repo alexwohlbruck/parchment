@@ -22,12 +22,11 @@ struct NavigationPage: View {
             }
 
             SettingsSection("settings.navigation.tripPreference.title", id: "trip-preference") {
-                Picker(selection: Binding(get: { preferences.defaultSort }, set: { preferences.setDefaultSort($0) })) {
-                    ForEach(TripRequest.sorts, id: \.self) { Text(t("directions.sort.\($0)")).tag($0) }
-                } label: {
-                    SettingsItem(title: "settings.navigation.tripPreference.rankBy",
-                                 description: "settings.navigation.tripPreference.rankByDescription", systemImage: "arrow.up.arrow.down")
-                }
+                SettingsPicker(
+                    selection: Binding(get: { preferences.defaultSort }, set: { preferences.setDefaultSort($0) }),
+                    options: TripRequest.sorts.map { ($0, Text(verbatim: t("directions.sort.\($0)"))) },
+                    item: SettingsItem(title: "settings.navigation.tripPreference.rankBy",
+                                       description: "settings.navigation.tripPreference.rankByDescription", systemImage: "arrow.up.arrow.down"))
             }
 
             SettingsSection("settings.navigation.routing.title", id: "routing") {

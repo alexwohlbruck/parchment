@@ -39,7 +39,7 @@ struct NoteDetailView: View {
 
     var body: some View {
         thread
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .safeAreaBar(edge: .bottom, spacing: 0) {
                 if let note, account.isConnected || account.isConnectOffered { composer(note) }
             }
             .pageBar(title: Text(verbatim: t("notes.noteTitle", ["id": id]))) {
@@ -133,7 +133,6 @@ struct NoteDetailView: View {
         .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(.bar)
     }
 
     @ViewBuilder

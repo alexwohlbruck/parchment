@@ -56,7 +56,7 @@ struct KeepUntilDateSheet: View {
                     CancelItem { dismiss() }
                 }
         }
-        .presentationDetents([.medium])
+        .sheetDetents([.medium])
     }
 }
 

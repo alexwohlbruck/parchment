@@ -93,7 +93,7 @@ struct SearchFilterBar: View {
                 Text(count.formatted())
                     .font(.caption2.weight(.bold))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.primaryForeground)
                     .padding(.horizontal, 5)
                     .frame(minWidth: 16, minHeight: 16)
                     .background(.tint, in: .capsule)

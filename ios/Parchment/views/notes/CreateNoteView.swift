@@ -39,11 +39,8 @@ struct CreateNoteView: View {
                 Section {
                     HStack(spacing: 10) {
                         NoteBadgeIcon()
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("notes.createNote").font(.title3.bold())
-                            if let point {
-                                Text(verbatim: ContextMenuItems.coordinatesLabel(point)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            }
+                        if let point {
+                            Text(verbatim: ContextMenuItems.coordinatesLabel(point)).font(.headline.monospacedDigit())
                         }
                     }
                     .listRowBackground(Color.clear)

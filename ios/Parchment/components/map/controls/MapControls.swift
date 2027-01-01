@@ -7,6 +7,8 @@ struct MapControls: View {
     @Environment(\.layoutMode) private var layout
     @Environment(\.isNarrowWindow) private var narrow
     private let settings = MapSettingsStore.shared
+    /// Between the lowest control and the sheet under it.
+    private static let sheetGap: CGFloat = 12
 
     /// The safe area's bottom edge in screen points.
     @State private var safeBottom: CGFloat = 0
@@ -28,7 +30,7 @@ struct MapControls: View {
         VStack(alignment: column == nil ? .trailing : .center, spacing: 8) {
             if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
             CompassControl()
-            FloorControl()
+            FloorControl().layoutPriority(1)
             Spacer(minLength: 0)
             StreetViewControl()
             LayerControl()
@@ -52,7 +54,7 @@ struct MapControls: View {
             VStack(alignment: .trailing, spacing: 10) {
                 SyncStatusChip(height: MapControlMetrics.size)
                 CompassControl()
-                FloorControl()
+                FloorControl().layoutPriority(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             VStack(alignment: .leading, spacing: 10) {
@@ -77,7 +79,7 @@ struct MapControls: View {
             VStack(alignment: column == nil ? .trailing : .center) {
                 if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
                 CompassControl()
-                FloorControl()
+                FloorControl().layoutPriority(1)
                 if drawsOnCanvas { stack }
                 Spacer()
                 if !drawsOnCanvas {
@@ -126,13 +128,13 @@ struct MapControls: View {
     /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.
     private var bottomInset: CGFloat {
         let cover = max(map.contentSheetCover, mapTools.sheetTop.map { map.screenHeight - $0 } ?? 0)
-        let aboveSheet = cover - (map.screenHeight - safeBottom) + 8
+        let aboveSheet = cover - (map.screenHeight - safeBottom) + Self.sheetGap
         return max(dashboardClearance, aboveSheet)
     }
 
     /// Above the dashboard sheet where it actually sits, which grows with the search row's text size.
     private var dashboardClearance: CGFloat {
         guard let top = map.dashboardSheetTop else { return MobileNavigation.peekHeight }
-        return max(MobileNavigation.peekHeight, top > 0 ? safeBottom - top + 8 : 0)
+        return max(MobileNavigation.peekHeight, top > 0 ? safeBottom - top + Self.sheetGap : 0)
     }
 }

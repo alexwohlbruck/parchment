@@ -374,7 +374,7 @@ struct TripDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .actionButton(.primary)
+                .actionButton(.signal)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .tint(.green)

@@ -33,7 +33,7 @@ struct WeatherControl: View {
             HStack(spacing: 6) {
                 Image(systemName: WeatherGlyph.of(condition: weather.condition, description: weather.conditionDescription,
                                                   icon: weather.conditionIcon).symbol)
-                    .symbolRenderingMode(.multicolor)
+                    .symbolRenderingMode(.hierarchical)
                     .scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: WeatherUnits.degrees(weather.temperature, imperial: imperial))

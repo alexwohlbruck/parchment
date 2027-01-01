@@ -56,7 +56,7 @@ struct LayerStyleImportSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { CloseItem { dismiss() } }
         }
-        .presentationDetents([.large])
+        .sheetDetents([.large])
     }
 
     private func row(_ candidate: StyleImport.Candidate) -> some View {

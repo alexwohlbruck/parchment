@@ -35,15 +35,13 @@ struct BehaviorPage: View {
                                  description: "settings.mapSettings.rotation.northUpSnapDescription",
                                  systemImage: "location.north.line", syncKey: "app.map.northUpSnap")
                 }
-                Picker(selection: $map.gridSnapMode) {
-                    Text("settings.mapSettings.rotation.gridSnapModeOff").tag(GridSnapMode.off)
-                    Text("settings.mapSettings.rotation.gridSnapModeNorthUp").tag(GridSnapMode.northUp)
-                    Text("settings.mapSettings.rotation.gridSnapModeAll").tag(GridSnapMode.all)
-                } label: {
-                    SettingsItem(title: "settings.mapSettings.rotation.gridSnap",
-                                 description: "settings.mapSettings.rotation.gridSnapDescription",
-                                 systemImage: "square.grid.2x2", syncKey: "app.map.gridSnapMode")
-                }
+                SettingsPicker(selection: $map.gridSnapMode, options: [
+                    (.off, Text("settings.mapSettings.rotation.gridSnapModeOff")),
+                    (.northUp, Text("settings.mapSettings.rotation.gridSnapModeNorthUp")),
+                    (.all, Text("settings.mapSettings.rotation.gridSnapModeAll")),
+                ], item: SettingsItem(title: "settings.mapSettings.rotation.gridSnap",
+                                      description: "settings.mapSettings.rotation.gridSnapDescription",
+                                      systemImage: "square.grid.2x2", syncKey: "app.map.gridSnapMode"))
                 if AppPlatform.hasTrackpad {
                     Picker(selection: $map.pointerGestures) {
                         Text("settings.mapSettings.pointer.natural").tag(PointerGestures.natural)
@@ -56,13 +54,11 @@ struct BehaviorPage: View {
             }
 
             SettingsSection("settings.mapSettings.location.title", id: "location") {
-                Picker(selection: startupLocation) {
-                    Text("settings.mapSettings.location.startup.lastVisited").tag(StartupLocation.lastVisited)
-                    Text("settings.mapSettings.location.startup.locateMe").tag(StartupLocation.locateMe)
-                } label: {
-                    SettingsItem(title: "settings.mapSettings.location.startupLocation",
-                                 systemImage: "location", syncKey: "app.map.startupLocation")
-                }
+                SettingsPicker(selection: startupLocation, options: [
+                    (.lastVisited, Text("settings.mapSettings.location.startup.lastVisited")),
+                    (.locateMe, Text("settings.mapSettings.location.startup.locateMe")),
+                ], item: SettingsItem(title: "settings.mapSettings.location.startupLocation",
+                                      systemImage: "location", syncKey: "app.map.startupLocation"))
                 Picker(selection: $map.locateFlySpeed) {
                     Text("settings.mapSettings.location.speed.instant").tag(LocateFlySpeed.instant)
                     Text("settings.mapSettings.location.speed.fast").tag(LocateFlySpeed.fast)

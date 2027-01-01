@@ -79,6 +79,7 @@
 
 ### Changed
 
+* iPhone: place cards no longer repeat opening hours and distance, and map buttons stay in reach while a sheet is half open.
 * Android: the compass now looks like the one on iPhone, a dial with an N and a red pointer that leans back as you tilt the map.
 * Driving: a wrong turn gets a new route within a few seconds, even with no signal, from the streets around your route that download when you start.
 * Wear OS: the watch map is now the real Parchment map in black and white, sharp at every zoom and easy on the battery. Saved areas download again once.
@@ -125,6 +126,7 @@
 
 ### Fixed
 
+* iPhone and iPad: sheets, menus and headers no longer show solid white blocks over the glass.
 * Directions: picking only transit no longer shows trips that drive, cycle or use bike share. Pick transit with bike or car to see those.
 * Landmarks stand level where the terrain still shows an old construction pit, like the Oculus in New York.
 * On Ressel, place names no longer flicker when you tilt the map or stand still beside moving rides, and train lines follow their tracks over bridges and banks.

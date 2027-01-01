@@ -66,7 +66,7 @@ struct ListingPicker: View {
             .modifier(SearchableIf(enabled: listing.searchable, text: $query, prompt: t("place.listings.search", ["provider": providerName])))
             .disabled(saving != nil)
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .task(id: query) { await search() }
         .onAppear { query = placeName ?? "" }
     }

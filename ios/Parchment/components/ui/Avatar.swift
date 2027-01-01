@@ -15,7 +15,7 @@ struct Avatar: View {
             } else {
                 placeholder
                     .font(.system(size: size * 0.4, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.primaryForeground)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.primary.gradient)
             }

@@ -10,15 +10,12 @@ struct BatterySaverSection: View {
 
     var body: some View {
         SettingsSection("settings.behavior.batterySaver.title", id: BatterySaverControl.section) {
-            Picker(selection: $power.choice) {
-                ForEach(PowerSaver.allCases, id: \.self) { saver in
-                    Text(verbatim: t("settings.behavior.batterySaver.values.\(saver.rawValue)")).tag(saver)
-                }
-            } label: {
-                SettingsItem(title: "settings.behavior.batterySaver.level",
-                             description: lowBattery ? "settings.behavior.batterySaver.lowBattery" : "settings.behavior.batterySaver.levelDescription",
-                             systemImage: "leaf")
-            }
+            SettingsPicker(
+                selection: $power.choice,
+                options: PowerSaver.allCases.map { ($0, Text(verbatim: t("settings.behavior.batterySaver.values.\($0.rawValue)"))) },
+                item: SettingsItem(title: "settings.behavior.batterySaver.level",
+                                   description: lowBattery ? "settings.behavior.batterySaver.lowBattery" : "settings.behavior.batterySaver.levelDescription",
+                                   systemImage: "leaf"))
             if power.battery != nil {
                 Toggle(isOn: $power.auto.enabled) {
                     SettingsItem(title: "settings.behavior.batterySaver.auto",

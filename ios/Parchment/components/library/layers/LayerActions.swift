@@ -83,6 +83,8 @@ struct LayerRow: View {
     var count: Int?
     /// Layers inside a group follow the group's switch.
     var showsSwitch = true
+    /// Leaves room for the chevron a group beside it ends in, so their switches line up.
+    var alignsWithGroups = false
     let menu: LayerMenuItems
     var open: (() -> Void)?
 
@@ -113,8 +115,11 @@ struct LayerRow: View {
                 .labelsHidden()
             }
         }
+        .padding(.trailing, alignsWithGroups ? Self.chevronRoom : 0)
         .contextMenu { menu }
     }
+
+    private static let chevronRoom: CGFloat = 18
 
     private var showInSelector: Bool {
         switch item {

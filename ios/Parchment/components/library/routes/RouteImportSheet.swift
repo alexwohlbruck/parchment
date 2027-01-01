@@ -24,7 +24,10 @@ struct RouteImportSheet: View {
                 } footer: {
                     Text("library.routeImport.description")
                 }
+                .platterRows()
             }
+            .listStyle(.insetGrouped)
+            .groupedList()
             .navigationTitle(Text(verbatim: t("library.routeImport.title", ["name": track.name])))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -38,7 +41,7 @@ struct RouteImportSheet: View {
                     .padding(.bottom, 8)
             }
         }
-        .presentationDetents([.medium])
+        .sheetDetents([.medium])
     }
 
     private func choice(_ value: Bool, _ key: LocalizedStringKey, _ symbol: String) -> some View {

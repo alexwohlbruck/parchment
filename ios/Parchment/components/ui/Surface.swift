@@ -46,6 +46,12 @@ extension View {
         modifier(SurfaceBackground())
     }
 
+    /// Goes on every page a sheet's navigation stack shows: the stack paints an opaque background behind a pushed page,
+    /// which would cover the sheet's glass.
+    func clearsPushedBackground() -> some View {
+        containerBackground(.clear, for: .navigation)
+    }
+
     /// A `List` or `Form` in the one grouped style: inset sections on the page's surface. Its rows take their
     /// platter from `platterRows()`.
     func groupedList() -> some View {

@@ -40,7 +40,7 @@ struct TimelineRangeBar: View {
                 .datePickerStyle(.graphical)
                 .labelsHidden()
                 .padding(.horizontal)
-                .presentationDetents([.medium])
+                .sheetDetents([.medium])
                 .onChange(of: picked) { _, day in
                     picking = false
                     onPickDay(day)

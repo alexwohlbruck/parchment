@@ -150,8 +150,8 @@ final class MapStore {
     /// The map's bottom padding follows the content sheet up to half the screen.
     var bottomPadding: CGFloat { isWide ? floatingBottomCover : min(contentSheetCover, screenHeight / 2) }
 
-    /// Past half the screen the map is being read, not navigated, so its controls step aside.
-    var isCoveredPastHalf: Bool { contentSheetCover > screenHeight / 2 }
+    /// Past the half detent, which covers a little over half the screen, the map has no room left for its controls.
+    var isCoveredPastHalf: Bool { contentSheetCover > screenHeight * 0.6 }
 
     /// Too little map shows to aim at, as with a sheet at full height.
     var isMapMostlyHidden: Bool { visibleArea.height < screenHeight / 4 }

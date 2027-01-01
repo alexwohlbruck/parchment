@@ -115,7 +115,7 @@ struct PlacePanel: View {
                 Group {
                     switch shown {
                     case .overview:
-                        PlaceGlance(place: place).padding(.horizontal, Self.inset)
+                        PlaceRatingLine(place: place).padding(.horizontal, Self.inset)
                         if loading {
                             loadingSkeleton
                         } else {

@@ -26,7 +26,7 @@ struct MapToolSheet: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .frame(maxHeight: .infinity, alignment: .top)
-        .presentationDetents(store.activeTool == .isochrone ? [.height(height), .medium] : [.height(height)])
+        .sheetDetents(store.activeTool == .isochrone ? [.height(height), .medium] : [.height(height)])
         .presentationBackgroundInteraction(.enabled)
         .presentationDragIndicator(.visible)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { store.sheetTop = $0 }

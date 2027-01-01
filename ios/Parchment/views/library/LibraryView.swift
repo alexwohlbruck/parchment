@@ -28,7 +28,7 @@ struct LibraryView: View {
             if canRead { tabs.padding(.bottom, 8) }
         }
         .pinnedHeader()
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             if canRead, archivedCount > 0 { archivedFooter }
         }
     }
@@ -111,7 +111,6 @@ struct LibraryView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.borderless)
-        .background(.bar)
     }
 
     private var upgrade: some View {

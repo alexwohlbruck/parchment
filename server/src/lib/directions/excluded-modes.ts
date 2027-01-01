@@ -1,6 +1,6 @@
 /** Which trips a rider's excluded modes rule out. */
 
-import type { SelectedMode, TripResponse, TripSegment } from '../../types/trip.types'
+import type { SelectedMode, TripRequest, TripResponse, TripSegment } from '../../types/trip.types'
 import type { TripModeToken } from '../../types/departure-profile.types'
 
 const TAB_TOKEN: Partial<Record<SelectedMode, TripModeToken>> = {
@@ -19,6 +19,17 @@ export function activeExclusions(
   const tab = selectedMode ? TAB_TOKEN[selectedMode] : undefined
   if (tab) active.delete(tab)
   return active
+}
+
+const OTHER_THAN_TRANSIT: readonly TripModeToken[] = ['driving', 'biking', 'bikeshare', 'rideshare']
+
+/**
+ * Picking transit alone means walking to it. Applied to the rider's own request,
+ * not per leg: a journey carrying a bike aboard plans its later legs as transit too.
+ */
+export function onlyPickedModes<T extends Pick<TripRequest, 'selectedMode' | 'excludedModes'>>(request: T): T {
+  if (request.selectedMode !== 'transit') return request
+  return { ...request, excludedModes: [...new Set([...(request.excludedModes ?? []), ...OTHER_THAN_TRANSIT])] }
 }
 
 /** The mode a segment rides in, or null for walking, which is never excluded. */

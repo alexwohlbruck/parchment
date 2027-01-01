@@ -48,7 +48,7 @@ import { chosenEntrance, entranceRef, entranceWaypointLabel } from '../../lib/tr
 import { metersBetween } from '../../lib/geo/distance'
 import { MemoCache } from '../../lib/memo-cache'
 import { dropDominatedTransitTrips } from '../../lib/directions/dominated-trips'
-import { activeExclusions, dropExcludedTrips } from '../../lib/directions/excluded-modes'
+import { activeExclusions, dropExcludedTrips, onlyPickedModes } from '../../lib/directions/excluded-modes'
 import {
   PROFILE_SPAN_MS,
   buildTripTiming,
@@ -111,9 +111,10 @@ export class TripService {
   /**
    * Plan multimodal trip with multiple transportation options
    */
-  async planTrip(request: TripRequest): Promise<MultimodalTripResponse> {
+  async planTrip(tripRequest: TripRequest): Promise<MultimodalTripResponse> {
     const startTime = Date.now()
-    validateRequest(request)
+    validateRequest(tripRequest)
+    const request = onlyPickedModes(tripRequest)
 
     if (request.waypoints.length > 2) return this.planMultiStopTrip(request, startTime)
 

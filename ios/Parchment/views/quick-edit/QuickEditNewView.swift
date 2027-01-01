@@ -43,18 +43,14 @@ struct QuickEditNewView: View {
     private var content: some View {
         List {
             Group {
-                Section {
-                    QuickEditHeader(title: title, preset: preset?.summary, brandLogo: tags["brand:wikidata"] != nil ? brandLogo : nil) {
-                        if preset != nil {
-                            Button("quickEdit.changeType") { preset = nil }.buttonStyle(.borderless).font(.footnote.weight(.medium))
-                        } else if let point {
-                            Text(verbatim: ContextMenuItems.coordinatesLabel(point)).monospacedDigit()
-                        }
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
                 if let preset {
+                    Section {
+                        QuickEditHeader(title: title, preset: preset.summary, brandLogo: tags["brand:wikidata"] != nil ? brandLogo : nil) {
+                            Button("quickEdit.changeType") { self.preset = nil }.buttonStyle(.borderless).font(.footnote.weight(.medium))
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    }
                     if !duplicates.isEmpty { DuplicateList(candidates: duplicates, edit: editInstead) }
                     QuickEditForm(preset: preset, tags: tags, point: point, upgrades: upgrades,
                                   sandbox: account.serverConfig?.sandboxHost, submitTitle: "quickEdit.submitAdd",
@@ -64,7 +60,12 @@ struct QuickEditNewView: View {
                     }
                 } else {
                     Section {
-                        Text("quickEdit.addDescription").font(.subheadline).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let point {
+                                Text(verbatim: ContextMenuItems.coordinatesLabel(point)).font(.headline.monospacedDigit())
+                            }
+                            Text("quickEdit.addDescription").font(.subheadline).foregroundStyle(.secondary)
+                        }
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
                     }

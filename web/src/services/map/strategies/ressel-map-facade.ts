@@ -170,8 +170,11 @@ export class ResselMapFacade {
       engine.on('settled', () => this.emit('idle'))
       engine.on('frame', () => this.emit('render'))
       engine.on('tap', ({ hits: told, at, screen, pointer }) => {
-        // A tap names people's own layers without their features, which asking again brings.
-        const hits = engine.hits && told.some(isBareStyleHit) ? engine.hits(screen, { reach: pointer === 'touch' ? 12 : 4 }) : told
+        // A tap names people's own layers without their features, which asking again brings. A finger's
+        // tap comes later than the finger, so the map may have moved the place it met.
+        const hits = engine.hits && told.some(isBareStyleHit)
+          ? engine.hits((at && engine.project(at)) ?? screen, { reach: pointer === 'touch' ? 12 : 4 })
+          : told
         if (at && !this.tapLayers({ hits, at, screen })) this.emit('tap', { hits, lngLat: lngLat(at), point: screen })
       })
       engine.on('press', ({ at, screen, pointer }) => {

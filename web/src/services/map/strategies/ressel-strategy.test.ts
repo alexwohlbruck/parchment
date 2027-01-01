@@ -7,7 +7,7 @@ import { poiBadgeName } from '@/lib/map-style/poi-badge'
 import { mapEventBus } from '@/lib/event-bus'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { MapProjection, MapTheme, ShadowMode, type MapEvents, type MapSettings } from '@/types/map.types'
-import type { ResselCameraState, ResselHit, ResselMap, ResselModule, ResselOptions, ResselPosition } from '@/types/ressel.types'
+import type { ResselCameraState, ResselHit, ResselMap, ResselModule, ResselOptions, ResselPosition, ScreenPoint } from '@/types/ressel.types'
 
 const at = { lon: -80.84, lat: 35.22 }
 const lngLat = { lng: at.lon, lat: at.lat }
@@ -39,7 +39,7 @@ function fakeEngine() {
     setLook: vi.fn(async () => {}),
     setLanguage: vi.fn(),
     attach: vi.fn(() => marker),
-    project: vi.fn(() => undefined),
+    project: vi.fn((): ScreenPoint | undefined => undefined),
     unproject: vi.fn(() => undefined),
     visibleArea: vi.fn((): ResselPosition[] => []),
     hits: vi.fn((): ResselHit[] => []),
@@ -371,6 +371,29 @@ describe('ResselStrategy', () => {
     engine.fire('tap', { at, screen: { x: 1, y: 2 }, pointer: 'touch', hits: [{ kind: 'overlay', key: '7', at, source: 'parchment/mapillary-image' }, cafe] })
     expect(engine.map.hits).toHaveBeenLastCalledWith({ x: 1, y: 2 }, { reach: 12 })
     expect(opened.mock.calls[0][0]).toMatchObject({ image: { id: 7 } })
+
+    engine.map.project.mockReturnValue({ x: 30, y: 40 })
+    engine.fire('tap', { at, screen: { x: 1, y: 2 }, pointer: 'touch', hits: [{ kind: 'overlay', key: '7', at, source: 'parchment/mapillary-image' }] })
+    expect(engine.map.hits, 'where the map has moved it').toHaveBeenLastCalledWith({ x: 30, y: 40 }, { reach: 12 })
+  })
+
+  it('leaves the wait for a double tap to the engine', async () => {
+    const engine = fakeEngine()
+    const [clicked, opened] = [heard('click'), heard('click:mapillary-image')]
+    const { mapInstance } = create(engine.module)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(engine.options().gestures).not.toHaveProperty('tapWait')
+
+    const finger = (type: string) => mapInstance.canvas.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), {
+      touches: type === 'touchend' ? [] : [{ clientX: 5, clientY: 6 }], pointerType: 'touch', pointerId: 1,
+    }))
+    finger('touchstart')
+    finger('touchend')
+    const tap = { at, screen: { x: 5, y: 6 }, pointer: 'touch' }
+    engine.fire('tap', { ...tap, hits: [cafe] })
+    engine.fire('tap', { ...tap, hits: [{ kind: 'overlay', key: '7', at, source: 'parchment', layer: 'mapillary-image', properties: { id: 7 } }] })
+    expect(clicked).toHaveBeenCalledOnce()
+    expect(opened).toHaveBeenCalledOnce()
   })
 
   it('answers what is drawn at a point or in a box', async () => {

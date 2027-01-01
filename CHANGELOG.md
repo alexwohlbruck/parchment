@@ -148,6 +148,20 @@
 * Apple Watch: turns, getting off and arrival still tap your wrist while it guides with your arm down, and other audio comes back up between spoken directions.
 * iPhone: opening a place from the home sheet lowers the home sheet straight away instead of leaving it behind the place for a second.
 
+## [0.32.2] - 2026-12-31
+
+### Added
+
+* Street lamps light the paths and streets around them at night on Ressel.
+
+### Fixed
+
+* On Ressel, double tapping, or double tapping and dragging to zoom, no longer opens the place under your finger.
+
+* Place names on Ressel no longer flicker when you tilt the map or stand still beside moving rides.
+
+* Light rail and train lines on Ressel follow their tracks over bridges and banks, and streets beside raised tracks lie flat.
+
 ## [0.32.1] - 2026-12-30
 
 ### Added

@@ -373,7 +373,7 @@ jobs:
           test "$PLAY_TRACK" = internal
           curl --proto '=https' --fail --silent --max-time 90 "$ENGINE_URL" -o "$RUNNER_TEMP/ressel.aar"
           # Use the compact Earth texture on small screens and release it at street zoom.
-          echo "058e376240077ae1c40a6ab1c88080853d54a15962e43f217054c38d21eeafae  $RUNNER_TEMP/ressel.aar" | sha256sum --check
+          echo "b3d4939c383689afb73771adafda6e78d120249b8ad4985c7ed2d6e1f2824d8c  $RUNNER_TEMP/ressel.aar" | sha256sum --check
 
       - name: Build Android bundles
         working-directory: android

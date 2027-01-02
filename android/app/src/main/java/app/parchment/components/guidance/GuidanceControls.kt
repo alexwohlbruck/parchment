@@ -75,7 +75,7 @@ fun GuidanceMapButtons(
     large: Boolean = false,
 ) {
     val t = rememberTranslate()
-    val size = if (large) 64.dp else MapControlMetrics.prominentSize
+    val size = if (large) 64.dp else MapControlMetrics.guidanceSize
     val glyph = if (large) 28.dp else 24.dp
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 12.dp)) {
         val soundLabel = t("guidance.sound.${sound.id}")

@@ -1,5 +1,6 @@
 package app.parchment.components.weather
 
+import app.parchment.components.ui.onFloatingContainer
 import app.parchment.components.map.controls.MapControlMetrics
 import app.parchment.components.ui.floatingContainer
 import androidx.annotation.DrawableRes
@@ -92,7 +93,7 @@ private fun WeatherChip(weather: WeatherData, imperial: Boolean, onClick: () -> 
             onClick = onClick,
             shape = RoundedCornerShape(MapControlMetrics.size / 2),
             color = MaterialTheme.colorScheme.floatingContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.onFloatingContainer,
             shadowElevation = MapControlMetrics.elevation,
             modifier = Modifier.defaultMinSize(minWidth = MapControlMetrics.size, minHeight = MapControlMetrics.size).semantics { contentDescription = label },
         ) {
@@ -110,7 +111,6 @@ private fun WeatherChip(weather: WeatherData, imperial: Boolean, onClick: () -> 
                         Text(
                             t(aqiLevelKey(quality.severity), emptyMap()),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         AqiDot(quality.severity, 6)
                     }

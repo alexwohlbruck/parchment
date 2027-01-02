@@ -1,5 +1,7 @@
 package app.parchment.components.map.controls
 
+import androidx.compose.ui.graphics.compositeOver
+import app.parchment.components.ui.onFloatingContainer
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint
 import androidx.compose.animation.AnimatedVisibility
@@ -168,7 +170,7 @@ internal fun CompassDial(bearing: () -> Float, pitch: () -> Float, modifier: Mod
         coinEdge(face, thickness, pt, dark)
         drawOval(colors.floatingContainer, Offset(0f, top), face)
         scale(1f, squash) {
-            rotate(-bearing()) { dialFace(north, measurer, pt, colors.onSurface, if (dark) POINTER_DARK else POINTER_LIGHT) }
+            rotate(-bearing()) { dialFace(north, measurer, pt, colors.onFloatingContainer, if (dark) POINTER_DARK else POINTER_LIGHT) }
         }
         // The specular lip along the far edge, so that it reads as a raised disc.
         val lip = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.7f), Color.Transparent), top, center.y)
@@ -233,9 +235,9 @@ private fun DrawScope.coinEdge(face: Size, thickness: Float, pt: Float, dark: Bo
 @Composable
 fun CompassNeedle(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val southLight = colors.onSurfaceVariant
-    val southDark = lerp(colors.onSurfaceVariant, colors.surfaceContainer, 0.35f)
-    val hub = colors.surfaceContainer
+    val southLight = colors.onFloatingContainer.copy(alpha = 0.7f).compositeOver(colors.floatingContainer)
+    val southDark = lerp(southLight, colors.floatingContainer, 0.35f)
+    val hub = colors.floatingContainer
     Canvas(modifier) {
         val cx = size.width / 2
         val cy = size.height / 2

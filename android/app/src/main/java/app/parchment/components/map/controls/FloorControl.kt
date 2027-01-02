@@ -1,5 +1,6 @@
 package app.parchment.components.map.controls
 
+import app.parchment.components.ui.onFloatingContainer
 import app.parchment.lib.indoor.floorColumnHeight
 import androidx.compose.ui.layout.layout
 import kotlin.math.roundToInt
@@ -87,7 +88,7 @@ private fun FloorButton(selected: Boolean, label: String, onClick: () -> Unit, c
             .background(fill),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (selected) colors.onPrimary else colors.onSurface, content)
+        CompositionLocalProvider(LocalContentColor provides if (selected) colors.onPrimary else colors.onFloatingContainer, content)
     }
 }
 

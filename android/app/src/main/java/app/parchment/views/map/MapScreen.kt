@@ -346,7 +346,7 @@ fun MapScreen(
                 .padding(top = 8.dp + topBar + offerInset, end = CONTROL_MARGIN)
                 .then(if (zoomShown) Modifier.coversMapEnd(mapCanvasState) else Modifier)
                 .endsAbove(containerHeight, stackTop)
-                .widthIn(min = MapControlMetrics.prominentSize),
+                .widthIn(min = MapControlMetrics.size),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(MapControlMetrics.spacing),
         ) {

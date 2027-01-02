@@ -1,5 +1,6 @@
 package app.parchment.components.map.controls
 
+import app.parchment.components.ui.onFloatingContainer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,32 +31,30 @@ import app.parchment.components.ui.focusOutline
 /** The grid all controls over the map share; see docs/native/design/android.md. */
 object MapControlMetrics {
     val size = 48.dp
-    val prominentSize = 56.dp
-    val prominentCorner = 16.dp
+    val guidanceSize = 56.dp
     val spacing = 8.dp
     val elevation = 3.dp
 }
 
 private val PRESSED_CORNER = 12.dp
 
-/** A round button over the map that squares off under the finger. [selected] tints one that is on. */
+/** A round button over the map that squares off under the finger. [filled] is Locate, or one that is on. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MapControlButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = MapControlMetrics.size,
-    corner: Dp = size / 2,
-    selected: Boolean = false,
+    filled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
-    val rounding by animateDpAsState(if (pressed) PRESSED_CORNER else corner, motion.fastSpatialSpec(), label = "corner")
-    val container by animateColorAsState(if (selected) colors.primaryContainer else colors.floatingContainer, motion.defaultEffectsSpec(), label = "container")
-    val ink by animateColorAsState(if (selected) colors.onPrimaryContainer else colors.onSurface, motion.defaultEffectsSpec(), label = "ink")
+    val rounding by animateDpAsState(if (pressed) PRESSED_CORNER else size / 2, motion.fastSpatialSpec(), label = "corner")
+    val container by animateColorAsState(if (filled) colors.primary else colors.floatingContainer, motion.defaultEffectsSpec(), label = "container")
+    val ink by animateColorAsState(if (filled) colors.onPrimary else colors.onFloatingContainer, motion.defaultEffectsSpec(), label = "ink")
     val shape = RoundedCornerShape(rounding.coerceAtLeast(0.dp))
     Surface(
         onClick = onClick,
@@ -77,7 +76,7 @@ fun MapControlGroup(modifier: Modifier = Modifier, content: @Composable ColumnSc
         modifier = modifier.width(MapControlMetrics.size),
         shape = RoundedCornerShape(MapControlMetrics.size / 2),
         color = MaterialTheme.colorScheme.floatingContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.onFloatingContainer,
         shadowElevation = MapControlMetrics.elevation,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)

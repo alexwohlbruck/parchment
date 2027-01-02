@@ -35,7 +35,7 @@ fun StreetViewControl(modifier: Modifier = Modifier) {
         MapControlButton(
             onClick = { setCoverage(library, container.layersStore::setGroupVisible, container.layersStore::setLayerVisible, !on) },
             modifier = modifier.semantics { toggleableState = ToggleableState(on) },
-            selected = on,
+            filled = on,
         ) {
             Icon(painterResource(R.drawable.ic_streetview), contentDescription = label)
         }

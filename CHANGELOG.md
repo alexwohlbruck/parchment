@@ -79,7 +79,7 @@
 
 ### Changed
 
-* Android: map buttons are larger, rounder and evenly spaced, and they make room for each other on small screens and in landscape.
+* Android: map buttons are larger, rounder and evenly spaced, and take your app or wallpaper colour. They make room for each other on small screens and in landscape.
 * Android: the compass now looks like the one on iPhone, a dial with an N and a red pointer that leans back as you tilt the map.
 * Driving: a wrong turn gets a new route within a few seconds, even with no signal, from the streets around your route that download when you start.
 * Wear OS: the watch map is now the real Parchment map in black and white, sharp at every zoom and easy on the battery. Saved areas download again once.

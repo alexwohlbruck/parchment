@@ -15,7 +15,7 @@ One container role per level, all from the Material You scheme (`Surfaces.kt`):
 | Base | `baseContainer` | `surfaceContainerLow` | Bottom sheets, the tablet side panel, full-screen pages and dialogs (`PageScaffold`), Settings, pinned sheet headers and footers, guidance's sheet and route preview |
 | Grouped | `groupedContainer` | `surfaceContainerHigh` | Cards and grouped blocks of rows on the base: Settings sections, the Layers overlays group, basemap options, place cards, timeline totals, stats cards, dashboard tiles |
 | Inset | `insetContainer` | `surfaceContainerHighest` | Fields, tracks, placeholders and badges inside a grouped block or on the base |
-| Floating | `floatingContainer` | `surfaceContainer` | Controls over the map: map buttons, zoom, compass, attribution, the weather pill, street view's controls |
+| Floating | `floatingContainer`, ink `onFloatingContainer` | `primaryContainer` | Controls over the map, tinted by the accent or the wallpaper: map buttons, zoom, compass, attribution, the weather pill, street view's controls |
 
 1. **No raw white or black.** Never `Color.White` or `Color.Black` as a background, and no `Color(0xFFFFFFFF)`. Scrims are black at an alpha (`Color.Black.copy(alpha = …)`); that is allowed.
 2. **No outlined cards.** `OutlinedCard`'s container is `surface`, which reads as a white card on a sheet in light mode. Grouped content is a filled `Card` on `groupedContainer`.
@@ -38,7 +38,7 @@ One container role per level, all from the Material You scheme (`Surfaces.kt`):
 | Low-emphasis actions in dialogs and inline: Cancel, Show more | Dialog actions, inline links | `TextButton` |
 | Deleting or anything that can't be undone | Dialog confirm, inline | `DestructiveTextButton`. Never a filled red button |
 | Toolbar and app-bar actions: Share, More, Filter, Refresh | Bars, sheet headers, row trailing actions | `IconButton` |
-| Floating map controls | Over the map | `MapControlButton`, a 48 dp circle with a 24 dp icon that squares off while pressed; `MapControlGroup` for related ones (zoom, floors) in one 48 dp capsule. Locate is the prominent one, a 56 dp FAB with 16 dp corners, round and tinted while following. All share `MapControlMetrics`: one centre line, 8 dp apart, 3 dp elevation |
+| Floating map controls | Over the map | `MapControlButton`, a 48 dp circle with a 24 dp icon that squares off while pressed; `MapControlGroup` for related ones (zoom, floors) in one 48 dp capsule. Locate is the same button filled with `primary`, as is a control that is on; its icon fills in while following. All share `MapControlMetrics`: one centre line, 8 dp apart, 3 dp elevation |
 | A toggle or a value that opens a menu | Filters, "Leave now ▾", sort | `FilterChip` / `DropdownChip` (see Chips) |
 
 1. **One filled button per screen.** Everything else beside it is tonal, so secondary actions look the same on every screen. There are no outlined buttons.

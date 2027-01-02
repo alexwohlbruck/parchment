@@ -60,6 +60,8 @@ const pagesResponse = (pages: Record<string, unknown>) => ({
   data: { query: { pages } },
 })
 
+const siteResponse = { data: { batchcomplete: '', query: { general: { sitename: 'Wikimedia Commons' } } } }
+
 /** A gallery page whose wikitext lists the given file names. */
 const galleryResponse = (wikitext: string) => ({
   data: {
@@ -105,17 +107,18 @@ describe('configuration', () => {
 })
 
 describe('testConnection', () => {
-  test('probes a well-known category', async () => {
-    http.get.mockResolvedValueOnce(pagesResponse({}))
+  test('asks for the site details, which no edit on Commons can empty', async () => {
+    http.get.mockResolvedValueOnce(siteResponse)
 
     const result = await new WikimediaIntegration().testConnection({})
 
     expect(result).toEqual({ success: true })
-    expect(paramsOf().gcmtitle).toBe('Category:Featured_pictures')
+    expect(paramsOf().meta).toBe('siteinfo')
+    expect(paramsOf().generator).toBeUndefined()
   })
 
   test('sends the identifying headers the usage policy requires', async () => {
-    http.get.mockResolvedValueOnce(pagesResponse({}))
+    http.get.mockResolvedValueOnce(siteResponse)
 
     await new WikimediaIntegration().testConnection({})
 

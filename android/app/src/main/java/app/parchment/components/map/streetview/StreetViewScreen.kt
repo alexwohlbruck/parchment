@@ -1,5 +1,6 @@
 package app.parchment.components.map.streetview
 
+import app.parchment.components.ui.onFloatingContainer
 import app.parchment.components.ui.floatingContainer
 import androidx.compose.runtime.derivedStateOf
 import coil3.compose.AsyncImage
@@ -234,7 +235,7 @@ fun StreetViewChrome(state: StreetViewState, navigator: AppNavigator) {
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.mapEnter.value }) {
         val colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.floatingContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.onFloatingContainer,
         )
         Row(
             Modifier.absoluteOffset(inset.left.dp, inset.top.dp).width(inset.width.dp).padding(INSET_BUTTON_PADDING),

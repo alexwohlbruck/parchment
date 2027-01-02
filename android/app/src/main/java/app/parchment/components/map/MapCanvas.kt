@@ -1,5 +1,8 @@
 package app.parchment.components.map
 
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import app.parchment.components.shell.LaunchSplash
 import app.parchment.components.shell.LaunchTiming
 import androidx.compose.foundation.layout.Box
@@ -1208,7 +1211,8 @@ private fun BoxScope.CornerAttribution(state: MapCanvasState, googleMark: Boolea
     // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
     val card = if (wide) rememberFloatingCard().end + ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN
     val start = maxOf(card, with(density) { maxOf(state.guidanceStartPadding, state.shellStartPadding).toDp() } + ATTRIBUTION_MARGIN)
-    val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
+    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom = if (wide) ATTRIBUTION_MARGIN + navigationBar else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
     AttributionControl(engine, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom), googleMark)
 }
 

@@ -1,5 +1,6 @@
 package app.parchment.components.guidance
 
+import app.parchment.components.map.controls.MapControlMetrics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,15 +75,15 @@ fun GuidanceMapButtons(
     large: Boolean = false,
 ) {
     val t = rememberTranslate()
-    val size = if (large) Modifier.size(56.dp) else Modifier
-    val glyph = if (large) 26.dp else 22.dp
+    val size = if (large) 64.dp else MapControlMetrics.guidanceSize
+    val glyph = if (large) 28.dp else 24.dp
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 12.dp)) {
         val soundLabel = t("guidance.sound.${sound.id}")
-        MapControlButton(onSound, size.semantics { contentDescription = soundLabel }) { LucideIcon(SOUND_ICONS.getValue(sound), glyph) }
+        MapControlButton(onSound, Modifier.semantics { contentDescription = soundLabel }, size) { LucideIcon(SOUND_ICONS.getValue(sound), glyph) }
         val overview = t("guidance.camera.overview")
-        MapControlButton(onOverview, size.semantics { contentDescription = overview }) { LucideIcon("Route", glyph) }
+        MapControlButton(onOverview, Modifier.semantics { contentDescription = overview }, size) { LucideIcon("Route", glyph) }
         val camera = if (following) t("guidance.camera.modes.${cameraMode.id}") else t("guidance.camera.resume")
-        MapControlButton(onCamera, size.semantics { contentDescription = camera }) {
+        MapControlButton(onCamera, Modifier.semantics { contentDescription = camera }, size) {
             if (following && cameraMode == CameraMode.NorthUp) {
                 CompassNeedle(Modifier.size(glyph))
             } else LucideIcon(if (following) CAMERA_ICONS.getValue(cameraMode) else "LocateFixed", glyph)

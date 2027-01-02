@@ -1,5 +1,6 @@
 package app.parchment.components.map.controls
 
+import app.parchment.components.ui.onFloatingContainer
 import app.parchment.components.ui.floatingContainer
 import app.parchment.components.map.engine.MapEngine
 import app.parchment.LocalAppContainer
@@ -68,10 +69,10 @@ private fun AttributionButton(engine: MapEngine) {
             modifier = Modifier.size(32.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.floatingContainer,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onFloatingContainer,
             shadowElevation = 3.dp,
         ) {
-            val ink = MaterialTheme.colorScheme.onSurfaceVariant
+            val ink = MaterialTheme.colorScheme.onFloatingContainer
             Box(contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(20.dp)) {
                     val x = size.width / 2

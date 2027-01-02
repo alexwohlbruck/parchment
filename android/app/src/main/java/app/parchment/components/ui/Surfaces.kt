@@ -13,4 +13,5 @@ val ColorScheme.groupedContainer: Color get() = surfaceContainerHigh
 val ColorScheme.insetContainer: Color get() = surfaceContainerHighest
 
 /** Controls floating over the map: map buttons, the compass, the weather pill. */
-val ColorScheme.floatingContainer: Color get() = surfaceContainer
+val ColorScheme.floatingContainer: Color get() = primaryContainer
+val ColorScheme.onFloatingContainer: Color get() = onPrimaryContainer

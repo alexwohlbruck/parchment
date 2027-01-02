@@ -2,6 +2,7 @@
 
 ### Added
 
+* On Ressel, flagpoles fly their real flags: countries, states, cities and more, wherever OpenStreetMap names them. All flags nearby fly with the same wind.
 * On Ressel, street lamps light the paths and streets around them at night.
 * CarPlay: when driving without directions, Ressel follows the road and uses detailed lane markings where available.
 
@@ -126,6 +127,7 @@
 
 * Directions: picking only transit no longer shows trips that drive, cycle or use bike share. Pick transit with bike or car to see those.
 * Landmarks stand level where the terrain still shows an old construction pit, like the Oculus in New York.
+* On Ressel, the ground no longer covers landmark bridges and stadiums, such as the Hell Gate Bridge in New York, and train lines on them stay on their tracks.
 * On Ressel, place names no longer flicker when you tilt the map or stand still beside moving rides, and train lines follow their tracks over bridges and banks.
 * On Ressel, double tapping, or double tapping and dragging to zoom, no longer opens the place under your finger.
 * iPhone, Android and both watches: on bus and train trips, the arrival time at the top of directions now counts the wait at your stop, matching the trip below it.

@@ -44,27 +44,17 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
    */
   async testConnection(config: WikimediaConfig): Promise<IntegrationTestResult> {
     try {
-      // Test with a well-known category
-      const testCategory = 'Category:Featured_pictures'
+      // The site's own details: always there, where a category's files come and go.
       const response = await axios.get(
         'https://commons.wikimedia.org/w/api.php',
         {
-          params: {
-            action: 'query',
-            format: 'json',
-            generator: 'categorymembers',
-            gcmtitle: testCategory,
-            gcmtype: 'file',
-            gcmlimit: 1,
-            prop: 'imageinfo',
-            iiprop: 'url',
-          },
+          params: { action: 'query', format: 'json', meta: 'siteinfo' },
           headers: openDataHeaders(),
           timeout: 10000,
         }
       )
 
-      if (response.data && response.data.query) {
+      if (response.data?.query?.general) {
         return { success: true }
       } else {
         return {

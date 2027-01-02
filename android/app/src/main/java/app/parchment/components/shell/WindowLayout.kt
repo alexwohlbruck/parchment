@@ -1,5 +1,6 @@
 package app.parchment.components.shell
 
+import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import android.content.pm.PackageManager
 import android.hardware.input.InputManager
 import androidx.activity.compose.LocalActivity
@@ -28,7 +29,7 @@ import app.parchment.services.platform.isChromeOs
 import app.parchment.services.platform.isLaptop
 
 /** The shell's layout for the window, read once at the root; views never measure the window themselves. */
-val LocalLayoutMode = compositionLocalOf { LayoutMode.Phone }
+val LocalLayoutMode = compositionLocalWithComputedDefaultOf { LocalScreenLayout.currentValue.mode }
 
 /** The window's row of the screen matrix, with the hinge book and tabletop split at (24d). */
 val LocalScreenLayout = compositionLocalOf { ScreenLayout(LayoutMode.Phone, 0f, 0f) }

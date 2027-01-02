@@ -57,6 +57,10 @@ internal class ResselMapEngine(private val view: ResselView, private val state: 
         map.go(to.lng, to.lat, to.zoom, to.bearing, to.pitch, seconds)
     }
 
+    override fun showFloor(level: Double?) {
+        map?.setFloor(level ?: Double.NaN)
+    }
+
     override fun resetNorth() = go(STEP_SECONDS) { it.copy(bearing = 0.0, pitch = 0.0) }
 
     override fun orient(bearing: Double) = go(STEP_SECONDS) { it.copy(bearing = bearing) }

@@ -45,6 +45,8 @@ protocol MapEngine: AnyObject {
     func roadGlyphs(near: Coordinates) -> [RoadGlyph]
     /// The signed level names of the indoor venue at a point, from the indoor tiles already loaded.
     func venueLevelNames(at: Coordinates) -> [Double: String]
+    /// Shows a floor of the venue in view, or its outside for nil.
+    func showFloor(_ level: Double?)
     /// Guidance's arrow marker at the engine's puck, or nil for none.
     func setNavigationMarker(_ pose: NavigationMarkerPose?)
     /// The 3D vehicle drawn in place of the puck, or nil for none.
@@ -53,6 +55,11 @@ protocol MapEngine: AnyObject {
     func deckLift(at s: Double) -> Double
     /// The camera as it is, for following to pick up from.
     var cameraState: (zoom: Double, pitch: Double, bearing: Double)? { get }
+}
+
+extension MapEngine {
+    /// Only Ressel has floors.
+    func showFloor(_ level: Double?) {}
 }
 
 /// The open place as the map draws it: a pin at its centre and the outline of an area or line.
@@ -72,6 +79,8 @@ final class MapStore {
     var bearing: Double = 0
     var pitch: Double = 0
     var isFollowingUser = false
+    /// The venue in view and the floor of it that shows, where the engine has floors.
+    var indoorFocus: IndoorFocus?
     var isLayerSelectorOpen = MapStore.opensLayerSelector
     /// The content sheet's top edge in screen points, while it is open.
     var contentSheetTop: CGFloat? {

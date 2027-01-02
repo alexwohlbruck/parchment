@@ -79,6 +79,9 @@ interface MapEngine {
     /** The box around all the view shows. */
     fun visibleBounds(): MapBounds?
 
+    /** Shows a floor of the venue in view, or its outside for null. Only Ressel has floors. */
+    fun showFloor(level: Double?) = Unit
+
     /** Whom the drawn map credits, for About. */
     fun attributions(): List<MapAttribution>
 }

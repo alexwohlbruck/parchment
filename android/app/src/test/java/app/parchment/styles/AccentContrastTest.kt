@@ -1,5 +1,7 @@
 package app.parchment.styles
 
+import app.parchment.components.ui.floatingContainer
+import app.parchment.components.ui.onFloatingContainer
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -38,7 +40,7 @@ class AccentContrastTest {
         assertTrue("tonal containers blend into sheets in $failing", failing.isEmpty())
     }
 
-    @Test fun mapControlGlyphsReachNonTextContrast() = assertAtLeast(3.0, "map control glyphs") { it.onSurface to it.surfaceContainer }
+    @Test fun mapControlGlyphsReachTextContrast() = assertAtLeast(4.5, "map control glyphs") { it.onFloatingContainer to it.floatingContainer }
 
     @Test fun highContrastRaisesSecondaryText() {
         AccentColor.entries.forEach { accent ->

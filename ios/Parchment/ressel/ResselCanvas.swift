@@ -46,6 +46,7 @@ struct ResselCanvas: UIViewRepresentable {
         private var creditEdges: (leading: NSLayoutConstraint, bottom: NSLayoutConstraint)?
         private var cover = UIEdgeInsets.zero
         private var turnedFrom: Double?
+        private var floors: IndoorFocus?
         private var isTracking = false
         private var isGuiding = false
         private var heatObserver: NSObjectProtocol?
@@ -182,6 +183,7 @@ struct ResselCanvas: UIViewRepresentable {
             heatObserver = nil
             visibility = nil
             appliedFps = nil
+            if store.engine === self { store.indoorFocus = nil }
             news = nil
             view = nil
         }
@@ -198,6 +200,9 @@ struct ResselCanvas: UIViewRepresentable {
                 news?.failed()
             case "camera":
                 publish()
+            case "floors":
+                floors = ResselWords.floors(about)
+                publishFloors()
             case "events":
                 (ResselWords.read(about, as: [ResselWords.Event].self) ?? []).forEach(hear)
             default:
@@ -261,8 +266,14 @@ struct ResselCanvas: UIViewRepresentable {
             if let poi, let place { scope.places.openPoi(poi, at: Coordinates(lat: place.at.lat, lng: place.at.lon)) }
         }
 
+        private func publishFloors() {
+            guard store.engine === self else { return }
+            if store.indoorFocus != floors { store.indoorFocus = floors }
+        }
+
         private func publish() {
             guard store.engine === self, let camera, let view else { return }
+            publishFloors()
             if store.bearing != camera.bearing { store.bearing = camera.bearing }
             if store.pitch != camera.pitch { store.pitch = camera.pitch }
             let insets = view.safeAreaInsets
@@ -597,7 +608,8 @@ struct ResselCanvas: UIViewRepresentable {
         // Not there yet: heights of bridges, road arrows, level names and the signs of stations.
         func deckLift(at s: Double) -> Double { 0 }
         func roadGlyphs(near: Coordinates) -> [RoadGlyph] { [] }
-        func venueLevelNames(at: Coordinates) -> [Double: String] { [:] }
+        func venueLevelNames(at: Coordinates) -> [Double: String] { floors.map { IndoorVenue.signedNames($0.levels) } ?? [:] }
+        func showFloor(_ level: Double?) { map?.setFloor(floor: level ?? .nan) }
         func showStationSigns(_ shown: Bool) {}
     }
 }

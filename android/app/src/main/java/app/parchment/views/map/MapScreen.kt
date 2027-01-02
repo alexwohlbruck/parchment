@@ -1,5 +1,12 @@
 package app.parchment.views.map
 
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.mutableIntStateOf
+import app.parchment.components.map.controls.MapControlMetrics
 import app.parchment.components.map.RouteBuilderCrosshair
 import app.parchment.components.map.RouteBuilderPlaceButton
 import app.parchment.components.power.BatterySaverControl
@@ -90,6 +97,7 @@ import app.parchment.components.map.contextmenu.MapContextMenuHost
 import app.parchment.components.map.layers.LayersSheet
 import app.parchment.components.map.layers.LayersTab
 import app.parchment.components.map.controls.CompassControl
+import app.parchment.components.map.controls.FloorControl
 import app.parchment.components.map.controls.LocateControl
 import app.parchment.components.map.controls.MapControlButton
 import app.parchment.components.sheet.BottomSheetState
@@ -310,35 +318,52 @@ fun MapScreen(
         if (chromeVisible) Column(
             chrome
                 .align(Alignment.TopStart)
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Start)))
                 .padding(top = 8.dp + topBar + offerInset, start = CONTROL_MARGIN + mapStart),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(MapControlMetrics.spacing),
         ) {
             if (desktop) PanelToggleControl(shell.panelShown) { shell.panelShown = !shell.panelShown }
             WeatherControl(mapCanvasState)
             BatterySaverControl()
         }
+        val endCutout = WindowInsets.displayCutout.only(WindowInsetsSides.End)
+        var stackHeight by remember { mutableIntStateOf(0) }
+        val navigationBar = WindowInsets.navigationBars.getBottom(LocalDensity.current)
+        val stackTop: Density.() -> Float = {
+            val foot = when {
+                wide -> containerHeight - navigationBar - FLOATING_MARGIN.toPx()
+                tabletopMapBottom != null -> tabletopMapBottom - CONTROL_MARGIN.toPx()
+                else -> sheetTop() - (CONTROL_MARGIN + toolFabLift).toPx()
+            }
+            val stack = if (mapCanvasState.controlsAtTop && !wide && tabletopMapBottom == null) 0f else stackHeight + MapControlMetrics.spacing.toPx()
+            foot - stack
+        }
         val zoomShown = !screen.narrow && LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle().value.zoomVisibility(mode.wide) == ZoomVisibility.Always
         if (chromeVisible) Column(
             chrome
                 .align(Alignment.TopEnd)
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.statusBars.union(endCutout))
                 .padding(top = 8.dp + topBar + offerInset, end = CONTROL_MARGIN)
-                .then(if (zoomShown) Modifier.coversMapEnd(mapCanvasState) else Modifier),
+                .then(if (zoomShown) Modifier.coversMapEnd(mapCanvasState) else Modifier)
+                .endsAbove(containerHeight, stackTop)
+                .widthIn(min = MapControlMetrics.size),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(MapControlMetrics.spacing),
         ) {
             if (zoomShown) ZoomControl(mapCanvasState)
             CompassControl(mapCanvasState)
+            FloorControl(mapCanvasState, Modifier.weight(1f, fill = false))
             if (mapCanvasState.controlsAtTop && !wide && tabletopMapBottom == null) MapControls(mapCanvasState) { layersOpen = true }
         }
         // The web's desktop corners on the wide layout: street view, layers and locate at the bottom end.
         if (chromeVisible && wide) Column(
             Modifier
                 .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(end = CONTROL_MARGIN, bottom = FLOATING_MARGIN),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .windowInsetsPadding(WindowInsets.navigationBars.union(endCutout))
+                .padding(end = CONTROL_MARGIN, bottom = FLOATING_MARGIN)
+                .onSizeChanged { stackHeight = it.height },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MapControlMetrics.spacing),
         ) {
             MapControls(mapCanvasState) { layersOpen = true }
         }
@@ -347,8 +372,10 @@ fun MapScreen(
             Modifier
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (tabletopMapBottom - containerHeight).roundToInt()) }
-                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN)
+                .onSizeChanged { stackHeight = it.height },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MapControlMetrics.spacing),
         ) {
             MapControls(mapCanvasState) { layersOpen = true }
         }
@@ -356,8 +383,10 @@ fun MapScreen(
             chrome
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
-                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift)
+                .onSizeChanged { stackHeight = it.height },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MapControlMetrics.spacing),
         ) {
             MapControls(mapCanvasState) { layersOpen = true }
         }
@@ -480,6 +509,14 @@ private fun MapScreenShortcuts(enabled: Boolean, onLayers: () -> Unit, onToggleC
         }
         onDispose(unregister)
     }
+}
+
+/** Ends a column under the top edge above [limit], so a tall one shrinks before it meets the controls below. */
+private fun Modifier.endsAbove(containerHeight: Float, limit: Density.() -> Float): Modifier = layout { measurable, constraints ->
+    val top = containerHeight - constraints.maxHeight
+    val height = (limit() - top).roundToInt().coerceIn(0, constraints.maxHeight)
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = height))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /** Street view, layers and locate: above the sheet on phones, under the compass on wide layouts. */

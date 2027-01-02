@@ -21,4 +21,15 @@ struct IndoorVenueTests {
         #expect(StationGuidance.stepLevelLabel(step, names: [-1: "Mezzanine"]) == "Mezzanine")
         #expect(StationGuidance.stepLevelLabel(step, names: [:]) == StationGuidance.levelChangeText(-1))
     }
+
+    #if RESSEL
+    @Test func readsTheVenueInViewAndItsFloors() {
+        let venue = #"{"id":28147146,"name":"Union Station","floors":[{"floor":1,"name":"1"},{"floor":-0.5,"name":"Mezzanine"}],"opensOn":0,"buildings":[]}"#
+        let levels = [IndoorLevel(level: 1, name: "1"), IndoorLevel(level: -0.5, name: "Mezzanine")]
+        #expect(ResselWords.floors(#"{"venue":\#(venue),"floor":-0.5}"#) == IndoorFocus(venue: 28147146, name: "Union Station", levels: levels, level: -0.5))
+        #expect(ResselWords.floors(#"{"venue":\#(venue),"floor":null}"#) == IndoorFocus(venue: 28147146, name: "Union Station", levels: levels, level: nil))
+        #expect(ResselWords.floors(#"{"venue":null,"floor":null}"#) == nil)
+        #expect(ResselWords.floors("") == nil)
+    }
+    #endif
 }

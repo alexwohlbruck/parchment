@@ -6,6 +6,14 @@ nonisolated struct IndoorLevel: Equatable, Sendable {
     var name: String
 }
 
+/// The venue in view, its floors top first, and the one that shows; nil is its outside.
+nonisolated struct IndoorFocus: Equatable, Sendable {
+    var venue: Int64
+    var name: String?
+    var levels: [IndoorLevel]
+    var level: Double?
+}
+
 nonisolated enum IndoorVenue {
     /// Levels from `"-1;0;1"` and names from `"-1=B1;0=G"`, top floor first.
     static func levels(_ levels: String?, names: String?) -> [IndoorLevel] {

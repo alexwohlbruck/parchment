@@ -1,5 +1,8 @@
 package app.parchment.components.map
 
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import app.parchment.components.shell.LaunchSplash
 import app.parchment.components.shell.LaunchTiming
 import androidx.compose.foundation.layout.Box
@@ -21,6 +24,7 @@ import app.parchment.components.map.portolan.TransitNetworkWishes
 import app.parchment.components.map.markers.LiveMark
 import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.components.map.markers.liveMarkAt
+import app.parchment.lib.indoor.IndoorFocus
 import app.parchment.lib.directions.RouteProfileType
 import android.content.Context
 import android.graphics.PointF
@@ -188,6 +192,13 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     var pitch by mutableFloatStateOf(0f)
         internal set
+
+    /** The venue in view and the floor of it that shows, where the engine has floors. */
+    internal var indoorFocus: IndoorFocus? by mutableStateOf(null)
+
+    fun showFloor(level: Double?) {
+        engine?.showFloor(level)
+    }
 
     /** Open views that draw on MapLibre only; see [NeedsMapLibre]. */
     internal var mapLibreViews by mutableIntStateOf(0)
@@ -1200,7 +1211,8 @@ private fun BoxScope.CornerAttribution(state: MapCanvasState, googleMark: Boolea
     // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
     val card = if (wide) rememberFloatingCard().end + ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN
     val start = maxOf(card, with(density) { maxOf(state.guidanceStartPadding, state.shellStartPadding).toDp() } + ATTRIBUTION_MARGIN)
-    val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
+    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom = if (wide) ATTRIBUTION_MARGIN + navigationBar else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
     AttributionControl(engine, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom), googleMark)
 }
 

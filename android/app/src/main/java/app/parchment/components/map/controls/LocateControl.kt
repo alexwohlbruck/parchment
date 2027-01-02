@@ -45,7 +45,11 @@ fun LocateControl(state: MapCanvasState, modifier: Modifier = Modifier) {
     val locate = rememberLocate(state)
     val label = stringResource(R.string.map__controls__locate)
     HoverTooltip(label) {
-        MapControlButton(modifier = modifier, onClick = locate) {
+        MapControlButton(
+            onClick = locate,
+            modifier = modifier,
+            filled = true,
+        ) {
             Icon(painterResource(if (state.isFollowingUser) R.drawable.ic_my_location else R.drawable.ic_location_searching), contentDescription = label)
         }
     }

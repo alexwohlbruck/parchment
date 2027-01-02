@@ -28,6 +28,7 @@ struct MapControls: View {
         VStack(alignment: column == nil ? .trailing : .center, spacing: 8) {
             if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
             CompassControl()
+            FloorControl()
             Spacer(minLength: 0)
             StreetViewControl()
             LayerControl()
@@ -51,6 +52,7 @@ struct MapControls: View {
             VStack(alignment: .trailing, spacing: 10) {
                 SyncStatusChip(height: MapControlMetrics.size)
                 CompassControl()
+                FloorControl()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             VStack(alignment: .leading, spacing: 10) {
@@ -75,6 +77,7 @@ struct MapControls: View {
             VStack(alignment: column == nil ? .trailing : .center) {
                 if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
                 CompassControl()
+                FloorControl()
                 if drawsOnCanvas { stack }
                 Spacer()
                 if !drawsOnCanvas {
@@ -89,6 +92,7 @@ struct MapControls: View {
         .padding(.top, 8)
         .padding(.bottom, min(bottomInset, max(dashboardClearance, height - stackHeight - 64)))
         .animation(.smooth, value: drawsOnCanvas)
+        .animation(.smooth, value: map.indoorFocus?.venue)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }

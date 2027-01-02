@@ -1,6 +1,8 @@
 package app.parchment.components.map.engine
 
 import app.parchment.lib.imagery.ImagerySource
+import app.parchment.lib.indoor.IndoorFocus
+import app.parchment.lib.indoor.IndoorLevel
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.place.TappedPoi
@@ -52,6 +54,17 @@ internal fun readResselCamera(text: String?): MapCamera? {
         camera.number("lat") ?: return null, camera.number("lon") ?: return null, camera.number("zoom") ?: return null,
         camera.number("bearing") ?: 0.0, camera.number("pitch") ?: 0.0,
     )
+}
+
+/** The `floors` event: the venue in view, or null with none. */
+internal fun readResselFloors(text: String?): IndoorFocus? {
+    val state = parse(text) as? JsonObject ?: return null
+    val venue = state["venue"] as? JsonObject ?: return null
+    val levels = (venue["floors"] as? JsonArray).orEmpty().mapNotNull { floor ->
+        (floor as? JsonObject)?.let { IndoorLevel(it.number("floor") ?: return@mapNotNull null, it.text("name").orEmpty()) }
+    }
+    if (levels.isEmpty()) return null
+    return IndoorFocus(venue.number("id")?.toLong() ?: return null, venue.text("name")?.ifEmpty { null }, levels, state.number("floor"))
 }
 
 private fun position(value: JsonElement?): Coordinates? =
